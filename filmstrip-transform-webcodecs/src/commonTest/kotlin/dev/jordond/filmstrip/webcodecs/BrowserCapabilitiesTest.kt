@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.transform.internal.RESOLUTION_LADDER
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_AUDIO_ENCODERS
 import dev.jordond.filmstrip.webcodecs.internal.audioEncoderSupports
 import dev.jordond.filmstrip.webcodecs.internal.browserCanRenderFloat
@@ -18,6 +19,7 @@ import dev.jordond.filmstrip.webcodecs.internal.browserEncodesHdrVp9
 import dev.jordond.filmstrip.webcodecs.internal.encoderSupports
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
 import dev.jordond.filmstrip.webcodecs.internal.interop.OffscreenCanvas
+import dev.jordond.filmstrip.webcodecs.internal.interop.webCodecString
 import dev.jordond.filmstrip.webcodecs.internal.renderCapabilities
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeLessThan
@@ -46,6 +48,22 @@ class BrowserCapabilitiesTest {
         "VP9 is the codec every browser encoder reports, and this one reported ${capabilities.video.map { it.codec }}",
       ) {
         capabilities.video.any { it.codec == VideoCodec.Vp9 } shouldBe true
+      }
+    }
+
+  @Test
+  fun vp8AndAv1AreReportedExactlyWhereTheBrowserEncodesThem() =
+    runTest {
+      val result = filmstrip().capabilities()
+      val reported =
+        result
+          .shouldBeInstanceOf<CapabilitiesResult.Success>()
+          .capabilities.video
+          .map { it.codec }
+
+      for (codec in listOf(VideoCodec.Vp8, VideoCodec.Av1)) {
+        val encodes = RESOLUTION_LADDER.any { size -> encoderSupports(webCodecString(codec, size), size) }
+        withClue("$codec reported $reported") { (codec in reported) shouldBe encodes }
       }
     }
 

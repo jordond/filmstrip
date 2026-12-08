@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg.bundled
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.edit.Clip
@@ -18,7 +19,9 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.ReadbackFrame
 import dev.jordond.filmstrip.player.ReadbackResult
 import dev.jordond.filmstrip.player.frameAt
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -89,6 +92,28 @@ class BundledExportSmokeTest {
 
       val expected = if (IS_MAC) "h264_videotoolbox" else "libopenh264"
       capabilities.encoderFor(VideoCodec.H264).shouldNotBeNull().encoderName shouldBe expected
+    }
+
+  @Test
+  fun `VP8 and AV1 resolve to the encoders the carried build has`() =
+    runTest(timeout = TIMEOUT) {
+      val capabilities = filmstrip.capabilities().shouldBeInstanceOf<CapabilitiesResult.Success>().capabilities
+
+      capabilities.encoderFor(VideoCodec.Vp8).shouldNotBeNull().encoderName shouldBe "libvpx"
+      capabilities.encoderFor(VideoCodec.Av1).shouldNotBeNull().encoderName shouldBe "libsvtav1"
+    }
+
+  @Test
+  fun `MP3 and FLAC are carried and Vorbis is not`() =
+    runTest(timeout = TIMEOUT) {
+      val audio =
+        filmstrip.capabilities().shouldBeInstanceOf<CapabilitiesResult.Success>().capabilities.audio.map {
+          it.codec
+        }
+
+      audio shouldContain AudioCodec.Mp3
+      audio shouldContain AudioCodec.Flac
+      audio shouldNotContain AudioCodec.Vorbis
     }
 
   @Test

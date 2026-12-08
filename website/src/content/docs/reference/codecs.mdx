@@ -15,25 +15,26 @@ to another and reports a `CodecFallback`. A `strict` spec refuses instead.
 | `H264`       | ✓       | ✓     | ✓       | ✓   |
 | `Hevc`       | ✓       | ✓     | ✓       | ✓   |
 | `Vp9`        | ✗       | ✗     | ✓       | ✓   |
-| `Vp8`        | ✗       | ✗     | ✗       | ✗   |
-| `Av1`        | ✗       | ✗     | ✗       | ✗   |
+| `Vp8`        | ✗       | ✗     | ✓       | ✓   |
+| `Av1`        | ✗       | ✗     | ✓       | ✓   |
 
-`Auto` tries H.264 and then HEVC. The browser tries H.264, then VP9, then HEVC. ffmpeg only writes VP9 when you ask for
-it, and only if its build has `libvpx-vp9`.
+`Auto` tries H.264 and then HEVC. The browser tries H.264, then VP9, then HEVC. ffmpeg only writes VP9, VP8 and AV1
+when you ask for them, and only if its build has `libvpx-vp9`, `libvpx` or an AV1 encoder (`libsvtav1` or `libaom-av1`).
+The browser writes VP8 and AV1 only where its WebCodecs encoder reports them.
 
 Keeping an HDR grade needs a specific codec, HEVC on Android, Apple and ffmpeg, and VP9 Profile 2 in the browser. See
 [HDR](/guides/hdr/#keeping-a-grade).
 
 ## Audio
 
-| `AudioCodec` | Android | Apple | Browser                | JVM |
-| ------------ | ------- | ----- | ---------------------- | --- |
-| `Aac`        | ✓       | ✓     | Depends on the browser | ✓   |
-| `Alac`       | ✗       | ✗     | ✗                      | ✓   |
-| `Opus`       | ✗       | ✗     | Depends on the browser | ✗   |
-| `Mp3`        | ✗       | ✗     | ✗                      | ✗   |
-| `Flac`       | ✗       | ✗     | ✗                      | ✗   |
-| `Vorbis`     | ✗       | ✗     | ✗                      | ✗   |
+| `AudioCodec` | Android | Apple | Browser                | JVM              |
+| ------------ | ------- | ----- | ---------------------- | ---------------- |
+| `Aac`        | ✓       | ✓     | Depends on the browser | ✓                |
+| `Alac`       | ✗       | ✗     | ✗                      | ✓                |
+| `Opus`       | ✗       | ✗     | Depends on the browser | ✓                |
+| `Mp3`        | ✗       | ✗     | ✗                      | ✓                |
+| `Flac`       | ✗       | ✗     | ✗                      | ✓                |
+| `Vorbis`     | ✗       | ✗     | ✗                      | `libvorbis` only |
 
 `AudioCodec.None` writes no audio track.
 
@@ -47,7 +48,7 @@ AAC there reports a `CodecFallback`.
 
 ## Stream copy
 
-A codec no backend encodes can still end up in an export when the stream is copied without re-encoding.
+A codec a backend doesn't encode can still end up in an export when the stream is copied without re-encoding.
 
 | Stream | Every backend copies  | The browser also copies |
 | ------ | --------------------- | ----------------------- |
@@ -63,18 +64,19 @@ What stops a copy is on [Limits](/reference/limits/#stream-copy).
 | Container | Android | Apple   | Chrome      | JVM (ffmpeg) |
 | --------- | ------- | ------- | ----------- | ------------ |
 | MP4       | ✓       | ✓       | ✓           | ✓            |
-| MOV       | ✗       | ✓       | Encode only | ✓            |
-| WebM      | ✗       | ✗       | Encode only | ✓            |
+| MOV       | ✗       | ✓       | ✓           | ✓            |
+| WebM      | ✗       | ✗       | ✓           | ✓            |
 
-- With none asked, every backend writes MP4. Chrome picks WebM for VP8, AV1 and SDR VP9 video, and for an audio-only
-  Opus export.
+- With none asked, filmstrip walks MP4, WebM, then MOV, over the containers the backend writes, and takes the first that
+  carries both the video and the audio. VP8 and Vorbis end up in WebM and nearly everything else in MP4.
 - A container the backend doesn't write is refused when the export is planned, and so is one that can't carry a codec
   the spec names. A codec left on `Auto` is picked among the ones the container carries.
 - MP4 carries H.264, HEVC, VP9 and AV1 video and AAC, ALAC, Opus, MP3 and FLAC audio. MOV carries H.264 and HEVC with
   AAC, ALAC and MP3. WebM carries VP8, VP9 and AV1 with Opus and Vorbis.
 - The container comes from the spec, never from the sink's name, so a sink named `out.mkv` holds MP4 unless WebM is
   asked for. A temporary sink is named after the container, and an audio-only MP4 is named `.m4a`.
-- A stream copy writes MP4 when none is asked for. Chrome copies into MP4 only.
+- A stream copy picks the same way, so a VP8 copy writes WebM. The browser copies into MP4, MOV and WebM. A turned
+  source is never copied into WebM, which stores no rotation.
 
 ## Overlay pictures
 

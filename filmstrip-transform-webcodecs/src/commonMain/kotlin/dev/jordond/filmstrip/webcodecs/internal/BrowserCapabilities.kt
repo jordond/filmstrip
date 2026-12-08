@@ -75,7 +75,7 @@ internal class BrowserCapabilities {
   private companion object {
     const val SIZE_ALIGNMENT = 2
 
-    val SUPPORTED_CODECS = listOf(VideoCodec.H264, VideoCodec.Hevc, VideoCodec.Vp9)
+    val SUPPORTED_CODECS = listOf(VideoCodec.H264, VideoCodec.Hevc, VideoCodec.Vp9, VideoCodec.Av1, VideoCodec.Vp8)
   }
 }
 

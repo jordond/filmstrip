@@ -23,7 +23,6 @@ import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
 import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
-import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 
 /**
@@ -88,7 +87,6 @@ public fun media3ExportEngine(
     parity = MEDIA3_PARITY,
     ladder = MEDIA3_LADDER,
     supportsCopy = true,
-    muxerAccepts = { info -> Mp4Copy.accepts(info) },
     copyLimit = ::media3CopyLimit,
     containers = MEDIA3_CONTAINERS,
   )

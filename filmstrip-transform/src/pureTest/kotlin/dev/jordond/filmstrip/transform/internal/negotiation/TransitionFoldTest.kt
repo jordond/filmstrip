@@ -52,7 +52,7 @@ class TransitionFoldTest {
   private fun resolve(edit: Composition): ResolvedComposition =
     fixture
       .planner()
-      .negotiate(edit, Ask(spec, fixture.device(), fixture.infos(edit)))
+      .negotiate(edit, Ask(spec, fixture.device(), fixture.infos(edit), undecodable = emptyMap()))
       .composition
       .shouldNotBeNull()
 

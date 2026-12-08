@@ -63,6 +63,40 @@ class AudioBitrateTest {
   }
 
   @Test
+  fun mediumMp3OnOneChannelIsItsTierRate() {
+    resolve(tier(VideoQuality.Medium), AudioCodec.Mp3, 1) shouldBe Bitrate.kbps(64)
+  }
+
+  @Test
+  fun mediumVorbisOnThreeChannelsScalesThePerChannelRate() {
+    resolve(tier(VideoQuality.Medium), AudioCodec.Vorbis, 3) shouldBe Bitrate.kbps(192)
+  }
+
+  @Test
+  fun vorbisOnOneChannelIsHeldToItsFloorOfSixtyFourKilobits() {
+    audioBitrateRangeOf(AudioCodec.Vorbis, 1) shouldBe 64_000L..160_000L
+    audioBitrateRangeOf(AudioCodec.Vorbis, 2) shouldBe 64_000L..320_000L
+    resolve(ExportSpec(audioBitrate = Bitrate.kbps(32)), AudioCodec.Vorbis, 1) shouldBe Bitrate.kbps(64)
+    resolve(tier(VideoQuality.VeryLow), AudioCodec.Vorbis, 1) shouldBe Bitrate.kbps(64)
+  }
+
+  @Test
+  fun mp3AndVorbisAreHeldToThirtyTwoToOneSixtyAChannel() {
+    for (codec in listOf(AudioCodec.Mp3, AudioCodec.Vorbis)) {
+      audioBitrateRangeOf(codec, 2) shouldBe 64_000L..320_000L
+      resolve(ExportSpec(audioBitrate = Bitrate.kbps(8)), codec, 2) shouldBe Bitrate.kbps(64)
+      resolve(ExportSpec(audioBitrate = Bitrate.kbps(900)), codec, 2) shouldBe Bitrate.kbps(320)
+      resolve(ExportSpec(audioBitrate = Bitrate.kbps(100)), codec, 2) shouldBe Bitrate.kbps(100)
+    }
+  }
+
+  @Test
+  fun flacTakesNoBitrate() {
+    audioBitrateRangeOf(AudioCodec.Flac, 2).shouldBeNull()
+    resolve(ExportSpec(audioBitrate = Bitrate.kbps(256)), AudioCodec.Flac, 2).shouldBeNull()
+  }
+
+  @Test
   fun matchSourceKeepsTheSourceRate() {
     val spec = ExportSpec(videoCodec = VideoCodec.MatchSource)
 

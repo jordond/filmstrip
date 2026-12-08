@@ -231,7 +231,11 @@ class StillPlanTest {
   @Test
   fun `a video frame over the still ceiling is left at its own size`() {
     val verdict =
-      fixture.plan(composition(fixture.clip(size = Size(4032, 3024))), device = roomyDevice(), muxerAccepts = { false })
+      fixture.plan(
+        composition(fixture.clip(size = Size(4032, 3024))),
+        device = roomyDevice(),
+        containers = MUXER_REFUSES_COPY,
+      )
 
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()

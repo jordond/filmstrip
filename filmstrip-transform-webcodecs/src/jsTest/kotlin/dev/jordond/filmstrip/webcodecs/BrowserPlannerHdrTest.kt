@@ -138,7 +138,7 @@ class BrowserPlannerHdrTest : BrowserPlannerCase() {
     val infos = mapOf(clip.source to info(hdr = HdrTransfer.Pq))
 
     for (device in listOf(device(), device(VideoCodec.H264))) {
-      val ask = Ask(ExportSpec(heightPx = 720), device, infos, grade = ResolvedHdr.Keep)
+      val ask = Ask(ExportSpec(heightPx = 720), device, infos, grade = ResolvedHdr.Keep, undecodable = emptyMap())
 
       val render = planner.lower(composition, ask).graph.shouldNotBeNull()
 

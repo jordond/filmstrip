@@ -215,6 +215,7 @@ class TimelinePhaseTest {
       infos = fixture.infos(edit),
       openings = emptyMap(),
       layoutSize = null,
+      undecodable = emptyMap(),
     )
 
   private companion object {

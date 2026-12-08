@@ -197,7 +197,16 @@ public class FfmpegExportEngine internal constructor(
     val planner =
       FfmpegPlanner(toolchain, components.effectResolvers, runtime.bytesRoot, components.audioEffectResolvers)
     val askOf = { device: DeviceCapabilities ->
-      Ask(spec, device, read.infos, read.openings, layoutSize, grade, previewClock = previewClock)
+      Ask(
+        spec,
+        device,
+        read.infos,
+        read.openings,
+        layoutSize,
+        grade,
+        previewClock = previewClock,
+        undecodable = read.undecodable,
+      )
     }
     val reading = EncoderReading(toolchain).takeIf { planner.opensSources(composition) }
     reading?.settle(runtime) { planner.encoderAskOf(composition, askOf(it)) }?.let { planned ->
@@ -297,7 +306,9 @@ public class FfmpegExportEngine internal constructor(
       is PlanningReadResult.Read -> {
         val planner =
           FfmpegPlanner(toolchain, components.effectResolvers, runtime.bytesRoot, components.audioEffectResolvers)
-        val askOf = { device: DeviceCapabilities -> Ask(spec, device, read.infos, read.openings) }
+        val askOf = { device: DeviceCapabilities ->
+          Ask(spec, device, read.infos, read.openings, undecodable = read.undecodable)
+        }
         val asked =
           if (planner.opensSources(composition)) {
             val reading = EncoderReading(toolchain)

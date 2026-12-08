@@ -31,9 +31,8 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
  * @param audioResolvers The resolvers that lower each audio effect spec to something this engine's driver can host.
  * @param ladder The order this engine's driver tries video codecs in, most preferred first.
  * @param supportsCopy Whether this driver can copy a stream across without an encoder.
- * @param muxerAccepts Whether this driver's muxer will take a source's streams without re-encoding them.
  * @param copyLimit The blocker a limit of this driver's own puts on copying a source, or null when it has none.
- * @param containers The containers this driver writes and the one it picks when the spec asks for none.
+ * @param containers The containers this driver writes and copies into, and the gaps its muxers have.
  */
 @InternalFilmstripApi
 public class PlannedExportEngine(
@@ -44,7 +43,6 @@ public class PlannedExportEngine(
   private val parity: Map<EffectId, EffectParity>,
   ladder: List<VideoCodec>,
   supportsCopy: Boolean,
-  muxerAccepts: (MediaInfo) -> Boolean,
   copyLimit: (MediaInfo) -> CopyBlocker? = { null },
   containers: ContainerSupport,
 ) : LoweringExportEngine() {
@@ -57,7 +55,6 @@ public class PlannedExportEngine(
       unclaimedMessage = backend::unclaimed,
       ladder = ladder,
       supportsCopy = supportsCopy,
-      muxerAccepts = muxerAccepts,
       copyLimit = copyLimit,
       transitionLimit = backend::transitionLimit,
       layerLimit = backend::layerLimit,
@@ -92,7 +89,17 @@ public class PlannedExportEngine(
         is PlanningReadResult.Failed -> return refusedLowering(result.error)
         is PlanningReadResult.Read -> result
       }
-    val asked = Ask(spec, read.device, read.infos, read.openings, layoutSize, grade, previewClock = previewClock)
+    val asked =
+      Ask(
+        spec,
+        read.device,
+        read.infos,
+        read.openings,
+        layoutSize,
+        grade,
+        previewClock = previewClock,
+        undecodable = read.undecodable,
+      )
     return when (val withPackets = askedWithPackets(composition, asked)) {
       is CopyAsk.Refused -> {
         refusedLowering(withPackets.error)
@@ -114,7 +121,10 @@ public class PlannedExportEngine(
         is PlanningReadResult.Failed -> return ExportGrade.Refused(result.error)
         is PlanningReadResult.Read -> result
       }
-    return when (val withPackets = askedWithPackets(composition, Ask(spec, read.device, read.infos, read.openings))) {
+    return when (
+      val withPackets =
+        askedWithPackets(composition, Ask(spec, read.device, read.infos, read.openings, undecodable = read.undecodable))
+    ) {
       is CopyAsk.Refused -> ExportGrade.Refused(withPackets.error)
       is CopyAsk.Asked -> planner.exportGradeOf(composition, withPackets.ask)
     }

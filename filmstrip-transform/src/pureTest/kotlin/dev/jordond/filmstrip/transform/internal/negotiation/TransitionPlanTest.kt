@@ -68,7 +68,7 @@ class TransitionPlanTest {
     streams: Streams = Streams(keepVideo = true, keepAudio = true),
     hdrTransfer: HdrTransfer? = null,
   ): List<PlacedTransitionAsk> {
-    val ask = Ask(ExportSpec(), fixture.device(), fixture.infos(edit))
+    val ask = Ask(ExportSpec(), fixture.device(), fixture.infos(edit), undecodable = emptyMap())
     val tracks =
       fixture
         .planner()

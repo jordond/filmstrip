@@ -170,7 +170,11 @@ class SolidPlanTest {
     val edit = composition(fixture.solidClip(), fixture.clip(hdr = HdrTransfer.Pq))
     val planner = fixture.planner(solidGradeLimit = { SOLID_LIMIT })
 
-    val negotiated = planner.negotiate(edit, Ask(ExportSpec(), fixture.device(hdr = true), fixture.infos(edit)))
+    val negotiated =
+      planner.negotiate(
+        edit,
+        Ask(ExportSpec(), fixture.device(hdr = true), fixture.infos(edit), undecodable = emptyMap()),
+      )
 
     negotiated.composition.shouldNotBeNull().hdr shouldBe ResolvedHdr.ToneMap
     val adjustment =
@@ -189,8 +193,15 @@ class SolidPlanTest {
 
     val reason =
       planner
-        .negotiate(edit, Ask(ExportSpec(hdr = HdrMode.KeepHdr), fixture.device(hdr = true), fixture.infos(edit)))
-        .verdict
+        .negotiate(
+          edit,
+          Ask(
+            ExportSpec(hdr = HdrMode.KeepHdr),
+            fixture.device(hdr = true),
+            fixture.infos(edit),
+            undecodable = emptyMap(),
+          ),
+        ).verdict
         .shouldBeInstanceOf<Verdict.Incapable>()
         .reasons
         .single()
@@ -214,13 +225,16 @@ class SolidPlanTest {
     val onSdr = composition(fixture.solidClip(), fixture.clip())
     val toneMapped = composition(fixture.solidClip(), fixture.clip(hdr = HdrTransfer.Pq))
 
-    planner.negotiate(withoutSolid, Ask(ExportSpec(), device, fixture.infos(withoutSolid)))
-    planner.negotiate(onSdr, Ask(ExportSpec(), device, fixture.infos(onSdr)))
-    planner.negotiate(toneMapped, Ask(ExportSpec(hdr = HdrMode.ToneMapToSdr), device, fixture.infos(toneMapped)))
+    planner.negotiate(withoutSolid, Ask(ExportSpec(), device, fixture.infos(withoutSolid), undecodable = emptyMap()))
+    planner.negotiate(onSdr, Ask(ExportSpec(), device, fixture.infos(onSdr), undecodable = emptyMap()))
+    planner.negotiate(
+      toneMapped,
+      Ask(ExportSpec(hdr = HdrMode.ToneMapToSdr), device, fixture.infos(toneMapped), undecodable = emptyMap()),
+    )
     asked shouldBe 0
 
     planner
-      .negotiate(toneMapped, Ask(ExportSpec(), device, fixture.infos(toneMapped)))
+      .negotiate(toneMapped, Ask(ExportSpec(), device, fixture.infos(toneMapped), undecodable = emptyMap()))
       .verdict
       .shouldBeInstanceOf<Verdict.Capable>()
     asked shouldBe 1

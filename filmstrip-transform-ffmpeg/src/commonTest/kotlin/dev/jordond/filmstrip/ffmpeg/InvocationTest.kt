@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.FFMPEG_ENCODERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSpec
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
@@ -47,7 +48,32 @@ class InvocationTest {
 
   @Test
   fun `a plan with an unencodable audio codec is refused rather than encoded as aac`() {
-    assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.Vorbis) }
+    assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.None) }
+    assertFailsWith<IllegalStateException> { audioArgumentsFor(AudioCodec.Auto) }
+  }
+
+  @Test
+  fun `encodes mp3 with libmp3lame at the plan's bitrate`() {
+    val arguments = audioArgumentsFor(AudioCodec.Mp3, Bitrate.kbps(128))
+
+    arguments.after("-c:a") shouldBe "libmp3lame"
+    arguments.after("-b:a") shouldBe "128000"
+  }
+
+  @Test
+  fun `encodes flac with no audio bitrate`() {
+    val arguments = audioArgumentsFor(AudioCodec.Flac)
+
+    arguments.after("-c:a") shouldBe "flac"
+    arguments.shouldNotContain("-b:a")
+  }
+
+  @Test
+  fun `encodes vorbis with libvorbis and never the native encoder`() {
+    val arguments = audioArgumentsFor(AudioCodec.Vorbis, Bitrate.kbps(128), Container.WebM)
+
+    arguments.after("-c:a") shouldBe "libvorbis"
+    arguments.after("-b:a") shouldBe "128000"
   }
 
   @Test
@@ -89,6 +115,62 @@ class InvocationTest {
   fun `passes a preset only to the encoders that have one`() {
     argumentsFor(VideoCodec.H264, "libx264") shouldContain "-preset"
     argumentsFor(VideoCodec.Hevc, "hevc_videotoolbox").shouldNotContain("-preset")
+  }
+
+  @Test
+  fun `encodes VP8 with libvpx at good quality and a rate cap`() {
+    val arguments = argumentsFor(VideoCodec.Vp8, "libvpx")
+
+    arguments.after("-c:v") shouldBe "libvpx"
+    arguments.after("-deadline") shouldBe "good"
+    arguments.after("-cpu-used") shouldBe "4"
+    arguments.shouldContain("-maxrate")
+    arguments.shouldContain("-bufsize")
+  }
+
+  @Test
+  fun `encodes AV1 with svt at a preset and with no rate cap it refuses`() {
+    val arguments = argumentsFor(VideoCodec.Av1, "libsvtav1")
+
+    arguments.after("-c:v") shouldBe "libsvtav1"
+    arguments.after("-preset") shouldBe checkNotNull(ffmpegEncoderNamed("libsvtav1")).preset
+    arguments.shouldContain("-bufsize")
+    arguments.shouldNotContain("-maxrate")
+    arguments.after("-b:v") shouldBe PLANNED_BITRATE.bitsPerSecond.toString()
+  }
+
+  @Test
+  fun `encodes AV1 with aom at its cpu use and a rate cap`() {
+    val arguments = argumentsFor(VideoCodec.Av1, "libaom-av1")
+
+    arguments.after("-c:v") shouldBe "libaom-av1"
+    arguments.after("-cpu-used") shouldBe "6"
+    arguments.after("-row-mt") shouldBe "1"
+    arguments.shouldNotContain("-preset")
+    arguments.shouldContain("-maxrate")
+    arguments.shouldContain("-bufsize")
+  }
+
+  @Test
+  fun `every encoder the cap applies to is handed it and svt alone is not`() {
+    FFMPEG_ENCODERS.values.flatten().forEach { encoder ->
+      val codec = FFMPEG_ENCODERS.entries.first { entry -> encoder in entry.value }.key
+      val capped = argumentsFor(codec, encoder.name).contains("-maxrate")
+
+      withClue(encoder.name) { capped shouldBe (encoder.name != "libsvtav1") }
+    }
+  }
+
+  @Test
+  fun `keeps the key frame spacing for the new video encoders`() {
+    for ((codec, encoder) in listOf(VideoCodec.Vp8 to "libvpx", VideoCodec.Av1 to "libsvtav1")) {
+      val arguments = argumentsFor(codec, encoder, keyFrameSpacing = 48)
+
+      withClue(encoder) {
+        arguments.after("-g") shouldBe "48"
+        arguments.after("-keyint_min") shouldBe "48"
+      }
+    }
   }
 
   @Test

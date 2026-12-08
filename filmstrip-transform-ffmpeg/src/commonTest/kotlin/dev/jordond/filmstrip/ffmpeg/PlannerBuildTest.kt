@@ -1,7 +1,10 @@
 package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.capability.AudioEncoderCapability
+import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -26,7 +29,10 @@ import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
+import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegParity
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegPlanner
@@ -50,7 +56,7 @@ class PlannerBuildTest : PlannerCase() {
   fun `refuses a blurred fill on a build with no convolution`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape), Clip(portrait)))), fill = Fill.Blurred())
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos)).verdict
+    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "convolution"
@@ -63,11 +69,17 @@ class PlannerBuildTest : PlannerCase() {
     val spec = ExportSpec(heightPx = 720)
     val resolvers = listOf(BuiltInEffectResolver(), FilterEffectResolver())
 
-    FfmpegPlanner(toolchain(named), resolvers).lower(composition, Ask(spec, device(), infos)).graph.shouldNotBeNull()
+    FfmpegPlanner(
+      toolchain(named),
+      resolvers,
+    ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).graph.shouldNotBeNull()
 
     FILM_FILTERS.forEach { filter ->
       val verdict =
-        FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
+        FfmpegPlanner(
+          toolchain(named - filter),
+          resolvers,
+        ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
         val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
@@ -84,11 +96,17 @@ class PlannerBuildTest : PlannerCase() {
     val spec = ExportSpec(heightPx = 720)
     val resolvers = listOf(BuiltInEffectResolver(), FilterEffectResolver())
 
-    FfmpegPlanner(toolchain(named), resolvers).lower(composition, Ask(spec, device(), infos)).graph.shouldNotBeNull()
+    FfmpegPlanner(
+      toolchain(named),
+      resolvers,
+    ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).graph.shouldNotBeNull()
 
     CRT_FILTERS.forEach { filter ->
       val verdict =
-        FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
+        FfmpegPlanner(
+          toolchain(named - filter),
+          resolvers,
+        ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
         val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
@@ -106,11 +124,17 @@ class PlannerBuildTest : PlannerCase() {
     val spec = ExportSpec(heightPx = 720)
     val resolvers = listOf(BuiltInEffectResolver(), FilterEffectResolver())
 
-    FfmpegPlanner(toolchain(named), resolvers).lower(composition, Ask(spec, device(), infos)).graph.shouldNotBeNull()
+    FfmpegPlanner(
+      toolchain(named),
+      resolvers,
+    ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).graph.shouldNotBeNull()
 
     LUT_FILTERS.forEach { filter ->
       val verdict =
-        FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
+        FfmpegPlanner(
+          toolchain(named - filter),
+          resolvers,
+        ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
         val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
@@ -127,11 +151,17 @@ class PlannerBuildTest : PlannerCase() {
     val spec = ExportSpec(heightPx = 720)
     val resolvers = listOf(BuiltInEffectResolver(), FilterEffectResolver())
 
-    FfmpegPlanner(toolchain(named), resolvers).lower(composition, Ask(spec, device(), infos)).graph.shouldNotBeNull()
+    FfmpegPlanner(
+      toolchain(named),
+      resolvers,
+    ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).graph.shouldNotBeNull()
 
     NIGHT_VISION_FILTERS.forEach { filter ->
       val verdict =
-        FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
+        FfmpegPlanner(
+          toolchain(named - filter),
+          resolvers,
+        ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
         val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
@@ -148,11 +178,17 @@ class PlannerBuildTest : PlannerCase() {
     val spec = ExportSpec(heightPx = 720)
     val resolvers = listOf(BuiltInEffectResolver(), FilterEffectResolver())
 
-    FfmpegPlanner(toolchain(named), resolvers).lower(composition, Ask(spec, device(), infos)).graph.shouldNotBeNull()
+    FfmpegPlanner(
+      toolchain(named),
+      resolvers,
+    ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).graph.shouldNotBeNull()
 
     VHS_FILTERS.forEach { filter ->
       val verdict =
-        FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
+        FfmpegPlanner(
+          toolchain(named - filter),
+          resolvers,
+        ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
         val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
@@ -169,11 +205,17 @@ class PlannerBuildTest : PlannerCase() {
     val spec = ExportSpec(heightPx = 720)
     val resolvers = listOf(BuiltInEffectResolver(), FilterEffectResolver())
 
-    FfmpegPlanner(toolchain(named), resolvers).lower(composition, Ask(spec, device(), infos)).graph.shouldNotBeNull()
+    FfmpegPlanner(
+      toolchain(named),
+      resolvers,
+    ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).graph.shouldNotBeNull()
 
     GLITCH_FILTERS.forEach { filter ->
       val verdict =
-        FfmpegPlanner(toolchain(named - filter), resolvers).lower(composition, Ask(spec, device(), infos)).verdict
+        FfmpegPlanner(
+          toolchain(named - filter),
+          resolvers,
+        ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).verdict
       withClue(filter) {
         val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
         val unsupported = reason.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
@@ -216,7 +258,7 @@ class PlannerBuildTest : PlannerCase() {
 
     val verdict =
       planner(toolchain(CATALOGUE_FILTERS + BLUR_FILTERS))
-        .lower(composition, Ask(ExportSpec(), device(), infos))
+        .lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap()))
         .verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
@@ -231,7 +273,7 @@ class PlannerBuildTest : PlannerCase() {
         fill = Fill.Blurred(),
       )
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos)).verdict
+    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
 
     verdict.shouldBeInstanceOf<Verdict.Capable>()
   }
@@ -280,7 +322,12 @@ class PlannerBuildTest : PlannerCase() {
   fun `an unavailable codec falls back to h264 and reports it`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(videoCodec = VideoCodec.Hevc), device(), infos)).verdict
+    val verdict =
+      planner()
+        .lower(
+          composition,
+          Ask(ExportSpec(videoCodec = VideoCodec.Hevc), device(), infos, undecodable = emptyMap()),
+        ).verdict
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
     degraded.plan.output.videoCodec shouldBe VideoCodec.H264
@@ -292,7 +339,11 @@ class PlannerBuildTest : PlannerCase() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
     val device = device(listOf(VideoCodec.H264, VideoCodec.Vp9))
 
-    val lowering = planner().lower(composition, Ask(ExportSpec(videoCodec = VideoCodec.Vp9), device, infos))
+    val lowering =
+      planner().lower(
+        composition,
+        Ask(ExportSpec(videoCodec = VideoCodec.Vp9), device, infos, undecodable = emptyMap()),
+      )
 
     lowering.verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -301,10 +352,99 @@ class PlannerBuildTest : PlannerCase() {
   }
 
   @Test
+  fun `plans VP8 into webm with opus when none is asked`() {
+    val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
+    val device = device(listOf(VideoCodec.H264, VideoCodec.Vp8), audio = listOf(AudioCodec.Aac, AudioCodec.Opus))
+
+    val lowering =
+      planner().lower(
+        composition,
+        Ask(ExportSpec(videoCodec = VideoCodec.Vp8), device, infos, undecodable = emptyMap()),
+      )
+
+    val plan = planOf(lowering.verdict)
+    plan.output.videoCodec shouldBe VideoCodec.Vp8
+    plan.output.container shouldBe Container.WebM
+    plan.output.audioCodec shouldBe AudioCodec.Opus
+    lowering.graph!!.videoEncoder shouldBe "libvpx"
+  }
+
+  @Test
+  fun `a source that is already AV1 is matched and written into mp4`() {
+    val source = MediaSource.ofPath("/clips/av1.mp4")
+    val composition = Composition(listOf(Track(listOf(Clip(source)))))
+    val sourceInfos = infos + (source to info(Size(1920, 1080), 4_000.milliseconds, codec = "av01"))
+    val device = device(listOf(VideoCodec.H264, VideoCodec.Av1), audio = listOf(AudioCodec.Aac, AudioCodec.Opus))
+
+    val lowering =
+      planner().lower(
+        composition,
+        Ask(
+          ExportSpec(videoCodec = VideoCodec.MatchSource, heightPx = 720),
+          device,
+          sourceInfos,
+          undecodable = emptyMap(),
+        ),
+      )
+
+    val plan = planOf(lowering.verdict)
+    plan.output.videoCodec shouldBe VideoCodec.Av1
+    plan.output.container shouldBe Container.Mp4
+    lowering.graph!!.videoEncoder shouldBe "libsvtav1"
+  }
+
+  @Test
+  fun `AV1 asked for a kept HDR grade falls back to HEVC and reports it`() {
+    val composition = Composition(listOf(Track(listOf(Clip(graded)))))
+    val device =
+      device(listOf(VideoCodec.H264, VideoCodec.Hevc, VideoCodec.Av1), supportsHdrEncoding = true)
+
+    val verdict =
+      planner()
+        .lower(
+          composition,
+          Ask(
+            ExportSpec(videoCodec = VideoCodec.Av1, hdr = HdrMode.KeepHdr, heightPx = 720),
+            device,
+            infos,
+            undecodable = emptyMap(),
+          ),
+        ).verdict
+
+    val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
+    degraded.plan.output.videoCodec shouldBe VideoCodec.Hevc
+    degraded.adjustments.map { it.kind } shouldContain AdjustmentKind.CodecFallback
+  }
+
+  @Test
+  fun `a webm asked with no codec picks VP9, and AV1 when the build has no VP9`() {
+    val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
+    val audio = listOf(AudioCodec.Aac, AudioCodec.Opus)
+    val spec = ExportSpec(container = Container.WebM)
+
+    val both = device(listOf(VideoCodec.H264, VideoCodec.Vp9, VideoCodec.Av1, VideoCodec.Vp8), audio = audio)
+    val noVp9 = device(listOf(VideoCodec.H264, VideoCodec.Av1, VideoCodec.Vp8), audio = audio)
+
+    planOf(
+      planner().lower(composition, Ask(spec, both, infos, undecodable = emptyMap())).verdict,
+    ).output.videoCodec shouldBe
+      VideoCodec.Vp9
+    planOf(
+      planner().lower(composition, Ask(spec, noVp9, infos, undecodable = emptyMap())).verdict,
+    ).output.videoCodec shouldBe
+      VideoCodec.Av1
+  }
+
+  @Test
   fun `a codec this build cannot encode falls back to h264 and reports it`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(videoCodec = VideoCodec.Vp9), device(), infos)).verdict
+    val verdict =
+      planner()
+        .lower(
+          composition,
+          Ask(ExportSpec(videoCodec = VideoCodec.Vp9), device(), infos, undecodable = emptyMap()),
+        ).verdict
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
     degraded.plan.output.videoCodec shouldBe VideoCodec.H264
@@ -317,7 +457,12 @@ class PlannerBuildTest : PlannerCase() {
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val sourceInfos = infos + (source to info(Size(1920, 1080), 4_000.milliseconds, codec = "mpeg2video"))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(listOf(VideoCodec.Hevc)), sourceInfos)).verdict
+    val verdict =
+      planner()
+        .lower(
+          composition,
+          Ask(ExportSpec(), device(listOf(VideoCodec.Hevc)), sourceInfos, undecodable = emptyMap()),
+        ).verdict
 
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -328,7 +473,12 @@ class PlannerBuildTest : PlannerCase() {
   fun `a build with no video encoder at all is refused`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(emptyList()), infos)).verdict
+    val verdict =
+      planner()
+        .lower(
+          composition,
+          Ask(ExportSpec(), device(emptyList()), infos, undecodable = emptyMap()),
+        ).verdict
 
     verdict
       .shouldBeInstanceOf<Verdict.Incapable>()
@@ -336,4 +486,25 @@ class PlannerBuildTest : PlannerCase() {
       .single()
       .shouldBeInstanceOf<FilmstripError.NoEncoder>()
   }
+
+  private fun planOf(verdict: Verdict): ExportPlan =
+    when (verdict) {
+      is Verdict.Capable -> verdict.plan
+      is Verdict.Degraded -> verdict.plan
+      is Verdict.Incapable -> error("the plan was refused: ${verdict.reasons.map { it.message }}")
+    }
+
+  private fun device(
+    codecs: List<VideoCodec>,
+    audio: List<AudioCodec>,
+    supportsHdrEncoding: Boolean = false,
+  ): DeviceCapabilities =
+    with(device(codecs, supportsHdrEncoding)) {
+      DeviceCapabilities(
+        video = video,
+        audio = audio.map { AudioEncoderCapability(it, listOf(44_100, 48_000), 8) },
+        supportsHdrEncoding = supportsHdrEncoding,
+        concurrentSessionBudget = null,
+      )
+    }
 }

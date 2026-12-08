@@ -15,8 +15,8 @@ import dev.jordond.filmstrip.export.VideoRate
  * A bitrate the spec asks for is used as given. Otherwise a spec on [VideoCodec.MatchSource] takes [source], the rate
  * of the source's own audio, and anything else takes a rate per channel from its video tier times the channel count.
  * [VideoRate.Auto] and [VideoRate.Fixed] read as [DEFAULT_QUALITY]. Every answer is then held to [audioBitrateRangeOf].
- * ALAC is lossless and takes no bitrate. Neither do MP3, FLAC and Vorbis, which no backend encodes, nor
- * [AudioCodec.Auto], which only a negotiation that writes no file leaves unresolved.
+ * ALAC and FLAC are lossless and take no bitrate. Neither does [AudioCodec.Auto], which only a negotiation that writes
+ * no file leaves unresolved.
  *
  * The planner is the only caller, and every backend reads the answer off the plan's output format.
  */
@@ -38,8 +38,9 @@ public fun resolveAudioBitrate(
 /**
  * The bitrates every backend's [codec] encoder takes for [channelCount] channels, or null when [codec] takes none.
  *
- * AAC is held to 32 to 160 kbps a channel, which AudioToolbox, ffmpeg's encoder and MediaCodec all accept. Opus is
- * held to 6 to 255 kbps a channel, the range libopus documents.
+ * AAC and MP3 are held to 32 to 160 kbps a channel, which every encoder of them accepts. Vorbis is held to the same a
+ * channel, and to at least 64 kbps in all, the lowest libvorbis writes near the rate it is asked for on one channel.
+ * Opus is held to 6 to 255 kbps a channel, the range libopus documents.
  */
 @InternalFilmstripApi
 public fun audioBitrateRangeOf(
@@ -48,12 +49,13 @@ public fun audioBitrateRangeOf(
 ): LongRange? {
   val (low, high) =
     when (codec) {
-      AudioCodec.Aac -> AAC_MIN to AAC_MAX
+      AudioCodec.Aac,
+      AudioCodec.Mp3,
+      -> AAC_MIN to AAC_MAX
+      AudioCodec.Vorbis -> return maxOf(AAC_MIN * channelCount, LIBVORBIS_MIN_TOTAL)..AAC_MAX * channelCount
       AudioCodec.Opus -> OPUS_MIN to OPUS_MAX
       AudioCodec.Alac,
-      AudioCodec.Mp3,
       AudioCodec.Flac,
-      AudioCodec.Vorbis,
       AudioCodec.None,
       AudioCodec.Auto,
       -> return null
@@ -89,5 +91,6 @@ private val OPUS_TIERS =
 
 private const val AAC_MIN = 32_000L
 private const val AAC_MAX = 160_000L
+private const val LIBVORBIS_MIN_TOTAL = 64_000L
 private const val OPUS_MIN = 6_000L
 private const val OPUS_MAX = 255_000L

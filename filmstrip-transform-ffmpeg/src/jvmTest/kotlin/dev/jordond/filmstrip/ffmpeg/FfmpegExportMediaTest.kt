@@ -12,22 +12,27 @@ import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.geometry.scale
 import dev.jordond.filmstrip.effects.overlay.textOverlay
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FFMPEG_ENCODERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.ffmpegEncoders
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.ENCODE_DEADLINE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.ffprobe
+import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
+import dev.jordond.filmstrip.ffmpeg.support.hostFfprobe
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
+import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
 import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
@@ -49,6 +54,8 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val TOLERANCE = 0.15
+
+private const val SVT_AV1_VBR_SPREAD = 4.0
 
 class FfmpegExportMediaTest {
   private val fixture = FfmpegExportFixture()
@@ -189,6 +196,23 @@ class FfmpegExportMediaTest {
       ffprobe(output.absolutePath).endsWith("${plan.output.videoCodec.toString().lowercase()} aac") shouldBe true
 
       output.delete()
+    }
+
+  @Test
+  fun `writes VP8 into webm at the planned bitrate and key frame spacing`() =
+    runTest(timeout = TIMEOUT) {
+      assertNewCodecExport(VideoCodec.Vp8, Container.WebM, "vp8", noise = 30) {
+        it *
+          (1 - TOLERANCE)..it * (1 + TOLERANCE)
+      }
+    }
+
+  @Test
+  fun `writes AV1 into mp4 within the SVT-AV1 rate spread and at the planned key frame spacing`() =
+    runTest(timeout = TIMEOUT) {
+      assertNewCodecExport(VideoCodec.Av1, Container.Mp4, "av1", noise = 44) {
+        it / SVT_AV1_VBR_SPREAD..it * SVT_AV1_VBR_SPREAD
+      }
     }
 
   @Test
@@ -387,4 +411,90 @@ class FfmpegExportMediaTest {
       error.tool shouldBe "ffmpeg"
       error.foundVersion shouldBe null
     }
+
+  private suspend fun assertNewCodecExport(
+    codec: VideoCodec,
+    container: Container,
+    probeName: String,
+    noise: Int,
+    accepted: (Double) -> ClosedFloatingPointRange<Double>,
+  ) {
+    if (!fixture.available()) return
+    val capabilities =
+      fixture.filmstrip
+        .capabilities()
+        .shouldBeInstanceOf<CapabilitiesResult.Success>()
+        .capabilities
+    if (capabilities.encoderFor(codec) == null) return
+    val source = videoNoiseClip(noise)
+    val output = File.createTempFile("filmstrip-$probeName", ".${container.fileExtension()}").also { it.delete() }
+    val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
+    val spec = ExportSpec(videoCodec = codec)
+
+    val plan = fixture.plannedRun(composition, spec)
+    plan.output.videoCodec shouldBe codec
+    plan.output.container shouldBe container
+    val planned = plan.output.bitrate.shouldNotBeNull()
+    val spacing = plan.output.keyFrameSpacing.shouldNotBeNull()
+    spacing shouldBe keyFrameIntervalOf(spec, plan.output.frameRate)
+
+    fixture.exported(plan, output)
+
+    probeField(output.absolutePath, "codec_name") shouldBe probeName
+    val measured = probeEntries(output.absolutePath, "format=bit_rate").toLong()
+    withClue("measured $measured bps against a planned ${planned.bitsPerSecond}") {
+      (measured.toDouble() in accepted(planned.bitsPerSecond.toDouble())) shouldBe true
+    }
+    val keyFrames = keyFrameIndices(output)
+    withClue("key frames at $keyFrames, planned every $spacing") {
+      keyFrames.zipWithNext { from, to -> to - from }.max() shouldBe spacing
+    }
+    output.delete()
+    source.delete()
+  }
+
+  private fun videoNoiseClip(noise: Int): File {
+    val clip = File.createTempFile("filmstrip-video-noise", ".mp4").also { it.delete() }
+    ProcessBuilder(
+      hostFfmpeg,
+      "-y",
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=gray:s=640x360:r=30:d=4,noise=alls=$noise:allf=t",
+      "-c:v",
+      "libx264",
+      "-crf",
+      "12",
+      clip.path,
+    ).inheritIO().start().waitFor() shouldBe 0
+    return clip
+  }
+
+  private fun keyFrameIndices(file: File): List<Int> {
+    val process =
+      ProcessBuilder(
+        hostFfprobe,
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "packet=pts_time,flags",
+        "-of",
+        "csv=p=0",
+        file.absolutePath,
+      ).start()
+    val packets =
+      process
+        .inputReader()
+        .readLines()
+        .filter { it.isNotBlank() }
+        .map { it.substringBefore(',').trim().toDouble() to it.substringAfter(',').startsWith('K') }
+        .sortedBy { it.first }
+    process.waitFor()
+    return packets.indices.filter { packets[it].second }
+  }
 }

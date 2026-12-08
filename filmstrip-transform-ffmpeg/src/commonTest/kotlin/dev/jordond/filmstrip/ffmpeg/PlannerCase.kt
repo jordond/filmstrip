@@ -79,7 +79,7 @@ abstract class PlannerCase {
   internal fun capablePlan(
     composition: Composition,
     spec: ExportSpec,
-  ) = when (val verdict = planner().lower(composition, Ask(spec, device(), infos)).verdict) {
+  ) = when (val verdict = planner().lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).verdict) {
     is Verdict.Capable -> verdict.plan
     is Verdict.Degraded -> verdict.plan
     is Verdict.Incapable -> error("Expected a plan, got ${verdict.reasons.map { it.message }}")
@@ -89,7 +89,8 @@ abstract class PlannerCase {
     composition: Composition,
     spec: ExportSpec,
     toolchain: Toolchain = toolchain(),
-  ): String = planner(toolchain).lower(composition, Ask(spec, device(), infos)).graph!!.filterGraph
+  ): String =
+    planner(toolchain).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap())).graph!!.filterGraph
 
   internal fun toolchain(filters: Set<String> = CATALOGUE_FILTERS) =
     Toolchain(

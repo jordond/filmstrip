@@ -104,7 +104,17 @@ public class BrowserExportEngine internal constructor(
         return refusedLowering(expired.error)
       }
     val device = if (opaque.isEmpty()) read.device else read.device.withoutHdrEncoding()
-    val asked = Ask(spec, device, read.infos, read.openings, layoutSize, grade, previewClock = previewClock)
+    val asked =
+      Ask(
+        spec,
+        device,
+        read.infos,
+        read.openings,
+        layoutSize,
+        grade,
+        previewClock = previewClock,
+        undecodable = read.undecodable,
+      )
     return when (val withPackets = askedWithPackets(composition, asked)) {
       is CopyAsk.Refused -> {
         refusedLowering(withPackets.error)
@@ -135,7 +145,10 @@ public class BrowserExportEngine internal constructor(
         return ExportGrade.Refused(expired.error)
       }
     val device = if (opaque.isEmpty()) read.device else read.device.withoutHdrEncoding()
-    return when (val withPackets = askedWithPackets(composition, Ask(spec, device, read.infos, read.openings))) {
+    return when (
+      val withPackets =
+        askedWithPackets(composition, Ask(spec, device, read.infos, read.openings, undecodable = read.undecodable))
+    ) {
       is CopyAsk.Refused -> ExportGrade.Refused(withPackets.error)
       is CopyAsk.Asked -> planner.exportGradeOf(composition, withPackets.ask, opaque)
     }
@@ -206,7 +219,12 @@ public class BrowserExportEngine internal constructor(
         return
       }
 
-    val verified = if (render.writesVideo) result.file.verify() else result.file.verifyAudio()
+    val verified =
+      when {
+        !render.writesVideo -> result.file.verifyAudio()
+        path == ExportPath.Copy -> result.file.verifyCopied()
+        else -> result.file.verify()
+      }
     if (verified == null) {
       emit(
         ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),

@@ -50,7 +50,7 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
     val clip = Clip(source("a"))
     val spec = ExportSpec(videoCodec = VideoCodec.Auto, audioCodec = AudioCodec.None)
     val vp9AndHevcOnly = device(VideoCodec.Vp9, VideoCodec.Hevc)
-    val ask = Ask(spec, vp9AndHevcOnly, mapOf(clip.source to info()))
+    val ask = Ask(spec, vp9AndHevcOnly, mapOf(clip.source to info()), undecodable = emptyMap())
     val verdict = planner.lower(compositionOf(listOf(clip)), ask).verdict
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -66,13 +66,13 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
   }
 
   @Test
-  fun vp9GoesToWebm() {
+  fun vp9GoesToMp4() {
     val spec = ExportSpec(videoCodec = VideoCodec.Vp9, audioCodec = AudioCodec.None)
     val lowering = lower(compositionOf(listOf(Clip(source("a")))), spec)
     lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     lowering.graph
       .shouldNotBeNull()
-      .container shouldBe Container.WebM
+      .container shouldBe Container.Mp4
   }
 
   @Test
@@ -92,23 +92,27 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
   }
 
   @Test
-  fun vp9WithAacAndOpusListedPlansOpus() {
+  fun vp9WithAacAndOpusListedPlansAacInMp4() {
     val encoders = listOf(BROWSER_AAC_ENCODER, BROWSER_OPUS_ENCODER)
 
     val auto = audioExport(ExportSpec(videoCodec = VideoCodec.Vp9), encoders)
     val aac = audioExport(ExportSpec(videoCodec = VideoCodec.Vp9, audioCodec = AudioCodec.Aac), encoders)
 
     auto.verdict.shouldBeInstanceOf<Verdict.Capable>()
-    auto.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Opus
-    auto.graph.shouldNotBeNull().container shouldBe Container.WebM
-    val fallback =
-      aac.verdict
-        .shouldBeInstanceOf<Verdict.Degraded>()
-        .adjustments
-        .single()
-    fallback.kind shouldBe AdjustmentKind.CodecFallback
-    fallback.resolved shouldBe AudioCodec.Opus.toString()
-    aac.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Opus
+    auto.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Aac
+    auto.graph.shouldNotBeNull().container shouldBe Container.Mp4
+    aac.verdict.shouldBeInstanceOf<Verdict.Capable>()
+    aac.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Aac
+    aac.graph.shouldNotBeNull().container shouldBe Container.Mp4
+  }
+
+  @Test
+  fun vp9WithOnlyOpusListedPlansOpusInMp4() {
+    val lowering = audioExport(ExportSpec(videoCodec = VideoCodec.Vp9), listOf(BROWSER_OPUS_ENCODER))
+
+    lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
+    lowering.graph.shouldNotBeNull().audioCodec shouldBe AudioCodec.Opus
+    lowering.graph.shouldNotBeNull().container shouldBe Container.Mp4
   }
 
   @Test
@@ -122,12 +126,12 @@ class BrowserPlannerCodecTest : BrowserPlannerCase() {
   }
 
   @Test
-  fun audioOnlyOpusPlansWebm() {
+  fun audioOnlyOpusPlansMp4() {
     val lowering = audioExport(ExportSpec(), listOf(BROWSER_OPUS_ENCODER), AudioSpec.AudioOnly)
 
     val render = lowering.graph.shouldNotBeNull()
     render.audioCodec shouldBe AudioCodec.Opus
-    render.container shouldBe Container.WebM
+    render.container shouldBe Container.Mp4
   }
 
   @Test

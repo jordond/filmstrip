@@ -20,7 +20,6 @@ import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
 import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
-import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 
 /**
@@ -86,7 +85,6 @@ internal fun avFoundationExportEngine(
     parity = AV_PARITY,
     ladder = AV_LADDER,
     supportsCopy = true,
-    muxerAccepts = { info -> Mp4Copy.accepts(info) },
     containers = AV_CONTAINERS,
   )
 
@@ -96,7 +94,6 @@ internal val AV_CONTAINERS: ContainerSupport =
   ContainerSupport(
     writes = setOf(Container.Mp4, Container.Mov),
     copies = setOf(Container.Mp4, Container.Mov),
-    pick = { _, _, _ -> Container.Mp4 },
   )
 
 private val AV_PARITY: Map<EffectId, EffectParity> =

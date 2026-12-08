@@ -85,7 +85,13 @@ class BrowserPlannerTest : BrowserPlannerCase() {
     val heard =
       AudioTrackInfo(AudioTrackId(1), trackCodecOf("mp4a"), 48_000, 2, null, language = null, isDefault = true)
     val spec = ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.Aac)
-    val ask = Ask(spec, device(VideoCodec.H264, VideoCodec.Vp9), mapOf(clip.source to info(audio = heard)))
+    val ask =
+      Ask(
+        spec,
+        device(VideoCodec.H264, VideoCodec.Vp9),
+        mapOf(clip.source to info(audio = heard)),
+        undecodable = emptyMap(),
+      )
 
     val render = hosting.lower(composition, ask).graph.shouldNotBeNull()
 
@@ -332,7 +338,7 @@ class BrowserPlannerTest : BrowserPlannerCase() {
       foreign
         .lower(
           composition,
-          Ask(videoSpec(), device(VideoCodec.H264), infosOf(composition)),
+          Ask(videoSpec(), device(VideoCodec.H264), infosOf(composition), undecodable = emptyMap()),
         ).graph
         .shouldNotBeNull()
 

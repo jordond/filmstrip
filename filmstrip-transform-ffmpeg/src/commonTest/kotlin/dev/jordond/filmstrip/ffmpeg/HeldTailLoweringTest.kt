@@ -230,7 +230,7 @@ class HeldTailLoweringTest {
 
   private fun lowered(composition: Composition): LoweredExport<Invocation> =
     FfmpegPlanner(TOOLCHAIN, listOf(BuiltInEffectResolver()))
-      .lower(composition, Ask(ExportSpec(frameRate = FrameRate.of(GRID_RATE)), DEVICE, infos))
+      .lower(composition, Ask(ExportSpec(frameRate = FrameRate.of(GRID_RATE)), DEVICE, infos, undecodable = emptyMap()))
 
   private fun negotiatedOf(lowering: LoweredExport<Invocation>): ResolvedComposition =
     withClue("the edit was refused: ${lowering.verdict}") { lowering.export.composition.shouldNotBeNull() }

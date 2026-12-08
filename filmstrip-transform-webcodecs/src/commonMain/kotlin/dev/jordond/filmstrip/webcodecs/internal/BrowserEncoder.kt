@@ -14,18 +14,16 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.AudioBufferSource
 import dev.jordond.filmstrip.webcodecs.internal.interop.Blob
 import dev.jordond.filmstrip.webcodecs.internal.interop.BufferTarget
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
-import dev.jordond.filmstrip.webcodecs.internal.interop.MovOutputFormat
-import dev.jordond.filmstrip.webcodecs.internal.interop.Mp4OutputFormat
 import dev.jordond.filmstrip.webcodecs.internal.interop.Output
 import dev.jordond.filmstrip.webcodecs.internal.interop.Quality
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSampleSource
-import dev.jordond.filmstrip.webcodecs.internal.interop.WebMOutputFormat
 import dev.jordond.filmstrip.webcodecs.internal.interop.await
 import dev.jordond.filmstrip.webcodecs.internal.interop.jsArrayOf
+import dev.jordond.filmstrip.webcodecs.internal.interop.mimeTypeOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.muxAudioCodecKey
+import dev.jordond.filmstrip.webcodecs.internal.interop.outputFormatOf
 import kotlin.js.ExperimentalWasmJsInterop
-import kotlin.js.JsAny
 
 internal class BrowserEncoder private constructor(
   private val output: Output,
@@ -67,16 +65,10 @@ internal class BrowserEncoder private constructor(
       val container = render.container
 
       val target = BufferTarget()
-      val format: JsAny =
-        when (container) {
-          Container.Mp4 -> Mp4OutputFormat()
-          Container.WebM -> WebMOutputFormat()
-          Container.Mov -> MovOutputFormat()
-        }
       val output =
         Output(
           JsOptions()
-            .put("format", format)
+            .put("format", outputFormatOf(container))
             .put("target", target)
             .build(),
         )
@@ -114,7 +106,7 @@ internal class BrowserEncoder private constructor(
         }
 
       output.start().await()
-      val mimeType = if (video != null) "video/$container" else "audio/$container"
+      val mimeType = mimeTypeOf(container, video != null)
       return BrowserEncoder(
         output = output,
         videoSource = videoSource,

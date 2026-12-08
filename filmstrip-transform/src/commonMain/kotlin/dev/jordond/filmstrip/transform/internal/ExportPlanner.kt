@@ -88,11 +88,10 @@ public val DEFAULT_HDR_LADDER: List<VideoCodec> = listOf(VideoCodec.Hevc)
  * the order this engine tries video codecs in, most preferred first, [hdrLadder] is the same but for
  * an export that keeps HDR, [noteOf] is what to tell a caller about an effect this engine only
  * approximates, `supportsCopy` says whether it can copy a stream across without an encoder at
- * all, `muxerAccepts` says whether the muxer will take a source's streams without re-encoding them,
- * `transitionLimit` answers why it cannot draw a transition, `layerLimit` why it cannot draw a layer, `copyLimit`
+ * all, `transitionLimit` answers why it cannot draw a transition, `layerLimit` why it cannot draw a layer, `copyLimit`
  * names the blocker a limit of the engine's own puts on copying a source, [canToneMap]
- * says whether it can bring an HDR grade down to SDR, and [containers] says which files it writes and which one it
- * picks when the spec asks for none.
+ * says whether it can bring an HDR grade down to SDR, and [containers] says which files it writes and copies into
+ * and the gaps its muxers have. A stream copy is written in the container `copyContainer` names.
  */
 @InternalFilmstripApi
 public class ExportPlanner(
@@ -103,7 +102,6 @@ public class ExportPlanner(
   unclaimedMessage: (EffectId) -> String,
   private val ladder: List<VideoCodec>,
   supportsCopy: Boolean,
-  muxerAccepts: (MediaInfo) -> Boolean,
   private val transitionLimit: (TransitionAsk) -> String?,
   private val layerLimit: (LayerAsk) -> String?,
   private val noteOf: (EffectId) -> String? = { null },
@@ -117,7 +115,7 @@ public class ExportPlanner(
 ) {
   private val lowering = StageLowering(resolvers, unclaimedMessage)
   private val audioLowering = AudioEffectLowering(audioResolvers)
-  private val copySupport = CopySupport(supportsCopy, muxerAccepts, copyLimit, containers.copies)
+  private val copySupport = CopySupport(supportsCopy, containers, copyLimit)
 
   /**
    * Negotiates [composition] against what [ask] read into a verdict and the graph an export would run.
@@ -259,11 +257,15 @@ public class ExportPlanner(
     val streams = streamsOf(authored, ask.spec, ask.infos)
     structuralRefusal(authored, ask.spec, ask.infos, streams)?.let { return Phase.Refused(it) }
     containerRefusal(ask.spec, containers)?.let { return Phase.Refused(it) }
+    if (streams.keepVideo) videolessUndecodable(authored, ask)?.let { return Phase.Refused(it) }
     val inert = withoutInert(authored, ask, framingOf(authored, ask).orElse { return Phase.Refused(it) }, streams)
     val framing = framingOf(inert.edit, ask).orElse { return Phase.Refused(it) }
     val grade =
       gradeOf(inert.edit, ask, framing, copySupport, canToneMap, toneMapLimit, solidGradeLimit)
         .orElse { return Phase.Refused(it) }
+    if (streams.keepVideo && (ask.writesNoFile || grade.path == ExportPath.Transcode)) {
+      undecodableIn(inert.edit, ask)?.let { return Phase.Refused(it) }
+    }
     (inert.edit.fill as? Fill.Blurred)
       ?.let {
         fillLimit(
@@ -272,6 +274,24 @@ public class ExportPlanner(
       }?.let { return Phase.Refused(invalid(CompositionProblem.FillBlur, "Fill.Blurred: $it")) }
     return Phase.Next(Graded(streams, inert.edit, inert.notices, framing, grade))
   }
+
+  private fun videolessUndecodable(
+    edit: Composition,
+    ask: Ask,
+  ): FilmstripError? =
+    edit.tracks
+      .flatMap { it.clips }
+      .firstOrNull { it.source in ask.undecodable && ask.infos[it.source]?.video == null }
+      ?.let { ask.undecodable.getValue(it.source) }
+
+  private fun undecodableIn(
+    edit: Composition,
+    ask: Ask,
+  ): FilmstripError? =
+    edit.tracks
+      .flatMap { it.clips }
+      .firstOrNull { it.source in ask.undecodable }
+      ?.let { ask.undecodable.getValue(it.source) }
 
   private fun settle(
     authored: Composition,
@@ -347,6 +367,7 @@ public class ExportPlanner(
     val video = encoding.video.codec.takeUnless { edit.audio == AudioSpec.AudioOnly }
     val hdr = grade.hdrTransfer != null
     val copied = grade.path == ExportPath.Copy
+    val copyContainer = grade.copyContainer.takeIf { copied }
     val audio =
       resolveAudioCodec(
         spec = ask.spec,
@@ -358,7 +379,14 @@ public class ExportPlanner(
         container = containerLabel(ask.spec, video, hdr, containers),
       ) { codec -> carriesAudio(ask.spec, video, codec, hdr, containers) }
     val container =
-      resolveContainer(ask.spec, video, audio.codec, hdr, copied, containers).orElse { return refused(it) }
+      resolveContainer(
+        ask.spec,
+        video,
+        audio.codec,
+        hdr,
+        copyContainer,
+        containers,
+      ).orElse { return refused(it) }
     val output = outputFormatOf(ask, framing, grade, encoding, audio, timeline.tracks, container)
     if (!streams.keepVideo &&
       output.audioCodec == AudioCodec.None

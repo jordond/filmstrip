@@ -51,8 +51,8 @@ class CrossEngineLadderTest {
         .planner(
           resolvers = emptyList(),
           ladder = ladder,
-          muxerAccepts = { false },
-        ).negotiate(composition, Ask(ExportSpec(), device, fixture.infos(composition)))
+          containers = MUXER_REFUSES_COPY,
+        ).negotiate(composition, Ask(ExportSpec(), device, fixture.infos(composition), undecodable = emptyMap()))
     return export.verdict
       .shouldBeInstanceOf<Verdict.Capable>()
       .plan.output.videoCodec

@@ -313,7 +313,7 @@ internal suspend fun makeClipWithAudioTracks(
   return (target.buffer ?: error("the fixture muxer produced no buffer")).toByteArray()
 }
 
-private fun toneSample(
+internal fun toneSample(
   audioFrames: Int,
   sampleRate: Int,
   toneHzAt: (seconds: Double) -> Double,

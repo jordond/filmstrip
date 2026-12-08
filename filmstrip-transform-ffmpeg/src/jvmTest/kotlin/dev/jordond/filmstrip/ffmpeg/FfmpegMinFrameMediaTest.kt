@@ -60,9 +60,9 @@ class FfmpegMinFrameMediaTest {
         listOf(SMALL_HEIGHT, MIDDLE_HEIGHT).forEach { height ->
           val asked = Size((height * shape.width.toFloat() / shape.height).roundToInt(), height)
           val expected =
-            MeasuredFrame(
-              asked,
-            ).fittedBetween(encoder.minSize, encoder.maxSize, encoder.sizeAlignment).shouldNotBeNull()
+            MeasuredFrame(asked, shape.aspect)
+              .fittedBetween(encoder.minSize, encoder.maxSize, encoder.sizeAlignment)
+              .shouldNotBeNull()
           val spec = ExportSpec(heightPx = height, videoCodec = encoder.codec)
           val output = File.createTempFile("filmstrip-min-frame", ".mp4").also { it.delete() }
           try {

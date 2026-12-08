@@ -51,9 +51,8 @@ class ContainerAudioChoiceTest {
         ladder = vp9,
         containers =
           ContainerSupport(
-            writes = setOf(Container.Mp4, Container.WebM),
+            writes = setOf(Container.WebM),
             copies = setOf(Container.Mp4),
-            pick = { video, _, _ -> if (video == VideoCodec.Vp9) Container.WebM else Container.Mp4 },
           ),
       )
     val edit = composition(fixture.clip(audioRate = 48_000))
@@ -61,8 +60,10 @@ class ContainerAudioChoiceTest {
 
     val verdict =
       planner
-        .negotiate(edit, Ask(ExportSpec(videoCodec = VideoCodec.Vp9), device, fixture.infos(edit)))
-        .verdict
+        .negotiate(
+          edit,
+          Ask(ExportSpec(videoCodec = VideoCodec.Vp9), device, fixture.infos(edit), undecodable = emptyMap()),
+        ).verdict
         .shouldBeInstanceOf<Verdict.Degraded>()
 
     val message =

@@ -20,9 +20,10 @@ import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.transform.internal.negotiation.pickCarrying
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
-import dev.jordond.filmstrip.webcodecs.internal.interop.containerFor
+import dev.jordond.filmstrip.webcodecs.internal.interop.BROWSER_CONTAINERS
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -199,7 +200,13 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
       val spec = autoAudioSpec()
       val success = exportOf(audioOnlyComposition(), MediaSink.Temporary, spec)
 
-      val extension = containerFor(null, plannedAudioOf(audioOnlyComposition(), spec)).fileExtension(audioOnly = true)
+      val extension =
+        pickCarrying(
+          BROWSER_CONTAINERS,
+          null,
+          plannedAudioOf(audioOnlyComposition(), spec),
+          hdr = false,
+        ).fileExtension(audioOnly = true)
       val output = success.output.shouldBeInstanceOf<MediaOutput.Download>()
       withClue("an audio-only export resolved to ${output.fileName}") {
         output.fileName.endsWith(".$extension") shouldBe
@@ -252,7 +259,13 @@ class BrowserAudioExportMediaTest : BrowserExportCase() {
           .single()
 
       plan.output.audioCodec shouldBe AudioCodec.Opus
-      val extension = containerFor(null, AudioCodec.Opus).fileExtension(audioOnly = true)
+      val extension =
+        pickCarrying(
+          BROWSER_CONTAINERS,
+          null,
+          AudioCodec.Opus,
+          hdr = false,
+        ).fileExtension(audioOnly = true)
       val output = success.output.shouldBeInstanceOf<MediaOutput.Download>()
       withClue("an audio-only Opus export resolved to ${output.fileName}") {
         output.fileName.endsWith(".$extension") shouldBe true

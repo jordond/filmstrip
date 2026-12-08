@@ -125,7 +125,7 @@ internal class FfmpegExportFixture {
         runtime.syncSampleAtOrBefore(toolchain, readablePath(source).shouldNotBeNull(), cut).answer()
       }
     val planner = FfmpegPlanner(toolchain, resolvers)
-    val ask = Ask(spec, device, infos, openings)
+    val ask = Ask(spec, device, infos, openings, undecodable = emptyMap())
     val packets =
       planner.copyPacketWindowOf(composition, ask)?.let { window ->
         runtime
@@ -133,7 +133,7 @@ internal class FfmpegExportFixture {
           .shouldBeInstanceOf<CopyPacketRead.Read>()
           .packets
       }
-    val settled = Ask(spec, device, infos, openings, copyPackets = packets)
+    val settled = Ask(spec, device, infos, openings, copyPackets = packets, undecodable = emptyMap())
     val looped =
       runtime
         .loopedReadsOf(toolchain, planner.loopedAsksOf(composition, settled)) { readablePath(it) }

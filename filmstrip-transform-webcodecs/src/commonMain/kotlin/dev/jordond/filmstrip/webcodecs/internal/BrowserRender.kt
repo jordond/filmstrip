@@ -127,7 +127,7 @@ internal fun browserRenderOf(
     videoEncoding =
       if (encodes) {
         VideoEncoding(
-          encoderCodec = webCodecString(videoCodec, outputSize, plan.hdrTransfer != null),
+          encoderCodec = webCodecString(videoCodec, outputSize, plan.hdrTransfer != null, frameRate),
           muxCodec = muxCodecKey(videoCodec),
         )
       } else {

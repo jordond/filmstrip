@@ -57,7 +57,9 @@ class GraphLayerLoweringTest : PlannerCase() {
     composition: Composition,
     known: Map<MediaSource, MediaInfo> = infos,
   ): Lowered {
-    val lowered = planner(toolchain(LAYER_BUILD)).lower(composition, Ask(ExportSpec(), device(), known))
+    val lowered =
+      planner(toolchain(LAYER_BUILD))
+        .lower(composition, Ask(ExportSpec(), device(), known, undecodable = emptyMap()))
     val verdict = lowered.verdict
     if (verdict is Verdict.Incapable) fail("Expected a plan, got ${verdict.reasons.map { it.message }}")
     return Lowered(lowered.export.composition.shouldNotBeNull(), lowered.graph.shouldNotBeNull())
@@ -253,7 +255,9 @@ class GraphLayerLoweringTest : PlannerCase() {
 
   @Test
   fun `refuses a layer on a build with no blend filter`() {
-    val lowered = planner(toolchain(CATALOGUE_FILTERS)).lower(layered(), Ask(ExportSpec(), device(), infos))
+    val lowered =
+      planner(toolchain(CATALOGUE_FILTERS))
+        .lower(layered(), Ask(ExportSpec(), device(), infos, undecodable = emptyMap()))
 
     lowered.verdict
       .shouldBeInstanceOf<Verdict.Incapable>()

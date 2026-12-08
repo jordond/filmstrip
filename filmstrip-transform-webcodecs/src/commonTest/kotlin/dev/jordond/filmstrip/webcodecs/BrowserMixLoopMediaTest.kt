@@ -179,6 +179,7 @@ class BrowserMixLoopMediaTest : BrowserMixCase() {
             ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.Aac),
             MIX_DEVICE,
             probed(composition),
+            undecodable = emptyMap(),
           ),
       )
     val render = withClue("the looping composition lowered to no render") { lowering.graph.shouldNotBeNull() }

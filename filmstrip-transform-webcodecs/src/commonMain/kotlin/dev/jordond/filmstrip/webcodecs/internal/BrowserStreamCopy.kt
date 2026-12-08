@@ -16,10 +16,11 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.EncodedVideoPacketSource
 import dev.jordond.filmstrip.webcodecs.internal.interop.InputAudioTrack
 import dev.jordond.filmstrip.webcodecs.internal.interop.InputVideoTrack
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
-import dev.jordond.filmstrip.webcodecs.internal.interop.Mp4OutputFormat
 import dev.jordond.filmstrip.webcodecs.internal.interop.Output
 import dev.jordond.filmstrip.webcodecs.internal.interop.asString
 import dev.jordond.filmstrip.webcodecs.internal.interop.await
+import dev.jordond.filmstrip.webcodecs.internal.interop.mimeTypeOf
+import dev.jordond.filmstrip.webcodecs.internal.interop.outputFormatOf
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.time.Duration.Companion.seconds
@@ -39,14 +40,17 @@ internal class BrowserStreamCopy(
     val output =
       Output(
         JsOptions()
-          .put("format", Mp4OutputFormat())
+          .put("format", outputFormatOf(render.container))
           .put("target", target)
           .build(),
       )
     var finished = false
     try {
       val videoSource = EncodedVideoPacketSource(videoTrack.codecString())
-      output.addVideoTrack(videoSource, JsOptions().build())
+      val rotation = videoTrack.getRotation().await().toInt()
+      val trackOptions = JsOptions()
+      if (rotation != 0) trackOptions.put("rotation", rotation)
+      output.addVideoTrack(videoSource, trackOptions.build())
       val audioSource =
         audioTrack?.let { track ->
           val source = EncodedAudioPacketSource(track.codecString())
@@ -90,7 +94,7 @@ internal class BrowserStreamCopy(
       output.finalize().await()
       val buffer = target.buffer ?: throw BrowserExportFailure(NO_BUFFER)
       finished = true
-      return PipelineResult(EncodedFile(buffer, MP4_MIME_TYPE), copied)
+      return PipelineResult(EncodedFile(buffer, mimeTypeOf(render.container, hasVideo = true)), copied)
     } finally {
       if (!finished) runCatching { output.cancel() }
     }
@@ -126,7 +130,6 @@ internal class BrowserStreamCopy(
 
   private companion object {
     const val NO_BUFFER = "The muxer finalized without producing a buffer."
-    const val MP4_MIME_TYPE = "video/mp4"
   }
 }
 

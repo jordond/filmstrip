@@ -57,7 +57,7 @@ internal suspend fun transitionLoweringOf(
   resolvers: List<EffectResolver> = listOf(BuiltInEffectResolver()),
 ): TransitionLowering {
   resolvers.forEach { it.prepare(composition) }
-  val lowered = BrowserPlanner(resolvers).lower(composition, Ask(spec, device, infos))
+  val lowered = BrowserPlanner(resolvers).lower(composition, Ask(spec, device, infos, undecodable = emptyMap()))
   return TransitionLowering(lowered.export.composition.shouldNotBeNull(), lowered.graph.shouldNotBeNull())
 }
 

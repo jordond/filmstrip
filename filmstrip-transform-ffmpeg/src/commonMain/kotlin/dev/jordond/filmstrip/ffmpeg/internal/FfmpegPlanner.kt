@@ -50,7 +50,6 @@ import dev.jordond.filmstrip.transform.internal.LoweredExport
 import dev.jordond.filmstrip.transform.internal.NegotiatedExport
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
-import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.geometry.backgroundGain
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
@@ -88,7 +87,6 @@ internal class FfmpegPlanner(
       ladder = CODEC_LADDER,
       noteOf = FfmpegParity::noteFor,
       supportsCopy = true,
-      muxerAccepts = { info -> Mp4Copy.accepts(info) },
       transitionLimit = ::ffmpegTransitionLimit,
       layerLimit = ::layerLimit,
       canToneMap = canToneMap,
@@ -334,7 +332,6 @@ private val FFMPEG_CONTAINERS =
   ContainerSupport(
     writes = setOf(Container.Mp4, Container.Mov, Container.WebM),
     copies = setOf(Container.Mp4, Container.Mov, Container.WebM),
-    pick = { _, _, _ -> Container.Mp4 },
   )
 
 @OptIn(ExperimentalFilmstripApi::class)

@@ -142,18 +142,19 @@ class PlanningReadsTest {
           .shouldBeInstanceOf<PlanningReadResult.Read>()
 
       read.infos shouldBe infos
+      read.undecodable.size shouldBe 1
     }
 
   @Test
-  fun `a source with no video decoder fails an edit that keeps its video`() =
+  fun `a source with no video decoder is held with its refusal`() =
     runTest {
       val reads =
         PlanningReads(noDecoder(), { CapabilitiesResult.Success(device) }, { _, _ -> OpeningRead.At(OPENING) })
 
-      reads
-        .read(composition(trimmed))
-        .shouldBeInstanceOf<PlanningReadResult.Failed>()
-        .error shouldBe missingVideoDecoder(NO_DECODER_CODEC)
+      val read = reads.read(composition(trimmed)).shouldBeInstanceOf<PlanningReadResult.Read>()
+
+      read.infos shouldBe infos
+      read.undecodable shouldBe mapOf(trimmed.source to missingVideoDecoder(NO_DECODER_CODEC))
     }
 
   @Test

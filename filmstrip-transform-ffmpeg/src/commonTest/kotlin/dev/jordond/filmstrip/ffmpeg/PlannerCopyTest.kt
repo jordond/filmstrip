@@ -35,7 +35,7 @@ class PlannerCopyTest : PlannerCase() {
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val infos = mapOf(source to info(Size(1920, 1080), 6_000.milliseconds, codec = "vp8"))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos)).verdict
+    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
 
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Transcode
   }
@@ -44,7 +44,7 @@ class PlannerCopyTest : PlannerCase() {
   fun `an untouched graded source copies on a build that cannot tone map`() {
     val composition = Composition(listOf(Track(listOf(Clip(graded)))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos)).verdict
+    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
 
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Copy
   }
@@ -53,7 +53,7 @@ class PlannerCopyTest : PlannerCase() {
   fun `a reachable snap on an untouched clip copies the window rather than re-encoding it`() {
     val composition = trimmed(snapWithin = SNAP_WITHIN)
 
-    val lowering = planner().lower(composition, Ask(ExportSpec(), device(), infos, openings))
+    val lowering = planner().lower(composition, Ask(ExportSpec(), device(), infos, openings, undecodable = emptyMap()))
 
     lowering.verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -89,7 +89,7 @@ class PlannerCopyTest : PlannerCase() {
         ),
       )
 
-    val lowering = planner().lower(composition, Ask(ExportSpec(), device(), infos, openings))
+    val lowering = planner().lower(composition, Ask(ExportSpec(), device(), infos, openings, undecodable = emptyMap()))
 
     val verdict = lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     verdict.plan.path shouldBe ExportPath.Transcode
@@ -110,7 +110,10 @@ class PlannerCopyTest : PlannerCase() {
     val pastTheGrid = (0 until 30).map { CopyPacket(TRIM_END + it.seconds / 30, key = it == 0) }
 
     val lowering =
-      planner().lower(composition, Ask(ExportSpec(), device(), infos, openings, copyPackets = pastTheGrid))
+      planner().lower(
+        composition,
+        Ask(ExportSpec(), device(), infos, openings, copyPackets = pastTheGrid, undecodable = emptyMap()),
+      )
 
     val verdict = lowering.verdict.shouldBeInstanceOf<Verdict.Incapable>()
     verdict.reasons.single() shouldBe FilmstripError.SourceUnreadable(landscape.describe(), NONE_ON_GRID_COPY)
@@ -121,7 +124,7 @@ class PlannerCopyTest : PlannerCase() {
   fun `a cut left at the default snap does not move and does not copy`() {
     val composition = trimmed()
 
-    val lowering = planner().lower(composition, Ask(ExportSpec(), device(), infos, openings))
+    val lowering = planner().lower(composition, Ask(ExportSpec(), device(), infos, openings, undecodable = emptyMap()))
 
     val verdict = lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     verdict.plan.path shouldBe ExportPath.Transcode
@@ -138,7 +141,7 @@ class PlannerCopyTest : PlannerCase() {
   fun `a snap too narrow to reach the sync sample leaves the cut where it was asked`() {
     val composition = trimmed(snapWithin = TRIM_START - SYNC_SAMPLE - 1.milliseconds)
 
-    val lowering = planner().lower(composition, Ask(ExportSpec(), device(), infos, openings))
+    val lowering = planner().lower(composition, Ask(ExportSpec(), device(), infos, openings, undecodable = emptyMap()))
 
     val verdict = lowering.verdict.shouldBeInstanceOf<Verdict.Capable>()
     verdict.plan.path shouldBe ExportPath.Transcode

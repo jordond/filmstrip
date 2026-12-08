@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.export.Adjustment
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
@@ -59,6 +60,8 @@ internal class CodecChoice<C>(
  * Packets with no presentation times block the copy with [CopyBlocker.SourceUntimed]. Null blocks nothing.
  * @property previewClock The clock of the preview this negotiation lowers for, handed to every effect it resolves.
  * Null for an export, a thumbnail and a preview that cannot draw a held frame again.
+ * @property undecodable The refusal of each source in [infos] whose video has no decoder here. The negotiation raises
+ * one only when the plan decodes that video or writes no file, and a stream copy never decodes it.
  */
 @InternalFilmstripApi
 public class Ask(
@@ -70,6 +73,7 @@ public class Ask(
   public val grade: ResolvedHdr? = null,
   public val copyPackets: List<CopyPacket>? = null,
   public val previewClock: PreviewClock? = null,
+  public val undecodable: Map<MediaSource, FilmstripError>,
 ) {
   internal val writesNoFile: Boolean get() = grade != null
 }
@@ -98,6 +102,7 @@ internal class Grade(
   val path: ExportPath,
   val copyBlockedBy: List<CopyBlocker>,
   val copyOpensAt: Duration?,
+  val copyContainer: Container?,
   val sdrForcedBy: List<EffectId> = emptyList(),
   val solidLimit: String? = null,
 )

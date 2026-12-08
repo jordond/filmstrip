@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectResolver
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
@@ -23,6 +24,7 @@ import dev.jordond.filmstrip.media.VideoTrackInfo
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.transform.internal.ExportPlanner
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
@@ -37,8 +39,8 @@ class AvLadderTest {
     val composition = compositionOf(source)
 
     val export =
-      planner(ladder = AV_LADDER, muxerAccepts = { false })
-        .negotiate(composition, Ask(ExportSpec(), device, infos(source, Size(1920, 1080))))
+      planner(ladder = AV_LADDER, containers = ContainerSupport(setOf(Container.Mp4), emptySet()))
+        .negotiate(composition, Ask(ExportSpec(), device, infos(source, Size(1920, 1080)), undecodable = emptyMap()))
 
     export.verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -52,7 +54,7 @@ class AvLadderTest {
 
     val export =
       planner()
-        .negotiate(composition, Ask(ExportSpec(), device, infos(source, Size(1080, 1920))))
+        .negotiate(composition, Ask(ExportSpec(), device, infos(source, Size(1080, 1920)), undecodable = emptyMap()))
 
     export.verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -61,7 +63,7 @@ class AvLadderTest {
 
   private fun planner(
     ladder: List<VideoCodec> = listOf(VideoCodec.H264, VideoCodec.Hevc),
-    muxerAccepts: (MediaInfo) -> Boolean = { true },
+    containers: ContainerSupport = ContainerSupport.Mp4Only,
   ) = ExportPlanner(
     resolvers = emptyList<EffectResolver>(),
     audioResolvers = emptyList(),
@@ -80,9 +82,9 @@ class AvLadderTest {
     unclaimedMessage = { "nothing claimed $it" },
     ladder = ladder,
     supportsCopy = true,
-    muxerAccepts = muxerAccepts,
     transitionLimit = { null },
     layerLimit = { null },
+    containers = containers,
   )
 
   private fun device(vararg codecs: VideoCodec): DeviceCapabilities =

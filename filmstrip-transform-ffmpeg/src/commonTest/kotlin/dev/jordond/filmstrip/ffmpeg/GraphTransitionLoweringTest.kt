@@ -305,7 +305,7 @@ class GraphTransitionLoweringTest : TransitionLoweringCase() {
     val planner = FfmpegPlanner(toolchain, listOf(BuiltInEffectResolver(), resolver))
     val clip = Clip(planning.landscape)
     val joined = Clip(planning.landscape, transitionIn = Transition(TransitionKind.Dissolve, half))
-    val ask = Ask(ExportSpec(), planning.device(), planning.infos)
+    val ask = Ask(ExportSpec(), planning.device(), planning.infos, undecodable = emptyMap())
 
     val cut = planner.lower(Composition(listOf(Track(listOf(clip, clip))), listOf(LiveLook)), ask)
     val dissolved = planner.lower(Composition(listOf(Track(listOf(clip, joined))), listOf(LiveLook)), ask)

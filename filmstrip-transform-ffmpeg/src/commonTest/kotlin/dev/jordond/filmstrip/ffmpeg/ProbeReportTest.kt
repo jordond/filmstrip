@@ -26,6 +26,13 @@ class ProbeReportTest {
   }
 
   @Test
+  fun `an mp3 stream tagged mp4a in an mp4 reads as mp3`() {
+    val info = parseMediaInfo(PROBE.replace("codec_name=aac", "codec_name=mp3"))!!
+
+    info.audio!!.codec.kind shouldBe CodecKind.Mp3
+  }
+
+  @Test
   fun `an NTSC rate reads as its ratio from either rate field`() {
     fun rateOf(fields: String) = parseMediaInfo(PROBE.replace("avg_frame_rate=30/1", fields))!!.video!!.frameRate
 

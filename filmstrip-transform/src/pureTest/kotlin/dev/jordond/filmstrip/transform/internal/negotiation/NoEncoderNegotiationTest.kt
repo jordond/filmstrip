@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.ExportPlanner
+import dev.jordond.filmstrip.transform.internal.MUXER_REFUSES_COPY
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -39,7 +40,7 @@ class NoEncoderNegotiationTest {
   private val noVideo = fixture.device(video = emptyList())
   private val nothing = fixture.device(video = emptyList(), audio = emptyList())
 
-  private fun planner(): ExportPlanner = fixture.planner(muxerAccepts = { false }, ladder = LADDER)
+  private fun planner(): ExportPlanner = fixture.planner(containers = MUXER_REFUSES_COPY, ladder = LADDER)
 
   private fun graded(
     edit: Composition,
@@ -48,7 +49,7 @@ class NoEncoderNegotiationTest {
     spec: ExportSpec = ExportSpec(),
   ): ResolvedComposition =
     planner()
-      .negotiate(edit, Ask(spec, device, fixture.infos(edit), grade = grade))
+      .negotiate(edit, Ask(spec, device, fixture.infos(edit), grade = grade, undecodable = emptyMap()))
       .composition
       .shouldNotBeNull()
 
@@ -56,7 +57,7 @@ class NoEncoderNegotiationTest {
     edit: Composition,
     device: DeviceCapabilities,
     spec: ExportSpec = ExportSpec(),
-  ): Verdict = planner().negotiate(edit, Ask(spec, device, fixture.infos(edit))).verdict
+  ): Verdict = planner().negotiate(edit, Ask(spec, device, fixture.infos(edit), undecodable = emptyMap())).verdict
 
   private fun clip(
     hdr: HdrTransfer? = null,
@@ -87,7 +88,7 @@ class NoEncoderNegotiationTest {
       val resolved =
         fixture
           .planner(ladder = LADDER)
-          .negotiate(edit, Ask(capped, device, fixture.infos(edit), grade = ResolvedHdr.Keep))
+          .negotiate(edit, Ask(capped, device, fixture.infos(edit), grade = ResolvedHdr.Keep, undecodable = emptyMap()))
           .composition
           .shouldNotBeNull()
 
@@ -273,7 +274,7 @@ class NoEncoderNegotiationTest {
   fun `a required HDR grade with no HDR encoder is refused on the preview's read in the export's words`() {
     val edit = composition(clip(HdrTransfer.Pq))
     val keep = ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
-    val ask = Ask(keep, nothing, fixture.infos(edit))
+    val ask = Ask(keep, nothing, fixture.infos(edit), undecodable = emptyMap())
 
     val refusal = planner().exportGradeOf(edit, ask).shouldBeInstanceOf<ExportGrade.Refused>().error
 

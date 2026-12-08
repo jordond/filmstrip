@@ -313,7 +313,7 @@ class AudioEffectPlanTest {
   ): ResolvedComposition =
     fixture
       .planner(audioResolvers = listOf(resolver))
-      .negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit)), dropped)
+      .negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit), undecodable = emptyMap()), dropped)
       .composition
       .shouldNotBeNull()
 

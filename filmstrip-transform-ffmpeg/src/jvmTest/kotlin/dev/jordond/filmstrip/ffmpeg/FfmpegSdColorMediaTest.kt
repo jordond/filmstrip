@@ -134,7 +134,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
     }
 
   @Test
-  fun `an invert on an SD clip writes BT709 through the HEVC and VP9 encoders`() =
+  fun `an invert on an SD clip writes BT709 through every encoder the build carries`() =
     runTest(timeout = TIMEOUT) {
       val source = clip("invert-encoders.mp4", TAGS_170M)
       val capabilities =
@@ -142,7 +142,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
           .capabilities()
           .shouldBeInstanceOf<CapabilitiesResult.Success>()
           .capabilities
-      for (codec in listOf(VideoCodec.Hevc, VideoCodec.Vp9)) {
+      for (codec in listOf(VideoCodec.Hevc, VideoCodec.Vp9, VideoCodec.Vp8, VideoCodec.Av1)) {
         val spec = ExportSpec(videoCodec = codec)
         val encoder = capabilities.encoderFor(codec)?.encoderName
         val plan =

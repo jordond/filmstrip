@@ -62,7 +62,7 @@ internal object BrowserPlanSupport {
   ): LoweredExport<BrowserRender> {
     val resolver = BuiltInEffectResolver()
     resolver.prepare(composition)
-    return BrowserPlanner(listOf(resolver)).lower(composition, Ask(spec, device, infos))
+    return BrowserPlanner(listOf(resolver)).lower(composition, Ask(spec, device, infos, undecodable = emptyMap()))
   }
 
   fun stripOf(size: Size): ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(size, AuthoredColors.MID_GREEN.argb))

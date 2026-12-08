@@ -17,7 +17,6 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -28,7 +27,6 @@ import dev.jordond.filmstrip.transform.internal.LoweredExport
 import dev.jordond.filmstrip.transform.internal.NegotiatedExport
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
-import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
@@ -59,7 +57,6 @@ internal class BrowserPlanner(
       canToneMap = true,
       transitionLimit = ::browserTransitionLimit,
       layerLimit = ::layerLimit,
-      muxerAccepts = { info -> Mp4Copy.accepts(info, alsoVideo = MEDIABUNNY_VIDEO, alsoAudio = MEDIABUNNY_AUDIO) },
       hdrLadder = listOf(VideoCodec.Vp9),
       containers = BROWSER_CONTAINERS,
     )
@@ -207,9 +204,6 @@ internal fun renderCapabilities(encodesHdr: Boolean): RenderCapabilities =
     maxTextureSize = browserMaxTextureSide(),
     features = setOf(RenderFeature.ExternalTexture, RenderFeature.TextRendering, RenderFeature.HdrToneMapping),
   )
-
-private val MEDIABUNNY_VIDEO = setOf(CodecKind.Vp8)
-private val MEDIABUNNY_AUDIO = setOf(CodecKind.Vorbis)
 
 private fun canvasRefusal(negotiated: ResolvedComposition): LoweredExport<Nothing>? {
   val (trackIndex, clipIndex, most) =

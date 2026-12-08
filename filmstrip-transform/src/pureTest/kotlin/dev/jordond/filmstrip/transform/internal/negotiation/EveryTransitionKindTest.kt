@@ -34,7 +34,7 @@ class EveryTransitionKindTest {
   fun everyKindPlansBetweenTwoClips() {
     for (kind in everyTransitionKind) {
       val edit = composition(video(), video().withTransitionIn(Transition(kind, 1.seconds)))
-      val ask = Ask(ExportSpec(), fixture.device(), fixture.infos(edit))
+      val ask = Ask(ExportSpec(), fixture.device(), fixture.infos(edit), undecodable = emptyMap())
 
       withClue("$kind") {
         val tracks =

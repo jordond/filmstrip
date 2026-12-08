@@ -81,7 +81,9 @@ plan's `output.audioBitrate` is the rate the encoder is handed, and null when no
 `container` asks for `Container.Mp4`, `Mov` or `WebM`. Left null, filmstrip picks one and the plan's
 `output.container` says which. The file is written in that container whatever the sink is named. A container the
 backend doesn't write, or one that can't carry a codec the spec names, is refused when the export is planned, and a
-codec left on `Auto` is picked among the ones the container carries. See [Codecs](/reference/codecs/#containers).
+codec left on `Auto` is picked among the ones the container carries. With no container asked, one rule picks for an
+encode and a stream copy alike. It takes the first of MP4, WebM and MOV the backend writes that carries both the video
+and the audio. See [Codecs](/reference/codecs/#containers).
 
 ### Key frames
 
@@ -104,8 +106,8 @@ result. See [Limits](/reference/limits/#key-frames) for the encoders that add or
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="plan" />
 
-- `Capable` runs the edit exactly as written. On Apple a source the device has no decoder for still plans `Capable`
-  and its export then fails, see [Limits](/reference/limits/#sources-apple-cannot-decode).
+- `Capable` runs the edit exactly as written. A source the device has no decoder for plans `Capable` only where
+  nothing decodes it, see [Limits](/reference/limits/#sources-with-no-decoder).
 - `Degraded` runs it with changes, each listed as an `Adjustment`. Show the ones that change how the output looks,
   like a tone map or a dropped effect, before the user commits.
 - `Incapable` can't run it and lists why. When the only problem is effects this device can't render,

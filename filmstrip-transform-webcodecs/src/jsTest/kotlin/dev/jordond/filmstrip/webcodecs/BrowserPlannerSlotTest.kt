@@ -64,6 +64,7 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
                   ),
               ),
           ),
+          undecodable = emptyMap(),
         ),
       )
 
@@ -122,6 +123,7 @@ class BrowserPlannerSlotTest : BrowserPlannerCase() {
                 bed.source to info(width = 320, height = 240, duration = LOOP_SOURCE, audio = tone),
                 under.source to info(duration = UNDER_SOURCE, audio = tone),
               ),
+            undecodable = emptyMap(),
           ),
       )
 

@@ -45,7 +45,7 @@ class ExportPlannerTest {
   }
 
   @Test
-  fun `an untouched clip copies when no muxerAccepts is supplied`() {
+  fun `an untouched clip copies when nothing refuses it`() {
     val verdict = fixture.plan(composition(fixture.clip()))
 
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Copy
@@ -81,8 +81,8 @@ class ExportPlannerTest {
   }
 
   @Test
-  fun `a muxerAccepts refusal on an otherwise untouched clip transcodes`() {
-    val verdict = fixture.plan(composition(fixture.clip()), muxerAccepts = { false })
+  fun `a muxer that refuses the source transcodes an otherwise untouched clip`() {
+    val verdict = fixture.plan(composition(fixture.clip()), containers = MUXER_REFUSES_COPY)
 
     verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Transcode
   }
@@ -112,7 +112,7 @@ class ExportPlannerTest {
     val verdict =
       fixture.plan(
         edit,
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
         copyLimit = {
           asked += it
           null
@@ -169,7 +169,7 @@ class ExportPlannerTest {
 
   @Test
   fun `a tone-mapped hdr source that cannot copy transcodes`() {
-    val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Hlg)), muxerAccepts = { false })
+    val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Hlg)), containers = MUXER_REFUSES_COPY)
 
     verdict.shouldBeInstanceOf<Verdict.Degraded>().plan.path shouldBe ExportPath.Transcode
   }

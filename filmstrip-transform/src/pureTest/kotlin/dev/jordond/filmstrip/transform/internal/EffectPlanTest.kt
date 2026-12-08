@@ -106,8 +106,10 @@ class EffectPlanTest {
     val verdict =
       fixture
         .planner(resolvers = listOf(resolver))
-        .negotiate(composition, Ask(ExportSpec(), fixture.device(), fixture.infos(composition)))
-        .verdict
+        .negotiate(
+          composition,
+          Ask(ExportSpec(), fixture.device(), fixture.infos(composition), undecodable = emptyMap()),
+        ).verdict
 
     val adjustments = verdict.shouldBeInstanceOf<Verdict.Degraded>().adjustments
     val approximated = adjustments.filter { it.kind == AdjustmentKind.EffectApproximated }
@@ -211,8 +213,10 @@ class EffectPlanTest {
     val verdict =
       fixture
         .planner(resolvers = listOf(FakeResolver(declines = setOf(EffectIds.COLOR_MATRIX))))
-        .negotiate(composition, Ask(ExportSpec(), fixture.device(), fixture.infos(composition)))
-        .verdict
+        .negotiate(
+          composition,
+          Ask(ExportSpec(), fixture.device(), fixture.infos(composition), undecodable = emptyMap()),
+        ).verdict
 
     verdict.shouldBeInstanceOf<Verdict.Incapable>()
     verdict.reasons.map { (it as FilmstripError.UnsupportedEffect).specId } shouldBe

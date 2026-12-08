@@ -122,7 +122,7 @@ class FramingPhaseTest {
     edit: Composition,
     spec: ExportSpec = ExportSpec(),
   ): Framing {
-    val ask = Ask(spec, fixture.device(), fixture.infos(edit), emptyMap(), null)
+    val ask = Ask(spec, fixture.device(), fixture.infos(edit), emptyMap(), null, undecodable = emptyMap())
     return framingOf(edit, ask).shouldBeInstanceOf<Phase.Next<Framing>>().value
   }
 }

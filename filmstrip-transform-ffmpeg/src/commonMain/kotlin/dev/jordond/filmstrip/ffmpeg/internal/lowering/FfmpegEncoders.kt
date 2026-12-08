@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
+import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.media.HdrTransfer
 
@@ -11,11 +12,17 @@ internal class FfmpegEncoder(
   val profile: String? = null,
   val hdrPixelFormat: String? = null,
   val hdrProfile: String? = null,
+  val encodeArguments: List<String> = emptyList(),
+  val takesMaxrate: Boolean = true,
 )
 
 private const val ENCODE_PRESET = "medium"
 
 private val X26X_PROBE = listOf("-preset", "ultrafast")
+
+private val LIBVPX_PROBE = listOf("-deadline", "realtime", "-cpu-used", "8")
+
+private val SVT_AV1_TAKES_MAXRATE = false
 
 internal val FFMPEG_ENCODERS: Map<VideoCodec, List<FfmpegEncoder>> =
   mapOf(
@@ -52,7 +59,32 @@ internal val FFMPEG_ENCODERS: Map<VideoCodec, List<FfmpegEncoder>> =
         FfmpegEncoder(
           name = "libvpx-vp9",
           isHardwareAccelerated = false,
-          probeArguments = listOf("-deadline", "realtime", "-cpu-used", "8"),
+          probeArguments = LIBVPX_PROBE,
+        ),
+      ),
+    VideoCodec.Av1 to
+      listOf(
+        FfmpegEncoder(
+          name = "libsvtav1",
+          isHardwareAccelerated = false,
+          preset = "8",
+          probeArguments = listOf("-preset", "12"),
+          takesMaxrate = SVT_AV1_TAKES_MAXRATE,
+        ),
+        FfmpegEncoder(
+          name = "libaom-av1",
+          isHardwareAccelerated = false,
+          probeArguments = listOf("-cpu-used", "8"),
+          encodeArguments = listOf("-cpu-used", "6", "-row-mt", "1"),
+        ),
+      ),
+    VideoCodec.Vp8 to
+      listOf(
+        FfmpegEncoder(
+          name = "libvpx",
+          isHardwareAccelerated = false,
+          probeArguments = LIBVPX_PROBE,
+          encodeArguments = listOf("-deadline", "good", "-cpu-used", "4"),
         ),
       ),
   )
@@ -70,3 +102,33 @@ internal fun hdrPixelFormatFor(
 ): String? = hdrTransfer?.let { encoderName?.let(::ffmpegEncoderNamed)?.hdrPixelFormat }
 
 internal fun writtenPixelFormat(hdrPixelFormat: String?): String = hdrPixelFormat ?: "yuv420p"
+
+internal class FfmpegAudioEncoder(
+  val codec: AudioCodec,
+  val name: String,
+  val sampleRates: List<Int>,
+  val maxChannels: Int,
+)
+
+private const val MAX_CHANNELS = 8
+
+private val OPUS_SAMPLE_RATES = listOf(8_000, 12_000, 16_000, 24_000, 48_000)
+
+private val MP3_SAMPLE_RATES = listOf(32_000, 44_100, 48_000)
+
+private val SAMPLE_RATES = listOf(8_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000, 96_000)
+
+internal val FFMPEG_AUDIO_ENCODERS: List<FfmpegAudioEncoder> =
+  listOf(
+    FfmpegAudioEncoder(AudioCodec.Aac, "aac", SAMPLE_RATES, MAX_CHANNELS),
+    FfmpegAudioEncoder(AudioCodec.Alac, "alac", SAMPLE_RATES, MAX_CHANNELS),
+    FfmpegAudioEncoder(AudioCodec.Opus, "libopus", OPUS_SAMPLE_RATES, MAX_CHANNELS),
+    FfmpegAudioEncoder(AudioCodec.Mp3, "libmp3lame", MP3_SAMPLE_RATES, 2),
+    FfmpegAudioEncoder(AudioCodec.Flac, "flac", SAMPLE_RATES, MAX_CHANNELS),
+    FfmpegAudioEncoder(AudioCodec.Vorbis, "libvorbis", SAMPLE_RATES, MAX_CHANNELS),
+  )
+
+internal fun AudioCodec.ffmpegAudioEncoder(): FfmpegAudioEncoder? =
+  FFMPEG_AUDIO_ENCODERS.firstOrNull {
+    it.codec == this
+  }

@@ -168,7 +168,7 @@ class HeldTailTest {
     spec: ExportSpec = ExportSpec(frameRate = FrameRate.of(GRID_RATE)),
   ) = fixture
     .planner(resolvers = emptyList())
-    .negotiate(composition, Ask(spec, fixture.device(), fixture.infos(composition)))
+    .negotiate(composition, Ask(spec, fixture.device(), fixture.infos(composition), undecodable = emptyMap()))
     .composition
     .shouldNotBeNull()
 

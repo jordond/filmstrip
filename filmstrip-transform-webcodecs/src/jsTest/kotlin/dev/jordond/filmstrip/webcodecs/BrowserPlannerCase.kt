@@ -40,7 +40,8 @@ abstract class BrowserPlannerCase {
     device: DeviceCapabilities = device(VideoCodec.H264, VideoCodec.Vp9),
     opaque: Set<MediaSource> = emptySet(),
     openings: Map<MediaSource, Duration> = emptyMap(),
-  ): LoweredExport<BrowserRender> = planner.lower(composition, Ask(spec, device, infos, openings), opaque = opaque)
+  ): LoweredExport<BrowserRender> =
+    planner.lower(composition, Ask(spec, device, infos, openings, undecodable = emptyMap()), opaque = opaque)
 
   internal fun transcodeSpec(audioCodec: AudioCodec): ExportSpec =
     ExportSpec(heightPx = 720, videoCodec = VideoCodec.H264, audioCodec = audioCodec)
@@ -75,6 +76,7 @@ abstract class BrowserPlannerCase {
                     ),
                 ),
             ),
+          undecodable = emptyMap(),
         ),
     )
   }
@@ -106,6 +108,7 @@ abstract class BrowserPlannerCase {
                 ),
             ),
         ),
+        undecodable = emptyMap(),
       ),
     )
   }

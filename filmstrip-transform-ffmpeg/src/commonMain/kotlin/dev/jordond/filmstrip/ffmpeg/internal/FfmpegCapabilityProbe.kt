@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.capability.VideoEncoderCapability
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.FFMPEG_AUDIO_ENCODERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FFMPEG_ENCODERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FfmpegEncoder
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
@@ -66,11 +67,9 @@ internal fun Toolchain.videoEncoders(): List<Pair<VideoCodec, FfmpegEncoder>> =
     .filter { (_, encoder) -> hasEncoder(encoder.name) }
 
 internal fun Toolchain.audioEncoders(): List<AudioEncoderCapability> =
-  buildList {
-    if (hasEncoder("aac")) add(AudioEncoderCapability(AudioCodec.Aac, SAMPLE_RATES, MAX_CHANNELS))
-    if (hasEncoder("alac")) add(AudioEncoderCapability(AudioCodec.Alac, SAMPLE_RATES, MAX_CHANNELS))
-    if (hasEncoder("libopus")) add(AudioEncoderCapability(AudioCodec.Opus, OPUS_SAMPLE_RATES, MAX_CHANNELS))
-  }
+  FFMPEG_AUDIO_ENCODERS
+    .filter { hasEncoder(it.name) }
+    .map { AudioEncoderCapability(it.codec, it.sampleRates, it.maxChannels) }
 
 internal fun capabilityOf(
   codec: VideoCodec,
@@ -196,9 +195,3 @@ private fun rungExpiredReason(
     "them again."
 
 internal const val ENCODER_SIZE_ALIGNMENT: Int = 2
-
-private const val MAX_CHANNELS = 8
-
-private val OPUS_SAMPLE_RATES = listOf(8_000, 12_000, 16_000, 24_000, 48_000)
-
-private val SAMPLE_RATES = listOf(8_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000, 96_000)

@@ -34,7 +34,7 @@ class HdrPlanTest {
 
   @Test
   fun `hdr is tone-mapped when the device can neither encode it nor copy it across`() {
-    val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Hlg)), muxerAccepts = { false })
+    val verdict = fixture.plan(composition(fixture.clip(hdr = HdrTransfer.Hlg)), containers = MUXER_REFUSES_COPY)
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
     val adjustment = degraded.adjustments.single()
@@ -184,7 +184,7 @@ class HdrPlanTest {
       fixture.plan(
         composition(fixture.clip(hdr = HdrTransfer.Hlg)),
         ExportSpec(hdr = HdrMode.KeepHdr),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     verdict.shouldBeInstanceOf<Verdict.Incapable>()
@@ -195,9 +195,11 @@ class HdrPlanTest {
     val composition = composition(fixture.clip(hdr = HdrTransfer.Pq))
     val verdict =
       fixture
-        .planner(canToneMap = false, muxerAccepts = { false })
-        .negotiate(composition, Ask(ExportSpec(), fixture.device(), fixture.infos(composition)))
-        .verdict
+        .planner(canToneMap = false, containers = MUXER_REFUSES_COPY)
+        .negotiate(
+          composition,
+          Ask(ExportSpec(), fixture.device(), fixture.infos(composition), undecodable = emptyMap()),
+        ).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldBe
@@ -219,9 +221,14 @@ class HdrPlanTest {
         },
       )
 
-    planner.negotiate(composition, Ask(ExportSpec(), device, infos)).verdict.shouldBeInstanceOf<Verdict.Capable>()
     planner
-      .negotiate(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, infos))
+      .negotiate(
+        composition,
+        Ask(ExportSpec(), device, infos, undecodable = emptyMap()),
+      ).verdict
+      .shouldBeInstanceOf<Verdict.Capable>()
+    planner
+      .negotiate(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, infos, undecodable = emptyMap()))
       .verdict
       .shouldBeInstanceOf<Verdict.Capable>()
 
@@ -244,7 +251,7 @@ class HdrPlanTest {
       planner
         .negotiate(
           composition,
-          Ask(ExportSpec(), fixture.device(), fixture.infos(composition)),
+          Ask(ExportSpec(), fixture.device(), fixture.infos(composition), undecodable = emptyMap()),
         ).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
@@ -265,7 +272,10 @@ class HdrPlanTest {
         },
       )
 
-    planner.negotiate(composition, Ask(ExportSpec(), fixture.device(), fixture.infos(composition)))
+    planner.negotiate(
+      composition,
+      Ask(ExportSpec(), fixture.device(), fixture.infos(composition), undecodable = emptyMap()),
+    )
 
     asked shouldBe listOf(video.source)
   }
@@ -277,8 +287,15 @@ class HdrPlanTest {
 
     val verdict =
       planner
-        .negotiate(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), fixture.device(), fixture.infos(composition)))
-        .verdict
+        .negotiate(
+          composition,
+          Ask(
+            ExportSpec(hdr = HdrMode.KeepHdr),
+            fixture.device(),
+            fixture.infos(composition),
+            undecodable = emptyMap(),
+          ),
+        ).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldNotBe TONE_MAP_LIMIT

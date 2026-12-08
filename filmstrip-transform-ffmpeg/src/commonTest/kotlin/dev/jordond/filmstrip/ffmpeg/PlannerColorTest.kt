@@ -64,7 +64,10 @@ class PlannerColorTest : PlannerCase() {
   fun `reports the tone map it performs`() {
     val composition = Composition(listOf(Track(listOf(Clip(graded, effects = listOf(Rotate(90)))))))
 
-    val verdict = planner(toolchain(TONE_MAPPING)).lower(composition, Ask(ExportSpec(), device(), infos)).verdict
+    val verdict =
+      planner(
+        toolchain(TONE_MAPPING),
+      ).lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
 
     verdict.shouldBeInstanceOf<Verdict.Degraded>().adjustments.map { it.kind } shouldBe
       listOf(AdjustmentKind.HdrToneMapped)
@@ -74,7 +77,7 @@ class PlannerColorTest : PlannerCase() {
   fun `refuses a graded source on a build that cannot run the tone curve`() {
     val composition = Composition(listOf(Track(listOf(Clip(graded, effects = listOf(Rotate(90)))))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos)).verdict
+    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldContain
@@ -89,7 +92,11 @@ class PlannerColorTest : PlannerCase() {
     val sourceInfos =
       infos + (source to info(Size(1920, 1080), 4_000.milliseconds, hdr = HdrTransfer.Pq, codec = "mpeg2video"))
 
-    val lowering = planner().lower(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, sourceInfos))
+    val lowering =
+      planner().lower(
+        composition,
+        Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, sourceInfos, undecodable = emptyMap()),
+      )
 
     val plan = lowering.verdict.shouldBeInstanceOf<Verdict.Capable>().plan
     plan.output.videoCodec shouldBe VideoCodec.Hevc
@@ -107,7 +114,11 @@ class PlannerColorTest : PlannerCase() {
     val device = device(listOf(VideoCodec.H264, VideoCodec.Hevc), supportsHdrEncoding = true)
     val hlgInfos = infos + (hlg to info(Size(1920, 1080), 4_000.milliseconds, hdr = HdrTransfer.Hlg))
 
-    val lowering = planner().lower(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, hlgInfos))
+    val lowering =
+      planner().lower(
+        composition,
+        Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, hlgInfos, undecodable = emptyMap()),
+      )
 
     lowering.graph!!.hdrTransfer shouldBe HdrTransfer.Hlg
   }
@@ -121,8 +132,12 @@ class PlannerColorTest : PlannerCase() {
     color.filterNames().forEach { filter ->
       val verdict =
         planner(toolchain(SD_FILTERS - filter))
-          .lower(composition, Ask(ExportSpec(), device(), infos), sdColors = mapOf(landscape to color))
-          .verdict
+          .lower(
+            composition,
+            Ask(ExportSpec(), device(), infos, undecodable = emptyMap()),
+            sdColors =
+              mapOf(landscape to color),
+          ).verdict
 
       val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
       reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "no $filter filter"
@@ -139,7 +154,7 @@ class PlannerColorTest : PlannerCase() {
         planner(toolchain(SD_FILTERS))
           .lower(
             Composition(listOf(Track(clips.toList()))),
-            Ask(ExportSpec(), device(), infos),
+            Ask(ExportSpec(), device(), infos, undecodable = emptyMap()),
             sdColors = sdColors,
           ).graph,
       )
@@ -164,7 +179,7 @@ class PlannerColorTest : PlannerCase() {
     fun lowered(composition: Composition): Invocation =
       checkNotNull(
         planner(toolchain(CATALOGUE_FILTERS + SD_FILTERS))
-          .lower(composition, Ask(ExportSpec(), device(), infos), sdColors = sd)
+          .lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap()), sdColors = sd)
           .graph,
       )
 
@@ -211,7 +226,7 @@ class PlannerColorTest : PlannerCase() {
         planner(toolchain(CATALOGUE_FILTERS + SD_FILTERS))
           .lower(
             Composition(listOf(Track(listOf(Clip(landscape)))), fill = fill, frame = frame),
-            Ask(ExportSpec(), device(), infos),
+            Ask(ExportSpec(), device(), infos, undecodable = emptyMap()),
             sdColors = sd,
           ).graph,
       )
@@ -241,11 +256,11 @@ class PlannerColorTest : PlannerCase() {
     val kept =
       planner(
         withBlend,
-      ).lower(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, infos))
+      ).lower(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, infos, undecodable = emptyMap()))
     kept.verdict.shouldBeInstanceOf<Verdict.Capable>()
     kept.graph.shouldNotBeNull().filterGraph shouldContain "all_expr=A+(B-A)*("
 
-    val mapped = planner(withBlend).lower(composition, Ask(ExportSpec(), device(), infos))
+    val mapped = planner(withBlend).lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap()))
     mapped.verdict
       .shouldBeInstanceOf<Verdict.Degraded>()
       .adjustments
@@ -259,7 +274,9 @@ class PlannerColorTest : PlannerCase() {
     val composition = Composition(listOf(Track(listOf(fadedClip(landscape)))))
 
     val verdict =
-      planner(toolchain(CATALOGUE_FILTERS - "blend")).lower(composition, Ask(ExportSpec(), device(), infos)).verdict
+      planner(
+        toolchain(CATALOGUE_FILTERS - "blend"),
+      ).lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().message shouldContain "no blend filter"
@@ -274,7 +291,7 @@ class PlannerColorTest : PlannerCase() {
     needed.forEach { filter ->
       val verdict =
         planner(toolchain(TONE_MAPPING + "blend" + needed - filter))
-          .lower(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, infos))
+          .lower(composition, Ask(ExportSpec(hdr = HdrMode.KeepHdr), device, infos, undecodable = emptyMap()))
           .verdict
 
       val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()

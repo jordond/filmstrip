@@ -39,7 +39,7 @@ internal fun gradeOf(
       ?.clips
       ?.singleOrNull()
   val copyOpening = onlyClip?.let { copyOpening(it, ask.openings[it.source]) }
-  val blockers =
+  val copy =
     copyBlockers(
       support = copySupport,
       edit = edit,
@@ -51,6 +51,7 @@ internal fun gradeOf(
       info = ask.infos.getValue(framing.firstClip.source),
       copyPackets = ask.copyPackets,
     )
+  val blockers = copy.blockers
   val copyKeepsHdr = blockers.isEmpty()
   val sdrForcedBy = if (sourceIsHdr) edit.effectsThatRequireSdr() else emptyList()
   val solidLimit =
@@ -100,6 +101,7 @@ internal fun gradeOf(
       copyBlockedBy =
         if (copyKeepsHdr && path != ExportPath.Copy) listOf(CopyBlocker.GradeMustToneMap) else blockers,
       copyOpensAt = copyOpening.takeIf { path == ExportPath.Copy },
+      copyContainer = copy.container,
       sdrForcedBy = sdrForcedBy,
       solidLimit = solidLimit,
     ),

@@ -216,6 +216,7 @@ class CopyPacketPlanTest {
       infos = fixture.infos(composition),
       openings = mapOf(source to opening),
       copyPackets = packets,
+      undecodable = emptyMap(),
     )
   }
 

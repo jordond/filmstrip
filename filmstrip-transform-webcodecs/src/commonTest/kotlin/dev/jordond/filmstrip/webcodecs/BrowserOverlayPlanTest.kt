@@ -256,7 +256,7 @@ class BrowserOverlayPlanTest {
       val composition = compositionOf(effects = listOf(TextOverlay("caption")))
 
       BrowserPlanner(listOf(recording, BuiltInEffectResolver()))
-        .lower(composition, Ask(SPEC, DEVICE, infosOf(composition)))
+        .lower(composition, Ask(SPEC, DEVICE, infosOf(composition), undecodable = emptyMap()))
 
       withClue("no resolver was asked") { seen.isNotEmpty() shouldBe true }
       withClue("advertised ${seen.map { it.features }}") {

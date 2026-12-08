@@ -93,8 +93,13 @@ internal fun parseMediaInfo(
   )
 }
 
-private fun ProbeSection.codecName(): String =
-  this["codec_tag_string"]?.takeIf { it.isNotBlank() && it != UNTAGGED } ?: this["codec_name"].orEmpty()
+private fun ProbeSection.codecName(): String {
+  val tag = this["codec_tag_string"]?.takeIf { it.isNotBlank() && it != UNTAGGED }
+  val name = this["codec_name"].orEmpty()
+  return if (tag == MPEG4_AUDIO_TAG && name != "aac" && name.isNotBlank()) name else tag ?: name
+}
+
+private const val MPEG4_AUDIO_TAG = "mp4a"
 
 private fun ProbeSection.pixelFormatDepth(): Int? {
   val format = this["pix_fmt"]?.takeIf { it.isNotBlank() } ?: return null

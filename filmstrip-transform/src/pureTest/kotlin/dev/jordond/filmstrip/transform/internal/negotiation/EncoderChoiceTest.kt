@@ -380,7 +380,7 @@ class EncoderChoiceTest {
     val clip = fixture.clip(codec = "hvc1", audioRate = 37_800)
     val edit = composition(clip)
     val infos = fixture.infos(edit)
-    val ask = Ask(ExportSpec(), fixture.device(), infos, emptyMap(), null)
+    val ask = Ask(ExportSpec(), fixture.device(), infos, emptyMap(), null, undecodable = emptyMap())
 
     val format =
       outputFormatOf(
@@ -413,7 +413,7 @@ class EncoderChoiceTest {
     val edit = composition(clip)
     val infos = fixture.infos(edit)
     val device = fixture.device(audio = listOf(aac(listOf(44_100, 48_000), 1)))
-    val ask = Ask(ExportSpec(), device, infos, emptyMap(), null)
+    val ask = Ask(ExportSpec(), device, infos, emptyMap(), null, undecodable = emptyMap())
     val framing = framingOf(clip, infos.getValue(clip.source))
     val tracks = fixture.resolve(edit).tracks
 

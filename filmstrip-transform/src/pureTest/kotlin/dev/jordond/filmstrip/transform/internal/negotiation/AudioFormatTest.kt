@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.transform.internal.FakeResolver
+import dev.jordond.filmstrip.transform.internal.MUXER_REFUSES_COPY
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
 import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
@@ -81,7 +82,12 @@ class AudioFormatTest {
   @Test
   fun `the source sample rate is kept when the encoder lists it`() {
     val device = fixture.device(audio = listOf(AudioEncoderCapability(AudioCodec.Aac, listOf(44_100, 48_000), 2)))
-    val verdict = fixture.plan(composition(fixture.clip(audioRate = 44_100)), device = device, muxerAccepts = { false })
+    val verdict =
+      fixture.plan(
+        composition(fixture.clip(audioRate = 44_100)),
+        device = device,
+        containers = MUXER_REFUSES_COPY,
+      )
 
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -92,7 +98,12 @@ class AudioFormatTest {
   @Test
   fun `a sample rate the encoder refuses snaps to the nearest one it takes`() {
     val device = fixture.device(audio = listOf(AudioEncoderCapability(AudioCodec.Aac, listOf(44_100, 48_000), 2)))
-    val verdict = fixture.plan(composition(fixture.clip(audioRate = 37_800)), device = device, muxerAccepts = { false })
+    val verdict =
+      fixture.plan(
+        composition(fixture.clip(audioRate = 37_800)),
+        device = device,
+        containers = MUXER_REFUSES_COPY,
+      )
 
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -103,7 +114,12 @@ class AudioFormatTest {
   @Test
   fun `an encoder that lists no rates is given the source's`() {
     val device = fixture.device(audio = listOf(AudioEncoderCapability(AudioCodec.Aac, emptyList(), 2)))
-    val verdict = fixture.plan(composition(fixture.clip(audioRate = 37_800)), device = device, muxerAccepts = { false })
+    val verdict =
+      fixture.plan(
+        composition(fixture.clip(audioRate = 37_800)),
+        device = device,
+        containers = MUXER_REFUSES_COPY,
+      )
 
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()
@@ -114,7 +130,12 @@ class AudioFormatTest {
   @Test
   fun `a mono-only encoder is not asked for a stereo mix`() {
     val device = fixture.device(audio = listOf(AudioEncoderCapability(AudioCodec.Aac, listOf(48_000), 1)))
-    val verdict = fixture.plan(composition(fixture.clip(audioRate = 48_000)), device = device, muxerAccepts = { false })
+    val verdict =
+      fixture.plan(
+        composition(fixture.clip(audioRate = 48_000)),
+        device = device,
+        containers = MUXER_REFUSES_COPY,
+      )
 
     verdict
       .shouldBeInstanceOf<Verdict.Capable>()

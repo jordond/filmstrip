@@ -225,6 +225,7 @@ private fun Invocation.videoArguments(callerX265Params: List<String>): List<Stri
       add("-preset")
       add(it)
     }
+    encoder?.encodeArguments?.let(::addAll)
     if (output.videoCodec == VideoCodec.Hevc) {
       add("-tag:v")
       add("hvc1")
@@ -257,8 +258,10 @@ private fun Invocation.videoArguments(callerX265Params: List<String>): List<Stri
     val bitrate = checkNotNull(output.bitrate) { "The planner settles a bitrate on every transcode." }.bitsPerSecond
     add("-b:v")
     add(bitrate.toString())
-    add("-maxrate")
-    add((bitrate * MAXRATE_NUMERATOR / MAXRATE_DENOMINATOR).toString())
+    if (encoder?.takesMaxrate != false) {
+      add("-maxrate")
+      add((bitrate * MAXRATE_NUMERATOR / MAXRATE_DENOMINATOR).toString())
+    }
     add("-bufsize")
     add((bitrate * BUFSIZE_FACTOR).toString())
     output.keyFrameSpacing?.let { addAll(keyFrameArguments(name, it)) }
@@ -291,19 +294,7 @@ private fun Invocation.audioArguments(): List<String> =
   buildList {
     val format = output.audioFormat ?: return@buildList
     add("-c:a")
-    add(
-      when (output.audioCodec) {
-        AudioCodec.Alac -> "alac"
-        AudioCodec.Aac -> "aac"
-        AudioCodec.Opus -> "libopus"
-        AudioCodec.Auto,
-        AudioCodec.Mp3,
-        AudioCodec.Flac,
-        AudioCodec.Vorbis,
-        AudioCodec.None,
-        -> error("The plan named no encoder for ${output.audioCodec}.")
-      },
-    )
+    add(output.audioCodec.ffmpegAudioEncoder()?.name ?: error("The plan named no encoder for ${output.audioCodec}."))
     output.audioBitrate?.let { bitrate ->
       add("-b:a")
       add(bitrate.bitsPerSecond.toString())

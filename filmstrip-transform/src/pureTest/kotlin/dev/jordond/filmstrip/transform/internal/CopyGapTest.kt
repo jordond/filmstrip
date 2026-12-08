@@ -102,7 +102,12 @@ class CopyGapTest {
       .planner(resolvers = emptyList())
       .negotiate(
         edit,
-        Ask(ExportSpec(), fixture.device(video = listOf(fixture.encoder(VideoCodec.H264))), fixture.infos(edit)),
+        Ask(
+          ExportSpec(),
+          fixture.device(video = listOf(fixture.encoder(VideoCodec.H264))),
+          fixture.infos(edit),
+          undecodable = emptyMap(),
+        ),
       ).verdict
 
   private companion object {

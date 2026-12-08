@@ -27,6 +27,7 @@ import dev.jordond.filmstrip.effect.EffectResolver
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Fill
@@ -58,7 +59,6 @@ internal class PlannerFixture {
   fun planner(
     resolvers: List<EffectResolver> = listOf(FakeResolver()),
     canToneMap: Boolean = true,
-    muxerAccepts: (MediaInfo) -> Boolean = { true },
     renderApi: RenderApi = RenderApi.OpenGlEs,
     ladder: List<VideoCodec> = listOf(VideoCodec.H264, VideoCodec.Hevc),
     toneMapLimit: (List<MediaSource>) -> String? = { null },
@@ -88,7 +88,6 @@ internal class PlannerFixture {
     ladder = ladder,
     supportsCopy = true,
     canToneMap = canToneMap,
-    muxerAccepts = muxerAccepts,
     transitionLimit = transitionLimit,
     layerLimit = layerLimit,
     toneMapLimit = toneMapLimit,
@@ -109,7 +108,7 @@ internal class PlannerFixture {
     device: DeviceCapabilities = this.device(),
     resolvers: List<EffectResolver> = listOf(FakeResolver()),
     canToneMap: Boolean = true,
-    muxerAccepts: (MediaInfo) -> Boolean = { true },
+    containers: ContainerSupport = ContainerSupport.Mp4Only,
     openings: Map<MediaSource, Duration> = emptyMap(),
     layoutSize: Size? = null,
     copyLimit: (MediaInfo) -> CopyBlocker? = { null },
@@ -120,12 +119,12 @@ internal class PlannerFixture {
   ) = planner(
     resolvers,
     canToneMap = canToneMap,
-    muxerAccepts = muxerAccepts,
     transitionLimit = transitionLimit,
     layerLimit = layerLimit,
     copyLimit = copyLimit,
+    containers = containers,
     audioResolvers = audioResolvers,
-  ).negotiate(composition, Ask(spec, device, infos(composition), openings, layoutSize, grade))
+  ).negotiate(composition, Ask(spec, device, infos(composition), openings, layoutSize, grade, undecodable = emptyMap()))
     .verdict
 
   fun resolve(
@@ -134,17 +133,17 @@ internal class PlannerFixture {
     device: DeviceCapabilities = this.device(),
     resolvers: List<EffectResolver> = listOf(FakeResolver()),
     canToneMap: Boolean = true,
-    muxerAccepts: (MediaInfo) -> Boolean = { true },
+    containers: ContainerSupport = ContainerSupport.Mp4Only,
     openings: Map<MediaSource, Duration> = emptyMap(),
     renderApi: RenderApi = RenderApi.OpenGlEs,
     audioResolvers: List<AudioEffectResolver> = listOf(FakeAudioResolver()),
   ) = planner(
     resolvers,
     canToneMap = canToneMap,
-    muxerAccepts = muxerAccepts,
+    containers = containers,
     renderApi = renderApi,
     audioResolvers = audioResolvers,
-  ).negotiate(composition, Ask(spec, device, infos(composition), openings))
+  ).negotiate(composition, Ask(spec, device, infos(composition), openings, undecodable = emptyMap()))
     .composition
     .shouldNotBeNull()
 
@@ -165,6 +164,8 @@ internal class PlannerFixture {
     hasAlpha: Boolean = false,
     audioEffects: List<AudioEffectSpec> = emptyList(),
     audioBitrate: Bitrate? = null,
+    rotationDegrees: Int = 0,
+    audioCodec: String = "mp4a",
   ): Clip {
     val source = MediaSource.ofPath("/fixtures/clip-${registry.size}.mp4")
     registry[source] =
@@ -174,7 +175,7 @@ internal class PlannerFixture {
           VideoTrackInfo(
             codedSize = size,
             displaySize = size,
-            rotationDegrees = 0,
+            rotationDegrees = rotationDegrees,
             pixelAspectRatio = 1f,
             frameRate = frameRate,
             codec = trackCodecOf(codec ?: if (hdr == null) "avc1" else "hvc1"),
@@ -189,7 +190,7 @@ internal class PlannerFixture {
             audioRate?.let {
               AudioTrackInfo(
                 AudioTrackId(1),
-                trackCodecOf("mp4a"),
+                trackCodecOf(audioCodec),
                 it,
                 2,
                 audioBitrate,
@@ -368,3 +369,5 @@ internal val ROUNDS_IT = Degradation(DegradationReason.ApproximateAlgorithm, "th
 internal val CONVERTS_IT = Degradation(DegradationReason.ColorSpaceConverted, "this resolver converts its color")
 
 internal val CLAMPS_IT = Degradation(DegradationReason.ResolutionClamped, "this resolver clamps its size")
+
+internal val MUXER_REFUSES_COPY: ContainerSupport = ContainerSupport(setOf(Container.Mp4), emptySet())

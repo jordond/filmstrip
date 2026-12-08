@@ -119,7 +119,7 @@ class FillOrderTest {
     val device = fixture.device(video = listOf(fixture.encoder(VideoCodec.H264)))
     return fixture
       .planner(ladder = listOf(VideoCodec.H264))
-      .negotiate(composition, Ask(ExportSpec(), device, fixture.infos(composition)))
+      .negotiate(composition, Ask(ExportSpec(), device, fixture.infos(composition), undecodable = emptyMap()))
       .composition
       .shouldNotBeNull()
   }

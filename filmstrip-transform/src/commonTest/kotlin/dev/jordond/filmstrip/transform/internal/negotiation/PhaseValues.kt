@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
@@ -63,6 +64,7 @@ internal fun gradeOf(
   path = path,
   copyBlockedBy = emptyList(),
   copyOpensAt = if (path == ExportPath.Copy) Duration.ZERO else null,
+  copyContainer = Container.Mp4.takeIf { path == ExportPath.Copy },
 )
 
 internal fun encodingOf(

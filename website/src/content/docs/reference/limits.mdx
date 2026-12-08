@@ -62,6 +62,14 @@ ffmpeg built without libx264 and without VideoToolbox.
 - It holds the bitrate on ordinary footage. On a frame it can't compress that far, like heavy grain or noise, it
   overshoots instead of dropping frames, since filmstrip never lets an encoder drop one.
 
+## SVT-AV1
+
+On ffmpeg an AV1 export uses SVT-AV1 when the build has it, and libaom when it doesn't.
+
+- SVT-AV1 takes no peak rate in its bitrate mode, so filmstrip passes the bitrate without one.
+- Its rate control can miss the bitrate by a wide margin on a short or noisy clip, above or below. SVT-AV1 2.3 has
+  written a 4 second clip at a third of the target and at three times it. Longer footage lands closer.
+
 ## Probe deadline
 
 On ffmpeg every call to `ffmpeg` or `ffprobe` made while planning, probing or reading a frame has a deadline of 30 s,
@@ -113,11 +121,16 @@ Apple that is read from the track's format, not from whether the device can deco
 - The ffmpeg and Android blends are rounded to the nearest code on the stored channels, so a half transparent pixel can
   differ from another backend by a few codes.
 
-## Sources Apple cannot decode
+## Sources with no decoder
 
-Apple does not check at plan time yet that the device can decode a track. A source whose decoder the device lacks
-probes, plans `Capable`, and its export then fails with `DecoderRejectedInput`. The iOS simulator has no ProRes
-decoder, so a ProRes clip does this there, and the failure is the export's only status, with no `Started`.
+A device can lack the decoder for a source's video, such as ProRes in a browser or on Android, or on the iOS simulator.
+Every backend asks for a decoder only when the plan decodes, so such a source still exports where nothing decodes it.
+
+- An untouched stream copy plans `Capable` and writes the source's packets. It has to be one whole source with no
+  effect, crop, trim off a sync sample, speed change or other edit.
+- Any plan that decodes it, a transcode, an effect, a crop or a preview, is refused at `plan()` as
+  `DecoderRejectedInput`, with the codec the platform named.
+- An audio only edit never decodes the video, so it plans whatever the video track is.
 
 ## Preview against the file
 
@@ -489,7 +502,8 @@ write is refused when the export is planned, as `UnsupportedContainer`.
 
 - Android writes MP4 only. Its muxers write ISO BMFF and nothing else.
 - Apple writes no WebM, since `AVAssetWriter` has no WebM file type.
-- Chrome copies a stream into MP4 only, and encodes into all three.
+- Chrome copies a stream into MP4, MOV and WebM, and encodes into all three. A turned source is never copied into WebM,
+  which stores no rotation.
 
 ## Fractional frame rates
 

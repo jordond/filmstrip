@@ -44,7 +44,7 @@ class ExportGradeTest {
   ): ResolvedComposition =
     fixture
       .planner()
-      .negotiate(edit, Ask(spec, device, fixture.infos(edit)))
+      .negotiate(edit, Ask(spec, device, fixture.infos(edit), undecodable = emptyMap()))
       .composition
       .shouldNotBeNull()
 
@@ -52,7 +52,8 @@ class ExportGradeTest {
     edit: Composition,
     spec: ExportSpec,
     device: DeviceCapabilities,
-  ): ExportGrade = fixture.planner().exportGradeOf(edit, Ask(spec, device, fixture.infos(edit)))
+  ): ExportGrade =
+    fixture.planner().exportGradeOf(edit, Ask(spec, device, fixture.infos(edit), undecodable = emptyMap()))
 
   private fun preview(
     edit: Composition,
@@ -69,6 +70,7 @@ class ExportGradeTest {
           device,
           fixture.infos(edit),
           grade = grade(edit, spec, device).shouldBeInstanceOf<ExportGrade.Settled>().hdr,
+          undecodable = emptyMap(),
         ),
       ).composition
       .shouldNotBeNull()

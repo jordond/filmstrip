@@ -125,7 +125,7 @@ class PlannerTest : PlannerCase() {
     val composition =
       Composition(listOf(Track(listOf(Clip(landscape, effects = listOf(mark)), Clip(portrait)))))
 
-    val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos)).graph!!
+    val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).graph!!
 
     invocation.filterGraph shouldContain "[v0m0pre][v0m0a0]overlay=x=42:y=42:eof_action=pass:format=yuv420"
     val height = mark.placedOn(Size(1920, 1080), OrientedPictures.SIZE).size.height
@@ -139,7 +139,7 @@ class PlannerTest : PlannerCase() {
     val composition =
       Composition(listOf(Track(listOf(Clip(landscape, effects = listOf(mark)), Clip(portrait)))))
 
-    val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos)).graph!!
+    val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).graph!!
 
     val image = invocation.inputs[2]
     image.loopFrameRate shouldBe FrameRate.of(30)
@@ -158,7 +158,10 @@ class PlannerTest : PlannerCase() {
       Composition(listOf(Track(listOf(Clip(landscape), Clip(portrait, effects = listOf(mark))))))
 
     val build = toolchain(CATALOGUE_FILTERS + "colorchannelmixer")
-    val graph = planner(build).lower(composition, Ask(ExportSpec(), device(), infos)).graph!!.filterGraph
+    val graph =
+      planner(
+        build,
+      ).lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).graph!!.filterGraph
 
     val gate =
       Regex("""colorchannelmixer=aa=0:enable=not\(gte\(t\\,([^)]+)\)\*lt\(t\\,([^)]+)\)\),setpts=expr=PTS-STARTPTS""")
@@ -173,7 +176,7 @@ class PlannerTest : PlannerCase() {
     val composition =
       Composition(listOf(Track(listOf(Clip(landscape), Clip(portrait)))), effects = listOf(mark))
 
-    val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos)).graph!!
+    val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).graph!!
 
     invocation.inputs.last().durationSeconds shouldBe 7.0 + 1.0 / 30f
   }
@@ -260,7 +263,7 @@ class PlannerTest : PlannerCase() {
     val composition =
       Composition(listOf(Track(listOf(Clip(landscape, effects = listOf(Rotate(90), TextOverlay("hi")))))))
 
-    val lowered = planner().lower(composition, Ask(ExportSpec(), device(), infos))
+    val lowered = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap()))
     val verdict = lowered.verdict.shouldBeInstanceOf<Verdict.Capable>()
 
     verdict.plan.effectOrder.map { it.spec.id } shouldBe listOf(EffectIds.ROTATE, EffectIds.TEXT_OVERLAY)
@@ -272,7 +275,9 @@ class PlannerTest : PlannerCase() {
     val composition =
       Composition(listOf(Track(listOf(Clip(landscape))), Track(listOf(Clip(portrait)))))
 
-    val lowered = planner(toolchain(CATALOGUE_FILTERS + "blend")).lower(composition, Ask(ExportSpec(), device(), infos))
+    val lowered =
+      planner(toolchain(CATALOGUE_FILTERS + "blend"))
+        .lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap()))
     lowered.verdict.shouldBeInstanceOf<Verdict.Capable>()
     lowered.graph.shouldNotBeNull().filterGraph shouldContain "[l1mix]"
   }
@@ -282,7 +287,12 @@ class PlannerTest : PlannerCase() {
     val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
     val composition = Composition(listOf(Track(listOf(Clip(still)))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), emptyMap())).verdict
+    val verdict =
+      planner()
+        .lower(
+          composition,
+          Ask(ExportSpec(), device(), emptyMap(), undecodable = emptyMap()),
+        ).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>().message shouldBe stillUnsupportedMessage("ffmpeg")
@@ -299,7 +309,7 @@ class PlannerTest : PlannerCase() {
         ),
       )
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos)).verdict
+    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>().message shouldBe stillUnsupportedMessage("ffmpeg")
@@ -333,7 +343,7 @@ class PlannerTest : PlannerCase() {
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val infos = mapOf(source to info(Size(1920, 1080), 4_000.milliseconds))
 
-    val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos)).graph!!
+    val invocation = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).graph!!
 
     invocation.inputs
       .first()
@@ -347,7 +357,12 @@ class PlannerTest : PlannerCase() {
     val source = MediaSource.ofUri("content://media/external/video/1")
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), emptyMap())).verdict
+    val verdict =
+      planner()
+        .lower(
+          composition,
+          Ask(ExportSpec(), device(), emptyMap(), undecodable = emptyMap()),
+        ).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     reason.shouldBeInstanceOf<FilmstripError.SourceUnreadable>().message shouldBe READS_FILES
@@ -357,7 +372,12 @@ class PlannerTest : PlannerCase() {
   fun `rounds an odd frame down and reports it`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(heightPx = 721), device(), infos)).verdict
+    val verdict =
+      planner()
+        .lower(
+          composition,
+          Ask(ExportSpec(heightPx = 721), device(), infos, undecodable = emptyMap()),
+        ).verdict
     verdict.shouldBeInstanceOf<Verdict.Degraded>()
     val alignment = device().video.single().sizeAlignment
     verdict.plan.output.size shouldBe
@@ -368,7 +388,11 @@ class PlannerTest : PlannerCase() {
   @Test
   fun `encodes at the bitrate the planner settled on`() {
     val composition = Composition(listOf(Track(listOf(Clip(landscape)))))
-    val lowered = planner().lower(composition, Ask(ExportSpec(heightPx = 720), device(), infos))
+    val lowered =
+      planner().lower(
+        composition,
+        Ask(ExportSpec(heightPx = 720), device(), infos, undecodable = emptyMap()),
+      )
     val plan = lowered.verdict.shouldBeInstanceOf<Verdict.Capable>().plan
     val arguments =
       lowered.graph

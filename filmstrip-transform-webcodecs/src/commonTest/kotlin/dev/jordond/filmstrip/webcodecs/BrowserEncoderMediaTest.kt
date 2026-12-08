@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
@@ -63,6 +64,12 @@ class BrowserEncoderMediaTest {
       verified.video?.codec shouldBe muxCodecKey(VideoCodec.Vp9)
       verified.decodedFrames shouldBe FRAMES.toLong()
     }
+
+  @Test
+  fun aVp8RenderWritesWebmThatReadsBackAsVp8() = assertCodecRoundTrip(VideoCodec.Vp8, Container.WebM)
+
+  @Test
+  fun anAv1RenderWritesMp4ThatReadsBackAsAv1() = assertCodecRoundTrip(VideoCodec.Av1, Container.Mp4)
 
   @Test
   fun aMixHandedToARenderWithNoAudioIsDropped() =
@@ -138,6 +145,22 @@ class BrowserEncoderMediaTest {
       junk.verify().shouldBeNull()
       junk.verifyAudio().shouldBeNull()
     }
+
+  private fun assertCodecRoundTrip(
+    codec: VideoCodec,
+    container: Container,
+  ) = runTest {
+    val render = renderOf(videoComposition(), ExportSpec(videoCodec = codec, audioCodec = AudioCodec.None))
+    if (render.videoEncoding?.muxCodec != muxCodecKey(codec)) return@runTest
+    render.container shouldBe container
+    val encoder = BrowserEncoder.open(render)
+    encoder.addFrames()
+
+    val verified = withClue("the finished file did not read back") { encoder.finish().verify().shouldNotBeNull() }
+
+    verified.video?.codec shouldBe muxCodecKey(codec)
+    verified.decodedFrames shouldBe FRAMES.toLong()
+  }
 
   private suspend fun BrowserEncoder.addFrames() {
     repeat(FRAMES) { index ->

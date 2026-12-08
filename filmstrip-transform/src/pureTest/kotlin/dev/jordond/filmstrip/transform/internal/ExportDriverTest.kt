@@ -238,7 +238,6 @@ class ExportDriverTest {
     parity = mapOf(KNOWN_ID to EffectParity.Exact),
     ladder = listOf(VideoCodec.H264, VideoCodec.Hevc),
     supportsCopy = true,
-    muxerAccepts = { true },
     containers = ContainerSupport.Mp4Only,
   )
 }

@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
@@ -148,7 +149,41 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
 
     val verdict = lower(composition, ExportSpec(), infos).verdict
 
-    verdict.shouldBeInstanceOf<Verdict.Capable>().plan.path shouldBe ExportPath.Copy
+    val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
+    plan.path shouldBe ExportPath.Copy
+    plan.output.container shouldBe Container.WebM
+  }
+
+  @Test
+  fun anUntouchedH264ClipCopiesIntoMp4AndAnAskedMovStaysAMov() {
+    val clip = Clip(source("a"))
+    val composition = Composition(tracks = listOf(Track(listOf(clip))), audio = AudioSpec.Keep)
+    val infos = mapOf(clip.source to info())
+
+    val none = lower(composition, ExportSpec(), infos).verdict.shouldBeInstanceOf<Verdict.Capable>().plan
+    val mov =
+      lower(composition, ExportSpec(container = Container.Mov), infos)
+        .verdict
+        .shouldBeInstanceOf<Verdict.Capable>()
+        .plan
+
+    none.output.container shouldBe Container.Mp4
+    mov.path shouldBe ExportPath.Copy
+    mov.output.container shouldBe Container.Mov
+  }
+
+  @Test
+  fun aTurnedVp9ClipCopiesIntoMp4AndNeverIntoWebm() {
+    val clip = Clip(source("a"))
+    val composition = Composition(tracks = listOf(Track(listOf(clip))), audio = AudioSpec.Keep)
+    val infos = mapOf(clip.source to info(codec = "vp09", rotation = 90))
+
+    val none = lower(composition, ExportSpec(), infos).verdict.shouldBeInstanceOf<Verdict.Capable>().plan
+    val webm = lower(composition, ExportSpec(container = Container.WebM), infos).verdict
+
+    none.path shouldBe ExportPath.Copy
+    none.output.container shouldBe Container.Mp4
+    webm.shouldBeInstanceOf<Verdict.Incapable>().reasons.any { it.message.contains("rotation") } shouldBe true
   }
 
   @Test

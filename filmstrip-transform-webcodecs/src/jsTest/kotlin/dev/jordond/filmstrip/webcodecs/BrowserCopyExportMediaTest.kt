@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
@@ -164,6 +165,23 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
     }
 
   @Test
+  fun anUntouchedRotatedClipKeepsItsTurnThroughTheCopy() =
+    runTest {
+      val bytes = makeCopySource(Container.Mp4, videoCodec = "avc", fullCodecString = "avc1.42001F", rotation = 90)
+      val composition =
+        Composition(
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
+          audio = AudioSpec.Keep,
+        )
+      withClue("the fixture did not store its turn") { storedRotationOf(MediaSource.ofBytes(bytes)) shouldBe 90 }
+
+      val output = outputOf(exportOf(composition, MediaSink.Uri(""), ExportSpec()))
+
+      containerMimeOf(output) shouldBe "video/mp4"
+      withClue("the copy dropped the turn the source stored") { storedRotationOf(output) shouldBe 90 }
+    }
+
+  @Test
   fun untouchedVp8ExportCopiesPacketsRatherThanReencoding() =
     runTest {
       val bytes = makeClipInCodec("vp8")
@@ -177,6 +195,9 @@ class BrowserCopyExportMediaTest : BrowserExportCase() {
       val sourcePackets = readEncodedVideoPackets(MediaSource.ofBytes(bytes))
       val copiedPackets = readEncodedVideoPackets(outputOf(success))
 
+      withClue("a source mp4 cannot carry VP8, so the copy is written as webm") {
+        containerMimeOf(outputOf(success)) shouldBe "video/webm"
+      }
       withClue("the copy carried a different packet count") { copiedPackets.size shouldBe sourcePackets.size }
       sourcePackets.zip(copiedPackets).forEachIndexed { index, (expected, actual) ->
         withClue("packet $index differed between the source and the copy") {

@@ -22,15 +22,20 @@ import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.media.clipAudioTrackOf
 import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.media.videoCodecOf
-import dev.jordond.filmstrip.transform.internal.negotiation.carries
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
+import dev.jordond.filmstrip.transform.internal.negotiation.copyContainer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlin.time.Duration
 
 internal class CopySupport(
   val supportsCopy: Boolean,
-  val muxerAccepts: (MediaInfo) -> Boolean,
+  val containers: ContainerSupport,
   val copyLimit: (MediaInfo) -> CopyBlocker? = { null },
-  val copiesInto: Set<Container> = setOf(Container.Mp4),
+)
+
+internal class CopyVerdict(
+  val blockers: List<CopyBlocker>,
+  val container: Container?,
 )
 
 internal fun copyBlockers(
@@ -43,20 +48,31 @@ internal fun copyBlockers(
   copyOpening: Duration?,
   info: MediaInfo,
   copyPackets: List<CopyPacket>? = null,
+): CopyVerdict {
+  val copied = copiedInfo(edit, info)
+  val container = copyContainer(spec, copied, support.containers, copied.video?.hdrTransfer != null)
+  val blockers =
+    blockersOf(support, container, edit, spec, heightPx, sourceSize, requestedSize, copyOpening, copied, copyPackets)
+  return CopyVerdict(blockers, container)
+}
+
+private fun blockersOf(
+  support: CopySupport,
+  container: Container?,
+  edit: Composition,
+  spec: ExportSpec,
+  heightPx: Int?,
+  sourceSize: Size,
+  requestedSize: Size,
+  copyOpening: Duration?,
+  copied: MediaInfo,
+  copyPackets: List<CopyPacket>?,
 ): List<CopyBlocker> =
   buildList {
-    val copied = copiedInfo(edit, info)
     if (!support.supportsCopy) add(CopyBlocker.BackendCannotCopy)
-    if (!support.muxerAccepts(copied)) add(CopyBlocker.MuxerRefusesSource)
+    if (container == null) add(CopyBlocker.MuxerRefusesSource)
     support.copyLimit(copied)?.let(::add)
     if (!codecsAreNameable(copied)) add(CopyBlocker.SourceCodecUnnameable)
-    spec.container?.let {
-      if (it !in support.copiesInto ||
-        !it.carriesStreamsOf(copied)
-      ) {
-        add(CopyBlocker.MuxerRefusesSource)
-      }
-    }
     if (spec.frameRate != null) add(CopyBlocker.FrameRateSet)
     if (spec.videoCodec != VideoCodec.Auto && spec.videoCodec != VideoCodec.MatchSource) {
       add(CopyBlocker.VideoCodecNamed)
@@ -152,12 +168,6 @@ private fun codecsAreNameable(info: MediaInfo): Boolean {
   val audio = info.audio
   return (video == null || videoCodecOf(video.codec.kind) != null) &&
     (audio == null || audioCodecOf(audio.codec.kind) != null)
-}
-
-private fun Container.carriesStreamsOf(info: MediaInfo): Boolean {
-  val video = info.video?.let { videoCodecOf(it.codec.kind) }
-  val audio = info.audio?.let { audioCodecOf(it.codec.kind) }
-  return (video == null || carries(video)) && (audio == null || carries(audio))
 }
 
 private val AudioSpec.dropsAStream: Boolean

@@ -24,7 +24,12 @@ class FillLimitPlanTest {
     val edit = Composition(listOf(Track(listOf(fixture.clip()))), listOf(squareContain), fill = Fill.Blurred())
     val planner = fixture.planner(fillLimit = { LIMIT })
 
-    val verdict = planner.negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit))).verdict
+    val verdict =
+      planner
+        .negotiate(
+          edit,
+          Ask(ExportSpec(), fixture.device(), fixture.infos(edit), undecodable = emptyMap()),
+        ).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     val message = reason.shouldBeRefusedFor(CompositionProblem.FillBlur).message
@@ -45,7 +50,7 @@ class FillLimitPlanTest {
       )
 
     planner
-      .negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit)))
+      .negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit), undecodable = emptyMap()))
       .verdict
       .shouldBeInstanceOf<Verdict.Capable>()
 

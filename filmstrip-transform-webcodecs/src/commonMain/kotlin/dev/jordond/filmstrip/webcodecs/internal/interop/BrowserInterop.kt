@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
@@ -92,6 +93,7 @@ internal fun webCodecString(
   codec: VideoCodec,
   size: Size,
   hdr: Boolean = false,
+  frameRate: FrameRate = FrameRate.of(AV1_PROBE_RATE),
 ): String =
   when (codec) {
     VideoCodec.H264, VideoCodec.Hevc -> {
@@ -116,10 +118,59 @@ internal fun webCodecString(
     VideoCodec.Auto, VideoCodec.MatchSource -> {
       error("$codec is resolved by the planner before this is called")
     }
-    VideoCodec.Vp8, VideoCodec.Av1 -> {
-      error("$codec is never the ladder's encode pick, only ever copied across")
+    VideoCodec.Vp8 -> {
+      check(!hdr) { "$codec has no browser encoder for a 10-bit profile" }
+      "vp8"
+    }
+    VideoCodec.Av1 -> {
+      check(!hdr) { "$codec has no browser encoder for a 10-bit profile" }
+      "av01.0.${av1LevelIndex(size, frameRate).toString().padStart(2, '0')}M.08"
     }
   }
+
+private data class Av1Level(
+  val index: Int,
+  val maxPicSize: Long,
+  val maxHSize: Int,
+  val maxVSize: Int,
+  val maxDisplayRate: Long,
+)
+
+private val AV1_LEVELS =
+  listOf(
+    Av1Level(0, 147_456, 2_048, 1_152, 4_423_680),
+    Av1Level(1, 278_784, 2_816, 1_584, 8_363_520),
+    Av1Level(4, 665_856, 4_352, 2_448, 19_975_680),
+    Av1Level(5, 1_065_024, 5_504, 3_096, 31_950_720),
+    Av1Level(8, 2_359_296, 6_144, 3_456, 70_778_880),
+    Av1Level(9, 2_359_296, 6_144, 3_456, 141_557_760),
+    Av1Level(12, 8_912_896, 8_192, 4_352, 267_386_880),
+    Av1Level(13, 8_912_896, 8_192, 4_352, 534_773_760),
+    Av1Level(14, 8_912_896, 8_192, 4_352, 1_069_547_520),
+    Av1Level(15, 8_912_896, 8_192, 4_352, 1_069_547_520),
+    Av1Level(16, 35_651_584, 16_384, 8_704, 1_069_547_520),
+    Av1Level(17, 35_651_584, 16_384, 8_704, 2_139_095_040),
+    Av1Level(18, 35_651_584, 16_384, 8_704, 4_278_190_080),
+    Av1Level(19, 35_651_584, 16_384, 8_704, 4_278_190_080),
+  )
+
+internal fun av1LevelIndex(
+  size: Size,
+  frameRate: FrameRate,
+): Int {
+  val picture = size.width.toLong() * size.height
+  val rate = picture * frameRate.toDouble()
+  val level =
+    AV1_LEVELS.firstOrNull {
+      picture <= it.maxPicSize &&
+        size.width <= it.maxHSize &&
+        size.height <= it.maxVSize &&
+        rate <= it.maxDisplayRate
+    } ?: AV1_LEVELS.last()
+  return level.index
+}
+
+private const val AV1_PROBE_RATE = 30
 
 internal fun muxCodecKey(codec: VideoCodec): String =
   when (codec) {
@@ -127,7 +178,8 @@ internal fun muxCodecKey(codec: VideoCodec): String =
     VideoCodec.Hevc -> "hevc"
     VideoCodec.Vp9 -> "vp9"
     VideoCodec.Auto, VideoCodec.MatchSource -> error("$codec is resolved by the planner before this is called")
-    VideoCodec.Vp8, VideoCodec.Av1 -> error("$codec is never the ladder's encode pick, only ever copied across")
+    VideoCodec.Vp8 -> "vp8"
+    VideoCodec.Av1 -> "av1"
   }
 
 internal fun muxAudioCodecKey(codec: AudioCodec): String =
@@ -143,21 +195,29 @@ internal fun muxAudioCodecKey(codec: AudioCodec): String =
     -> error("$codec has no browser audio encoder")
   }
 
-internal fun containerFor(
-  video: VideoCodec?,
-  audio: AudioCodec = AudioCodec.None,
-  hdr: Boolean = false,
-): Container =
-  when {
-    video == null -> if (audio == AudioCodec.Opus) Container.WebM else Container.Mp4
-    video == VideoCodec.Vp9 && hdr -> Container.Mp4
-    video == VideoCodec.Vp8 || video == VideoCodec.Vp9 || video == VideoCodec.Av1 -> Container.WebM
-    else -> Container.Mp4
+internal fun outputFormatOf(container: Container): JsAny =
+  when (container) {
+    Container.Mp4 -> Mp4OutputFormat()
+    Container.Mov -> MovOutputFormat()
+    Container.WebM -> WebMOutputFormat()
   }
+
+internal fun mimeTypeOf(
+  container: Container,
+  hasVideo: Boolean,
+): String {
+  val type = if (hasVideo) "video" else "audio"
+  return when (container) {
+    Container.Mp4 -> "$type/mp4"
+    Container.Mov -> "$type/quicktime"
+    Container.WebM -> "$type/webm"
+  }
+}
 
 internal fun webmLimit(
   container: Container,
   video: VideoCodec?,
+  audio: AudioCodec,
   hdr: Boolean,
 ): String? =
   if (container == Container.WebM && video == VideoCodec.Vp9 && hdr) {
@@ -169,8 +229,7 @@ internal fun webmLimit(
 internal val BROWSER_CONTAINERS: ContainerSupport =
   ContainerSupport(
     writes = setOf(Container.Mp4, Container.Mov, Container.WebM),
-    copies = setOf(Container.Mp4),
-    pick = ::containerFor,
+    copies = setOf(Container.Mp4, Container.Mov, Container.WebM),
     limit = ::webmLimit,
   )
 

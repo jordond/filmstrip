@@ -51,7 +51,7 @@ class OutputFormatTest {
 
   @Test
   fun `an odd frame rounds to the encoder's alignment and says so`() {
-    val verdict = fixture.plan(composition(fixture.clip(size = Size(1921, 1081))), muxerAccepts = { false })
+    val verdict = fixture.plan(composition(fixture.clip(size = Size(1921, 1081))), containers = MUXER_REFUSES_COPY)
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
     degraded.plan.path shouldBe ExportPath.Transcode
@@ -86,7 +86,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(40, 10))),
         device = fixture.device(video = listOf(floored)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
@@ -102,7 +102,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(640, 360))),
         device = fixture.device(video = listOf(floored)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     verdict
@@ -117,7 +117,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(2, 4000))),
         device = fixture.device(video = listOf(floored)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val refusal = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
@@ -130,8 +130,8 @@ class OutputFormatTest {
     val edit = composition(fixture.clip(size = Size(40, 10)))
     val device = fixture.device(video = listOf(floored))
 
-    val export = fixture.plan(edit, device = device, muxerAccepts = { false })
-    val preview = fixture.plan(edit, device = device, muxerAccepts = { false }, grade = ResolvedHdr.Keep)
+    val export = fixture.plan(edit, device = device, containers = MUXER_REFUSES_COPY)
+    val preview = fixture.plan(edit, device = device, containers = MUXER_REFUSES_COPY, grade = ResolvedHdr.Keep)
 
     val written =
       export
@@ -149,7 +149,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(2, 4000))),
         device = fixture.device(video = listOf(floored)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
         grade = ResolvedHdr.Keep,
       )
 
@@ -167,7 +167,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(3840, 2160))),
         device = fixture.device(video = listOf(small)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
@@ -182,7 +182,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(1080, 1920))),
         device = fixture.device(video = listOf(landscapeOnly)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
@@ -198,7 +198,7 @@ class OutputFormatTest {
         composition(fixture.clip(size = Size(3840, 2160))),
         ExportSpec(strict = true),
         device = fixture.device(video = listOf(small)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
@@ -315,7 +315,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(frameRate = FrameRate.of(120))),
         device = fixture.device(video = listOf(capped)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
@@ -330,7 +330,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(1920, 1080))),
         device = fixture.device(video = listOf(narrow)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     verdict

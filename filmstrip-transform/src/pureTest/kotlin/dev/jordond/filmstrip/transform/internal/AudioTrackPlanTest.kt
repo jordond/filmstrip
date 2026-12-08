@@ -14,7 +14,6 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.media.clipAudioTrackOf
 import dev.jordond.filmstrip.media.defaultAudioTrackOf
-import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
@@ -88,7 +87,7 @@ class AudioTrackPlanTest {
 
     val plan =
       fixture
-        .plan(composition(chosen), muxerAccepts = { Mp4Copy.accepts(it) })
+        .plan(composition(chosen))
         .shouldBeInstanceOf<Verdict.Capable>()
         .plan
 
@@ -105,7 +104,7 @@ class AudioTrackPlanTest {
 
     val plan =
       fixture
-        .plan(composition(chosen), muxerAccepts = { Mp4Copy.accepts(it) })
+        .plan(composition(chosen))
         .shouldBeInstanceOf<Verdict.Capable>()
         .plan
 
@@ -123,7 +122,7 @@ class AudioTrackPlanTest {
 
     val plan =
       fixture
-        .plan(composition(chosen), device = device, muxerAccepts = { false })
+        .plan(composition(chosen), device = device, containers = MUXER_REFUSES_COPY)
         .shouldBeInstanceOf<Verdict.Capable>()
         .plan
 
@@ -174,10 +173,10 @@ class AudioTrackPlanTest {
 
     val plan =
       fixture
-        .plan(edit, device = device, muxerAccepts = { false })
+        .plan(edit, device = device, containers = MUXER_REFUSES_COPY)
         .shouldBeInstanceOf<Verdict.Capable>()
         .plan
-    val resolved = fixture.resolve(edit, device = device, muxerAccepts = { false })
+    val resolved = fixture.resolve(edit, device = device, containers = MUXER_REFUSES_COPY)
 
     plan.inertNotices.shouldNotBeEmpty()
     resolved.tracks

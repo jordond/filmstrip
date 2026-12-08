@@ -122,7 +122,7 @@ class CanvasChromaGridTest {
     val composition = Composition(listOf(Track(listOf(Clip(landscape), Clip(odd, effects = effects)))))
     val lowering =
       FfmpegPlanner(TOOLCHAIN, listOf(BuiltInEffectResolver(), FilterEffectResolver()))
-        .lower(composition, Ask(ExportSpec(), DEVICE, infos))
+        .lower(composition, Ask(ExportSpec(), DEVICE, infos, undecodable = emptyMap()))
     val graph = withClue("the edit was refused: ${lowering.verdict}") { lowering.graph.shouldNotBeNull() }
     val output = withClue("the edit was refused: ${lowering.verdict}") { lowering.export.composition.shouldNotBeNull() }
     return graph.filterGraph to output.output.size
