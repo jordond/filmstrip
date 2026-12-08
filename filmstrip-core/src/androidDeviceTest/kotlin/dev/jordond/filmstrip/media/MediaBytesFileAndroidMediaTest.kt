@@ -56,7 +56,7 @@ class MediaBytesFileAndroidMediaTest {
   fun aLinkNamedForAProcessThatIsGoneGoesAndWhatItPointsAtStays() {
     val kept = File(root, "kept/precious.mp4").also { it.parentFile?.mkdirs() }
     kept.writeBytes(BYTES)
-    val link = File(root, "filmstrip-media-bytes/${Int.MAX_VALUE - 1}").also { it.parentFile?.mkdirs() }
+    val link = File(root, "filmstrip-private-media/${Int.MAX_VALUE - 1}").also { it.parentFile?.mkdirs() }
     Os.symlink(kept.parent, link.path)
 
     MediaBytesFile.fileFor(root.path, BYTES, "mp4")
@@ -67,7 +67,7 @@ class MediaBytesFileAndroidMediaTest {
 
   @Test
   fun oneEntryThatCannotBeRemovedLeavesTheRestOfTheSweepRunning() {
-    val parent = File(root, "filmstrip-media-bytes")
+    val parent = File(root, "filmstrip-private-media")
     val stuck = File(parent, (Int.MAX_VALUE - 1).toString()).also { it.mkdirs() }
     val held = File(stuck, "left.mp4").also { it.writeBytes(BYTES) }
     val other = File(parent, (Int.MAX_VALUE - 2).toString()).also { it.mkdirs() }

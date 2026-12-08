@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.audioFramesOf
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.failureDetail
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.heldFor
@@ -111,6 +112,7 @@ internal class StretchedAudio(
   suspend fun renderAll(
     resolved: ResolvedComposition,
     bytesRoot: String,
+    leases: SourceLeases,
   ) {
     val format = resolved.output.audioFormat
     if (format == null || resolved.output.audioCodec == AudioCodec.None) return
@@ -119,7 +121,7 @@ internal class StretchedAudio(
       resolved
         .clipsToRender()
         .mapIndexedNotNull { index, clip ->
-          val asset = AVURLAsset(uRL = clip.source.toNSURL(bytesRoot), options = null)
+          val asset = AVURLAsset(uRL = clip.source.toNSURL(leases, bytesRoot), options = null)
           asset.audioTrackOf(clip)?.let {
             assets += asset
             val effects = if (bakesEffects) clip.audioEffects else emptyList()

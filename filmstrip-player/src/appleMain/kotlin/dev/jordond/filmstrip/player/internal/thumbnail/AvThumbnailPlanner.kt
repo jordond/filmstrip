@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripComponents
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.avFoundationExportEngine
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
+import dev.jordond.filmstrip.avfoundation.internal.composition.builtOnIo
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.internal.AppleScratch
@@ -32,7 +33,7 @@ internal class AvThumbnailPlanner(
       }
 
     return try {
-      PlanResult.Ready(withContext(Dispatchers.IO) { lowering.resolved.toAvComposition(bytesRoot) })
+      PlanResult.Ready(builtOnIo { lowering.resolved.toAvComposition(bytesRoot) })
     } catch (refused: AvLoweringFailure) {
       PlanResult.Refused(refused.error)
     } catch (failure: MediaBytesFileFailure) {

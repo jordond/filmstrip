@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
@@ -38,6 +39,7 @@ import platform.AVFoundation.segments
 import platform.AVFoundation.timeRange
 import platform.CoreMedia.CMTimeRangeGetEnd
 import platform.CoreMedia.kCMPersistentTrackID_Invalid
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
@@ -46,6 +48,13 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalForeignApi::class)
 class AvTrackLayingTest {
+  private val leases = SourceLeases()
+
+  @AfterTest
+  fun giveBackClaims() {
+    leases.close()
+  }
+
   @Test
   fun `an audio track lays each clip over exactly its planned span`() =
     runTest {
@@ -57,7 +66,7 @@ class AvTrackLayingTest {
         track.layOnto(
           media,
           AVMediaTypeAudio,
-          AssetCache(),
+          AssetCache(leases),
           frameRate = FrameRate.of(RATE),
           onGrid = false,
         )
@@ -78,7 +87,7 @@ class AvTrackLayingTest {
         track.layOnto(
           mediaTrack(AVMediaTypeVideo),
           AVMediaTypeVideo,
-          AssetCache(),
+          AssetCache(leases),
           FrameRate.of(RATE),
           onGrid = true,
         )
@@ -106,7 +115,7 @@ class AvTrackLayingTest {
         track.layOnto(
           mediaTrack(AVMediaTypeVideo),
           AVMediaTypeVideo,
-          AssetCache(),
+          AssetCache(leases),
           FrameRate.of(RATE),
           onGrid = true,
         )
@@ -128,7 +137,7 @@ class AvTrackLayingTest {
           .layOnto(
             mediaTrack(AVMediaTypeVideo),
             AVMediaTypeVideo,
-            AssetCache(),
+            AssetCache(leases),
             FrameRate.of(RATE),
             onGrid = true,
             tail = tail,
@@ -151,7 +160,7 @@ class AvTrackLayingTest {
           start = Duration.ZERO,
           clips = listOf(still),
           layer = null,
-        ).layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
+        ).layOnto(media, AVMediaTypeVideo, AssetCache(leases), FrameRate.of(RATE), onGrid = true)
           .single()
 
       placement.end shouldBe slotTime(1.seconds)
@@ -175,7 +184,7 @@ class AvTrackLayingTest {
       val track = overlapped(stillClip(1.seconds), videoClip(800.milliseconds, 1.seconds))
       val media = mediaTrack(AVMediaTypeVideo)
 
-      val placements = track.layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
+      val placements = track.layOnto(media, AVMediaTypeVideo, AssetCache(leases), FrameRate.of(RATE), onGrid = true)
 
       placements.map { it.start to it.end } shouldBe
         listOf(Duration.ZERO to slotTime(1.seconds), slotTime(800.milliseconds) to slotTime(1_800.milliseconds))
@@ -191,7 +200,7 @@ class AvTrackLayingTest {
       val track = overlapped(videoClip(Duration.ZERO, 1.seconds), stillClip(1.seconds, at = 800.milliseconds))
       val media = mediaTrack(AVMediaTypeVideo)
 
-      track.layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
+      track.layOnto(media, AVMediaTypeVideo, AssetCache(leases), FrameRate.of(RATE), onGrid = true)
 
       val segments = media.laidSegments()
       segments.last { it.fromClip }.end shouldBe slotTime(1.seconds)
@@ -205,7 +214,7 @@ class AvTrackLayingTest {
       val track = overlapped(stillClip(1.seconds), stillClip(1.seconds, at = 800.milliseconds))
       val media = mediaTrack(AVMediaTypeVideo)
 
-      val placements = track.layOnto(media, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true)
+      val placements = track.layOnto(media, AVMediaTypeVideo, AssetCache(leases), FrameRate.of(RATE), onGrid = true)
 
       placements.map { it.start to it.end } shouldBe
         listOf(Duration.ZERO to slotTime(1.seconds), slotTime(800.milliseconds) to slotTime(1_800.milliseconds))
@@ -222,8 +231,8 @@ class AvTrackLayingTest {
       val outgoing = mediaTrack(AVMediaTypeVideo)
       val incoming = mediaTrack(AVMediaTypeVideo)
 
-      track.layOnto(outgoing, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true, lane = 0)
-      track.layOnto(incoming, AVMediaTypeVideo, AssetCache(), FrameRate.of(RATE), onGrid = true, lane = 1)
+      track.layOnto(outgoing, AVMediaTypeVideo, AssetCache(leases), FrameRate.of(RATE), onGrid = true, lane = 0)
+      track.layOnto(incoming, AVMediaTypeVideo, AssetCache(leases), FrameRate.of(RATE), onGrid = true, lane = 1)
 
       val first = outgoing.laidSegments().filter { it.fromClip }
       first.first().start shouldBe Duration.ZERO
@@ -239,7 +248,7 @@ class AvTrackLayingTest {
       val track = overlapped(stillClip(1.seconds), videoClip(800.milliseconds, 1.seconds))
       val media = mediaTrack(AVMediaTypeAudio)
 
-      track.layOnto(media, AVMediaTypeAudio, AssetCache(), FrameRate.of(RATE), onGrid = false)
+      track.layOnto(media, AVMediaTypeAudio, AssetCache(leases), FrameRate.of(RATE), onGrid = false)
 
       val segments = media.laidSegments()
       segments.first().start shouldBe Duration.ZERO
@@ -284,7 +293,7 @@ class AvTrackLayingTest {
 
   @Test
   fun `a source is opened once however many clips read it`() {
-    val assets = AssetCache()
+    val assets = AssetCache(leases)
     val first = MediaSource.ofPath(fixture(CLIP))
     val second = MediaSource.ofPath(fixture(OTHER_CLIP))
 
@@ -294,15 +303,15 @@ class AvTrackLayingTest {
 
   @Test
   fun `a path a uri and bytes open as urls and a still is refused`() {
-    MediaSource.ofPath("/clips/a.mp4").toNSURL().path shouldBe "/clips/a.mp4"
-    MediaSource.Uri("file:///clips/b.mp4").toNSURL().absoluteString shouldBe "file:///clips/b.mp4"
+    MediaSource.ofPath("/clips/a.mp4").toNSURL(SourceLeases()).path shouldBe "/clips/a.mp4"
+    MediaSource.Uri("file:///clips/b.mp4").toNSURL(SourceLeases()).absoluteString shouldBe "file:///clips/b.mp4"
 
     val bytes = ByteArray(1)
-    val written = MediaSource.ofBytes(bytes).toNSURL()
+    val written = MediaSource.ofBytes(bytes).toNSURL(SourceLeases())
     written.fileURL shouldBe true
     written.pathExtension shouldBe containerExtensionOf(bytes)
 
-    assertFailsWith<AvLoweringFailure> { stillClip(1.seconds).source.toNSURL() }
+    assertFailsWith<AvLoweringFailure> { stillClip(1.seconds).source.toNSURL(SourceLeases()) }
   }
 
   private class LaidSegment(

@@ -22,7 +22,7 @@ class MediaBytesFileJvmTest {
   private val scratch =
     File(System.getProperty("java.io.tmpdir"), "media-bytes-jvm-test-${System.nanoTime()}").also { it.mkdirs() }
   private val root = File(scratch, "root")
-  private val parent = File(root, "filmstrip-media-bytes")
+  private val parent = File(root, "filmstrip-private-media")
   private val own = File(parent, currentProcessId().toString())
 
   @AfterTest

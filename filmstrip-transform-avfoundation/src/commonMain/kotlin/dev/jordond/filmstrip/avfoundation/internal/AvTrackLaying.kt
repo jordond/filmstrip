@@ -26,6 +26,7 @@ import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
@@ -60,6 +61,7 @@ import kotlin.time.Duration
 import platform.CoreMedia.kCMTimeRoundingMethod_RoundTowardZero as RoundTowardZero
 
 internal class AssetCache(
+  private val leases: SourceLeases,
   private val bytesRoot: String = AppleScratch.defaultRoot,
   private val drawsSd: Boolean = true,
   private val stretched: StretchedAudio? = null,
@@ -72,7 +74,7 @@ internal class AssetCache(
   private val sdColors = mutableMapOf<MediaSource, SdSourceColor?>()
 
   fun of(source: MediaSource): AVURLAsset =
-    assets.getOrPut(source) { AVURLAsset(uRL = source.toNSURL(bytesRoot), options = null) }
+    assets.getOrPut(source) { AVURLAsset(uRL = source.toNSURL(leases, bytesRoot), options = null) }
 
   /**
    * The track holding [clip]'s audio already at its speed, or null when its source is laid.

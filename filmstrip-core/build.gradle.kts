@@ -1,5 +1,7 @@
 import dev.jordond.filmstrip.convention.androidDeviceTests
 import dev.jordond.filmstrip.convention.pureTests
+import dev.jordond.filmstrip.convention.testmedia.SharedFixtures
+import dev.jordond.filmstrip.convention.testmedia.testMedia
 
 plugins {
   id("filmstrip.library")
@@ -99,4 +101,32 @@ kotlin {
       }
     }
   }
+}
+
+val coreFixtures =
+  testMedia(
+    name = "core",
+    specs =
+      listOf(
+        SharedFixtures.ThreeAudio,
+        SharedFixtures.ThreeAudioMatroska,
+        SharedFixtures.ThreeAudioTs,
+        SharedFixtures.HevcOpusMatroska,
+        SharedFixtures.H264FlacMatroska,
+        SharedFixtures.Vp9OpusWebm,
+        SharedFixtures.Vp9Aac,
+        SharedFixtures.NtscBframesTs,
+        SharedFixtures.VorbisAacMatroska,
+        SharedFixtures.AudioCodecsMatroska,
+        SharedFixtures.Pcm96kMatroska,
+        SharedFixtures.Mpeg4AacMatroska,
+        SharedFixtures.Av1OpusMatroska,
+        SharedFixtures.RotatedMatroska,
+        SharedFixtures.RotatedMp4,
+      ),
+  )
+
+tasks.named<Test>("jvmTest") {
+  systemProperty("filmstrip.fixtures", coreFixtures.directory.absolutePath)
+  dependsOn(coreFixtures.download)
 }

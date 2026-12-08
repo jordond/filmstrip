@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaOutput
@@ -229,6 +230,7 @@ class AvCompositorRouteMediaTest {
         drawnByCompositor = false,
         timedByGrid = false,
         audio = laid.audio,
+        leases = SourceLeases(),
       )
     val path = TestScratch.directory + "filmstrip-route-$name.mp4"
     val destination = AvDestination(NSURL.fileURLWithPath(path), path, MediaOutput.File(path))

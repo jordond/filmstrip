@@ -26,6 +26,7 @@ import platform.posix.geteuid
 import platform.posix.getpid
 import platform.posix.kill
 import platform.posix.lstat
+import platform.posix.mkdir
 import platform.posix.remove
 import platform.posix.stat
 import platform.posix.strerror
@@ -61,7 +62,12 @@ internal actual fun entryAt(path: Path): MediaBytesEntry? =
         S_IFREG -> MediaBytesEntryKind.File
         else -> MediaBytesEntryKind.Other
       }
-    MediaBytesEntry(kind, status.st_size, status.st_uid == geteuid())
+    MediaBytesEntry(
+      kind,
+      status.st_size,
+      status.st_uid == geteuid(),
+      reachableByOthers = (status.st_mode.toInt() and OTHERS_MODE) != 0,
+    )
   }
 
 internal actual fun removeEntry(path: Path) {
@@ -75,9 +81,19 @@ internal actual fun moveOnto(
   SystemFileSystem.atomicMove(source, target)
 }
 
-internal actual fun ensurePrivateDirectory(directory: Path) {
-  creatingThroughRaces(directory) { SystemFileSystem.createDirectories(directory) }
+internal actual fun ensurePrivateDirectory(directory: Path) = ensureOwnerOnlyDirectory(directory)
+
+internal actual fun ensureRootDirectory(directory: Path) = ensureExistingOrOwnerOnly(directory)
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun makeOwnerOnlyDirectory(directory: Path) {
+  if (mkdir(directory.toString(), OWNER_ONLY_MODE.convert()) != 0) {
+    throw IOException("$directory can't be made: ${strerror(errno)?.toKString()}")
+  }
 }
+
+private const val OWNER_ONLY_MODE = 448
+private const val OTHERS_MODE = 63
 
 internal actual class MediaBytesLock actual constructor() {
   private val lock = NSLock()

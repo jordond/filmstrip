@@ -135,7 +135,7 @@ private fun isMpegAudioHeader(bytes: ByteArray): Boolean {
   return version != 1 && layer != 0 && bitrate != 0xF && sampleRate != 0x3
 }
 
-private fun isTransportStream(bytes: ByteArray): Boolean =
+internal fun isTransportStream(bytes: ByteArray): Boolean =
   hasTwoSyncs(bytes, first = 0, packetBytes = TS_PACKET_BYTES) ||
     hasTwoSyncs(bytes, first = M2TS_TIMESTAMP_BYTES, packetBytes = TS_PACKET_BYTES + M2TS_TIMESTAMP_BYTES)
 

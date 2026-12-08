@@ -54,14 +54,68 @@ class GenerateTestMediaArgsTest {
 
   @Test
   fun `a webm spec writes vp9 and opus with no x264 preset or mp4 flags`() {
-    val webm = sdr.copy(name = "webm", container = FixtureContainer.WebM, pixelAspect = "2:1")
+    val webm =
+      sdr.copy(
+        name = "webm",
+        container = FixtureContainer.WebM,
+        pixelAspect = "2:1",
+        videoCodec = FixtureVideoCodec.Vp9,
+        audioTracks = listOf(AudioTrackSpec(codec = FixtureAudioCodec.Opus)),
+      )
     val args = task.ffmpegArgs(webm, "out.webm")
 
     args.shouldContainRun("-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p")
-    args.shouldContainRun("-c:a", "libopus")
+    args.shouldContainRun("-c:a:0", "libopus")
     args.none { it == "-preset" || it == "-movflags" || it == "libx264" || it == "aac" } shouldBe true
     args.single { it.contains("setsar=") } shouldContain "setsar=2/1"
     webm.fileName shouldBe "webm.webm"
+  }
+
+  @Test
+  fun `an Aac only spec keeps the single global audio encoder`() {
+    task.ffmpegArgs(sdr, "out.mp4").shouldContainRun("-c:a", "aac", "-b:a", "128k", "-ar", "48000")
+  }
+
+  @Test
+  fun `a codec per track picks each encoder and gives a lossless one no bitrate`() {
+    val tracks =
+      listOf(
+        AudioTrackSpec(codec = FixtureAudioCodec.Vorbis),
+        AudioTrackSpec(toneHz = 660),
+        AudioTrackSpec(toneHz = 990, codec = FixtureAudioCodec.Flac),
+      )
+    val args = task.ffmpegArgs(sdr.copy(name = "mixed", audioTracks = tracks), "out.mkv")
+
+    args.shouldContainRun("-c:a:0", "libvorbis", "-b:a:0", "128k")
+    args.shouldContainRun("-c:a:1", "aac", "-b:a:1", "128k")
+    args.shouldContainRun("-c:a:2", "flac", "-ar")
+    args.none { it == "-b:a:2" || it == "-c:a" } shouldBe true
+  }
+
+  @Test
+  fun `a VP9 spec encodes with libvpx and no x264 or preset`() {
+    val args = task.ffmpegArgs(sdr.copy(name = "vp9", videoCodec = FixtureVideoCodec.Vp9), "out.mp4")
+
+    args.shouldContainRun("-c:v", "libvpx-vp9")
+    args.shouldContainRun("-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709")
+    args.none { it == "-preset" || it == "-x264-params" } shouldBe true
+  }
+
+  @Test
+  fun `an HEVC spec tags hvc1 in an mp4 only`() {
+    val hevc = sdr.copy(name = "hevc", videoCodec = FixtureVideoCodec.Hevc)
+
+    task.ffmpegArgs(hevc, "out.mp4").shouldContainRun("-c:v", "libx265")
+    task.ffmpegArgs(hevc, "out.mp4").contains("hvc1") shouldBe true
+    task.ffmpegArgs(hevc.copy(container = FixtureContainer.Matroska), "out.mkv").contains("hvc1") shouldBe false
+  }
+
+  @Test
+  fun `a WebM spec is written under its extension and refuses a codec WebM cannot hold`() {
+    val webm = sdr.copy(name = "web", container = FixtureContainer.WebM, videoCodec = FixtureVideoCodec.Vp9)
+
+    webm.fileName shouldBe "web.webm"
+    assertFailsWith<IllegalArgumentException> { sdr.copy(name = "bad", container = FixtureContainer.WebM) }
   }
 
   @Test
@@ -194,5 +248,34 @@ class GenerateTestMediaArgsTest {
         "in.mp4",
         "out.mp4",
       ).shouldContainRun("-display_rotation", "90", "-i", "in.mp4", "-c", "copy")
+  }
+
+  @Test
+  fun `an mpeg4 and an av1 spec take their own encoder and no x264 preset`() {
+    val mpeg4 = task.ffmpegArgs(sdr.copy(videoCodec = FixtureVideoCodec.Mpeg4), "out.mkv")
+    val av1 = task.ffmpegArgs(sdr.copy(videoCodec = FixtureVideoCodec.Av1), "out.mkv")
+
+    mpeg4.shouldContainRun("-c:v", "mpeg4")
+    av1.shouldContainRun("-c:v", "libsvtav1")
+    mpeg4.contains("medium") shouldBe false
+    av1.contains("-maxrate") shouldBe false
+    mpeg4.contains("-maxrate") shouldBe true
+    av1.contains("medium") shouldBe false
+  }
+
+  @Test
+  fun `each audio codec names its encoder per track`() {
+    val args = task.audioCodecArgs(SharedFixtures.AudioCodecsMatroska)
+
+    args.shouldContainRun("-c:a:0", "pcm_s16le", "-c:a:1", "pcm_f32le", "-c:a:2", "libmp3lame")
+    args.shouldContainRun("-c:a:3", "ac3", "-b:a:3", "128k", "-c:a:4", "eac3")
+  }
+
+  @Test
+  fun `the rotate pass of a matroska spec writes no mp4 flags`() {
+    val args = task.rotateArgs(SharedFixtures.RotatedMatroska, "in.mkv", "out.mkv")
+
+    args.shouldContainRun("-display_rotation", "90", "-i", "in.mkv", "-c", "copy")
+    args.contains("-movflags") shouldBe false
   }
 }

@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
@@ -36,15 +37,12 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileModificationDate
 import platform.Foundation.NSFileSystemFileNumber
 import platform.Foundation.NSProcessInfo
-import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.OsFamily
-import kotlin.native.Platform
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
+@OptIn(ExperimentalForeignApi::class)
 class AppleBytesSourceMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
@@ -140,11 +138,11 @@ class AppleBytesSourceMediaTest {
   fun `opening a buffer again does not write it again`() =
     runTest(timeout = TIMEOUT) {
       val source = bytesOf(CLIP)
-      val path = source.toNSURL().path.shouldNotBeNull()
+      val path = source.toNSURL(SourceLeases()).path.shouldNotBeNull()
       val before = NSFileManager.defaultManager.attributesOfItemAtPath(path, null).shouldNotBeNull()
 
       resolved(compositionOf { clip(source) })
-      source.toNSURL().path shouldBe path
+      source.toNSURL(SourceLeases()).path shouldBe path
 
       val after = NSFileManager.defaultManager.attributesOfItemAtPath(path, null).shouldNotBeNull()
       after[NSFileSystemFileNumber] shouldBe before[NSFileSystemFileNumber]
@@ -157,25 +155,36 @@ class AppleBytesSourceMediaTest {
       val bytes = readBytes(fixture(CLIP)).also { "free".encodeToByteArray().copyInto(it, destinationOffset = 4) }
       val source = MediaSource.ofOwnedBytes(bytes)
 
-      source.toNSURL().pathExtension shouldBe containerExtensionOf(bytes)
+      source.toNSURL(SourceLeases()).pathExtension shouldBe containerExtensionOf(bytes)
       info(source) shouldBe info(MediaSource.ofPath(fixture(CLIP)))
     }
 
   @Test
   fun `a buffer that does not open says so under the name it was written to`() =
     runTest(timeout = TIMEOUT) {
-      val matroska = byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte()) + ByteArray(EBML_FILLER_BYTES)
       val corrupt = readBytes(fixture(CLIP)).copyOf(CORRUPT_BYTES)
 
-      listOf(matroska, corrupt).forEach { bytes ->
-        val error =
-          probe(MediaSource.ofOwnedBytes(bytes))
-            .shouldBeInstanceOf<ProbeResult.Failure>()
-            .error
-            .shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+      val error =
+        probe(MediaSource.ofOwnedBytes(corrupt))
+          .shouldBeInstanceOf<ProbeResult.Failure>()
+          .error
+          .shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
 
-        error.message shouldBe AppleScratch.unreadableUnder(containerExtensionOf(bytes))
-      }
+      error.message shouldBe AppleScratch.unreadableUnder(containerExtensionOf(corrupt))
+    }
+
+  @Test
+  fun `a matroska buffer with no segment is refused with the remux reason`() =
+    runTest(timeout = TIMEOUT) {
+      val matroska = byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte()) + ByteArray(EBML_FILLER_BYTES)
+
+      val error =
+        probe(MediaSource.ofOwnedBytes(matroska))
+          .shouldBeInstanceOf<ProbeResult.Failure>()
+          .error
+          .shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+
+      error.message shouldBe EBML_FILLER_REASON
     }
 
   @Test
@@ -192,25 +201,16 @@ class AppleBytesSourceMediaTest {
     }
 
   @Test
-  fun `a transport stream buffer opens on macOS and not on the simulator`() =
+  fun `a transport stream buffer reads as the file does`() =
     runTest(timeout = TIMEOUT) {
       listOf(transportStream(packetBytes = TS_PACKET_BYTES), transportStream(packetBytes = M2TS_PACKET_BYTES))
         .forEach { bytes ->
           val written = AppleScratch.urlFor(MediaSource.ofOwnedBytes(bytes))
           written.pathExtension shouldBe containerExtensionOf(bytes)
 
-          when {
-            Platform.osFamily == OsFamily.MACOSX -> {
-              val fromBytes = info(MediaSource.ofOwnedBytes(bytes))
-              fromBytes.audio.shouldNotBeNull()
-              fromBytes shouldBe info(MediaSource.ofPath(written.path.shouldNotBeNull()))
-            }
-            NSProcessInfo.processInfo.environment["SIMULATOR_UDID"] != null -> {
-              probe(MediaSource.ofOwnedBytes(bytes))
-                .shouldBeInstanceOf<ProbeResult.Failure>()
-                .error.message shouldBe AppleScratch.unreadableUnder(containerExtensionOf(bytes))
-            }
-          }
+          val fromBytes = info(MediaSource.ofOwnedBytes(bytes))
+          fromBytes.audio.shouldNotBeNull()
+          fromBytes shouldBe info(MediaSource.ofPath(written.path.shouldNotBeNull()))
         }
     }
 
@@ -321,6 +321,7 @@ class AppleBytesSourceMediaTest {
     const val LONG = "apple_export_long.mp4"
     const val EXPORT_HEIGHT = 240
     const val EBML_FILLER_BYTES = 64
+    const val EBML_FILLER_REASON = "EBML size longer than 8 bytes"
     const val CORRUPT_BYTES = 2_000
     const val PCM_RATE = 8_000
     const val PCM_BYTES = 1_600

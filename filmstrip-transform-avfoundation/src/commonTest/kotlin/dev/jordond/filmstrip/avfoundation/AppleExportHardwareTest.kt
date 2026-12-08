@@ -3,6 +3,8 @@ package dev.jordond.filmstrip.avfoundation
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
+import dev.jordond.filmstrip.avfoundation.internal.writer.probedAudioEncoders
+import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -61,10 +63,7 @@ class AppleExportHardwareTest : AppleExportCase() {
       val capabilities = result.shouldBeInstanceOf<CapabilitiesResult.Success>().capabilities
 
       withClue("expected at least one video encoder") { capabilities.video.isNotEmpty().shouldBeTrue() }
-      capabilities.audio
-        .single()
-        .codec
-        .toString() shouldBe "Aac"
+      capabilities.audio.map { it.codec } shouldBe listOf(AudioCodec.Aac) + probedAudioEncoders().map { it.codec }
 
       withClue("expected an HEVC encoder in the listing") {
         capabilities.video.any { it.codec == VideoCodec.Hevc }.shouldBeTrue()

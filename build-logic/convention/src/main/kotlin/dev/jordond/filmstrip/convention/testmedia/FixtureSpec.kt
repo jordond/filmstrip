@@ -21,6 +21,7 @@ data class FixtureSpec(
   val videoTrackId: Int? = null,
   val frameRateDenominator: Int = 1,
   val pixelAspect: String? = null,
+  val videoCodec: FixtureVideoCodec = FixtureVideoCodec.H264,
 ) : Serializable {
   val fileName: String get() = "$name.${container.extension}"
 
@@ -38,6 +39,10 @@ data class FixtureSpec(
     val ids = listOf(videoTrackId) + audioTracks.map { it.trackId }
     require(ids.all { it == null } || ids.none { it == null }) { "$name sets a track id on some tracks only" }
     require(videoTrackId == null || container == FixtureContainer.Mp4) { "$name sets track ids outside an MP4" }
+    require(transfer == null || videoCodec == FixtureVideoCodec.H264) { "$name sets a transfer on a codec of its own" }
+    require(
+      container != FixtureContainer.WebM || videoCodec == FixtureVideoCodec.Vp9,
+    ) { "$name puts non VP9 in a WebM" }
     require(ids.filterNotNull().let { set -> set.all { it > 0 } && set.distinct().size == set.size }) {
       "$name needs distinct track ids above zero"
     }
@@ -53,6 +58,7 @@ data class AudioTrackSpec(
   val language: String? = null,
   val isDefault: Boolean = false,
   val trackId: Int? = null,
+  val codec: FixtureAudioCodec = FixtureAudioCodec.Aac,
 ) : Serializable {
   companion object {
     private const val serialVersionUID: Long = 1L
@@ -66,6 +72,29 @@ enum class FixtureContainer(
   Matroska("mkv"),
   MpegTs("ts"),
   WebM("webm"),
+}
+
+enum class FixtureVideoCodec {
+  H264,
+  Hevc,
+  Vp9,
+  Mpeg4,
+  Av1,
+}
+
+enum class FixtureAudioCodec(
+  val encoder: String,
+  val lossy: Boolean,
+) {
+  Aac("aac", lossy = true),
+  Opus("libopus", lossy = true),
+  Flac("flac", lossy = false),
+  Vorbis("libvorbis", lossy = true),
+  Mp3("libmp3lame", lossy = true),
+  Ac3("ac3", lossy = true),
+  Eac3("eac3", lossy = true),
+  PcmS16("pcm_s16le", lossy = false),
+  PcmF32("pcm_f32le", lossy = false),
 }
 
 enum class FixtureTransfer(

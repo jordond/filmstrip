@@ -1,9 +1,11 @@
 import dev.jordond.filmstrip.convention.androidDeviceTests
 import dev.jordond.filmstrip.convention.testmedia.AudioTrackSpec
+import dev.jordond.filmstrip.convention.testmedia.FixtureAudioCodec
 import dev.jordond.filmstrip.convention.testmedia.FixtureContainer
 import dev.jordond.filmstrip.convention.testmedia.FixturePatch
 import dev.jordond.filmstrip.convention.testmedia.FixtureSpec
 import dev.jordond.filmstrip.convention.testmedia.FixtureTransfer
+import dev.jordond.filmstrip.convention.testmedia.FixtureVideoCodec
 import dev.jordond.filmstrip.convention.testmedia.SharedFixtures
 import dev.jordond.filmstrip.convention.testmedia.testMedia
 
@@ -91,6 +93,8 @@ val exportFixtures =
           bitrateKbps = 800,
           container = FixtureContainer.WebM,
           pixelAspect = "4:3",
+          videoCodec = FixtureVideoCodec.Vp9,
+          audioTracks = listOf(AudioTrackSpec(codec = FixtureAudioCodec.Opus)),
         ),
         FixtureSpec(
           "android_export_hdr",

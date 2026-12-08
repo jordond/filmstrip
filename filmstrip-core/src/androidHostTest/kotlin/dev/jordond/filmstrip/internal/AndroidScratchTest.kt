@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.media.MediaBytesEntryKind
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.containerExtensionOf
 import dev.jordond.filmstrip.media.entryAt
+import dev.jordond.filmstrip.media.makeOwnerOnlyDirectory
 import dev.jordond.filmstrip.picture.fixtures.Bytes
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -18,6 +19,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.io.files.Path
 import java.io.File
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -42,6 +44,10 @@ class AndroidScratchTest {
         file.isFile -> MediaBytesEntry(MediaBytesEntryKind.File, file.length(), ownedByUser = true)
         else -> null
       }
+    }
+    every { makeOwnerOnlyDirectory(any()) } answers {
+      val directory = File(firstArg<Path>().toString())
+      if (!directory.mkdir()) throw IOException("Could not make $directory.")
     }
   }
 

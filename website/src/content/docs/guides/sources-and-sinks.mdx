@@ -21,6 +21,9 @@ values, built through their companion factories.
   process reading many distinct buffers grows disk use with no bound. ffmpeg moves its file when another user holds its
   directory. In a browser it stays in memory. The hint names the container, and without one it is read off the bytes.
   See [Limits](/reference/limits/#in-memory-sources).
+- Apple opens no Matroska or WebM file, so filmstrip remuxes one to a temporary MP4 first, as it does a transport
+  stream on iOS. The remux copies the streams without re-encoding, reads the whole file before the first frame and
+  happens once per process. See [Limits](/reference/limits/#audio).
 
 ## Sinks
 

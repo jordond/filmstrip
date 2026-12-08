@@ -21,6 +21,7 @@ kotlin {
       implementation(projects.filmstripEffectsFilters)
       implementation(projects.filmstripTestFixtures)
       implementation(libs.kotlinx.coroutines.test)
+      implementation(libs.kotlinx.io.core)
     }
 
     val appleHardwareTest = create("appleHardwareTest") { dependsOn(commonTest.get()) }
@@ -55,6 +56,18 @@ val appleFixtures =
         SharedFixtures.ThreeAudioGapped,
         SharedFixtures.ThreeAudioMatroska,
         SharedFixtures.ThreeAudioTs,
+        SharedFixtures.HevcOpusMatroska,
+        SharedFixtures.H264FlacMatroska,
+        SharedFixtures.Vp9OpusWebm,
+        SharedFixtures.Vp9Aac,
+        SharedFixtures.NtscBframesTs,
+        SharedFixtures.VorbisAacMatroska,
+        SharedFixtures.AudioCodecsMatroska,
+        SharedFixtures.Pcm96kMatroska,
+        SharedFixtures.Mpeg4AacMatroska,
+        SharedFixtures.Av1OpusMatroska,
+        SharedFixtures.RotatedMatroska,
+        SharedFixtures.RotatedMp4,
         SharedFixtures.JoinWide,
         SharedFixtures.JoinTall,
         SharedFixtures.JoinSquare,

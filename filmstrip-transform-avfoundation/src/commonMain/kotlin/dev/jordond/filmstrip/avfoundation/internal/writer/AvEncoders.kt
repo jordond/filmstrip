@@ -69,7 +69,7 @@ internal fun avEncoderCapabilities(): DeviceCapabilities {
           sampleRates = SUPPORTED_SAMPLE_RATES,
           maxChannelCount = MAX_CHANNELS,
         ),
-      ),
+      ) + probedAudioEncoders(),
     supportsHdrEncoding = hdrProbeCodecType(video)?.let(::opensMain10Session) ?: false,
     concurrentSessionBudget = null,
   )

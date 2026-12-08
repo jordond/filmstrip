@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.AVAudioBitRateStrategy_Constant
+import platform.AVFAudio.AVEncoderBitDepthHintKey
 import platform.AVFAudio.AVEncoderBitRateKey
 import platform.AVFAudio.AVEncoderBitRateStrategyKey
 import platform.AVFAudio.AVFormatIDKey
@@ -51,8 +52,11 @@ import platform.AVFoundation.AVVideoYCbCrMatrixKey
 import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_2020
 import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_709_2
 import platform.AVFoundation.setSourceVideoFormat
+import platform.CoreAudioTypes.kAudioFormatAppleLossless
+import platform.CoreAudioTypes.kAudioFormatFLAC
 import platform.CoreAudioTypes.kAudioFormatLinearPCM
 import platform.CoreAudioTypes.kAudioFormatMPEG4AAC
+import platform.CoreAudioTypes.kAudioFormatOpus
 import platform.CoreMedia.CMVideoFormatDescriptionRef
 import platform.CoreVideo.kCVPixelFormatType_32BGRA
 import platform.CoreVideo.kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
@@ -90,15 +94,27 @@ internal fun videoWriterSettings(
 internal fun audioWriterSettings(output: OutputFormat): Map<Any?, Any?>? {
   if (output.audioCodec == AudioCodec.None) return null
   val format = output.audioFormat ?: return null
+  val base =
+    mapOf(
+      AVSampleRateKey to format.sampleRate.toDouble(),
+      AVNumberOfChannelsKey to format.channelCount,
+    )
 
-  return mapOf(
-    AVFormatIDKey to kAudioFormatMPEG4AAC,
-    AVSampleRateKey to format.sampleRate.toDouble(),
-    AVNumberOfChannelsKey to format.channelCount,
-    AVEncoderBitRateKey to checkNotNull(output.audioBitrate) { "The planner settles a bitrate on AAC." }.bitsPerSecond,
+  return when (output.audioCodec) {
+    AudioCodec.Aac -> base + (AVFormatIDKey to kAudioFormatMPEG4AAC) + constantBitrate(output)
+    AudioCodec.Opus -> base + (AVFormatIDKey to kAudioFormatOpus) + constantBitrate(output)
+    AudioCodec.Alac -> base + (AVFormatIDKey to kAudioFormatAppleLossless) + (AVEncoderBitDepthHintKey to PCM_BIT_DEPTH)
+    AudioCodec.Flac -> base + (AVFormatIDKey to kAudioFormatFLAC)
+    else -> error("AudioToolbox has no encoder for ${output.audioCodec}.")
+  }
+}
+
+private fun constantBitrate(output: OutputFormat): Map<Any?, Any?> =
+  mapOf(
+    AVEncoderBitRateKey to
+      checkNotNull(output.audioBitrate) { "The planner settles a bitrate on ${output.audioCodec}." }.bitsPerSecond,
     AVEncoderBitRateStrategyKey to AVAudioBitRateStrategy_Constant,
   )
-}
 
 internal fun pcmReaderSettings(output: OutputFormat): Map<Any?, Any?> {
   val format = pcmReaderFormat(output)

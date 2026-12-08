@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.avfoundation.internal.AvAudioGraph
 import dev.jordond.filmstrip.avfoundation.internal.LaidAudio
 import dev.jordond.filmstrip.avfoundation.internal.Placement
 import dev.jordond.filmstrip.avfoundation.internal.StretchedAudio
+import dev.jordond.filmstrip.avfoundation.internal.acquire
 import dev.jordond.filmstrip.avfoundation.internal.audioLanes
 import dev.jordond.filmstrip.avfoundation.internal.chain.ClipSpan
 import dev.jordond.filmstrip.avfoundation.internal.chain.CoreImageChain
@@ -32,6 +33,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.transform.internal.negotiation.hasPicture
@@ -88,6 +90,7 @@ public class AvComposition internal constructor(
   internal val timedByGrid: Boolean,
   internal val audio: AvAudioGraph? = null,
   private val stretched: StretchedAudio? = null,
+  private val leases: SourceLeases,
 ) {
   /**
    * The mix a reader or a player item plays the audio through. Null when nothing scales a gain and nothing runs an
@@ -140,11 +143,12 @@ public class AvComposition internal constructor(
   }
 
   /**
-   * Removes the files this composition's audio was rendered to, once nothing plays it any more. Safe to call when
-   * there are none, and more than once.
+   * Removes the files this composition's audio was rendered to and gives back the claims on the files its sources were
+   * remuxed to, once nothing plays it any more. Safe to call when there are none, and more than once.
    */
   public fun discard() {
     stretched?.discard()
+    leases.close()
   }
 
   internal val spans: List<ClipSpan> get() = chain?.spans ?: laidSpans
@@ -168,13 +172,15 @@ public class AvComposition internal constructor(
  *
  * Reading a long clip's frame times takes a while, and stops when the caller is cancelled.
  *
+ * A source that is remuxed to a file keeps it until [AvComposition.discard].
+ *
  * @param bytesRoot The directory an in-memory source lands under.
  * @throws AvLoweringFailure when a source or a track cannot be opened, or a clip's frames cannot be laid.
  * @throws MediaBytesFileFailure when an in-memory source could not be written to a file.
  */
 @InternalFilmstripApi
 public suspend fun ResolvedComposition.toAvComposition(bytesRoot: String = AppleScratch.defaultRoot): AvComposition =
-  toAvComposition(sdKernelLimit = { sdPrimariesKernelLimit() }, bytesRoot = bytesRoot)
+  toAvComposition(sdKernelLimit = { sdPrimariesKernelLimit() }, bytesRoot = bytesRoot, leases = SourceLeases())
 
 /**
  * Builds the AVFoundation composition a player plays this plan through.
@@ -194,37 +200,65 @@ public suspend fun ResolvedComposition.toPreviewComposition(
   bytesRoot: String = AppleScratch.defaultRoot,
 ): AvComposition {
   val stretched = if (hasAudioEffects) StretchedAudio(bytesRoot) else null
+  val leases = SourceLeases()
   try {
-    stretched?.renderAll(this, bytesRoot)
+    leases.acquire(this, bytesRoot)
+    stretched?.renderAll(this, bytesRoot, leases)
     return toAvComposition(
       sdKernelLimit = { sdPrimariesKernelLimit() },
       bytesRoot = bytesRoot,
       stretched = stretched,
       plays = true,
+      leases = leases,
     )
   } catch (failure: AudioStretchFailure) {
     stretched?.discard()
+    leases.close()
     throw AvLoweringFailure(failure.error)
   } catch (failure: Exception) {
     stretched?.discard()
+    leases.close()
     throw failure
   }
 }
 
-@OptIn(ExperimentalForeignApi::class)
 internal suspend fun ResolvedComposition.toAvComposition(
   sdKernelLimit: () -> String?,
   bytesRoot: String = AppleScratch.defaultRoot,
   stretched: StretchedAudio? = null,
   writesCopy: Boolean = false,
   plays: Boolean = false,
+  leases: SourceLeases,
+): AvComposition =
+  try {
+    leases.acquire(this, bytesRoot)
+    build(sdKernelLimit, bytesRoot, stretched, writesCopy, plays, leases)
+  } catch (failure: Throwable) {
+    leases.close()
+    throw failure
+  }
+
+@OptIn(ExperimentalForeignApi::class)
+private suspend fun ResolvedComposition.build(
+  sdKernelLimit: () -> String?,
+  bytesRoot: String,
+  stretched: StretchedAudio?,
+  writesCopy: Boolean,
+  plays: Boolean,
+  leases: SourceLeases,
 ): AvComposition {
   val keepAudio = output.audioCodec != AudioCodec.None
   val keepVideo = audio != AudioSpec.AudioOnly
   val encodesHdr = hdrTransfer != null
   val composition = AVMutableComposition()
   val assets =
-    AssetCache(bytesRoot = bytesRoot, drawsSd = !encodesHdr, stretched = stretched, kernelLimit = sdKernelLimit)
+    AssetCache(
+      leases = leases,
+      bytesRoot = bytesRoot,
+      drawsSd = !encodesHdr,
+      stretched = stretched,
+      kernelLimit = sdKernelLimit,
+    )
   val tail = videoTrack?.let { tailHeldBy(it) } ?: LongRange.EMPTY
 
   val trackIds = linkedMapOf<Pair<Int, Int>, Int>()
@@ -322,6 +356,7 @@ internal suspend fun ResolvedComposition.toAvComposition(
     timedByGrid = timedByGrid,
     audio = AvAudioGraph(mixed + listOfNotNull(silence), this, plays),
     stretched = stretched.takeIf { plays },
+    leases = leases,
   )
 }
 

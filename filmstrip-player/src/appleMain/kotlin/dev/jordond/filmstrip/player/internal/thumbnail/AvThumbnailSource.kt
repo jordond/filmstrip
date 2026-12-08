@@ -81,7 +81,10 @@ internal class AvThumbnailSource(
           requestedTimeToleranceAfter = Duration.ZERO.toCMTime()
         }
       }
-    if (!delivery.attach(generator)) return
+    if (!delivery.attach(generator)) {
+      av.discard()
+      return
+    }
 
     generating.update { it + 1 }
     generator.generateCGImagesAsynchronouslyForTimes(
@@ -104,6 +107,7 @@ internal class AvThumbnailSource(
         delivery.deliver(outcome)
       } finally {
         generating.update { it - 1 }
+        av.discard()
       }
     }
   }

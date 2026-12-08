@@ -140,6 +140,11 @@ Every backend asks for a decoder only when the plan decodes, so such a source st
   `DecoderRejectedInput`, with the codec the platform named.
 - An audio only edit never decodes the video, so it plans whatever the video track is.
 
+VP9 is the exception that filmstrip works on. Before it probes, filmstrip registers the supplemental VP9 decoder
+VideoToolbox offers on the newest systems, once per process and for the whole process, so it also changes what your
+own AVFoundation code decodes. A device that has the decoder reads and transcodes a VP9 source. One without it can
+still copy an untouched VP9 trim, and refuses a crop, an effect or any other transcode with `DecoderRejectedInput`.
+
 ## Preview against the file
 
 A preview doesn't encode, so it never shows compression artifacts. Late frames are dropped, so it can be less smooth
@@ -326,12 +331,22 @@ Which audio track is the default comes from these, on each backend:
 | Backend | MP4, QuickTime            | Matroska, WebM           | Any other container              |
 | ------- | ------------------------- | ------------------------ | -------------------------------- |
 | ffmpeg  | The enabled bit in `tkhd` | The track's default flag | ffprobe's default disposition    |
-| Apple   | The enabled bit in `tkhd` | Can't open the file      | None flagged                     |
+| Apple   | The enabled bit in `tkhd` | The track's default flag | None flagged                     |
 | Android | The enabled bit in `tkhd` | The track's default flag | media3's default selection flag  |
 | Browser | The enabled bit in `tkhd` | The track's default flag | None flagged                     |
 
-AVFoundation opens no Matroska or WebM file, from a path or from bytes, so Apple refuses one as `SourceUnreadable`.
-On iOS AVFoundation opens no MPEG transport stream either, and Apple refuses one the same way. macOS opens it.
+AVFoundation opens no Matroska or WebM file, so Apple remuxes one to a temporary MP4 first, without re-encoding. It
+reads the whole file before the first frame, once per process, and keeps the MP4 until the process ends. A path, a
+URI, bytes and a file streamed over http or https all take this route, and a download of a streamed file is deleted
+once it is remuxed. The remux keeps each track's default flag, language and order, and a Vorbis track keeps its place
+though AVFoundation can't play it.
+
+The remux refuses a file by name, as `SourceUnreadable`, when it is damaged, when a track is compressed or encrypted
+inside the container, or when a video track has a roll other than a quarter turn.
+
+On iOS AVFoundation opens no MPEG transport stream either, so Apple remuxes one the same way. macOS opens it as it is.
+The two differ at a timestamp discontinuity in the stream. iOS reads what the remux wrote, and macOS reads what its own
+demuxer makes of the splice.
 
 On Android the tracks come from media3's own extractors, once `filmstrip-transform-media3` is a dependency. Without it, core's
 prober flags no default track outside an MP4 or QuickTime file, so a clip that names no track plays the first one.
@@ -535,12 +550,8 @@ On Android, Apple and ffmpeg a `MediaSource.Bytes` is written to a temporary fil
 cleared by the next process that reads a buffer, so disk use grows with the number of different buffers one process
 reads. The browser keeps the buffer in memory. See [Sources](/guides/sources-and-sinks/#sources).
 
-Some containers can't be read from bytes on Apple, and are refused as `SourceUnreadable`, the same as a path would be.
-
-| Container        | macOS | iOS Simulator |
-| ---------------- | ----- | ------------- |
-| Matroska, WebM   | ✗     | ✗             |
-| Transport stream | ✓     | ✗             |
+Apple remuxes a Matroska or WebM buffer to a temporary MP4 before it reads it, and so it does a transport stream on
+iOS. That is a second file beside the one the bytes were written to, and the first frame waits for the whole remux.
 
 Android can't read a QuickTime file with no `ftyp` box, from bytes or a path. Apple and ffmpeg can.
 

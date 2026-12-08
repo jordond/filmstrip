@@ -18,6 +18,8 @@ to another and reports a `CodecFallback`. A `strict` spec refuses instead.
 | `Vp8`        | ✓       | ✗     | ✓       | ✓   |
 | `Av1`        | ✗       | ✗     | ✓       | ✓   |
 
+Apple has no VideoToolbox encoder for VP8, VP9 or AV1, and AVFoundation has no `AVAssetWriter` file type for WebM.
+
 `Auto` tries H.264 and then HEVC. The browser tries H.264, then VP9, then HEVC. ffmpeg only writes VP9, VP8 and AV1
 when you ask for them, and only if its build has `libvpx-vp9`, `libvpx` or an AV1 encoder (`libsvtav1` or `libaom-av1`).
 The browser writes VP8 and AV1 only where its WebCodecs encoder reports them. Android writes VP9 and VP8 when you ask,
@@ -31,13 +33,16 @@ Keeping an HDR grade needs a specific codec, HEVC on Android, Apple and ffmpeg, 
 | `AudioCodec` | Android | Apple | Browser                | JVM              |
 | ------------ | ------- | ----- | ---------------------- | ---------------- |
 | `Aac`        | ✓       | ✓     | Depends on the browser | ✓                |
-| `Alac`       | ✗       | ✗     | ✗                      | ✓                |
-| `Opus`       | API 29+ | ✗     | Depends on the browser | ✓                |
+| `Alac`       | ✗       | ✓     | ✗                      | ✓                |
+| `Opus`       | API 29+ | ✓     | Depends on the browser | ✓                |
 | `Mp3`        | ✗       | ✗     | ✗                      | ✓                |
-| `Flac`       | ✗       | ✗     | ✗                      | ✓                |
+| `Flac`       | ✗       | ✓     | ✗                      | ✓                |
 | `Vorbis`     | ✗       | ✗     | ✗                      | `libvorbis` only |
 
 `AudioCodec.None` writes no audio track.
+
+Apple has no AudioToolbox encoder for MP3 or Vorbis. It writes Opus at 8, 12, 16, 24 or 48 kHz and takes the nearest
+of them to the source, and it writes ALAC and FLAC losslessly at the source's rate.
 
 If the composition has audio but no encoder writes a codec the container takes, the export is written without audio
 and reports an `AudioDropped` adjustment. A `strict` spec refuses instead, and an `AudioOnly` composition is always

@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
@@ -47,6 +48,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileModificationDate
 import platform.Foundation.NSUUID
 import platform.Foundation.dateWithTimeIntervalSinceNow
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -55,6 +57,13 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalForeignApi::class)
 class AppleStretchedAudioMediaTest {
+  private val leases = SourceLeases()
+
+  @AfterTest
+  fun giveBackClaims() {
+    leases.close()
+  }
+
   @Test
   fun `a render sweeps stretched audio a day old and leaves a newer directory`() =
     runTest(timeout = TIMEOUT) {
@@ -71,7 +80,7 @@ class AppleStretchedAudioMediaTest {
       val resolved = resolved(compositionOf { clip(MediaSource.ofPath(fixture(SHORT))) { speed(1.5) } })
 
       val stretched = StretchedAudio(root)
-      withContext(Dispatchers.Default) { stretched.renderAll(resolved, root) }
+      withContext(Dispatchers.Default) { stretched.renderAll(resolved, root, leases) }
 
       manager.fileExistsAtPath(abandoned) shouldBe false
       manager.fileExistsAtPath(running) shouldBe true
@@ -95,7 +104,7 @@ class AppleStretchedAudioMediaTest {
             },
           )
         val stretched = StretchedAudio(root)
-        withContext(Dispatchers.Default) { stretched.renderAll(resolved, root) }
+        withContext(Dispatchers.Default) { stretched.renderAll(resolved, root, leases) }
 
         val clip =
           resolved.tracks
@@ -140,8 +149,8 @@ class AppleStretchedAudioMediaTest {
       val previewed = StretchedAudio(root)
 
       withContext(Dispatchers.Default) {
-        exported.renderAll(resolved, root)
-        previewed.renderAll(resolved, root)
+        exported.renderAll(resolved, root, leases)
+        previewed.renderAll(resolved, root, leases)
       }
 
       val track = exported.trackOf(clip).shouldNotBeNull()
@@ -176,7 +185,7 @@ class AppleStretchedAudioMediaTest {
       val passes = resolved.tracks.last().clips
       val stretched = StretchedAudio(root, bakesEffects = true)
 
-      withContext(Dispatchers.Default) { stretched.renderAll(resolved, root) }
+      withContext(Dispatchers.Default) { stretched.renderAll(resolved, root, leases) }
 
       passes.size shouldBe 3
       val files =

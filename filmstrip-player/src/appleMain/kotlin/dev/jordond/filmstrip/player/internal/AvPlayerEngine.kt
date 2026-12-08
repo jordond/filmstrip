@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
+import dev.jordond.filmstrip.avfoundation.internal.composition.builtOnIo
 import dev.jordond.filmstrip.avfoundation.internal.composition.toPreviewComposition
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
@@ -414,7 +415,7 @@ internal class AvPlayerEngine(
 
   private suspend fun lowerOrError(next: PreviewPlan): Pair<AvComposition?, PlaybackError?> =
     try {
-      withContext(Dispatchers.IO) { lower(next) } to null
+      builtOnIo { lower(next) } to null
     } catch (refused: AvLoweringFailure) {
       null to refused.error.toPlaybackError()
     } catch (failure: MediaBytesFileFailure) {

@@ -50,7 +50,7 @@ class MediaBytesFileTest {
     hint: FormatHint? = null,
   ): MediaSource.Bytes = MediaSource.ofBytes(array, hint) as MediaSource.Bytes
 
-  private fun deadDirectory(name: String): Path = Path(root, "filmstrip-media-bytes", name)
+  private fun deadDirectory(name: String): Path = Path(root, "filmstrip-private-media", name)
 
   private fun read(path: String): ByteArray = SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
 
@@ -178,7 +178,7 @@ class MediaBytesFileTest {
 
   @Test
   fun `first use removes what a process that is gone left and nothing else`() {
-    val parent = Path(root, "filmstrip-media-bytes")
+    val parent = Path(root, "filmstrip-private-media")
     val gone = Path(parent, Int.MAX_VALUE.toString(), "left.mp4")
     val running = Path(parent, RUNNING_PROCESS.toString(), "held.mp4")
     val stray = Path(parent, "stray.partial")
@@ -338,6 +338,8 @@ class MediaBytesFileTest {
 
     failure.message shouldContain "temporary file"
   }
+
+  private val processDirectory get() = Path(root, "filmstrip-private-media", currentProcessId().toString())
 
   private companion object {
     val MOV = ByteArray(32).also { "ftypqt  ".encodeToByteArray().copyInto(it, destinationOffset = 4) }

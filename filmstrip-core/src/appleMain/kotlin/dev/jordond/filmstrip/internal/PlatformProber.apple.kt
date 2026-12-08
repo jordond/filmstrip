@@ -95,8 +95,14 @@ internal actual class PlatformProber internal constructor(
 ) {
   actual constructor() : this(AppleScratch.defaultRoot)
 
-  actual suspend fun read(source: MediaSource): SourceRead =
+  actual suspend fun read(source: MediaSource): SourceRead = SourceLeases().use { read(source, it) }
+
+  private suspend fun read(
+    source: MediaSource,
+    leases: SourceLeases,
+  ): SourceRead =
     withContext(Dispatchers.Default) {
+      AppleDecoders.registerSupplemental()
       val url =
         when (val arm = source) {
           is MediaSource.Image -> {
@@ -105,16 +111,12 @@ internal actual class PlatformProber internal constructor(
           is MediaSource.Solid -> {
             return@withContext probeSolid(arm).toSourceRead()
           }
-          is MediaSource.Path -> {
-            NSURL.fileURLWithPath(arm.path)
-          }
-          is MediaSource.Uri -> {
-            NSURL.URLWithString(arm.uri)
-          }
-          is MediaSource.Bytes -> {
+          is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
             try {
-              withContext(Dispatchers.IO) { AppleScratch.urlFor(arm, bytesRoot) }
+              AppleScratch.openableUrl(arm, leases, bytesRoot, revalidate = true)
             } catch (failure: MediaBytesFileFailure) {
+              return@withContext SourceRead.Failed(FilmstripError.SourceUnreadable(failure.source, failure.message))
+            } catch (failure: SourceRemuxFailure) {
               return@withContext SourceRead.Failed(FilmstripError.SourceUnreadable(failure.source, failure.message))
             }
           }

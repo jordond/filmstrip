@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.effects.color.Invert
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -53,6 +54,7 @@ import platform.CoreImage.kCIFormatRGBAf
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.dataWithBytes
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
@@ -61,6 +63,13 @@ import kotlin.time.Duration.Companion.minutes
 
 @OptIn(ExperimentalForeignApi::class)
 class SdColorHeadHardwareTest {
+  private val leases = SourceLeases()
+
+  @AfterTest
+  fun giveBackClaims() {
+    leases.close()
+  }
+
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
   @Test
@@ -193,9 +202,9 @@ class SdColorHeadHardwareTest {
           .first()
           .clips
           .first()
-      val refused = AssetCache(kernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
+      val refused = AssetCache(leases, kernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
       assertFailsWith<AvLoweringFailure> { refused.sdColorOf(clip) }.error.message shouldBe SD_PRIMARIES_KERNEL_LIMIT
-      AssetCache(kernelLimit = { null }).sdColorOf(clip).shouldNotBeNull()
+      AssetCache(leases, kernelLimit = { null }).sdColorOf(clip).shouldNotBeNull()
       remove(path)
     }
 
@@ -207,7 +216,7 @@ class SdColorHeadHardwareTest {
       val graph =
         withContext(Dispatchers.Default) {
           laidPlan(listOf(track), CLIP, hdrTransfer = HdrTransfer.Hlg)
-            .toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
+            .toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT }, leases = leases)
         }
       graph.encodesHdr shouldBe true
       graph.drawnByCompositor shouldBe false
@@ -224,7 +233,7 @@ class SdColorHeadHardwareTest {
       val path = smpteC("tone-map")
       val plan = resolved(inOrder(hdrFixture(HdrTransfer.Hlg), path), TONE_MAP_SPEC)
       assertFailsWith<AvLoweringFailure> {
-        plan.toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
+        plan.toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT }, leases = leases)
       }.error.message shouldBe SD_PRIMARIES_KERNEL_LIMIT
       remove(path)
     }

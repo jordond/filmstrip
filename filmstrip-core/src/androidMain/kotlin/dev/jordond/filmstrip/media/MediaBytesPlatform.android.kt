@@ -5,7 +5,6 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -37,7 +36,12 @@ internal actual fun entryAt(path: Path): MediaBytesEntry? {
       OsConstants.S_ISREG(status.st_mode) -> MediaBytesEntryKind.File
       else -> MediaBytesEntryKind.Other
     }
-  return MediaBytesEntry(kind, status.st_size, status.st_uid == Os.geteuid())
+  return MediaBytesEntry(
+    kind,
+    status.st_size,
+    status.st_uid == Os.geteuid(),
+    reachableByOthers = (status.st_mode and (OsConstants.S_IRWXG or OsConstants.S_IRWXO)) != 0,
+  )
 }
 
 internal actual fun removeEntry(path: Path) {
@@ -56,8 +60,16 @@ internal actual fun moveOnto(
   if (!moved) throw IOException("Could not move $source onto $target.")
 }
 
-internal actual fun ensurePrivateDirectory(directory: Path) {
-  creatingThroughRaces(directory) { SystemFileSystem.createDirectories(directory) }
+internal actual fun ensurePrivateDirectory(directory: Path) = ensureOwnerOnlyDirectory(directory)
+
+internal actual fun ensureRootDirectory(directory: Path) = ensureExistingOrOwnerOnly(directory)
+
+internal actual fun makeOwnerOnlyDirectory(directory: Path) {
+  try {
+    Os.mkdir(directory.toString(), OsConstants.S_IRWXU)
+  } catch (failure: ErrnoException) {
+    throw failure.rethrowAsIOException()
+  }
 }
 
 internal actual typealias MediaBytesLock = ReentrantLock

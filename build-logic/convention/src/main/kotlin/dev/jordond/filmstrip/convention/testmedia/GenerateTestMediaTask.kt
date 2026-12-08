@@ -110,24 +110,37 @@ abstract class GenerateTestMediaTask
             }
           }
         addAll(listOf("-filter:v", filters.joinToString(",")))
-        addAll(spec.transfer?.let { hdrVideoArgs(it) } ?: sdrVideoArgs(spec))
-        if (spec.container != FixtureContainer.WebM) addAll(listOf("-preset", "medium"))
+        addAll(spec.transfer?.let { hdrVideoArgs(it) } ?: videoArgs(spec))
+        if (spec.videoCodec == FixtureVideoCodec.H264 || spec.videoCodec == FixtureVideoCodec.Hevc) {
+          addAll(listOf("-preset", "medium"))
+        }
         addAll(
           listOf(
             "-b:v",
             "${spec.bitrateKbps}k",
-            "-maxrate",
-            "${(spec.bitrateKbps * 3) / 2}k",
-            "-bufsize",
-            "${spec.bitrateKbps * 2}k",
+          ),
+        )
+        if (spec.videoCodec != FixtureVideoCodec.Av1) {
+          addAll(
+            listOf(
+              "-maxrate",
+              "${(spec.bitrateKbps * 3) / 2}k",
+              "-bufsize",
+              "${spec.bitrateKbps * 2}k",
+            ),
+          )
+        }
+        addAll(
+          listOf(
             "-g",
             spec.keyFrameFrames.toString(),
             "-keyint_min",
             spec.keyFrameFrames.toString(),
-            "-c:a",
-            if (spec.container == FixtureContainer.WebM) "libopus" else "aac",
-            "-b:a",
-            "128k",
+          ),
+        )
+        addAll(audioCodecArgs(spec))
+        addAll(
+          listOf(
             "-ar",
             spec.sampleRate.toString(),
             "-ac",
@@ -140,6 +153,18 @@ abstract class GenerateTestMediaTask
         addAll(trackIdArgs(spec))
         addAll(DETERMINISTIC_ARGS)
         add(target)
+      }
+
+    internal fun audioCodecArgs(spec: FixtureSpec): List<String> =
+      if (spec.audioTracks.all { it.codec == FixtureAudioCodec.Aac }) {
+        listOf("-c:a", "aac", "-b:a", "128k")
+      } else {
+        buildList {
+          spec.audioTracks.forEachIndexed { index, track ->
+            addAll(listOf("-c:a:$index", track.codec.encoder))
+            if (track.codec.lossy) addAll(listOf("-b:a:$index", "128k"))
+          }
+        }
       }
 
     internal fun audioTrackArgs(spec: FixtureSpec): List<String> =
@@ -169,18 +194,48 @@ abstract class GenerateTestMediaTask
         "duration=${spec.durationSeconds}"
     }
 
-    private fun sdrVideoArgs(spec: FixtureSpec): List<String> =
-      if (spec.container == FixtureContainer.WebM) {
-        listOf("-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-threads", "1", "-row-mt", "0", "-deadline", "good")
-      } else {
-        listOf("-c:v", "libx264", "-pix_fmt", "yuv420p", "-x264-params", "threads=1:lookahead-threads=1:asm=0")
+    private fun videoArgs(spec: FixtureSpec): List<String> =
+      when (spec.videoCodec) {
+        FixtureVideoCodec.H264 -> {
+          listOf("-c:v", "libx264", "-pix_fmt", "yuv420p", "-x264-params", "threads=1:lookahead-threads=1:asm=0")
+        }
+        FixtureVideoCodec.Hevc -> {
+          listOf("-c:v", "libx265", "-pix_fmt", "yuv420p", "-x265-params", "pools=1:frame-threads=1:info=0") +
+            if (spec.container == FixtureContainer.Mp4) listOf("-tag:v", "hvc1") else emptyList()
+        }
+        FixtureVideoCodec.Mpeg4 -> {
+          listOf("-c:v", "mpeg4", "-pix_fmt", "yuv420p")
+        }
+        FixtureVideoCodec.Av1 -> {
+          listOf("-c:v", "libsvtav1", "-pix_fmt", "yuv420p", "-preset", "8", "-svtav1-params", "lp=1")
+        }
+        FixtureVideoCodec.Vp9 -> {
+          listOf(
+            "-c:v",
+            "libvpx-vp9",
+            "-pix_fmt",
+            "yuv420p",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+            "-deadline",
+            "good",
+            "-cpu-used",
+            "4",
+            "-row-mt",
+            "0",
+          )
+        }
       }
 
     private fun rotate(
       spec: FixtureSpec,
       target: File,
     ) {
-      val rotated = target.resolveSibling("${spec.name}-rotating.mp4")
+      val rotated = target.resolveSibling("${spec.name}-rotating.${spec.container.extension}")
       rotated.delete()
       exec.exec {
         commandLine(rotateArgs(spec, target.absolutePath, rotated.absolutePath))
@@ -203,9 +258,8 @@ abstract class GenerateTestMediaTask
           source,
           "-c",
           "copy",
-          "-movflags",
-          "+faststart",
         ) +
+        (if (spec.container == FixtureContainer.Mp4) listOf("-movflags", "+faststart") else emptyList()) +
         DETERMINISTIC_ARGS +
         target
 

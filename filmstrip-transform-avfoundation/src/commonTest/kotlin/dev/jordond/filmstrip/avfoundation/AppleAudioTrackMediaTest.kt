@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
@@ -35,13 +34,12 @@ import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.tracksWithMediaType
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
-import kotlin.experimental.ExperimentalNativeApi
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalForeignApi::class, ExperimentalNativeApi::class)
+@OptIn(ExperimentalForeignApi::class)
 class AppleAudioTrackMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
   private val source = MediaSource.ofPath(fixture(ThreeAudio.FILE_NAME))
@@ -60,16 +58,6 @@ class AppleAudioTrackMediaTest {
   fun `a transport stream clip plays each track it names and none of the others`() =
     runTest(timeout = TIMEOUT) {
       val stream = MediaSource.ofPath(fixture(ThreeAudioTs.fileName))
-      if (Platform.osFamily == OsFamily.IOS) {
-        val first = Clip(stream, effects = listOf(Brightness(0.1f)), audioTrack = ThreeAudioTs.tracks.first().id)
-        val output = TestScratch.directory + "filmstrip-apple-track-ts.mp4"
-
-        finished(Composition(listOf(Track(listOf(first)))), output)
-          .shouldBeInstanceOf<ExportStatus.Failure>()
-          .error
-          .shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
-        return@runTest
-      }
       ThreeAudioTs.tracks.forEach { track ->
         val audio = exported(Clip(stream, effects = listOf(Brightness(0.1f)), audioTrack = track.id), "ts")
 

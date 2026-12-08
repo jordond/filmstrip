@@ -91,6 +91,17 @@ internal actual fun ensurePrivateDirectory(directory: Path) {
   privateDirectoryRefusal(entryAt(directory), permissions)?.let { reason -> throw IOException("$directory $reason") }
 }
 
+internal actual fun ensureRootDirectory(directory: Path) = ensurePrivateDirectory(directory)
+
+internal actual fun makeOwnerOnlyDirectory(directory: Path) {
+  val nio = nioPath(directory)
+  if (POSIX_VIEW in views(nio.parent ?: nio)) {
+    Files.createDirectory(nio, PosixFilePermissions.asFileAttribute(OWNER_ONLY))
+  } else {
+    Files.createDirectory(nio)
+  }
+}
+
 internal fun privateDirectoryRefusal(
   entry: MediaBytesEntry?,
   permissions: Set<PosixFilePermission>?,
