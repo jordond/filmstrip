@@ -14,8 +14,8 @@ import dev.jordond.filmstrip.media.toByteArray
 import dev.jordond.filmstrip.picture.ByteRangeRead
 import dev.jordond.filmstrip.picture.exifOrientationOf
 import dev.jordond.filmstrip.picture.imageMediaTypeOf
-import dev.jordond.filmstrip.picture.pictureExtentOf
 import dev.jordond.filmstrip.picture.pictureHasAlphaOf
+import dev.jordond.filmstrip.picture.pictureStoredSizeOf
 import kotlinx.coroutines.await
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
@@ -39,12 +39,12 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement {
   val stored: Size?
   if (image is ImageSource.Bytes) {
     orientation = exifOrientationOf(image.unsafeBytes())
-    stored = pictureExtentOf(image.unsafeBytes())
+    stored = pictureStoredSizeOf(image.unsafeBytes())
     hasAlpha = pictureHasAlphaOf(image.unsafeBytes())
   } else {
     val read: ByteRangeRead = { start, count -> blob.readRange(start, count) }
     orientation = exifOrientationOf(blob.size.toLong(), read)
-    stored = pictureExtentOf(blob.size.toLong(), read)
+    stored = pictureStoredSizeOf(blob.size.toLong(), read)
     hasAlpha = pictureHasAlphaOf(blob.size.toLong(), read)
   }
 

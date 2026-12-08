@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.routeGrade
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.player.Media3ViewTarget
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
@@ -34,6 +35,7 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.runOnEngine
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
@@ -205,6 +207,7 @@ internal class Media3PlayerEngine(
       onReleased = { },
       components = planner.components,
       onStream = { stream -> preview?.streamQueued(stream) },
+      onStillLimit = { emitEvent(PlaybackEvent.EffectsDegraded(it)) },
     )
 
   internal val player: CompositionPlayer? get() = host.player
@@ -259,6 +262,10 @@ internal class Media3PlayerEngine(
       renderScale = { plan?.info?.renderScale ?: 1f },
       revision = { loaded?.effectsRevision() ?: 0L },
       transfer = { plan?.resolved?.hdrTransfer },
+      stillLimits =
+        StillLimits { limit ->
+          scope.launch { emitEvent(PlaybackEvent.EffectsDegraded(listOf(limit).stillLimitAdjustments())) }
+        },
     )
 
   /**

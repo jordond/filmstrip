@@ -34,7 +34,6 @@ import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
-import dev.jordond.filmstrip.transform.internal.resolve.stillUnsupportedMessage
 import dev.jordond.filmstrip.webcodecs.internal.interop.BROWSER_CONTAINERS
 import dev.jordond.filmstrip.webcodecs.internal.render.MAX_CANVASES
 
@@ -101,7 +100,6 @@ internal class BrowserPlanner(
     if (writesVideo) canvasRefusal(negotiated)?.let { return it }
     if (writesVideo) clipFrameError(negotiated, browserMaxTextureSide())?.let { return refusedLowering(it) }
     if (writesVideo && negotiated.path == ExportPath.Transcode) {
-      transcodeOnlyRefusal(composition, ask.infos)?.let { return it }
       opaqueRefusal(drawnSources(composition) intersect opaque)?.let { return it }
     }
     return LoweredExport(export, browserRenderOf(negotiated, composition))
@@ -111,38 +109,12 @@ internal class BrowserPlanner(
     composition: Composition,
     infos: Map<MediaSource, MediaInfo>,
   ): LoweredExport<Nothing>? {
-    if (composition.tracks.flatMap { it.clips }.any { it.source is MediaSource.Image }) {
-      return refusedLowering(FilmstripError.SourceNotExportable(stillUnsupportedMessage("browser")))
-    }
-
     val primary = composition.tracks.firstOrNull() ?: return null
     primary.clips.forEachIndexed { index, clip ->
       val info = infos[clip.source] ?: return@forEachIndexed
       if (index > 0 && info.video == null) {
         val message = "Clip ${clip.source.describe()} has no video track."
         return refusedLowering(FilmstripError.InvalidComposition(CompositionProblem.NoPrimaryVideo, message, 0, index))
-      }
-    }
-    return null
-  }
-
-  private fun transcodeOnlyRefusal(
-    composition: Composition,
-    infos: Map<MediaSource, MediaInfo>,
-  ): LoweredExport<Nothing>? {
-    val primary = composition.tracks.firstOrNull() ?: return null
-    primary.clips.forEachIndexed { index, clip ->
-      val info = infos[clip.source] ?: return@forEachIndexed
-      if ((info.video?.rotationDegrees ?: 0) != 0) {
-        return refusedLowering(
-          FilmstripError.InvalidComposition(
-            CompositionProblem.BackendLimit,
-            "The source ${clip.source.describe()} carries container rotation, and the browser " +
-              "pipeline does not bake it yet.",
-            trackIndex = 0,
-            clipIndex = index,
-          ),
-        )
       }
     }
     return null

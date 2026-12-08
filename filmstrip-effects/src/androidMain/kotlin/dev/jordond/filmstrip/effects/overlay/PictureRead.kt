@@ -95,13 +95,16 @@ internal fun ImageSource.encoded(
     }
   }
 
-internal fun EncodedPicture.read(): PictureRead =
+internal fun EncodedPicture.read(sampleSize: Int = 1): PictureRead =
   when (this) {
-    is EncodedPicture.Read -> decoded(bytes)
+    is EncodedPicture.Read -> decoded(bytes, sampleSize)
     is EncodedPicture.Unread -> read
   }
 
-private fun decoded(bytes: ByteArray): PictureRead {
+private fun decoded(
+  bytes: ByteArray,
+  sampleSize: Int,
+): PictureRead {
   val sdk = Build.VERSION.SDK_INT
   val input = bytes.forAndroidDecoder(sdk)
   input.refusal?.let { return RefusedPicture(it) }
@@ -109,14 +112,28 @@ private fun decoded(bytes: ByteArray): PictureRead {
   val options = BitmapFactory.Options().apply { inPremultiplied = false }
   val shape = options.readShape(prepared)
   options.keepWideSamples(shape, input.readOnlyIntoHalfFloats(sdk))
+  val crop = pictureCropOf(bytes)
+  val sampledCrop =
+    crop?.let {
+      requireNotNull(it.sampledBy(sampleSize)) { "$it is not a whole number of texels at $sampleSize" }
+    }
+  options.inSampleSize = sampleSize
   val bitmap =
     BitmapFactory.decodeByteArray(prepared, 0, prepared.size, options)
       ?: return RefusedPicture(noFrameRefusal(input.coding, sdk).message)
   val limits = decoderLimits(bytes, input, bitmap.halfFloatCurve() != null)
-  val crop = pictureCropOf(bytes)
-  if (crop != null && !crop.liesWithin(bitmap.size())) return RefusedPicture(crop.refusalFor(bitmap.size()))
-  return DecodedPicture(bitmap, pictureColor(bytes), limits, pictureOrientationOf(bytes), crop)
+  if (sampledCrop != null && !sampledCrop.liesWithin(bitmap.size())) {
+    return RefusedPicture(sampledCrop.refusalFor(bitmap.size()))
+  }
+  return DecodedPicture(bitmap, pictureColor(bytes), limits, pictureOrientationOf(bytes), sampledCrop)
 }
+
+internal fun PictureCrop.sampledBy(sample: Int): PictureCrop? =
+  if (left % sample == 0 && top % sample == 0 && size.width % sample == 0 && size.height % sample == 0) {
+    PictureCrop(left / sample, top / sample, Size(size.width / sample, size.height / sample))
+  } else {
+    null
+  }
 
 internal fun stillWebpSamples(bytes: ByteArray): FrameSamples? {
   val options = BitmapFactory.Options().apply { inPremultiplied = false }

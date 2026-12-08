@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.mixedInReadbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.player.internal.Media3StillFrames
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailBatchCallback
@@ -42,7 +43,7 @@ internal class Media3ThumbnailSource(
   private val context: Context,
   private val planner: Media3ThumbnailPlanner,
 ) : ThumbnailSource {
-  private val stills = Media3StillFrames(context)
+  private val stills = Media3StillFrames(context, StillLimits())
 
   override fun requestThumbnail(
     request: ThumbnailRequest,

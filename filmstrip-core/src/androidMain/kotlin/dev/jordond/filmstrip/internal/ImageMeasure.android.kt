@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.internal
 
 import android.graphics.BitmapFactory
-import android.media.ExifInterface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import dev.jordond.filmstrip.FilmstripContext
@@ -9,7 +8,9 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.picture.ByteRangeRead
 import dev.jordond.filmstrip.picture.MAX_WALK_BYTES
+import dev.jordond.filmstrip.picture.exifOrientationOf
 import dev.jordond.filmstrip.picture.pictureHasAlphaOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -37,7 +38,7 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
         }
       }
     val hasAlpha = bounds.mimeType !in ANDROID_ALPHA_DROPPING_MIME_TYPES && image.hasAlpha()
-    val orientation = (image.open() as? Opened.Stream)?.stream?.use { it.readOrientation() } ?: EXIF_ORIENTATION_NORMAL
+    val orientation = image.orientation()
 
     ImageMeasurement.Measured(
       size = bounds.size,
@@ -61,37 +62,55 @@ private fun InputStream.readBounds(): ImageBounds? {
 }
 
 private suspend fun ImageSource.hasAlpha(): Boolean =
+  walked(false, { pictureHasAlphaOf(it) }, { size, read -> pictureHasAlphaOf(size, read) })
+
+private suspend fun ImageSource.orientation(): Int =
+  walked(
+    EXIF_ORIENTATION_NORMAL,
+    { exifOrientationOf(it) },
+    { size, read -> exifOrientationOf(size, read) },
+  )
+
+private suspend fun <T> ImageSource.walked(
+  missing: T,
+  whole: (ByteArray) -> T,
+  ranged: suspend (Long, ByteRangeRead) -> T,
+): T =
   when (val arm = this) {
     is ImageSource.Bytes -> {
-      pictureHasAlphaOf(arm.unsafeBytes())
+      whole(arm.unsafeBytes())
     }
     is ImageSource.Path -> {
       val file = File(arm.path).takeIf { it.isFile }
-      if (file == null) false else FileInputStream(file).use { it.hasAlphaFrom(file.length()) }
+      if (file == null) missing else FileInputStream(file).use { it.walkedFrom(file.length(), whole, ranged) }
     }
     is ImageSource.Uri -> {
       val descriptor = FilmstripContext.get()?.contentResolver?.openFileDescriptor(Uri.parse(arm.uri), "r")
       if (descriptor == null) {
-        false
+        missing
       } else {
-        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.hasAlphaFrom(descriptor.statSize) }
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.walkedFrom(descriptor.statSize, whole, ranged) }
       }
     }
   }
 
-private suspend fun FileInputStream.hasAlphaFrom(size: Long): Boolean {
-  val ranged =
+private suspend fun <T> FileInputStream.walkedFrom(
+  size: Long,
+  whole: (ByteArray) -> T,
+  ranged: suspend (Long, ByteRangeRead) -> T,
+): T {
+  val answered =
     if (size < 0) {
       null
     } else {
       try {
-        pictureHasAlphaOf(size) { start, count -> channel.readAt(start, count) }
+        ranged(size) { start, count -> channel.readAt(start, count) }
       } catch (unseekable: IOException) {
         null
       }
     }
 
-  return ranged ?: pictureHasAlphaOf(readUpTo(MAX_WALK_BYTES))
+  return answered ?: whole(readUpTo(MAX_WALK_BYTES))
 }
 
 private fun InputStream.readUpTo(limit: Long): ByteArray {
@@ -119,13 +138,6 @@ private fun FileChannel.readAt(
 
   return buffer.array().copyOf(buffer.position())
 }
-
-private fun InputStream.readOrientation(): Int =
-  try {
-    ExifInterface(this).getAttributeInt(ExifInterface.TAG_ORIENTATION, EXIF_ORIENTATION_NORMAL)
-  } catch (unreadable: IOException) {
-    EXIF_ORIENTATION_NORMAL
-  }
 
 private fun ImageSource.open(): Opened {
   val stream =

@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.PassRead
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PassStream
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlin.time.Duration
@@ -119,7 +120,7 @@ internal fun ResolvedComposition.loopedAsks(): List<LoopedAsk> {
   return primary.clips.groupBy { it.sourceIndex }.mapNotNull { (sourceIndex, passes) ->
     val clip = passes.first()
     val windows = passes.filter { it.pictureSlots(frameRate) > 0 }.map { it.readWindow(frameRate) }
-    if (clip.source is MediaSource.Solid || windows.size < 2) return@mapNotNull null
+    if (clip.source.heldFor != null || windows.size < 2) return@mapNotNull null
     val sounding = passes.filter { it.hasAudio }
     LoopedAsk(
       source = clip.source,

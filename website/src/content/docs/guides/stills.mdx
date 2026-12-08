@@ -11,8 +11,7 @@ an image.
 
 ## A photo on the timeline
 
-`image` adds a still held for a duration. It's on a composition and on a track, and is marked
-`@ExperimentalFilmstripApi`.
+`image` adds a still held for a duration. It's on a composition and on a track.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="timeline" />
 
@@ -24,8 +23,10 @@ since a photo's bounds are a sensor's and not a frame an encoder is built for. S
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="timeline-spec" />
 
-Android and Apple put a still on the timeline. The JVM and browser backends decode their picture from a video track, so
-they refuse a still by name wherever it appears, an audio track included.
+Every backend puts a still on the timeline. A photo is drawn upright by the EXIF or HEIF orientation it carries,
+mirror included, and a tagged picture is converted to sRGB. A GIF, APNG or animated WebP shows its first frame. A still
+on an audio track is silent and draws nothing. A photo past what a backend can draw is scaled down to fit and the plan
+reports it as an `EffectApproximated` adjustment, and the [limits](/reference/limits/#stills) name each ceiling.
 
 ## A solid colour
 

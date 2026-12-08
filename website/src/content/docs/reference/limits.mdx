@@ -112,6 +112,21 @@ See [Fit](/guides/effects/#fit).
   invisible except on a hard coloured edge. The overlay and the cropped region in the bullet above snap to the even
   pixel instead, since the overlay they go through can only land there.
 
+## Stills
+
+- Android decodes a photo longer than the device's GL texture size, or larger than 12 million pixels, at a lower
+  resolution, and the browser one past its GL texture size. Both report `EffectApproximated` with the sizes. Apple draws
+  a photo at its own size. Every backend refuses by name a photo whose decode would hold more than 1 GB.
+- The browser preview decodes a still once for each clip that shows it, so one picture used by two clips is decoded
+  twice.
+- ffmpeg opens every input before it draws the first frame, so it holds each still's decoded picture for the whole
+  export. It reads the stills of one export up to 1 GB of decoded pixels and refuses more by name. A still whose clip has
+  no spatial effect is read at the size it is drawn, so it counts less.
+- Chrome does not decode a HEIC still, so the browser refuses it by name. A JPEG XL still on Android is refused as
+  `BitmapFactory` cannot read it.
+- A video on an audio track plays only its audio, so it no longer counts toward whether the edit is HDR, whether its
+  sources share a transfer, or the limit on a solid beside an HDR clip.
+
 ## Source alpha
 
 A source with transparent pixels draws over the fill, solid or blurred, even when it covers the whole frame. A track
@@ -133,7 +148,8 @@ Apple that is read from the track's format, not from whether the device can deco
 - A source with alpha never copies, since a copy would not draw the fill under it. It transcodes as `SourceHasAlpha`.
 - On Apple, a ProRes 4444 clip or an HEVC clip with an alpha layer draws through the compositor, which asks for BGRA
   frames so the alpha arrives. A graded HDR export blends in Core Image's own space, not on stored codes.
-- The browser decodes VP9 alpha through WebCodecs and composites it over the fill. Images are not a browser source.
+- The browser decodes VP9 alpha through WebCodecs and composites it over the fill. A still's alpha reaches the
+  compositor straight, so it blends the same way.
 - The ffmpeg and Android blends are rounded to the nearest code on the stored channels, so a half transparent pixel can
   differ from another backend by a few codes.
 
@@ -193,8 +209,7 @@ each frame. What differs is how the mix rounds, so a few limits are named.
 - The frame processor route costs a paused seek more than the single input one. On a Galaxy Z Fold7 the median and
   95th percentile of 30 seeks are 81 and 113 ms at 1080p against 51 and 82, and 195 and 346 ms at 4K against 103 and
   170. A play from rest reaches its first frame in 89 ms against 55.
-- A still image beside a clip dissolves on Apple. ffmpeg and the browser refuse it with the message they give for any
-  still.
+- A still image beside a clip dissolves on every backend, on Android where it mixes two clips.
 - Apple draws two clips of a dissolve through a custom compositor. Frames outside the window can sit up to two codes
   away from the same edit without a transition on macOS.
 - Two clips decode at once inside a window, so a dissolve costs the browser two decodes a frame there. The browser

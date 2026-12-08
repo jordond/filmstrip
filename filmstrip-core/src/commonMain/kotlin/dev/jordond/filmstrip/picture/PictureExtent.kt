@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.picture.bytes.fourcc
 import dev.jordond.filmstrip.picture.bytes.malformed
 import dev.jordond.filmstrip.picture.heif.heifCrop
 import dev.jordond.filmstrip.picture.heif.heifExtent
+import dev.jordond.filmstrip.picture.heif.heifFrame
 import dev.jordond.filmstrip.picture.png.PngExtent
 import dev.jordond.filmstrip.picture.png.pngExtent
 
@@ -31,6 +32,42 @@ public fun pictureCropOf(bytes: ByteArray): PictureCrop? =
     }
   }
 
+/**
+ * The size a picture is stored at as a decoder hands it back, which is the size [pictureCropOf] keeps when a `clap`
+ * crops an AVIF or HEIC and [pictureExtentOf] otherwise.
+ *
+ * Null when the container is not one this reads, so a caller falls back to its platform's own decoder.
+ */
+@InternalFilmstripApi
+public fun pictureStoredSizeOf(bytes: ByteArray): Size? = pictureCropOf(bytes)?.size ?: pictureExtentOf(bytes)
+
+/**
+ * The size a decoder that does not crop holds a picture at, which is the size [pictureStoredSizeOf] reports before an
+ * AVIF or HEIC's `clap` properties cut it.
+ *
+ * Null when the container is not one this reads.
+ */
+@InternalFilmstripApi
+public fun pictureFrameOf(bytes: ByteArray): Size? =
+  completeInPlace {
+    walkPicture(ByteArrayPicture(bytes)) {
+      if (container() == PictureContainer.Heif) heifMeta()?.let(::heifFrame) else extent()
+    }
+  }?.takeIf { it.width > 0 && it.height > 0 }
+
+internal suspend fun pictureStoredSizeOf(
+  size: Long,
+  read: ByteRangeRead,
+): Size? = pictureCropOf(size, read)?.size ?: pictureExtentOf(size, read)
+
+internal suspend fun pictureCropOf(
+  size: Long,
+  read: ByteRangeRead,
+): PictureCrop? =
+  walkPicture(RangedPicture(size, read)) {
+    if (container() == PictureContainer.Heif) heifMeta()?.let(::heifCrop) else null
+  }
+
 private suspend fun pictureExtentOf(picture: PictureBytes): Size? =
   walkPicture(picture) { extent() }?.takeIf { it.width > 0 && it.height > 0 }
 
@@ -42,8 +79,25 @@ private suspend fun PictureWalk.extent(): Size? =
     PictureContainer.Tiff -> tiffExtent()
     PictureContainer.JxlCodestream, PictureContainer.JxlBoxed -> jxlHeaderOf(jxlCodestreamHead(container)).size
     PictureContainer.Heif -> heifMeta()?.let(::heifExtent)
-    PictureContainer.Gif, null -> null
+    PictureContainer.Gif -> gifExtent()
+    null -> null
   }
+
+private suspend fun PictureWalk.gifExtent(): Size? {
+  val head = block(0, minOf(size, GIF_SCREEN_END))
+  if (head.end < GIF_SCREEN_END) return null
+  val bytes = head.bytes
+
+  fun little(at: Int): Int =
+    (bytes[at].toInt() and BYTE_MASK) or ((bytes[at + 1].toInt() and BYTE_MASK) shl BITS_PER_BYTE)
+  return Size(little(GIF_WIDTH_AT), little(GIF_HEIGHT_AT))
+}
+
+private const val GIF_WIDTH_AT = 6
+private const val GIF_HEIGHT_AT = 8
+private const val GIF_SCREEN_END = 10L
+private const val BYTE_MASK = 0xFF
+private const val BITS_PER_BYTE = 8
 
 private val PngExtent.size: Size get() = Size(width, height)
 

@@ -49,10 +49,12 @@ import dev.jordond.filmstrip.media3.internal.encoder.usesConstantBitrate
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
 import dev.jordond.filmstrip.media3.internal.route.routeGrade
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.transform.internal.probe.readSources
 import dev.jordond.filmstrip.transform.internal.remainingAt
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
 import dev.jordond.filmstrip.transform.internal.videoSlots
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
 import kotlinx.coroutines.CompletableDeferred
@@ -90,6 +92,7 @@ internal class TransformerRun(
     resolved.tracks
       .flatMap { it.clips }
       .firstNotNullOfOrNull { it.info.video?.frameRate }
+  private val stillLimits = StillLimits()
 
   private val copyMuxer =
     CopyEndMuxerFactory(
@@ -176,6 +179,7 @@ internal class TransformerRun(
             CopyTarget(hiddenAspect, resolved.output.container, probedFrameRate).takeIf {
               resolved.path == ExportPath.Copy
             },
+            stillLimits,
           ),
         ).apply {
           when (route) {
@@ -298,7 +302,8 @@ internal class TransformerRun(
         val retagged = retagReport(resolved.path, encoders.retag)
         val spaced = keyFrameReport(resolved.path, encoders.videoEncoder, resolved.output.keyFrameSpacing)
         val adjustments =
-          resolved.adjustments + negotiatedAway() + listOfNotNull(retagged, spaced, copiedSilent(), copyMuxer.webmEnd)
+          resolved.adjustments + stillLimits.reported().stillLimitAdjustments() + negotiatedAway() +
+            listOfNotNull(retagged, spaced, copiedSilent(), copyMuxer.webmEnd)
         ExportStatus.Success(output, probe.info, adjustments)
       }
     }

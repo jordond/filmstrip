@@ -1,34 +1,11 @@
 package dev.jordond.filmstrip.media3.internal.bounds
 
-import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ColorSpace
 import android.net.Uri
-import android.os.Build
 import androidx.media3.common.util.BitmapLoader
-import androidx.media3.common.util.GlUtil
-import androidx.media3.datasource.DataSourceBitmapLoader
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
-import java.util.concurrent.Executors
-
-internal fun premultipliedPictures(context: Context): BitmapLoader =
-  PremultipliedLoader(
-    DataSourceBitmapLoader
-      .Builder(context)
-      .setExecutorService(MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor()))
-      .setBitmapFactoryOptions(straightDecodeOptions())
-      .setMaximumOutputDimension(GlUtil.MAX_BITMAP_DECODING_SIZE)
-      .build(),
-  )
-
-internal fun straightDecodeOptions(): BitmapFactory.Options =
-  BitmapFactory.Options().apply {
-    inPremultiplied = false
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
-  }
 
 internal class PremultipliedLoader(
   private val loader: BitmapLoader,

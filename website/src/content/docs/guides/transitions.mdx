@@ -127,8 +127,7 @@ composite stage.
   `TransitionUnsupported` below that level, on a kept PQ grade, on a kept HLG grade where the device's GL can't run
   without a surface, and in a preview drawn into a `TextureView` or a bare `Surface`. The message names which. The
   [limits](/reference/limits/#transitions) list each one.
-- A still image beside a clip dissolves on Apple and on Android where it mixes two clips. ffmpeg and the browser don't
-  put stills on the timeline, so they refuse the plan as they do without a transition.
+- A still image beside a clip dissolves on every backend, on Android where it mixes two clips.
 - Overlapping clips of an audio track crossfade on every backend, Android included.
 - A transition blocks a stream copy as `CopyBlocker.ClipHasTransition`, since its frames have to be mixed.
 

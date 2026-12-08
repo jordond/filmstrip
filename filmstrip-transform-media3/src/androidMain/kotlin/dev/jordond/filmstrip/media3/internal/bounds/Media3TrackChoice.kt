@@ -25,22 +25,32 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.encoder.carriesVpcC
 import dev.jordond.filmstrip.media3.internal.encoder.vp9CodecPrivateOf
 import dev.jordond.filmstrip.media3.internal.encoder.vp9MatroskaPrivateOf
+import dev.jordond.filmstrip.media3.internal.still.StillBitmapLoader
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 
 internal data class ChosenTracks(
   val audioOrdinal: Int?,
 )
+
+internal val MediaItem.isStill: Boolean
+  get() =
+    localConfiguration?.let { it.imageDurationMs != C.TIME_UNSET || it.mimeType?.let(MimeTypes::isImage) == true } ==
+      true
 
 internal val MediaItem.chosenTracks: ChosenTracks? get() = localConfiguration?.tag as? ChosenTracks
 
 internal class ChosenTrackAssetLoaderFactory(
   context: Context,
   private val copy: CopyTarget? = null,
+  private val limits: StillLimits = StillLimits(),
 ) : AssetLoader.Factory {
   private val context = context.applicationContext
   private val decoders = DefaultDecoderFactory.Builder(this.context).build()
-  private val fallback =
-    DefaultAssetLoaderFactory(this.context, decoders, Clock.DEFAULT, null, premultipliedPictures(this.context))
-  private val graded by lazy { ImageAssetLoader.Factory(this.context, gainmappedPictures(this.context)) }
+  private val fallback = DefaultAssetLoaderFactory(this.context, decoders, Clock.DEFAULT, null)
+  private val pictures by lazy {
+    ImageAssetLoader.Factory(this.context, PremultipliedLoader(StillBitmapLoader(this.context, limits)))
+  }
+  private val graded by lazy { ImageAssetLoader.Factory(this.context, gainmappedPictures(this.context, limits)) }
 
   override fun createAssetLoader(
     editedMediaItem: EditedMediaItem,
@@ -57,6 +67,9 @@ internal class ChosenTrackAssetLoaderFactory(
       )
     }
     val formatted = copy?.let { Media3CopyFormatListener(listener, it.hidden, it.container, it.frameRate) } ?: listener
+    if (editedMediaItem.mediaItem.isStill) {
+      return pictures.createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
+    }
     val chosen =
       editedMediaItem.mediaItem.chosenTracks
         ?: return fallback.createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)

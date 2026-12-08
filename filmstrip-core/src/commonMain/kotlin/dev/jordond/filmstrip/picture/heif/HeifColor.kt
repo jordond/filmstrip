@@ -90,6 +90,8 @@ internal fun heifOrientation(file: ByteView): PictureOrientation =
 
 internal fun heifExtent(file: ByteView): Size? = heifPrimary(file)?.extent()
 
+internal fun heifFrame(file: ByteView): Size? = heifPrimary(file)?.frame()
+
 internal fun heifCrop(file: ByteView): PictureCrop? = heifPrimary(file)?.crop()
 
 internal fun heifTiled(file: ByteView): Boolean =
@@ -154,6 +156,8 @@ private class HeifPrimary(
     listing()?.let { heif.heifTransformsOf(it.asSequence()).orientation } ?: PictureOrientation.Normal
 
   fun extent(): Size? = listing()?.let { heif.heifExtentOf(it) }
+
+  fun frame(): Size? = listing()?.let { heif.heifFrameOf(it) }
 
   fun crop(): PictureCrop? = listing()?.takeIf { boxes -> boxes.any { it.type == CLAP } }?.let { heif.heifCropOf(it) }
 

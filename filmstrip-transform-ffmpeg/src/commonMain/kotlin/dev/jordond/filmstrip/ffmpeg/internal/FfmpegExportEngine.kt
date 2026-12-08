@@ -22,8 +22,14 @@ import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.failure.ffmpegExitFailure
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.ReadStill
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.RememberedStillReads
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.StillAsk
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.StillReads
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.limitAdjustments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.readingGraphFrom
+import dev.jordond.filmstrip.ffmpeg.internal.picture.stillPicturesOf
 import dev.jordond.filmstrip.ffmpeg.internal.probe.drift
 import dev.jordond.filmstrip.ffmpeg.internal.process.LIVE_FEED_FAILED
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
@@ -228,6 +234,8 @@ public class FfmpegExportEngine internal constructor(
     }
     var lowered: LoweredExport<Invocation>
     var ask: Ask
+    var stills: Map<StillAsk, ReadStill> = emptyMap()
+    val stillReads = RememberedStillReads { stillPicturesOf(toolchain, it) }
     while (true) {
       ask =
         when (
@@ -250,6 +258,12 @@ public class FfmpegExportEngine internal constructor(
           is LoopedReads.Refused -> return refusedLowering(result.error)
           is LoopedReads.Read -> result.bySourceIndex
         }
+      val stillAsks = interruptibly { planner.stillAsksOf(composition, ask) }
+      stills =
+        when (val result = stillReads.readFor(stillAsks)) {
+          is StillReads.Refused -> return refusedLowering(result.error)
+          is StillReads.Read -> result.byAsk
+        }
       lowered =
         interruptibly {
           planner.lower(
@@ -259,6 +273,7 @@ public class FfmpegExportEngine internal constructor(
             bt709Sources = colors.bt709Sources,
             tailFormatSources = colors.tailFormatSources,
             loopedReads = looped,
+            stills = stills,
           )
         }
       val revision = reading?.revision ?: break
@@ -277,7 +292,14 @@ public class FfmpegExportEngine internal constructor(
     val graph = lowered.graph
     val negotiated = lowered.export.composition
     if (graph == null || negotiated == null) return LoweredExport(lowered.export, null)
-    return LoweredExport(lowered.export, FfmpegRun(toolchain, graph, negotiated.adjustments))
+    return LoweredExport(
+      lowered.export,
+      FfmpegRun(
+        toolchain,
+        graph,
+        negotiated.adjustments + stills.values.limitAdjustments(),
+      ),
+    )
   }
 
   private suspend fun askWithCopyPackets(

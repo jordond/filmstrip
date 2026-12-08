@@ -35,6 +35,7 @@ import dev.jordond.filmstrip.transform.internal.probe.PlanningReadResult
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReads
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
 import dev.jordond.filmstrip.webcodecs.internal.failure.webCodecsFailure
 import dev.jordond.filmstrip.webcodecs.internal.interop.Date
 import kotlinx.coroutines.flow.Flow
@@ -180,10 +181,16 @@ public class BrowserExportEngine internal constructor(
   ) {
     val readable =
       render.clips.map { it.source } + render.audioTracks.flatMap { track -> track.clips.map { it.source } }
-    readable.distinct().filterNot { it is MediaSource.Solid }.firstOrNull { sources.open(it) == null }?.let { source ->
-      emit(ExportStatus.Failure(unreadableSource(source)))
-      return
-    }
+    readable
+      .distinct()
+      .filterNot { it is MediaSource.Solid || it is MediaSource.Image }
+      .firstOrNull {
+        sources.open(it) ==
+          null
+      }?.let { source ->
+        emit(ExportStatus.Failure(unreadableSource(source)))
+        return
+      }
 
     val total = render.estimatedFrames.coerceAtLeast(1)
     var nextEmission = PROGRESS_STEP
@@ -257,7 +264,7 @@ public class BrowserExportEngine internal constructor(
       ExportStatus.Success(
         output = deliver(result.file, to, extension),
         info = info,
-        adjustments = render.adjustments,
+        adjustments = render.adjustments + result.limits.stillLimitAdjustments(),
       ),
     )
   }

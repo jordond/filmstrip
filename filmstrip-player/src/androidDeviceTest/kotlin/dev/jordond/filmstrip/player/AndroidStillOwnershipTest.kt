@@ -10,6 +10,7 @@ import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.Media3Span
 import dev.jordond.filmstrip.media3.internal.route.FIRST_LANE
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.player.internal.Media3StillFrames
 import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
@@ -25,7 +26,7 @@ class AndroidStillOwnershipTest {
   fun aPhotoTheChainDrewIsFreed() =
     runTest {
       val source = flatPhoto()
-      val drawn = Media3StillFrames(contractContext()).draw(source, emptyList(), Duration.ZERO)
+      val drawn = Media3StillFrames(contractContext(), StillLimits()).draw(source, emptyList(), Duration.ZERO)
       drawn.recycle()
 
       withClue("a photo the chain drew still holds its pixels") { source.isRecycled.shouldBeTrue() }
@@ -36,7 +37,7 @@ class AndroidStillOwnershipTest {
     runTest {
       val source = flatPhoto()
       assertFailsWith<VideoFrameProcessingException> {
-        Media3StillFrames(contractContext()).draw(source, listOf(BrokenEffect), Duration.ZERO)
+        Media3StillFrames(contractContext(), StillLimits()).draw(source, listOf(BrokenEffect), Duration.ZERO)
       }
 
       withClue("a chain that failed stranded the photo it was handed") { source.isRecycled.shouldBeTrue() }
@@ -48,7 +49,7 @@ class AndroidStillOwnershipTest {
       val picture = flatPhoto()
       try {
         assertFailsWith<VideoFrameProcessingException> {
-          Media3StillFrames(contractContext()).drawAt(picture, brokenReadback(), Duration.ZERO)
+          Media3StillFrames(contractContext(), StillLimits()).drawAt(picture, brokenReadback(), Duration.ZERO)
         }
 
         withClue("one failed position emptied the decode the whole run reads") { picture.isRecycled.shouldBeFalse() }

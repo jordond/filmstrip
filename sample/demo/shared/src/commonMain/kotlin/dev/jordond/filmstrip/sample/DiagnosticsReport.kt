@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.sample
 
 import dev.jordond.filmstrip.CapabilitiesResult
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.FilmstripVersion
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -214,12 +213,13 @@ private fun SampleAppState.capabilitiesSummary(): String =
 private fun ProbeResult?.outputSummary(): String =
   (this as? ProbeResult.Success)?.info?.summary() ?: "could not be probed"
 
-private fun MediaInfo.summary(): String {
+internal fun MediaInfo.summary(): String {
   val track = video ?: return "No video track, ${duration.asClock()} long"
   val fps = track.frameRate?.let { ", $it fps" }.orEmpty()
   val hdr = track.hdrTransfer?.let { ", HDR $it" }.orEmpty()
+  val mirrored = if (track.mirrored) " then mirrored" else ""
   return "${track.displaySize.width}x${track.displaySize.height} ${track.codec.name}$fps$hdr, " +
-    "rotation ${track.rotationDegrees}, ${duration.asClock()}, exportable=$isExportable"
+    "rotation ${track.rotationDegrees}$mirrored, ${duration.asClock()}, exportable=$isExportable"
 }
 
 private fun ExportSpec.summary(): String =
@@ -258,7 +258,7 @@ private fun ExportSpec.asJson(): JsonObject =
     put("keyFrameIntervalMs", keyFrameInterval?.inWholeMilliseconds)
   }
 
-@OptIn(ExperimentalFilmstripApi::class, InternalFilmstripApi::class)
+@OptIn(InternalFilmstripApi::class)
 internal fun MediaSource.redactedName(): String =
   when (this) {
     is MediaSource.Path -> redactLocation(path)

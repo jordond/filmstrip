@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.media
 
 import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.color.ArgbColor
 import kotlin.time.Duration
@@ -103,7 +102,6 @@ public sealed interface MediaSource {
    */
   @Immutable
   @Poko
-  @ExperimentalFilmstripApi
   public class Image(
     public val image: ImageSource,
     public val duration: Duration,
@@ -165,7 +163,6 @@ public sealed interface MediaSource {
     /**
      * A source holding [image] on screen for [duration].
      */
-    @ExperimentalFilmstripApi
     public fun ofImage(
       image: ImageSource,
       duration: Duration,

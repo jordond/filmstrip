@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.docs.guides
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
@@ -21,7 +20,6 @@ import dev.jordond.filmstrip.still.encodeStill
 import dev.jordond.filmstrip.still.still
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun photoOnTimeline(): Composition {
   // region timeline
   val composition =

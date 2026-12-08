@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.picture.PictureOrientation
 import kotlin.time.Duration
 
 /**
@@ -33,7 +34,8 @@ public fun imageMediaInfoOf(
   duration: Duration,
   hasAlpha: Boolean = false,
 ): MediaInfo {
-  val rotation = imageRotationOf(exifOrientation)
+  val orientation = PictureOrientation.ofExif(exifOrientation)
+  val rotation = orientation.rotationDegrees
 
   return MediaInfo(
     duration = duration,
@@ -50,31 +52,13 @@ public fun imageMediaInfoOf(
         hdrTransfer = null,
         bitrate = null,
         hasAlpha = hasAlpha,
+        mirrored = orientation.mirrored,
       ),
     audioTracks = emptyList(),
     isExportable = true,
   )
 }
 
-internal fun imageRotationOf(exifOrientation: Int): Int =
-  when (exifOrientation) {
-    EXIF_ORIENTATION_NORMAL, ORIENTATION_FLIP_HORIZONTAL -> 0
-    ORIENTATION_ROTATE_180, ORIENTATION_FLIP_VERTICAL -> HALF_TURN
-    ORIENTATION_TRANSPOSE, ORIENTATION_ROTATE_90 -> QUARTER_TURN
-    ORIENTATION_TRANSVERSE, ORIENTATION_ROTATE_270 -> THREE_QUARTER_TURN
-    else -> 0
-  }
-
-private const val ORIENTATION_FLIP_HORIZONTAL = 2
-private const val ORIENTATION_ROTATE_180 = 3
-private const val ORIENTATION_FLIP_VERTICAL = 4
-private const val ORIENTATION_TRANSPOSE = 5
-private const val ORIENTATION_ROTATE_90 = 6
-private const val ORIENTATION_TRANSVERSE = 7
-private const val ORIENTATION_ROTATE_270 = 8
-
-private const val QUARTER_TURN = 90
-private const val HALF_TURN = 180
-private const val THREE_QUARTER_TURN = 270
+internal fun imageRotationOf(exifOrientation: Int): Int = PictureOrientation.ofExif(exifOrientation).rotationDegrees
 
 private const val SQUARE = 1f

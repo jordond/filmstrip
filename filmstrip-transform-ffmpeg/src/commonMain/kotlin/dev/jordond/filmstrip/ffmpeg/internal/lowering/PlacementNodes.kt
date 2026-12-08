@@ -13,12 +13,17 @@ import dev.jordond.filmstrip.transform.internal.resolve.drawnRect
 
 internal fun ResolvedClip.drawnIn(frame: Size): PixelRect = drawnRect.inWholePixelsOf(frame)
 
+internal fun fitScale(
+  width: Int,
+  height: Int,
+): FilterNode = FilterNode("scale", "w" to width.toString(), "h" to height.toString())
+
 internal fun scaledInto(
   rect: PixelRect,
   frame: Size,
 ): List<FilterNode> =
   buildList {
-    add(FilterNode("scale", "w" to rect.width.toString(), "h" to rect.height.toString()))
+    add(fitScale(rect.width, rect.height))
     val kept = rect.keptIn(frame)
     if (kept.width != rect.width || kept.height != rect.height) {
       add(exactCrop(kept.width, kept.height, (-rect.left).coerceAtLeast(0), (-rect.top).coerceAtLeast(0)))

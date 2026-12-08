@@ -173,17 +173,23 @@ class BrowserPlannerCopyTest : BrowserPlannerCase() {
   }
 
   @Test
-  fun aTurnedVp9ClipCopiesIntoMp4AndNeverIntoWebm() {
+  fun aTurnedVp9ClipCopiesIntoMp4AndTranscodesUprightIntoWebm() {
     val clip = Clip(source("a"))
     val composition = Composition(tracks = listOf(Track(listOf(clip))), audio = AudioSpec.Keep)
     val infos = mapOf(clip.source to info(codec = "vp09", rotation = 90))
 
     val none = lower(composition, ExportSpec(), infos).verdict.shouldBeInstanceOf<Verdict.Capable>().plan
-    val webm = lower(composition, ExportSpec(container = Container.WebM), infos).verdict
+    val webm =
+      lower(
+        composition,
+        ExportSpec(container = Container.WebM),
+        infos,
+      ).verdict.shouldBeInstanceOf<Verdict.Capable>().plan
 
     none.path shouldBe ExportPath.Copy
     none.output.container shouldBe Container.Mp4
-    webm.shouldBeInstanceOf<Verdict.Incapable>().reasons.any { it.message.contains("rotation") } shouldBe true
+    webm.path shouldBe ExportPath.Transcode
+    webm.output.container shouldBe Container.WebM
   }
 
   @Test

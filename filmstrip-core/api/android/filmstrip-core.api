@@ -2214,7 +2214,8 @@ public final class dev/jordond/filmstrip/media/TrackCodec {
 }
 
 public final class dev/jordond/filmstrip/media/VideoTrackInfo {
-	public synthetic fun <init> (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/geometry/Size;IFLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/geometry/Size;IFLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/geometry/Size;Ldev/jordond/filmstrip/geometry/Size;IFLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getBitDepth ()Ljava/lang/Integer;
 	public final fun getBitrate-Lb8eIko ()Ldev/jordond/filmstrip/codec/Bitrate;
@@ -2225,6 +2226,7 @@ public final class dev/jordond/filmstrip/media/VideoTrackInfo {
 	public final fun getFrameRate ()Ldev/jordond/filmstrip/media/FrameRate;
 	public final fun getHasAlpha ()Z
 	public final fun getHdrTransfer ()Ldev/jordond/filmstrip/media/HdrTransfer;
+	public final fun getMirrored ()Z
 	public final fun getPixelAspectRatio ()F
 	public final fun getRotationDegrees ()I
 	public fun hashCode ()I

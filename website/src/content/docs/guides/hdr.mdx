@@ -33,6 +33,8 @@ ffmpeg write HEVC, and the browser writes VP9 Profile 2. Asking for another code
 
 A stream copy keeps its grade without an encoder, so an untouched clip keeps HDR even on a device that can't encode it.
 
+Only the sources that draw count. A video on an audio track plays its audio and takes no part in the grade.
+
 Sources that don't share one transfer, an HDR clip beside an SDR one included, have no single grade to keep. `Auto` tone
 maps them together, and `KeepHdr` refuses.
 

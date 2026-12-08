@@ -23,6 +23,8 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.transform.internal.earliestReadTime
 import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.geometry.coverScale
@@ -74,6 +76,7 @@ internal class BrowserRender(
   val copyVideoPackets: Int? = null,
   val mixAudioEffects: List<ResolvedAudioEffect> = emptyList(),
   val layers: List<RenderedLayer> = emptyList(),
+  val textureSide: Int = browserMaxTextureSide(),
 ) {
   val stepUs: Double = MICROS_PER_SECOND / frameRate.toDouble()
 
@@ -85,6 +88,7 @@ internal class BrowserRender(
 internal fun browserRenderOf(
   plan: ResolvedComposition,
   composition: Composition,
+  textureSide: Int = browserMaxTextureSide(),
 ): BrowserRender {
   if (plan.audio == AudioSpec.AudioOnly) return audioOnlyRender(plan)
 
@@ -166,6 +170,7 @@ internal fun browserRenderOf(
     compositionPassesOverOverlays = plan.effectsOverFill.overOverlays().shaderPasses(),
     copyVideoPackets = plan.copyPrefix?.count,
     layers = layersOf(plan, composition, compositionChain),
+    textureSide = textureSide,
   )
 }
 
@@ -316,6 +321,12 @@ private fun renderedClip(
     readStartUs = resolved.earliestReadTime(frameRate).microseconds(),
     quadOffsetX = if (layer) drawn.left + drawn.right - 1f else 0f,
     quadOffsetY = if (layer) 1f - drawn.top - drawn.bottom else 0f,
+    orientation =
+      resolved.info.video
+        ?.takeUnless {
+          resolved.source is MediaSource.Image
+        }?.let { PictureOrientation.of(it.rotationDegrees, it.mirrored) }
+        ?: PictureOrientation.Normal,
   )
 }
 

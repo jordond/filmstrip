@@ -40,6 +40,7 @@ internal class GraphLowering(
   private val liveFallback: String? = null,
   private val copyVideoPackets: Int? = null,
   private val loopedReads: Map<Int, LoopedSource> = emptyMap(),
+  private val stills: Map<StillAsk, ReadStill> = emptyMap(),
 ) {
   private val tracks = negotiated.tracks
   private val output = negotiated.output
@@ -61,7 +62,16 @@ internal class GraphLowering(
       .any { it.effect.fragment.laysBranches }
 
   private val clipBranches =
-    ClipBranches(negotiated, graph, inputs, bytesRoot, loopedReads, if (runsLook) LOOK_DECODER_THREADS else null)
+    ClipBranches(
+      negotiated,
+      graph,
+      inputs,
+      bytesRoot,
+      loopedReads,
+      if (runsLook) LOOK_DECODER_THREADS else null,
+      stills,
+      pixelFormat,
+    )
 
   private val layers =
     LayerLowering(
@@ -83,6 +93,7 @@ internal class GraphLowering(
       ?.takeIf { it.start == Duration.ZERO && it.clips.size == 1 && tracks.none { track -> track.layer != null } }
       ?.clips
       ?.first()
+      ?.takeIf { it.source !is MediaSource.Image }
   private val seekBase: Duration? = windowedClip?.start
 
   private val effectsUnderFill = negotiated.effectsUnderFill

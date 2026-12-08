@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.AuxInput
@@ -233,7 +234,13 @@ internal fun repeatOf(flipbook: Flipbook?): StillRepeat =
 
 private fun mergeClockOf(rate: FrameRate?): String = rate?.let(::mergeFrameClock).orEmpty()
 
-internal fun orientationNodes(orientation: PictureOrientation): List<FilterNode> =
+/**
+ * The filters that lay a picture out the way [orientation] shows it, in the order they run.
+ *
+ * It is empty for [PictureOrientation.Normal].
+ */
+@InternalFilmstripApi
+public fun orientationNodes(orientation: PictureOrientation): List<FilterNode> =
   when (orientation) {
     PictureOrientation.Normal -> emptyList()
     PictureOrientation.FlipHorizontal -> listOf(FilterNode("hflip"))

@@ -10,8 +10,10 @@ import kotlin.js.ExperimentalWasmJsInterop
 
 internal class ClipCursor private constructor(
   val clip: RenderedClip,
+  val origin: RenderedClip,
   private val stream: FrameStream?,
   private var ahead: VideoSample?,
+  private val release: (() -> Unit)? = null,
 ) {
   private var current: VideoSample? = null
   private var closed = false
@@ -33,15 +35,22 @@ internal class ClipCursor private constructor(
     current?.close()
     ahead?.close()
     stream?.close()
+    release?.invoke()
   }
 
   companion object {
     suspend fun open(
       clip: RenderedClip,
       framesOf: suspend (RenderedClip) -> FrameStream?,
+      stills: StillSamples? = null,
     ): ClipCursor {
       val solid = clip.source as? MediaSource.Solid
-      if (solid != null) return ClipCursor(clip, null, solidSample(solid))
+      if (solid != null) return ClipCursor(clip, clip, null, solidSample(solid))
+      val still = clip.source as? MediaSource.Image
+      if (still != null) {
+        val opened = checkNotNull(stills) { "A still clip needs the still samples." }.open(clip, still.image)
+        return ClipCursor(clip.orientedAs(opened.orientation), clip, null, opened.sample, opened.release)
+      }
       val stream = framesOf(clip) ?: throw BrowserExportFailure(unreadableMessage(clip.source))
       val first =
         try {
@@ -50,7 +59,7 @@ internal class ClipCursor private constructor(
           stream.close()
           throw failure
         }
-      return ClipCursor(clip, stream, first)
+      return ClipCursor(clip, clip, stream, first)
     }
   }
 }

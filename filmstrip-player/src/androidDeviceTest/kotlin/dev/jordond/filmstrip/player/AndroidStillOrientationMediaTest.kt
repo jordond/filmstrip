@@ -8,10 +8,14 @@ import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.effects.overlay.stillTargetSize
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.internal.still.androidStillClamp
+import dev.jordond.filmstrip.media3.internal.still.deviceStillTexture
+import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -22,13 +26,17 @@ import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailPlanner
 import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailSource
+import dev.jordond.filmstrip.test.OrientedPictures
+import dev.jordond.filmstrip.test.OverlayPixels
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.writeAtomically
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
+import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.coroutines.resume
 import kotlin.test.Test
@@ -36,7 +44,7 @@ import kotlin.test.fail
 
 class AndroidStillOrientationMediaTest {
   @Test
-  fun aPhotoThumbnailKeepsItsTopAtTheTopAndItsStartAtTheStart() =
+  fun aPhotoThumbnailKeepsItsTopAtTheTopAndItsStartAtTheStartAtEveryExifTag() =
     contractTest { scope ->
       val source: ThumbnailSource =
         Media3ThumbnailSource(
@@ -44,22 +52,54 @@ class AndroidStillOrientationMediaTest {
           context = contractContext(),
           planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
         )
-      val request =
-        ThumbnailRequest(quarteredComposition(), PROBE, FIXTURE_FRAME.height, REVISION, precise = true)
-      val thumbnail = source.awaitThumbnail(request)
+      for (orientation in PictureOrientation.entries) {
+        val request =
+          ThumbnailRequest(
+            quarteredComposition(orientation),
+            PROBE,
+            FIXTURE_FRAME.height,
+            REVISION + orientation.exif,
+            precise = true,
+          )
+        val thumbnail = source.awaitThumbnail(request)
 
-      try {
-        val frame = TestFrame(thumbnail.image.toRgba8888(), Size(thumbnail.image.widthPx, thumbnail.image.heightPx))
-        frame.size shouldBe FIXTURE_FRAME
-        frame.assertQuartersUpright()
-      } finally {
-        thumbnail.image.close()
+        try {
+          val frame =
+            TestFrame(thumbnail.image.toRgba8888(), Size(thumbnail.image.widthPx, thumbnail.image.heightPx))
+          withClue("tag ${orientation.exif}") { frame.assertQuartersUpright(orientation) }
+        } finally {
+          thumbnail.image.close()
+        }
       }
     }
 
   @Test
-  fun aPhotoPreviewFrameKeepsItsTopAtTheTopAndItsStartAtTheStart() =
+  fun aPhotoPreviewFrameKeepsItsTopAtTheTopAndItsStartAtTheStartAtEveryExifTag() =
     contractTest { scope ->
+      for (orientation in PictureOrientation.entries) {
+        val engine =
+          Media3PlayerEngine(
+            parent = scope,
+            context = contractContext(),
+            planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+            config = PlayerConfig(),
+          )
+        withEngine(engine) { recorder ->
+          engine.awaitComposition(quarteredComposition(orientation)).shouldBeInstanceOf<SetCompositionResult.Success>()
+          awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
+
+          val frame = engine.readback.awaitFrame(PROBE).asTestFrame()
+          withClue("tag ${orientation.exif}") { frame.assertQuartersUpright(orientation) }
+        }
+      }
+    }
+
+  @Test
+  fun aPhotoPastTheDeviceTextureSidePreviewsScaledAndReportsTheClamp() =
+    contractTest { scope ->
+      val texture = deviceStillTexture()
+      val width = texture.side + OVERSIZE
+      val wide = OverlayPixels.pngOf(Size(width, WIDE_HEIGHT), OVERSIZE_CODES)
       val engine =
         Media3PlayerEngine(
           parent = scope,
@@ -68,32 +108,51 @@ class AndroidStillOrientationMediaTest {
           config = PlayerConfig(),
         )
       withEngine(engine) { recorder ->
-        engine.awaitComposition(quarteredComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
-        awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
+        val composition =
+          Composition(listOf(Track(listOf(Clip(MediaSource.Image(ImageSource.ofBytes(wide), PHOTO_LENGTH))))))
+        engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the preview to report the clamp") {
+          recorder.events.any { it is PlaybackEvent.EffectsDegraded }
+        }
 
-        val frame = engine.readback.awaitFrame(PROBE).asTestFrame()
-        frame.size shouldBe FIXTURE_FRAME
-        frame.assertQuartersUpright()
+        val reported =
+          recorder.events
+            .filterIsInstance<PlaybackEvent.EffectsDegraded>()
+            .flatMap { it.adjustments }
+            .map { it.message }
+        reported shouldBe
+          listOf(
+            androidStillClamp(
+              Size(width, WIDE_HEIGHT),
+              stillTargetSize(Size(width, WIDE_HEIGHT), texture.target),
+              texture,
+            ).message,
+          )
       }
     }
 
-  private fun TestFrame.assertQuartersUpright() {
-    colorAt(NEAR, NEAR) shouldBeCloseTo TOP_START
-    colorAt(FAR, NEAR) shouldBeCloseTo TOP_END
-    colorAt(NEAR, FAR) shouldBeCloseTo BOTTOM_START
-    colorAt(FAR, FAR) shouldBeCloseTo BOTTOM_END
+  private fun TestFrame.assertQuartersUpright(orientation: PictureOrientation) {
+    val shown = orientation.orientedSize(FIXTURE_FRAME)
+    for ((fx, fy) in listOf(NEAR to NEAR, FAR to NEAR, NEAR to FAR, FAR to FAR)) {
+      val source = orientation.sourceOf((fx * shown.width).toInt(), (fy * shown.height).toInt(), shown)
+      val quadrant =
+        (if (source.y >= FIXTURE_FRAME.height / 2) 2 else 0) + (if (source.x >= FIXTURE_FRAME.width / 2) 1 else 0)
+      withClue("($fx, $fy)") { colorAt(fx, fy) shouldBeCloseTo QUADRANTS[quadrant] }
+    }
   }
 
-  private fun quarteredComposition(): Composition =
+  private fun quarteredComposition(orientation: PictureOrientation): Composition =
     Composition(
       tracks =
         listOf(
-          Track(listOf(Clip(MediaSource.Image(ImageSource.ofPath(quarteredPhotoFile().path), PHOTO_LENGTH)))),
+          Track(
+            listOf(Clip(MediaSource.Image(ImageSource.ofPath(quarteredPhotoFile(orientation).path), PHOTO_LENGTH))),
+          ),
         ),
     )
 
-  private fun quarteredPhotoFile(): File {
-    val file = File(contractContext().cacheDir, PHOTO_NAME)
+  private fun quarteredPhotoFile(orientation: PictureOrientation): File {
+    val file = File(contractContext().cacheDir, "$PHOTO_NAME-${orientation.exif}.jpg")
     if (file.exists()) return file
 
     val width = FIXTURE_FRAME.width.toFloat()
@@ -110,15 +169,19 @@ class AndroidStillOrientationMediaTest {
       paint.color = Color.rgb(color.first, color.second, color.third)
       canvas.drawRect(left, top, left + width / 2, top + height / 2, paint)
     }
-    file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
+    val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
+    file.writeAtomically { it.write(OrientedPictures.taggedJpeg(jpeg.toByteArray(), orientation.exif)) }
     bitmap.recycle()
     return file
   }
 
   private companion object {
+    const val OVERSIZE = 64
+    const val WIDE_HEIGHT = 520
+    const val OVERSIZE_CODES = 0xFF3080C0.toInt()
     const val REVISION = 300L
-    const val PHOTO_NAME = "filmstrip-player-quartered-photo.png"
-    const val PNG_QUALITY = 100
+    const val PHOTO_NAME = "filmstrip-player-quartered-photo"
+    const val JPEG_QUALITY = 100
 
     val PROBE = PHOTO_LENGTH * PHOTO_FRACTION
 
@@ -129,6 +192,7 @@ class AndroidStillOrientationMediaTest {
     val TOP_END = Triple(0x30, 0xD0, 0x30)
     val BOTTOM_START = Triple(0x30, 0x30, 0xD0)
     val BOTTOM_END = Triple(0xD0, 0xD0, 0x30)
+    val QUADRANTS = listOf(TOP_START, TOP_END, BOTTOM_START, BOTTOM_END)
   }
 }
 

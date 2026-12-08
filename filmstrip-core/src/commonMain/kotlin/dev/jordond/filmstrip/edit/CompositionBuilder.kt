@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.edit
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.audio.AudioEffectSpec
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -94,7 +93,6 @@ public class CompositionBuilder internal constructor() {
   /**
    * Appends a still image to the primary track, held for [duration] and configured by [block].
    */
-  @ExperimentalFilmstripApi
   public fun image(
     image: ImageSource,
     duration: Duration,
@@ -206,7 +204,6 @@ public class TrackBuilder internal constructor(
   /**
    * Appends a still image, held for [duration] and configured by [block].
    */
-  @ExperimentalFilmstripApi
   public fun image(
     image: ImageSource,
     duration: Duration,

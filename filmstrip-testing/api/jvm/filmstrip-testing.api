@@ -239,8 +239,8 @@ public final class dev/jordond/filmstrip/testing/MediaBuildersKt {
 	public static synthetic fun testObjectUrlOutput$default (Ljava/lang/String;ILjava/lang/Object;)Ldev/jordond/filmstrip/media/MediaOutput;
 	public static final fun testUriOutput (Ljava/lang/String;)Ldev/jordond/filmstrip/media/MediaOutput;
 	public static synthetic fun testUriOutput$default (Ljava/lang/String;ILjava/lang/Object;)Ldev/jordond/filmstrip/media/MediaOutput;
-	public static final fun testVideoTrack-7vKOUNY (Ldev/jordond/filmstrip/geometry/Size;ILdev/jordond/filmstrip/geometry/Size;FLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;Z)Ldev/jordond/filmstrip/media/VideoTrackInfo;
-	public static synthetic fun testVideoTrack-7vKOUNY$default (Ldev/jordond/filmstrip/geometry/Size;ILdev/jordond/filmstrip/geometry/Size;FLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZILjava/lang/Object;)Ldev/jordond/filmstrip/media/VideoTrackInfo;
+	public static final fun testVideoTrack-obsNfNU (Ldev/jordond/filmstrip/geometry/Size;ILdev/jordond/filmstrip/geometry/Size;FLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZZ)Ldev/jordond/filmstrip/media/VideoTrackInfo;
+	public static synthetic fun testVideoTrack-obsNfNU$default (Ldev/jordond/filmstrip/geometry/Size;ILdev/jordond/filmstrip/geometry/Size;FLdev/jordond/filmstrip/media/FrameRate;Ldev/jordond/filmstrip/media/TrackCodec;Ljava/lang/Integer;Ldev/jordond/filmstrip/media/ColorSpace;Ldev/jordond/filmstrip/media/HdrTransfer;Ldev/jordond/filmstrip/codec/Bitrate;ZZILjava/lang/Object;)Ldev/jordond/filmstrip/media/VideoTrackInfo;
 }
 
 public final class dev/jordond/filmstrip/testing/PlayerBuildersKt {

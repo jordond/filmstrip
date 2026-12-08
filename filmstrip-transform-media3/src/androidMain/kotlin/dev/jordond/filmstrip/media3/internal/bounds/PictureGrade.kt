@@ -14,8 +14,6 @@ import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.VideoFrameProcessor
 import androidx.media3.common.util.BitmapLoader
-import androidx.media3.common.util.GlUtil
-import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.effect.DefaultVideoFrameProcessor
 import androidx.media3.transformer.AssetLoader
 import androidx.media3.transformer.SampleConsumer
@@ -24,6 +22,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media3.internal.still.StillBitmapLoader
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import java.util.concurrent.Executor
 
 /**
@@ -125,16 +125,10 @@ internal fun gainmapLimit(sdkInt: Int): String? =
   }
 
 @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-internal fun gainmappedPictures(context: Context): BitmapLoader =
-  NeutralGainmapLoader(
-    PremultipliedLoader(
-      DataSourceBitmapLoader
-        .Builder(context)
-        .setBitmapFactoryOptions(straightDecodeOptions())
-        .setMaximumOutputDimension(GlUtil.MAX_BITMAP_DECODING_SIZE)
-        .build(),
-    ),
-  )
+internal fun gainmappedPictures(
+  context: Context,
+  limits: StillLimits = StillLimits(),
+): BitmapLoader = NeutralGainmapLoader(PremultipliedLoader(StillBitmapLoader(context, limits)))
 
 @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private class NeutralGainmapLoader(

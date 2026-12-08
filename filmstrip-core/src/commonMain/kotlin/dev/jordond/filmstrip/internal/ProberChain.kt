@@ -21,7 +21,7 @@ import kotlinx.coroutines.ensureActive
  * the prober learned so a planner can still use the audio, unless nothing else is left in it. A prober that turns up
  * twice in the chain is only asked once, and one a registered [MediaProberDecorator] decorates is not asked at all,
  * since the decorator has already asked it. A [MediaSource.Solid] is answered before any of them, since there is
- * nothing in one to read.
+ * nothing in one to read, and so is a [MediaSource.Image], which core's own platform prober measures.
  *
  * @param components The components registered on the owning [dev.jordond.filmstrip.Filmstrip].
  * @param last The prober asked after every registered one, for a backend that reads its sources its own way.
@@ -36,9 +36,15 @@ public fun chainedProber(
   val decorated = registered.filterIsInstance<MediaProberDecorator>().map { it.decorated }.toSet()
   val chain = (registered + last).distinct().filterNot { it in decorated }
 
+  val pictures = platformProber()
+
   return object : SourceProber {
     override suspend fun read(source: MediaSource): SourceRead =
-      if (source is MediaSource.Solid) SourceRead.Read(solidMediaInfoOf(source)) else chain.firstAnswerFor(source)
+      when (source) {
+        is MediaSource.Solid -> SourceRead.Read(solidMediaInfoOf(source))
+        is MediaSource.Image -> pictures.readSource(source)
+        else -> chain.firstAnswerFor(source)
+      }
   }
 }
 

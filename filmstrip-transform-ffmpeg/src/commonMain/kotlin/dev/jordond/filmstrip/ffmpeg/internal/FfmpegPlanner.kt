@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.audio.AudioEffectResolver
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectResolver
@@ -21,7 +22,10 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LIVE_PROTOCOL
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedAsk
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedSource
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.ReadStill
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.STILL_FILTERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.StillAsk
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.canToneMap
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.drawsAuthoredFill
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.filterNames
@@ -30,6 +34,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.lightMixFilterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.liveFilterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedAsks
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.noLiveProtocol
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.stillAsks
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.tooManyLiveInputs
 import dev.jordond.filmstrip.ffmpeg.internal.picture.decodingOverlayPictures
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
@@ -43,6 +48,7 @@ import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
+import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.transform.internal.EncoderAsk
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.ExportPlanner
@@ -62,7 +68,6 @@ import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.anyClipExposesFill
-import dev.jordond.filmstrip.transform.internal.resolve.stillUnsupportedMessage
 
 internal class FfmpegPlanner(
   private val toolchain: Toolchain,
@@ -158,6 +163,26 @@ internal class FfmpegPlanner(
     read: suspend (CopyPacketWindow) -> CopyPacketRead?,
   ): NegotiatedExport = planner.withFallbackCopyPackets(composition, ask, export, read)
 
+  fun stillAsksOf(
+    composition: Composition,
+    ask: Ask,
+  ): List<StillAsk> =
+    try {
+      if (composition.tracks.none { track -> track.clips.any { it.source is MediaSource.Image } } ||
+        sourceRefusal(composition) != null
+      ) {
+        emptyList()
+      } else {
+        planner
+          .negotiate(composition, ask, emptySet())
+          .composition
+          ?.stillAsks()
+          .orEmpty()
+      }
+    } catch (_: MediaBytesFileFailure) {
+      emptyList()
+    }
+
   fun lower(
     composition: Composition,
     ask: Ask,
@@ -166,9 +191,10 @@ internal class FfmpegPlanner(
     bt709Sources: Set<MediaSource> = emptySet(),
     tailFormatSources: Set<MediaSource> = emptySet(),
     loopedReads: Map<Int, LoopedSource> = emptyMap(),
+    stills: Map<StillAsk, ReadStill> = emptyMap(),
   ): LoweredExport<Invocation> =
     try {
-      lowerReadable(composition, ask, dropped, sdColors, bt709Sources, tailFormatSources, loopedReads)
+      lowerReadable(composition, ask, dropped, sdColors, bt709Sources, tailFormatSources, loopedReads, stills)
     } catch (failure: MediaBytesFileFailure) {
       refusedLowering(FilmstripError.SourceUnreadable(failure.source, failure.message))
     }
@@ -181,6 +207,7 @@ internal class FfmpegPlanner(
     bt709Sources: Set<MediaSource>,
     tailFormatSources: Set<MediaSource>,
     loopedReads: Map<Int, LoopedSource>,
+    stills: Map<StillAsk, ReadStill>,
   ): LoweredExport<Invocation> {
     sourceRefusal(composition)?.let { return it }
 
@@ -221,6 +248,15 @@ internal class FfmpegPlanner(
         return refusedLowering(toolchainLacks(missingFilter(filter, "a layer")))
       }
     }
+    val laysStill =
+      negotiated.tracks.any { track ->
+        track.content != TrackContent.Audio && track.clips.any { it.source is MediaSource.Image }
+      }
+    if (laysStill) {
+      STILL_FILTERS.firstOrNull { !toolchain.hasFilter(it) }?.let { filter ->
+        return refusedLowering(toolchainLacks(missingFilter(filter, "a still image")))
+      }
+    }
     val lowering = { readsLivePlanes: Boolean, liveForm: Invocation?, liveFallback: String? ->
       GraphLowering(
         negotiated = negotiated,
@@ -235,6 +271,7 @@ internal class FfmpegPlanner(
         liveFallback = liveFallback,
         copyVideoPackets = negotiated.copyPrefix?.count,
         loopedReads = loopedReads,
+        stills = stills,
       ).build()
     }
     val fragments = effects.map { it.effect.fragment }
@@ -251,13 +288,9 @@ internal class FfmpegPlanner(
   private fun unreadable(source: MediaSource): LoweredExport<Nothing> =
     refusedLowering(FilmstripError.SourceUnreadable(source.describe(), READS_FILES))
 
-  private fun stillUnsupported(): LoweredExport<Nothing> =
-    refusedLowering(FilmstripError.SourceNotExportable(stillUnsupportedMessage("ffmpeg")))
-
   private fun sourceRefusal(composition: Composition): LoweredExport<Nothing>? {
     composition.tracks.flatMap { it.clips }.forEach { clip ->
-      if (clip.source is MediaSource.Image) return stillUnsupported()
-      if (clip.source is MediaSource.Solid) return@forEach
+      if (clip.source.heldFor != null) return@forEach
       readablePath(clip.source, bytesRoot) ?: return unreadable(clip.source)
     }
     return null

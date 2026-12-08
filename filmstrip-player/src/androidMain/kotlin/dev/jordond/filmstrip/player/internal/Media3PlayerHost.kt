@@ -23,6 +23,7 @@ import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.CompositionPlayer
+import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
@@ -30,8 +31,11 @@ import dev.jordond.filmstrip.media3.internal.preview.ChosenTrackMediaSourceFacto
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
+import dev.jordond.filmstrip.media3.internal.still.StillImageDecoderFactory
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.player.PlayerFeature
 import dev.jordond.filmstrip.player.PlayerFeatures
+import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
 import kotlinx.coroutines.CoroutineScope
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
@@ -54,8 +58,12 @@ internal class Media3PlayerHost(
   private val onReleased: (CompositionPlayer) -> Unit,
   private val components: EngineComponents,
   private val onStream: (Int) -> Unit = {},
+  private val onStillLimit: (List<Adjustment>) -> Unit = {},
 ) {
   private val handler = Handler(thread.looper)
+
+  private val stillLimits =
+    StillLimits { limit -> handler.post { onStillLimit(listOf(limit).stillLimitAdjustments()) } }
 
   val frameLog = Media3FrameLog(SystemClock::elapsedRealtimeNanos)
 
@@ -169,6 +177,7 @@ internal class Media3PlayerHost(
     grade: RouteGrade,
     generation: Int,
   ): CompositionPlayer {
+    stillLimits.reset()
     val playback = AtomicReference<Handler?>(null)
     val gate =
       RouteSeekGate(behindMedia3Release({ checkNotNull(playback.get()).post(it) }, { handler.post(it) }))
@@ -188,7 +197,7 @@ internal class Media3PlayerHost(
         ?.surface
         ?.isValid == true
     }
-    return previewPlayerBuilder(context, thread.looper)
+    return previewPlayerBuilder(context, thread.looper, stillLimits)
       .apply {
         when (route) {
           Media3Route.Single -> {
@@ -266,11 +275,13 @@ internal class Media3PlayerHost(
 internal fun previewPlayerBuilder(
   context: Context,
   looper: Looper,
+  stillLimits: StillLimits = StillLimits(),
 ): CompositionPlayer.Builder =
   CompositionPlayer
     .Builder(context)
     .setLooper(looper)
     .setMediaSourceFactory(ChosenTrackMediaSourceFactory(context))
+    .setImageDecoderFactory(StillImageDecoderFactory(stillLimits))
     .setAudioAttributes(MONITOR_AUDIO, true)
     .experimentalSetEnableReplayableCache(true)
 

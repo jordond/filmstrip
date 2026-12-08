@@ -2,8 +2,6 @@ package dev.jordond.filmstrip.player.internal
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ColorSpace
 import android.net.Uri
 import android.opengl.GLES20
 import android.os.Build
@@ -19,13 +17,14 @@ import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.common.VideoFrameProcessor
 import androidx.media3.common.util.ConstantRateTimestampIterator
 import androidx.media3.common.util.GlUtil
-import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.effect.DefaultVideoFrameProcessor
 import com.google.common.util.concurrent.ListenableFuture
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media3.internal.bounds.PictureGrade
 import dev.jordond.filmstrip.media3.internal.bounds.withNeutralGainmap
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
+import dev.jordond.filmstrip.media3.internal.still.StillBitmapLoader
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -40,14 +39,9 @@ import kotlin.time.Duration
 
 internal class Media3StillFrames(
   private val context: Context,
+  private val limits: StillLimits,
 ) {
-  private val loader: DataSourceBitmapLoader by lazy {
-    DataSourceBitmapLoader
-      .Builder(context)
-      .setBitmapFactoryOptions(decodeOptions())
-      .setMaximumOutputDimension(GlUtil.MAX_BITMAP_DECODING_SIZE)
-      .build()
-  }
+  private val loader: StillBitmapLoader by lazy { StillBitmapLoader(context, limits) }
 
   private val held = Mutex()
 
@@ -198,7 +192,7 @@ internal class Media3StillFrames(
 
     val DIRECT = Executor { command -> command.run() }
 
-    fun DataSourceBitmapLoader.load(item: MediaItem): ListenableFuture<Bitmap> = loadBitmap(item.pictureUri())
+    fun StillBitmapLoader.load(item: MediaItem): ListenableFuture<Bitmap> = loadBitmap(item.pictureUri())
 
     fun MediaItem.pictureUri(): Uri = checkNotNull(localConfiguration) { NO_PICTURE }.uri
 
@@ -248,8 +242,5 @@ internal class Media3StillFrames(
           DIRECT,
         )
       }
-
-    fun decodeOptions(): BitmapFactory.Options =
-      BitmapFactory.Options().apply { inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB) }
   }
 }

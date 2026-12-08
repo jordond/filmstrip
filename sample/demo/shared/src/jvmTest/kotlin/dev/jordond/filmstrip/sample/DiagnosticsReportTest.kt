@@ -4,6 +4,8 @@ import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripVersion
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.testing.testMediaInfo
+import dev.jordond.filmstrip.testing.testVideoTrack
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
@@ -53,6 +55,15 @@ class DiagnosticsReportTest {
     report.markdown shouldContain "key frame every 2s"
     report.json shouldContain "keyFrameIntervalMs"
     report.json shouldContain "2000"
+  }
+
+  @Test
+  fun `says a mirrored still is mirrored after its turn`() {
+    val mirrored = testMediaInfo(video = testVideoTrack(rotationDegrees = 90, mirrored = true))
+    val plain = testMediaInfo(video = testVideoTrack(rotationDegrees = 90))
+
+    mirrored.summary() shouldContain "rotation 90 then mirrored"
+    plain.summary() shouldNotContain "mirrored"
   }
 
   @Test

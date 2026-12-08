@@ -50,7 +50,7 @@ internal fun storedAtlas(
   return StoredRead.Read(StoredPicture(samples, atlas, read.color))
 }
 
-private fun decodedInto(
+internal fun decodedInto(
   decoded: IdentityHashMap<ByteArray, DecodedPicture>,
   stills: List<ByteArray>,
   decoder: OverlayPictureDecoder,
@@ -67,7 +67,7 @@ private fun decodedInto(
   return null
 }
 
-private fun DecodedPicture.frameSamples(): FrameSamples =
+internal fun DecodedPicture.frameSamples(): FrameSamples =
   when (val stored = samples) {
     is StoredSamples.Argb -> {
       val wide = ShortArray(stored.argb.size * RGBA)

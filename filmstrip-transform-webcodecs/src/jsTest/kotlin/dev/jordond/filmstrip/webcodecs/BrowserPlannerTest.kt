@@ -58,7 +58,6 @@ import dev.jordond.filmstrip.test.TimelineBursts
 import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import dev.jordond.filmstrip.transform.internal.geometry.frameAfter
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
-import dev.jordond.filmstrip.transform.internal.resolve.stillUnsupportedMessage
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_OPUS_ENCODER
 import dev.jordond.filmstrip.webcodecs.internal.BrowserExportEngine
 import dev.jordond.filmstrip.webcodecs.internal.BrowserPlanner
@@ -68,6 +67,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldNotBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -140,25 +140,24 @@ class BrowserPlannerTest : BrowserPlannerCase() {
   }
 
   @Test
-  fun rotatedSourceIsRefused() {
+  fun rotatedSourceIsPlanned() {
     val clip = Clip(source("a"))
-    val verdict = lower(compositionOf(listOf(clip)), infos = mapOf(clip.source to info(rotation = 90))).verdict
-    verdict.shouldBeInstanceOf<Verdict.Incapable>()
-    verdict.reasons.any { it.message.contains("rotation") } shouldBe true
+    for (rotation in listOf(90, 180, 270)) {
+      val lowered = lower(compositionOf(listOf(clip)), infos = mapOf(clip.source to info(rotation = rotation)))
+      lowered.verdict.shouldNotBeInstanceOf<Verdict.Incapable>()
+    }
   }
 
   @Test
-  fun stillIsRefusedAtPlanTime() {
+  fun stillIsPlanned() {
     val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
     val verdict = lower(compositionOf(listOf(Clip(still)))).verdict
 
-    val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>()
-    reason.message shouldBe stillUnsupportedMessage("browser")
+    verdict.shouldNotBeInstanceOf<Verdict.Incapable>()
   }
 
   @Test
-  fun stillOnASecondaryTrackIsRefusedAtPlanTime() {
+  fun stillOnAnAudioTrackIsPlanned() {
     val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
     val composition =
       Composition(
@@ -170,11 +169,11 @@ class BrowserPlannerTest : BrowserPlannerCase() {
         audio = AudioSpec.Remove,
       )
 
-    val verdict = lower(composition).verdict
-
-    val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>()
-    reason.message shouldBe stillUnsupportedMessage("browser")
+    val infos = mapOf(source("a") to info(), still to info())
+    val verdict = lower(composition, infos = infos).verdict
+    withClue(verdict.toString() + (verdict as? Verdict.Incapable)?.reasons?.map { it.message }) {
+      verdict.shouldNotBeInstanceOf<Verdict.Incapable>()
+    }
   }
 
   @Test

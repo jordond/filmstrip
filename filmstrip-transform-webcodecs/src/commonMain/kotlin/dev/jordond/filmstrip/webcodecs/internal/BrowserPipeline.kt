@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.webcodecs.internal
 
+import dev.jordond.filmstrip.effect.Degradation
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
@@ -13,6 +15,7 @@ import kotlinx.coroutines.ensureActive
 internal class BrowserPipeline(
   private val render: BrowserRender,
   private val sources: SourceCache,
+  private val stills: StillSamples = StillSamples(render.textureSide),
   private val framesOf: suspend (RenderedClip) -> FrameStream? = { clip ->
     sources
       .open(
@@ -47,7 +50,7 @@ internal class BrowserPipeline(
         }
         val file = encoder.finish()
         finished = true
-        return PipelineResult(file, emitted)
+        return PipelineResult(file, emitted, stills.limits)
       } finally {
         if (!finished) encoder.cancel()
       }
@@ -130,20 +133,20 @@ internal class BrowserPipeline(
         if (edge != null) {
           val expected = render.clips[(edge.partner as TransitionPartner.Clip).index]
           check(
-            partner != null && partner.clip === expected,
+            partner != null && partner.origin === expected,
           ) { "A transition between two clips needs its outgoing clip open." }
         }
         if (partner == null) {
-          open.forEach(ClipCursor::close)
+          open.forEach { it.closeOn(compositor) }
           open.clear()
         }
-        val cursor = ClipCursor.open(clip, framesOf)
+        val cursor = ClipCursor.open(clip, framesOf, stills)
         open += cursor
         val ownSlots = ownSlotsOf(index)
         emitted = encodeClip(cursor, partner, edge, ownSlots, compositor, encoder, layers, emitted, onProgress)
       }
     } finally {
-      open.forEach(ClipCursor::close)
+      open.forEach { it.closeOn(compositor) }
     }
     return emitted
   }
@@ -199,7 +202,7 @@ internal class BrowserPipeline(
         layersAt(layers, outputSlot),
         outputUs,
       )
-      if (edge != null && drawnSlot >= edge.slots.last) partner?.close()
+      if (edge != null && drawnSlot >= edge.slots.last) partner?.closeOn(compositor)
 
       encodeFrame(compositor, encoder, outputUs, render.stepUs)
 
@@ -227,4 +230,11 @@ internal class BrowserPipeline(
 internal class PipelineResult(
   val file: EncodedFile,
   val encodedFrames: Long,
+  val limits: List<Degradation> = emptyList(),
 )
+
+private fun ClipCursor.closeOn(compositor: BrowserCompositor) {
+  close()
+  val source = clip.source
+  if (source is MediaSource.Image) compositor.forgetStill(clip)
+}

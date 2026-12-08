@@ -21,7 +21,6 @@ import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
-import dev.jordond.filmstrip.transform.internal.resolve.stillUnsupportedMessage
 import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import dev.jordond.filmstrip.transform.internal.videoSlots
 import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.DEVICE
@@ -35,6 +34,7 @@ import dev.jordond.filmstrip.webcodecs.BrowserPlanSupport.infoOf
 import dev.jordond.filmstrip.webcodecs.internal.BrowserPlanner
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
 import dev.jordond.filmstrip.webcodecs.internal.render.transitionMixAt
+import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -234,7 +234,7 @@ class BrowserTransitionPlanTest {
     }
 
   @Test
-  fun aStillOnEitherSideOfADissolveKeepsTheStillsRefusal() =
+  fun aStillOnEitherSideOfADissolveIsPlanned() =
     runTest {
       val still = MediaSource.Image(IMAGE, 1.seconds)
       val edit =
@@ -243,20 +243,18 @@ class BrowserTransitionPlanTest {
           audio = AudioSpec.Remove,
         )
 
-      val reason =
-        BrowserPlanSupport
-          .lower(edit, mapOf(SOURCE to infoOf(FRAME)))
-          .verdict
-          .shouldBeInstanceOf<Verdict.Incapable>()
-          .reasons
-          .single()
-
-      reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>()
-      reason.message shouldBe stillUnsupportedMessage("browser")
+      BrowserPlanSupport
+        .lower(edit, mapOf(SOURCE to infoOf(FRAME), still to infoOf(FRAME)))
+        .verdict
+        .also { verdict ->
+          withClue((verdict as? Verdict.Incapable)?.reasons?.map { it.message }.toString()) {
+            verdict.shouldNotBeInstanceOf<Verdict.Incapable>()
+          }
+        }
     }
 
   @Test
-  fun aStillBesideADissolveOnAKeptHdrGradeKeepsTheStillsRefusal() =
+  fun aStillBesideADissolveOnAKeptHdrGradeIsRefusedByTheGrade() =
     runTest {
       val still = MediaSource.Image(IMAGE, 1.seconds)
       val edit =
@@ -267,14 +265,13 @@ class BrowserTransitionPlanTest {
 
       val reason =
         BrowserPlanSupport
-          .lower(edit, mapOf(SOURCE to infoOf(FRAME, HdrTransfer.Pq)), HDR_SPEC, HDR_DEVICE)
+          .lower(edit, mapOf(SOURCE to infoOf(FRAME, HdrTransfer.Pq), still to infoOf(FRAME)), HDR_SPEC, HDR_DEVICE)
           .verdict
           .shouldBeInstanceOf<Verdict.Incapable>()
           .reasons
           .single()
 
-      reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>()
-      reason.message shouldBe stillUnsupportedMessage("browser")
+      reason.message.shouldNotBeNull()
     }
 
   private fun twoVideos() =

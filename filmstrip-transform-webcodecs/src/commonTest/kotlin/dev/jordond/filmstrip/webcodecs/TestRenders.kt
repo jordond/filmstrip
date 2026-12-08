@@ -10,7 +10,10 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.internal.platformProber
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaProber
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_OPUS_ENCODER
@@ -18,6 +21,7 @@ import dev.jordond.filmstrip.webcodecs.internal.BrowserCapabilities
 import dev.jordond.filmstrip.webcodecs.internal.BrowserExportEngine
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
+import dev.jordond.filmstrip.webcodecs.internal.browserMaxTextureSide
 import dev.jordond.filmstrip.webcodecs.internal.browserRenderOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
@@ -32,9 +36,10 @@ import kotlin.js.ExperimentalWasmJsInterop
 internal suspend fun renderOf(
   composition: Composition,
   spec: ExportSpec = ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None),
+  textureSide: Int = browserMaxTextureSide(),
 ): BrowserRender {
   val resolved = engine().resolve(composition, spec).shouldBeInstanceOf<ResolveResult.Resolved>().composition
-  return browserRenderOf(resolved, composition)
+  return browserRenderOf(resolved, composition, textureSide)
 }
 
 internal fun autoAudioSpec(): ExportSpec = ExportSpec(videoCodec = VideoCodec.H264)
@@ -92,6 +97,15 @@ internal fun greyFrame(
 }
 
 internal fun engine(): BrowserExportEngine =
-  BrowserExportEngine(ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(), BrowserProber())
+  BrowserExportEngine(
+    ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
+    stillAwareProber(),
+  )
+
+private fun stillAwareProber(): MediaProber {
+  val browser = BrowserProber()
+  val pictures = platformProber()
+  return MediaProber { source -> if (source is MediaSource.Image) pictures.probe(source) else browser.probe(source) }
+}
 
 private const val GREY: Byte = 120

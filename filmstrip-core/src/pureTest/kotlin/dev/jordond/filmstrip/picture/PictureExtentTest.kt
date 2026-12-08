@@ -43,6 +43,14 @@ import kotlin.test.Test
 
 class PictureExtentTest {
   @Test
+  fun `a gif reads its logical screen as the size and not the first frame`() {
+    val header = "GIF89a".encodeToByteArray() + byteArrayOf(32, 0, 24, 0) + ByteArray(8)
+
+    pictureExtentOf(header) shouldBe Size(32, 24)
+    pictureExtentOf(header.copyOf(8)) shouldBe null
+  }
+
+  @Test
   fun everyContainerReadsItsStoredSizeWholeAndThroughRangedReads() =
     runTest {
       for ((name, file, size) in sized()) {

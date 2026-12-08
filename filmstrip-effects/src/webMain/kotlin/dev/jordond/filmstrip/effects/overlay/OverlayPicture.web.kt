@@ -31,7 +31,11 @@ internal fun PictureOrientation.laidOut(
 internal fun ImageBitmap.clapCut(crop: PictureCrop?): PictureCrop? =
   crop?.takeUnless { it.keepsAll(Size(width, height)) }
 
-internal fun bitmapOptions(): JsAny = JSON.parse(BITMAP_OPTIONS)
+internal fun bitmapOptions(fit: Size? = null): JsAny {
+  if (fit == null) return JSON.parse(BITMAP_OPTIONS)
+  val resize = ""","resizeWidth":${fit.width},"resizeHeight":${fit.height},"resizeQuality":"high"}"""
+  return JSON.parse(BITMAP_OPTIONS.dropLast(1) + resize)
+}
 
 private const val BITMAP_OPTIONS =
   """{"colorSpaceConversion":"none","imageOrientation":"none","premultiplyAlpha":"none"}"""

@@ -72,6 +72,7 @@ internal suspend fun makePixelClip(
   frames: Int = 12,
   frameRate: FrameRate = FrameRate.of(30),
   keyFrameSeconds: Double = DEFAULT_KEY_FRAME_SECONDS,
+  rotation: Int = 0,
   pixel: (frameIndex: Int, x: Int, y: Int) -> Rgb,
 ): ByteArray {
   val target = BufferTarget()
@@ -91,7 +92,7 @@ internal suspend fun makePixelClip(
         .put("keyFrameInterval", keyFrameSeconds)
         .build(),
     )
-  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate.toDouble()).build())
+  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate.toDouble()).put("rotation", rotation).build())
   output.start().await()
 
   val pixels = ByteArray(width * height * RGBA_CHANNELS)

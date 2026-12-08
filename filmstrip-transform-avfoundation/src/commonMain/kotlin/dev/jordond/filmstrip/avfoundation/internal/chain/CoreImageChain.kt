@@ -209,8 +209,13 @@ internal class CoreImageChain(
     val drawnAt = span?.heldFrom?.let { minOf(time, it) } ?: time
 
     if (span != null) {
-      span.still?.let { image = stills.of(it, span.attributes.inputSize, state.encodedTransfer) }
-      image = image.rotated(span.rotationDegrees)
+      val still = span.still
+      if (still != null) {
+        image =
+          stills.of(still, span.attributes.inputSize, state.encodedTransfer, state.compositionAttributes.colorSpace)
+      } else {
+        image = image.rotated(span.rotationDegrees)
+      }
       image = image.throughChain(span, FrameInfo(span.attributes, drawnAt), resolved.fill)
     } else {
       image = image.cleared()

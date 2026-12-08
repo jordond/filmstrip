@@ -11,51 +11,58 @@ import dev.jordond.filmstrip.geometry.Size
  * [sourceOf] maps each shown texel back to the stored one it reads, and [orientedSamples] lays a whole picture out the
  * way it is shown through that map.
  *
+ * Every entry is the stored picture turned clockwise by [rotationDegrees] first and then mirrored left to right when
+ * [mirrored] is true.
+ *
  * @property exif The EXIF orientation tag value, 1 to 8.
+ * @property rotationDegrees The clockwise turn applied first, 0, 90, 180 or 270.
+ * @property mirrored Whether the turned picture is then mirrored left to right.
  */
 @InternalFilmstripApi
 public enum class PictureOrientation(
   public val exif: Int,
+  public val rotationDegrees: Int,
+  public val mirrored: Boolean,
 ) {
   /**
    * Shown as stored.
    */
-  Normal(1),
+  Normal(1, 0, false),
 
   /**
    * Mirrored left to right.
    */
-  FlipHorizontal(2),
+  FlipHorizontal(2, 0, true),
 
   /**
    * Turned half a turn.
    */
-  Rotate180(3),
+  Rotate180(3, 180, false),
 
   /**
    * Mirrored top to bottom.
    */
-  FlipVertical(4),
+  FlipVertical(4, 180, true),
 
   /**
    * Mirrored across the diagonal from the top left corner, so stored rows become shown columns.
    */
-  Transpose(5),
+  Transpose(5, 90, true),
 
   /**
    * Turned a quarter turn clockwise.
    */
-  Rotate90(6),
+  Rotate90(6, 90, false),
 
   /**
    * Mirrored across the diagonal from the top right corner.
    */
-  Transverse(7),
+  Transverse(7, 270, true),
 
   /**
    * Turned a quarter turn anticlockwise.
    */
-  Rotate270(8),
+  Rotate270(8, 270, false),
   ;
 
   /**
@@ -116,6 +123,16 @@ public enum class PictureOrientation(
      * The orientation EXIF numbers [exif], or [Normal] for a value outside 1 to 8.
      */
     public fun ofExif(exif: Int): PictureOrientation = entries.firstOrNull { it.exif == exif } ?: Normal
+
+    /**
+     * The orientation that turns a picture clockwise by [rotationDegrees] and then mirrors it left to right when
+     * [mirrored] is true, or [Normal] for a turn that is not a multiple of 90 degrees.
+     */
+    public fun of(
+      rotationDegrees: Int,
+      mirrored: Boolean,
+    ): PictureOrientation =
+      entries.firstOrNull { it.rotationDegrees == rotationDegrees && it.mirrored == mirrored } ?: Normal
   }
 }
 

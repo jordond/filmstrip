@@ -4,7 +4,9 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.filePathOf
 import dev.jordond.filmstrip.picture.exifOrientationOf
+import dev.jordond.filmstrip.picture.imageMediaTypeOf
 import dev.jordond.filmstrip.picture.pictureHasAlphaOf
+import dev.jordond.filmstrip.picture.pictureStoredSizeOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -38,19 +40,33 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
         }
       stream.seek(0)
 
-      val reader =
-        ImageIO.getImageReaders(stream).asSequence().firstOrNull()
-          ?: return@withContext ImageMeasurement.Unreadable()
+      val stored =
+        when (val arm = image) {
+          is ImageSource.Bytes -> {
+            pictureStoredSizeOf(arm.unsafeBytes())
+          }
+          is ImageSource.Path, is ImageSource.Uri -> {
+            pictureStoredSizeOf(stream.length()) { start, count -> stream.readAt(start, count) }
+          }
+        }
+      stream.seek(0)
+
+      val reader = ImageIO.getImageReaders(stream).asSequence().firstOrNull()
       try {
-        reader.input = stream
-        ImageMeasurement.Measured(
-          size = Size(reader.getWidth(FIRST_IMAGE), reader.getHeight(FIRST_IMAGE)),
-          exifOrientation = orientation,
-          format = reader.formatName.lowercase(),
-          hasAlpha = hasAlpha,
-        )
+        if (reader != null) reader.input = stream
+        val size = stored ?: reader?.let { Size(it.getWidth(FIRST_IMAGE), it.getHeight(FIRST_IMAGE)) }
+        if (size == null) {
+          ImageMeasurement.Unreadable()
+        } else {
+          ImageMeasurement.Measured(
+            size = size,
+            exifOrientation = orientation,
+            format = reader?.formatName?.lowercase() ?: formatOf(image, stream),
+            hasAlpha = hasAlpha,
+          )
+        }
       } finally {
-        reader.dispose()
+        reader?.dispose()
       }
     } catch (unreadable: IOException) {
       ImageMeasurement.Unreadable()
@@ -58,6 +74,19 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
       stream.close()
     }
   }
+
+private fun formatOf(
+  image: ImageSource,
+  stream: ImageInputStream,
+): String {
+  val header =
+    when (val arm = image) {
+      is ImageSource.Bytes -> arm.unsafeBytes().copyOf(minOf(arm.unsafeBytes().size, HEADER_BYTES))
+      is ImageSource.Path, is ImageSource.Uri -> stream.readAt(0, HEADER_BYTES)
+    }
+
+  return imageMediaTypeOf(header).substringAfterLast('/')
+}
 
 private fun ImageInputStream.readAt(
   start: Long,
@@ -94,3 +123,4 @@ private fun ImageSource.openImageStream(): ImageInputStream? =
   }
 
 private const val FIRST_IMAGE = 0
+private const val HEADER_BYTES = 64

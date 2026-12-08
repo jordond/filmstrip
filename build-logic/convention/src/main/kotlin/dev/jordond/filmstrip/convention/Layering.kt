@@ -103,7 +103,7 @@ private val NATIVE_PLAYBACK_AND_EXPORT =
 private val PLAYER_PACKAGES: Map<String, Set<String>> =
   mapOf(
     "avfoundation" to setOf("composition", "failure", "time"),
-    "media3" to setOf("bounds", "failure", "preview", "route"),
+    "media3" to setOf("bounds", "failure", "preview", "route", "still"),
     "ffmpeg" to setOf("failure", "preview"),
     "webcodecs" to setOf("failure", "preview"),
   )
@@ -137,6 +137,12 @@ private val MEDIA3_TRACK_CHOICE_IMPORTS =
     "androidx.media3.exoplayer.util.ReleasableExecutor",
   )
 
+private val MEDIA3_STILL_DECODE_IMPORTS =
+  setOf(
+    "androidx.media3.exoplayer.RendererCapabilities",
+    "androidx.media3.exoplayer.image",
+  )
+
 private val FIRST_FRAME_READ_IMPORTS =
   setOf(
     "platform.AVFoundation.AVAssetReader",
@@ -146,7 +152,7 @@ private val FIRST_FRAME_READ_IMPORTS =
 private val ALLOWED_IMPORTS: Map<Layer, Set<String>> =
   mapOf(
     Layer.Core to FIRST_FRAME_READ_IMPORTS,
-    Layer.Backend to MEDIA3_TRACK_CHOICE_IMPORTS,
+    Layer.Backend to MEDIA3_TRACK_CHOICE_IMPORTS + MEDIA3_STILL_DECODE_IMPORTS,
     Layer.Player to PLAYER_IMPORTS,
   )
 

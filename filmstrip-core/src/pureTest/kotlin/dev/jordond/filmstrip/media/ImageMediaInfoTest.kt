@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.color.hdrTransfer
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.picture.PictureOrientation
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -24,6 +25,16 @@ class ImageMediaInfoTest {
     video.codedSize shouldBe PHOTO
     video.displaySize shouldBe PHOTO
     video.rotationDegrees shouldBe 0
+  }
+
+  @Test
+  fun everyExifTagReportsTheTurnAndMirrorOfItsOrientation() {
+    for (orientation in PictureOrientation.entries) {
+      val video = requireNotNull(imageMediaInfoOf(PHOTO, orientation.exif, "jpeg", 4.seconds).video)
+
+      video.rotationDegrees shouldBe orientation.rotationDegrees
+      video.mirrored shouldBe orientation.mirrored
+    }
   }
 
   @Test

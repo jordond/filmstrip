@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.mixedInReadbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.ReadbackCallback
@@ -43,9 +44,10 @@ internal class Media3FrameReadback(
   private val renderScale: () -> Float,
   private val revision: () -> Long,
   private val transfer: () -> HdrTransfer?,
+  stillLimits: StillLimits = StillLimits(),
 ) : PreviewFrameReadback,
   HdrPreviewReadback {
-  private val stills = Media3StillFrames(context)
+  private val stills = Media3StillFrames(context, stillLimits)
 
   private val thread = HandlerThread(THREAD_NAME).apply { start() }
   private val handler = Handler(thread.looper)

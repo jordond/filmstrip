@@ -2,21 +2,18 @@ package dev.jordond.filmstrip.avfoundation.internal.chain
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
+import dev.jordond.filmstrip.effects.overlay.StillImage
+import dev.jordond.filmstrip.effects.overlay.decodeStillImage
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
-import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.usePinned
 import platform.CoreGraphics.CGRectMake
 import platform.CoreImage.CIImage
-import platform.Foundation.NSData
 import platform.Foundation.NSLock
-import platform.Foundation.NSURL
-import platform.Foundation.create
 
 internal class CoreImageStills {
   private val lock = NSLock()
@@ -27,12 +24,13 @@ internal class CoreImageStills {
     source: MediaSource,
     size: Size,
     transfer: HdrTransfer?,
+    colorSpace: ColorSpace = ColorSpace.Bt709,
   ): CIImage {
-    val key = source.key(size, transfer)
+    val key = source.key(size, transfer, colorSpace)
     lock.lock()
     try {
       opened[key]?.let { return it }
-      val image = source.open(size, transfer)
+      val image = source.open(size, transfer, colorSpace)
       opened[key] = image
       return image
     } finally {
@@ -44,9 +42,10 @@ internal class CoreImageStills {
 private fun MediaSource.key(
   size: Size,
   transfer: HdrTransfer?,
+  colorSpace: ColorSpace,
 ): Any =
   when (val arm = this) {
-    is MediaSource.Image -> arm.image.key()
+    is MediaSource.Image -> listOf(arm.image.key(), transfer, colorSpace)
     is MediaSource.Solid -> "solid:${arm.color}:$size:$transfer"
     is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> error(NOT_HELD)
   }
@@ -62,13 +61,20 @@ private fun ImageSource.key(): Any =
 private fun MediaSource.open(
   size: Size,
   transfer: HdrTransfer?,
+  colorSpace: ColorSpace,
 ): CIImage =
   when (val arm = this) {
     is MediaSource.Image -> {
-      arm.image.open()
-        ?: throw AvLoweringFailure(
-          FilmstripError.SourceUnreadable(arm.image.describe(), unreadable(arm.image)),
-        )
+      when (val still = decodeStillImage(arm.image, colorSpace, transfer)) {
+        is StillImage.Upright -> {
+          still.image
+        }
+        is StillImage.Refused -> {
+          throw AvLoweringFailure(
+            FilmstripError.SourceUnreadable(arm.image.describe(), still.message ?: unreadable(arm.image)),
+          )
+        }
+      }
     }
     is MediaSource.Solid -> {
       CIImage(
@@ -79,35 +85,6 @@ private fun MediaSource.open(
     }
     is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
       error(NOT_HELD)
-    }
-  }
-
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun ImageSource.open(): CIImage? =
-  when (val arm = this) {
-    is ImageSource.Path -> {
-      CIImage.imageWithContentsOfURL(NSURL.fileURLWithPath(arm.path))
-    }
-    is ImageSource.Uri -> {
-      NSURL.URLWithString(arm.uri)?.let { CIImage.imageWithContentsOfURL(it) }
-    }
-    is ImageSource.Bytes -> {
-      if (arm.unsafeBytes().isEmpty()) {
-        null
-      } else {
-        arm.unsafeBytes().usePinned { pinned ->
-          CIImage.imageWithData(
-            NSData.create(
-              bytes = pinned.addressOf(0),
-              length =
-                arm
-                  .unsafeBytes()
-                  .size
-                  .toULong(),
-            ),
-          )
-        }
-      }
     }
   }
 

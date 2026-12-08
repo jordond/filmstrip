@@ -59,6 +59,8 @@ public class MediaInfo(
  * @property hasAlpha Whether the track's pictures can carry transparent pixels. A target reports true only for alpha
  *   it keeps, so a codec whose alpha the target drops reads false. Apple reads it from the track's format, whether or
  *   not the device has a decoder for it.
+ * @property mirrored Whether the picture is mirrored left to right after it is turned by [rotationDegrees], which is
+ *   how an image's EXIF orientation reads. Every video source reports false.
  */
 @Immutable
 @Poko
@@ -74,6 +76,7 @@ public class VideoTrackInfo(
   public val hdrTransfer: HdrTransfer?,
   public val bitrate: Bitrate?,
   public val hasAlpha: Boolean,
+  public val mirrored: Boolean = false,
 )
 
 /**

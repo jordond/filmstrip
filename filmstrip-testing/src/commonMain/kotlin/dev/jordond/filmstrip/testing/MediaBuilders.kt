@@ -53,6 +53,7 @@ public fun testMediaInfo(
  * @param hdrTransfer The HDR transfer function, or null for SDR.
  * @param bitrate The track's bitrate, or null when the container does not report one.
  * @param hasAlpha Whether the pictures can carry transparent pixels.
+ * @param mirrored Whether the picture is mirrored left to right after the rotation turns it.
  * @return The track, as a probe would report it.
  */
 public fun testVideoTrack(
@@ -67,6 +68,7 @@ public fun testVideoTrack(
   hdrTransfer: HdrTransfer? = null,
   bitrate: Bitrate? = Bitrate.mbps(8),
   hasAlpha: Boolean = false,
+  mirrored: Boolean = false,
 ): VideoTrackInfo =
   VideoTrackInfo(
     codedSize = codedSize,
@@ -80,6 +82,7 @@ public fun testVideoTrack(
     hdrTransfer = hdrTransfer,
     bitrate = bitrate,
     hasAlpha = hasAlpha,
+    mirrored = mirrored,
   )
 
 /**

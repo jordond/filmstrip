@@ -113,16 +113,17 @@ internal fun ImageSource.named(): String =
     is ImageSource.Bytes -> "the ${arm.size}-byte image"
   }
 
-private suspend fun decode(
+internal suspend fun decode(
   source: ImageSource,
   ceiling: Long,
   patience: Duration,
+  maxSide: Int = Int.MAX_VALUE,
 ): OverlayDecode =
   awaitCatching {
     when (val arm = source) {
       is ImageSource.Path -> OverlayDecode.Undecodable
-      is ImageSource.Uri -> fetchedPicture(arm, ceiling, patience)
-      is ImageSource.Bytes -> pictureOf(arm.unsafeBytes(), ceiling)
+      is ImageSource.Uri -> fetchedPicture(arm, ceiling, patience, maxSide)
+      is ImageSource.Bytes -> pictureOf(arm.unsafeBytes(), ceiling, maxSide)
     }
   }.getOrDefault(OverlayDecode.Undecodable)
 
@@ -130,6 +131,7 @@ private suspend fun fetchedPicture(
   source: ImageSource.Uri,
   ceiling: Long,
   patience: Duration,
+  maxSide: Int,
 ): OverlayDecode {
   val request = AbortController()
   val fetched =
@@ -140,7 +142,7 @@ private suspend fun fetchedPicture(
     }
   return when (fetched) {
     null -> OverlayDecode.Refused(fetchTimedOut(source, patience))
-    is FetchedBytes.Read -> pictureOf(fetched.bytes, ceiling)
+    is FetchedBytes.Read -> pictureOf(fetched.bytes, ceiling, maxSide)
     is FetchedBytes.Stopped -> fetched.answer
   }
 }
@@ -184,13 +186,19 @@ private fun fetchTimedOut(
 private suspend fun pictureOf(
   bytes: ByteArray,
   ceiling: Long,
+  maxSide: Int,
 ): OverlayDecode {
   animatedAtlasOf(bytes, ceiling)?.let { return it }
   val orientation = pictureOrientationOf(bytes)
-  if (pictureContainerOf(bytes) == PictureContainer.Png) {
-    val extent = pngExtent(bytes) ?: return OverlayDecode.Undecodable
+  val fit = textureFitOf(bytes, maxSide)
+  val png = pictureContainerOf(bytes) == PictureContainer.Png
+  val extent = if (png) pngExtent(bytes) else null
+  if (extent != null) {
     val peak = pngPeakBytes(extent)
     if (peak == null || peak > ceiling) return OverlayDecode.Refused(tooLargeToDecode(extent, peak, ceiling))
+  }
+  if (fit == null && png) {
+    if (extent == null) return OverlayDecode.Undecodable
     val samples = pngSamples(bytes, ceiling) ?: return OverlayDecode.Undecodable
     val (size, rgba) = orientation.laidOut(Size(samples.width, samples.height), samples.rgba)
     return OverlayDecode.Decoded(OverlayPicture(OverlaySource.Samples(rgba), size, pictureColor(bytes)))
@@ -199,9 +207,9 @@ private suspend fun pictureOf(
     when (val route = avifRouteOf(bytes)) {
       is PictureRoute.Refused -> return OverlayDecode.Refused(route.message)
       is PictureRoute.Decoded -> route
-      is PictureRoute.Evaluated -> return evaluatedPicture(bytes, route, orientation)
+      is PictureRoute.Evaluated -> return evaluatedPicture(bytes, route, orientation, fit)
     }
-  val bitmap = bitmapOf(route.bytes)
+  val bitmap = bitmapOf(route.bytes, fit?.size)
   val cut = bitmap.clapCut(pictureCropOf(bytes))
   if (cut != null && !cut.liesWithin(Size(bitmap.width, bitmap.height))) return clapRefused(bitmap, cut)
   val size = cut?.size ?: Size(bitmap.width, bitmap.height)
@@ -211,16 +219,17 @@ private suspend fun pictureOf(
     } else {
       OverlaySource.Codes(codesOf(bitmap, cut).also { bitmap.close() } ?: return OverlayDecode.Undecodable)
     }
-  val picture = OverlayPicture(source, size, pictureColor(bytes), route.limits, orientation)
-  return OverlayDecode.Decoded(picture)
+  val limits = route.limits + listOfNotNull(fit?.limit)
+  return OverlayDecode.Decoded(OverlayPicture(source, size, pictureColor(bytes), limits, orientation))
 }
 
 private suspend fun evaluatedPicture(
   bytes: ByteArray,
   route: PictureRoute.Evaluated,
   orientation: PictureOrientation,
+  fit: TextureFit?,
 ): OverlayDecode {
-  val bitmap = bitmapOf(route.bytes)
+  val bitmap = bitmapOf(route.bytes, fit?.size)
   val cut = bitmap.clapCut(pictureCropOf(bytes))
   if (cut != null && !cut.liesWithin(Size(bitmap.width, bitmap.height))) return clapRefused(bitmap, cut)
   val stored = cut?.size ?: Size(bitmap.width, bitmap.height)
@@ -236,11 +245,15 @@ private suspend fun evaluatedPicture(
     samples[texel + ALPHA] = ((codes[texel + ALPHA].toInt() and BYTE_MASK) * EIGHT_BIT_STEP).toShort()
   }
   val (size, rgba) = orientation.laidOut(stored, samples)
-  return OverlayDecode.Decoded(OverlayPicture(OverlaySource.Samples(rgba), size, pictureColor(bytes)))
+  val limits = listOfNotNull(fit?.limit)
+  return OverlayDecode.Decoded(OverlayPicture(OverlaySource.Samples(rgba), size, pictureColor(bytes), limits))
 }
 
-internal suspend fun bitmapOf(bytes: ByteArray): ImageBitmap =
-  createImageBitmap(blobOf(pictureWithoutOrientationTag(bytes), OCTET_STREAM), bitmapOptions()).await()
+internal suspend fun bitmapOf(
+  bytes: ByteArray,
+  fit: Size? = null,
+): ImageBitmap =
+  createImageBitmap(blobOf(pictureWithoutOrientationTag(bytes), OCTET_STREAM), bitmapOptions(fit)).await()
 
 internal fun clapRefused(
   bitmap: ImageBitmap,

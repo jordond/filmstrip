@@ -27,6 +27,7 @@ internal fun gradeOf(
 ): Phase<Grade> {
   val sourceTransfers =
     edit.tracks
+      .filter { it.content != TrackContent.Audio }
       .flatMap { it.clips }
       .filterNot { it.source is MediaSource.Solid }
       .mapNotNull { ask.infos[it.source]?.video }

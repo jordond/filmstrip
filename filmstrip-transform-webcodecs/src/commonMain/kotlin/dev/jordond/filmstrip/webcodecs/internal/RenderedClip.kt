@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.effect.WebGlPass
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioTrack
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
@@ -44,8 +45,47 @@ internal class RenderedClip(
   val readStartUs: Double = trimStart.microseconds(),
   val quadOffsetX: Float = 0f,
   val quadOffsetY: Float = 0f,
+  val orientation: PictureOrientation = PictureOrientation.Normal,
 ) {
   val trimStartUs: Double get() = trimStart.microseconds()
+
+  fun orientedAs(orientation: PictureOrientation): RenderedClip =
+    if (orientation == this.orientation) this else copy(orientation)
+
+  private fun copy(orientation: PictureOrientation): RenderedClip =
+    RenderedClip(
+      source = this.source,
+      trimStart = this.trimStart,
+      trimEndUs = this.trimEndUs,
+      firstSlot = this.firstSlot,
+      quadHalfW = this.quadHalfW,
+      quadHalfH = this.quadHalfH,
+      coverHalfW = this.coverHalfW,
+      coverHalfH = this.coverHalfH,
+      hasBars = this.hasBars,
+      matrix = this.matrix,
+      canvases = this.canvases,
+      overlayMatrix = this.overlayMatrix,
+      colorMatrix = this.colorMatrix,
+      compositionColorMatrix = this.compositionColorMatrix,
+      frames = this.frames,
+      heldFrames = this.heldFrames,
+      overlays = this.overlays,
+      toneMapFrom = this.toneMapFrom,
+      passStage = this.passStage,
+      passesUnderFill = this.passesUnderFill,
+      speed = this.speed,
+      frameRate = this.frameRate,
+      transitionIn = this.transitionIn,
+      transitionOut = this.transitionOut,
+      spanStart = this.spanStart,
+      audioTrack = this.audioTrack,
+      runStart = this.runStart,
+      readStartUs = this.readStartUs,
+      quadOffsetX = this.quadOffsetX,
+      quadOffsetY = this.quadOffsetY,
+      orientation = orientation,
+    )
 
   fun sourceUsOf(
     slot: Long,

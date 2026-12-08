@@ -23,7 +23,9 @@ import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.LoopedReads
 import dev.jordond.filmstrip.ffmpeg.internal.loopedReadsOf
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.StillReads
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.formatSeconds
+import dev.jordond.filmstrip.ffmpeg.internal.picture.stillPicturesOf
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProcessRunner
 import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainLocator
 import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainResult
@@ -139,7 +141,11 @@ internal class FfmpegExportFixture {
         .loopedReadsOf(toolchain, planner.loopedAsksOf(composition, settled)) { readablePath(it) }
         .shouldBeInstanceOf<LoopedReads.Read>()
         .bySourceIndex
-    return planner.lower(composition, settled, loopedReads = looped)
+    val stills =
+      stillPicturesOf(toolchain, planner.stillAsksOf(composition, settled))
+        .shouldBeInstanceOf<StillReads.Read>()
+        .byAsk
+    return planner.lower(composition, settled, loopedReads = looped, stills = stills)
   }
 
   internal fun available(): Boolean = landscape.isFile && portrait.isFile

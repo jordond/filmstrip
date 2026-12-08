@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.webcodecs.internal.preview
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -12,11 +13,14 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
+import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
 import dev.jordond.filmstrip.webcodecs.internal.ClipKey
 import dev.jordond.filmstrip.webcodecs.internal.FrameSampler
 import dev.jordond.filmstrip.webcodecs.internal.FrameWindow
+import dev.jordond.filmstrip.webcodecs.internal.RenderedClip
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
+import dev.jordond.filmstrip.webcodecs.internal.StillSamples
 import dev.jordond.filmstrip.webcodecs.internal.browserRenderOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
@@ -56,6 +60,8 @@ public class BrowserPreview internal constructor(
   private val readbackSamplers = mutableMapOf<ClipKey, FrameSampler>()
   private val playbackSamplers = mutableMapOf<ClipKey, FrameSampler>()
   private val windows = mutableListOf<FrameWindow>()
+  private val stills = StillSamples(render.textureSide, STILL_PICTURES)
+  private val oriented = HashMap<RenderedClip, RenderedClip>()
   private val lock = Mutex()
 
   private var render: BrowserRender = render
@@ -69,6 +75,11 @@ public class BrowserPreview internal constructor(
    */
   public var resolved: ResolvedComposition = resolved
     private set
+
+  /**
+   * What the browser could not keep of the still images drawn so far, as adjustments.
+   */
+  public val stillAdjustments: List<Adjustment> get() = stills.limits.stillLimitAdjustments()
 
   /**
    * The frame the composition outputs, which is the frame [frameAt] hands back.
@@ -270,6 +281,8 @@ public class BrowserPreview internal constructor(
       compositor = null
     }
     compositor?.forgetUploads()
+    stills.forget()
+    oriented.clear()
     render = incoming
     resolved = next
     return true
@@ -288,9 +301,9 @@ public class BrowserPreview internal constructor(
         val other = slot.partner
         val taken = if (other == null) null else take(other) ?: return null
         try {
-          val side = if (other == null || taken == null) null else TransitionSide(other.clip, taken.sample)
+          val side = if (other == null || taken == null) null else TransitionSide(taken.clip, taken.sample)
           val sides = takeLayers(position, layers) ?: return null
-          return composite(slot, own.sample, side, sides, read)
+          return composite(slot, own.clip, own.sample, side, sides, read)
         } finally {
           taken?.release()
         }
@@ -317,7 +330,13 @@ public class BrowserPreview internal constructor(
   private suspend fun take(slot: PreviewSlot): Taken? {
     val sourceUs = slot.sourceUs
     val solid = (slot.clip.source as? MediaSource.Solid)?.let(::solidSample)
-    if (solid != null) return Taken(solid, owned = true)
+    if (solid != null) return Taken(slot.clip, solid, owned = true)
+    val still = slot.clip.source as? MediaSource.Image
+    if (still != null) {
+      val opened = stills.open(slot.clip, still.image)
+      val upright = oriented.getOrPut(slot.clip) { slot.clip.orientedAs(opened.orientation) }
+      return Taken(upright, opened.sample, owned = true, opened.release)
+    }
 
     val window = windows.firstOrNull { it.holds(slot.key) }
     val ready =
@@ -327,9 +346,9 @@ public class BrowserPreview internal constructor(
       } else {
         null
       }
-    if (ready != null) return Taken(ready, owned = false)
+    if (ready != null) return Taken(slot.clip, ready, owned = false)
     val own = sampler(readbackSamplers, slot)?.nearestAt(sourceUs, slot.clip.trimEndUs) ?: return null
-    return Taken(own, owned = true)
+    return Taken(slot.clip, own, owned = true)
   }
 
   private suspend fun decodeAhead(from: Duration) {
@@ -340,7 +359,7 @@ public class BrowserPreview internal constructor(
       .forEach(FrameWindow::clear)
     for (target in wanted) {
       if (released || flushRequested) return
-      if (target.clip.source is MediaSource.Solid) continue
+      if (target.clip.source is MediaSource.Solid || target.clip.source is MediaSource.Image) continue
       val sourceUs = target.sourceUs
       val window =
         windows.firstOrNull { it.key == target.key } ?: windows.firstOrNull { it.key == null }
@@ -389,7 +408,9 @@ public class BrowserPreview internal constructor(
   }
 
   private suspend fun syncSlotOf(slot: PreviewSlot): Long? {
-    if (slot.clip.source is MediaSource.Solid) return outputSlotOf(slot.writtenUs.microseconds, render.frameRate)
+    if (slot.clip.source is MediaSource.Solid || slot.clip.source is MediaSource.Image) {
+      return outputSlotOf(slot.writtenUs.microseconds, render.frameRate)
+    }
     val reader = sources.open(slot.clip.source) ?: return null
     val keyUs = reader.keyFrameAt(slot.sourceUs) ?: return null
     if (keyUs > slot.sourceUs) return null
@@ -400,13 +421,14 @@ public class BrowserPreview internal constructor(
 
   private suspend fun <T> composite(
     slot: PreviewSlot,
+    clip: RenderedClip,
     sample: VideoSample,
     partner: TransitionSide?,
     layers: List<LayerSide>,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
     val pass = compositor()
-    pass.clip(slot.clip)
+    pass.clip(clip)
     pass.draw(
       sample,
       slot.outputUs,
@@ -452,11 +474,14 @@ public class BrowserPreview internal constructor(
 }
 
 private class Taken(
+  val clip: RenderedClip,
   val sample: VideoSample,
   private val owned: Boolean,
+  private val onRelease: (() -> Unit)? = null,
 ) {
   fun release() {
     if (owned) sample.close()
+    onRelease?.invoke()
   }
 }
 
@@ -471,3 +496,5 @@ public fun ResolvedComposition.toBrowserPreview(edit: Composition): BrowserPrevi
   BrowserPreview(this, browserRenderOf(this, edit))
 
 private const val STEREO_CHANNELS = 2
+
+private const val STILL_PICTURES = 4

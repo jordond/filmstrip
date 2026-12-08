@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.picture.fixtures.heifItems
 import dev.jordond.filmstrip.picture.orientedSamples
 import dev.jordond.filmstrip.picture.pictureCropOf
 import dev.jordond.filmstrip.picture.pictureExtentOf
+import dev.jordond.filmstrip.picture.pictureFrameOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -63,6 +64,14 @@ class HeifCleanApertureTest {
       withClue("case $index crop") { crop shouldBe case.crop }
       withClue("case $index measure") { pictureExtentOf(file) shouldBe crop?.size?.takeUnless { case.clamped } }
     }
+  }
+
+  @Test
+  fun aFrameIsTheStoredSizeAheadOfAnyClap() {
+    val file = heifItems(listOf(ispe(Size(60_000, 50_000)), clap(Size(100, 100))))
+
+    pictureFrameOf(file) shouldBe Size(60_000, 50_000)
+    pictureExtentOf(file) shouldBe Size(100, 100)
   }
 
   @Test

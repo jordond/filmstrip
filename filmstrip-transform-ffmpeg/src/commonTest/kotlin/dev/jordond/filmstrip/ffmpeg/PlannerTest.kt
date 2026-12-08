@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.EXPRESSION_SEGMENTS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.ReadStill
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.formatSeconds
 import dev.jordond.filmstrip.ffmpeg.internal.process.READS_FILES
@@ -33,16 +34,18 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.imageMediaInfoOf
+import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.test.OrientedPictures
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedBetween
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
-import dev.jordond.filmstrip.transform.internal.resolve.stillUnsupportedMessage
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -283,25 +286,11 @@ class PlannerTest : PlannerCase() {
   }
 
   @Test
-  fun `refuses a still by kind`() {
+  fun `plans a still on the primary and on an audio track`() {
     val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
-    val composition = Composition(listOf(Track(listOf(Clip(still)))))
-
-    val verdict =
-      planner()
-        .lower(
-          composition,
-          Ask(ExportSpec(), device(), emptyMap(), undecodable = emptyMap()),
-        ).verdict
-
-    val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>().message shouldBe stillUnsupportedMessage("ffmpeg")
-  }
-
-  @Test
-  fun `refuses a still on a secondary track`() {
-    val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 3_000.milliseconds)
-    val composition =
+    val stillInfo = imageMediaInfoOf(Size(1920, 1080), EXIF_ORIENTATION_NORMAL, "png", 3_000.milliseconds)
+    val onPrimary = Composition(listOf(Track(listOf(Clip(still)))))
+    val onAudio =
       Composition(
         listOf(
           Track(listOf(Clip(landscape))),
@@ -309,10 +298,21 @@ class PlannerTest : PlannerCase() {
         ),
       )
 
-    val verdict = planner().lower(composition, Ask(ExportSpec(), device(), infos, undecodable = emptyMap())).verdict
+    for (composition in listOf(onPrimary, onAudio)) {
+      val ask = Ask(ExportSpec(), device(), infos + (still to stillInfo), undecodable = emptyMap())
+      val stills =
+        planner(toolchain(CATALOGUE_FILTERS + setOf("loop", "sidedata"))).stillAsksOf(composition, ask).associateWith {
+          ReadStill(ImageSource.ofPath("/photos/one.png"), Size(1920, 1080), PictureOrientation.Normal)
+        }
 
-    val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    reason.shouldBeInstanceOf<FilmstripError.SourceNotExportable>().message shouldBe stillUnsupportedMessage("ffmpeg")
+      val lowered =
+        planner(
+          toolchain(CATALOGUE_FILTERS + setOf("loop", "sidedata")),
+        ).lower(composition, ask, stills = stills)
+
+      lowered.verdict.shouldBeInstanceOf<Verdict.Capable>()
+      lowered.graph.shouldNotBeNull()
+    }
   }
 
   @Test
