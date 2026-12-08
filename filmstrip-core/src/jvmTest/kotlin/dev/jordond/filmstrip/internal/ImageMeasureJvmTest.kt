@@ -85,6 +85,22 @@ class ImageMeasureJvmTest {
     }
 
   @Test
+  fun `a gif reads its transparency from its own control extension in memory and on disk`() =
+    runTest {
+      val transparent = gif(flags = 0x01)
+      val opaque = gif(flags = 0x00)
+      val file = temporaryDirectory.resolve("clear.gif").apply { writeBytes(transparent) }
+
+      val inMemory = measureImage(ImageSource.ofBytes(transparent)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val onDisk = measureImage(ImageSource.ofPath(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val solid = measureImage(ImageSource.ofBytes(opaque)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+
+      inMemory.hasAlpha shouldBe true
+      onDisk.hasAlpha shouldBe true
+      solid.hasAlpha shouldBe false
+    }
+
+  @Test
   fun `a uri that names no file is unreadable`() =
     runTest {
       measureImage(
@@ -99,3 +115,12 @@ class ImageMeasureJvmTest {
       measureImage(ImageSource.ofBytes(ByteArray(64) { it.toByte() })).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 }
+
+private fun gif(flags: Int): ByteArray =
+  "47494638396101000100800000000000ffffff21f90401000000002c000000000100010000020144003b"
+    .chunked(2)
+    .map { it.toInt(16).toByte() }
+    .toByteArray()
+    .also { it[GIF_CONTROL_FLAGS_AT] = flags.toByte() }
+
+private const val GIF_CONTROL_FLAGS_AT = 22

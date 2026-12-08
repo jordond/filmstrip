@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
+import dev.jordond.filmstrip.media3.internal.alpha.alphaJoinHead
 import dev.jordond.filmstrip.media3.internal.bounds.AudioPreroll
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
@@ -256,6 +257,10 @@ internal class Lowering(
         Effects(
           emptyList(),
           listOfNotNull(
+            alphaJoinHead(
+              CompositionClock(startsAt, speed, (pace as? SlotPace)?.shown.orEmpty()),
+              opens,
+            )?.let(wrapper::wrap),
             shown
               ?.takeIf {
                 writesEverySlot && it.repeatsUs.isNotEmpty()

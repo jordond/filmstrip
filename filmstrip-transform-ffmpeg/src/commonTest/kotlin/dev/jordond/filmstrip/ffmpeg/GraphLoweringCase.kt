@@ -134,7 +134,10 @@ abstract class GraphLoweringCase {
       ask.sourceIndex to LoopedSource(laid, sound)
     }
 
-  internal fun loopingTrack(): ResolvedTrack {
+  internal fun loopingTrack(
+    codec: String = "avc1",
+    alpha: Boolean = false,
+  ): ResolvedTrack {
     val clips =
       passesCovering(listOf(A_LENGTH, B_LENGTH), RUN).map { pass ->
         loopedClip(
@@ -142,6 +145,8 @@ abstract class GraphLoweringCase {
           length = pass.length,
           offset = pass.offset,
           sourceIndex = pass.index,
+          codec = codec,
+          alpha = alpha,
         )
       }
     return ResolvedTrack(
@@ -159,6 +164,8 @@ abstract class GraphLoweringCase {
     offset: Duration,
     sourceIndex: Int,
     source: MediaSource = this.source,
+    codec: String = "avc1",
+    alpha: Boolean = false,
   ): ResolvedClip =
     ResolvedClip(
       source = source,
@@ -172,12 +179,12 @@ abstract class GraphLoweringCase {
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
               frameRate = FrameRate.of(30),
-              codec = trackCodecOf("avc1"),
+              codec = trackCodecOf(codec),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
               hdrTransfer = null,
               bitrate = null,
-              hasAlpha = false,
+              hasAlpha = alpha,
             ),
           audioTracks =
             listOf(
@@ -314,6 +321,8 @@ abstract class GraphLoweringCase {
     clipStart: Duration = Duration.ZERO,
     clipEnd: Duration = 2.seconds,
     sourceRate: FrameRate = FrameRate.of(30),
+    sourceCodec: String = "avc1",
+    sourceAlpha: Boolean = false,
   ): Invocation {
     val duration = 2.seconds
     val length = outputLengthOf(duration, speed)
@@ -328,12 +337,12 @@ abstract class GraphLoweringCase {
             rotationDegrees = 0,
             pixelAspectRatio = 1f,
             frameRate = sourceRate,
-            codec = trackCodecOf("avc1"),
+            codec = trackCodecOf(sourceCodec),
             bitDepth = 8,
             colorSpace = ColorSpace.Bt709,
             hdrTransfer = null,
             bitrate = null,
-            hasAlpha = false,
+            hasAlpha = sourceAlpha,
           ),
         audioTracks = emptyList(),
         isExportable = true,
@@ -367,7 +376,7 @@ abstract class GraphLoweringCase {
             size = output,
             videoCodec = VideoCodec.H264,
             audioCodec = AudioCodec.None,
-            bitrate = null,
+            bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, output, FrameRate.of(30)),
             frameRate = FrameRate.of(30),
             audioFormat = null,
             keyFrameSpacing = null,

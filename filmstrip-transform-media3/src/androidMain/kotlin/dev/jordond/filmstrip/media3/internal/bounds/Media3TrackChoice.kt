@@ -38,7 +38,8 @@ internal class ChosenTrackAssetLoaderFactory(
 ) : AssetLoader.Factory {
   private val context = context.applicationContext
   private val decoders = DefaultDecoderFactory.Builder(this.context).build()
-  private val fallback = DefaultAssetLoaderFactory(this.context, decoders, Clock.DEFAULT, null)
+  private val fallback =
+    DefaultAssetLoaderFactory(this.context, decoders, Clock.DEFAULT, null, premultipliedPictures(this.context))
   private val graded by lazy { ImageAssetLoader.Factory(this.context, gainmappedPictures(this.context)) }
 
   override fun createAssetLoader(

@@ -3,9 +3,8 @@ package dev.jordond.filmstrip.internal
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.filePathOf
-import dev.jordond.filmstrip.picture.ALPHA_HEADER_BYTES
 import dev.jordond.filmstrip.picture.exifOrientationOf
-import dev.jordond.filmstrip.picture.imageHasAlphaOf
+import dev.jordond.filmstrip.picture.pictureHasAlphaOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -28,7 +27,15 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
             exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
           }
         }
-      val hasAlpha = imageHasAlphaOf(stream.readAt(0, ALPHA_HEADER_BYTES))
+      val hasAlpha =
+        when (val arm = image) {
+          is ImageSource.Bytes -> {
+            pictureHasAlphaOf(arm.unsafeBytes())
+          }
+          is ImageSource.Path, is ImageSource.Uri -> {
+            pictureHasAlphaOf(stream.length()) { start, count -> stream.readAt(start, count) }
+          }
+        }
       stream.seek(0)
 
       val reader =

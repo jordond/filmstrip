@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
+import dev.jordond.filmstrip.ffmpeg.internal.probe.libvpxAlphaDecoder
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.readablePath
 import dev.jordond.filmstrip.media.MediaSource
@@ -94,6 +95,10 @@ internal class ClipBranches(
     return InputSpec(
       source = passes?.let { InputSource.OfPasses(path, description, it) } ?: InputSource.OfPath(path, description),
       decoderThreads = decoderThreads,
+      videoDecoder =
+        clip.info.video
+          ?.takeIf { it.hasAlpha }
+          ?.let { libvpxAlphaDecoder(it.codec.kind) },
     )
   }
 

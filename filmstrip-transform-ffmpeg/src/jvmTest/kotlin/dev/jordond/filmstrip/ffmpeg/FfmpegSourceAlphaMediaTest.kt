@@ -3,6 +3,8 @@ package dev.jordond.filmstrip.ffmpeg
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -11,14 +13,19 @@ import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_BITRATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
+import dev.jordond.filmstrip.ffmpeg.support.hevcAlphaClip
 import dev.jordond.filmstrip.ffmpeg.support.pixelAt
 import dev.jordond.filmstrip.ffmpeg.support.proRes4444Clip
 import dev.jordond.filmstrip.ffmpeg.support.proRes4444HalfClear
 import dev.jordond.filmstrip.ffmpeg.support.proRes4444TwoTone
+import dev.jordond.filmstrip.ffmpeg.support.vp8AlphaClip
+import dev.jordond.filmstrip.ffmpeg.support.vp9AlphaClip
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.test.HevcAlphaClips
+import dev.jordond.filmstrip.test.LoopingCases
 import dev.jordond.filmstrip.transform.internal.geometry.blendOverFill
 import dev.jordond.filmstrip.transform.internal.geometry.blurPlan
 import io.kotest.assertions.withClue
@@ -30,6 +37,8 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 class FfmpegSourceAlphaMediaTest {
   private val fixture = FfmpegExportFixture()
@@ -46,6 +55,87 @@ class FfmpegSourceAlphaMediaTest {
 
       assertBlend(half, opaque, 128, clear)
     }
+
+  @Test
+  fun `a half transparent vp9 clip over a solid fill reads the shared blend`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      assertHalfBlend(::vp9AlphaClip)
+    }
+
+  @Test
+  fun `a half transparent vp8 clip over a solid fill reads the shared blend`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      assertHalfBlend(::vp8AlphaClip)
+    }
+
+  @Test
+  fun `a looping vp9 alpha clip trimmed off a key frame reads the blend on its second pass`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val fill = Fill.Solid(SOLID)
+      val secondPass = checkNotNull(LoopingCases.BED_TRIM.duration) + LOOP_READ_OFFSET
+
+      suspend fun frame(alpha: Int) =
+        pixelAt(
+          exportedLooping(vp9AlphaClip(SIDE, SIDE, 200, 40, 40, alpha, seconds = 2), fill),
+          SIDE / 2,
+          SIDE / 2,
+          secondPass,
+        )
+
+      assertBlend(frame(128), frame(255), 128, frame(0))
+    }
+
+  @Test
+  fun `a half transparent hevc clip with an alpha layer over a solid fill reads the shared blend`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val fill = Fill.Solid(SOLID)
+      val opaque = centre(exported(hevcAlphaClip(HevcAlphaClips.OPAQUE), fill))
+      val clear = centre(exported(hevcAlphaClip(HevcAlphaClips.CLEAR), fill))
+      val half = centre(exported(hevcAlphaClip(HevcAlphaClips.HALF), fill))
+
+      withClue("the fill has to differ from the source or this cannot tell a blend from no blend") {
+        clear shouldNotBe opaque
+      }
+      assertBlend(half, opaque, 128, clear)
+    }
+
+  private suspend fun assertHalfBlend(clipOf: (Int, Int, Int, Int, Int, Int, Int) -> File) {
+    val fill = Fill.Solid(SOLID)
+    val opaque = centre(exported(clipOf(SIDE, SIDE, 200, 40, 40, 255, 1), fill))
+    val clear = centre(exported(clipOf(SIDE, SIDE, 200, 40, 40, 0, 1), fill))
+    val half = centre(exported(clipOf(SIDE, SIDE, 200, 40, 40, 128, 1), fill))
+
+    assertBlend(half, opaque, 128, clear)
+  }
+
+  private suspend fun exportedLooping(
+    clip: File,
+    fill: Fill,
+  ): String {
+    val source = MediaSource.ofPath(clip.absolutePath)
+    val composition =
+      compositionOf {
+        track {
+          clip(source) { trim(LoopingCases.BED_TRIM) }
+          looping()
+        }
+        track(TrackContent.Audio) {
+          clip(
+            MediaSource.ofPath(fixture.long.absolutePath),
+          ) { trim(TimeRange.of(Duration.ZERO, LoopingCases.PRIMARY_RUN)) }
+        }
+        fill(fill)
+      }
+    return written(composition)
+  }
 
   @Test
   fun `a half transparent clip over a blurred fill reads the shared blend of its own cover`() =
@@ -142,6 +232,10 @@ class FfmpegSourceAlphaMediaTest {
         clip(MediaSource.ofPath(clip.absolutePath))
         fill(fill)
       }
+    return written(composition)
+  }
+
+  private suspend fun written(composition: Composition): String {
     val output = File.createTempFile("filmstrip-source-alpha", ".mp4").also { it.deleteOnExit() }
     output.delete()
     val plan =
@@ -170,6 +264,7 @@ class FfmpegSourceAlphaMediaTest {
     const val SIDE = 64
     val SOLID = ArgbColor(0xFF3060A0)
     const val TOLERANCE = 2
+    val LOOP_READ_OFFSET = 300.milliseconds
     const val RADIUS_CLEAR = 0.25f
     const val CLEAR_AT = 96
     const val NEAR_EDGE_AT = 76

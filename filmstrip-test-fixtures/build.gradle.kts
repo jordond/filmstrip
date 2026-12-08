@@ -11,6 +11,7 @@ kotlin {
     commonMain {
       kotlin.srcDir("src/primedAudio/kotlin")
       kotlin.srcDir("src/animatedPictures/kotlin")
+      kotlin.srcDir("src/webmAlpha/kotlin")
     }
 
     commonMain.dependencies {

@@ -106,6 +106,15 @@ class ExportPlannerTest {
   }
 
   @Test
+  fun `a source with alpha is blocked from copy so the fill can be drawn under it`() {
+    val verdict = fixture.plan(composition(fixture.clip(hasAlpha = true)))
+
+    val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
+    plan.path shouldBe ExportPath.Transcode
+    plan.copyBlockedBy shouldBe listOf(CopyBlocker.SourceHasAlpha)
+  }
+
+  @Test
   fun `a copy limit with nothing to say leaves a muxer refusal as the only blocker`() {
     val edit = composition(fixture.clip())
     val asked = mutableListOf<MediaInfo>()

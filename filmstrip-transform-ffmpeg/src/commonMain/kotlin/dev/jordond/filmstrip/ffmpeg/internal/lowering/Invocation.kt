@@ -29,6 +29,7 @@ internal class InputSpec(
   val repeat: StillRepeat = StillRepeat.Demuxer,
   val rebased: Boolean = false,
   val decoderThreads: Int? = null,
+  val videoDecoder: String? = null,
 )
 
 internal sealed interface InputSource {
@@ -210,7 +211,8 @@ internal fun InputSpec.orientationArguments(): List<String> =
   if (source is InputSource.OfImage) listOf("-noautorotate") else emptyList()
 
 internal fun InputSpec.decoderArguments(): List<String> =
-  decoderThreads?.let { listOf("-threads", it.toString()) }.orEmpty()
+  videoDecoder?.let { listOf("-c:v", it) }.orEmpty() +
+    decoderThreads?.let { listOf("-threads", it.toString()) }.orEmpty()
 
 private fun Invocation.videoArguments(callerX265Params: List<String>): List<String> =
   buildList {

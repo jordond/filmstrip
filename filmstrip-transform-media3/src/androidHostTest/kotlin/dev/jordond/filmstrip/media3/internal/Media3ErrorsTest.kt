@@ -1,9 +1,11 @@
 package dev.jordond.filmstrip.media3.internal
 
 import android.os.SystemClock
+import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.transformer.ExportException
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
@@ -40,6 +42,18 @@ class Media3ErrorsTest {
     val underlying = error.shouldBeInstanceOf<FilmstripError.Underlying>()
     underlying.platformCode shouldBe ExportException.ERROR_CODE_MUXING_TIMEOUT
     underlying.message shouldBe "Muxer error: $ABORT DebugTrace: VideoEncoder: no frames"
+  }
+
+  @Test
+  fun `a lowering failure raised while drawing keeps the error that names its source`() {
+    val named = FilmstripError.SourceUnreadable("clip.webm", "clip.webm has no alpha key frame")
+    val raised = VideoFrameProcessingException(Media3LoweringFailure(named))
+
+    val error =
+      muxerException(raised, ExportException.ERROR_CODE_FAILED_RUNTIME_CHECK)
+        .toFilmstripError(VideoCodec.H264, SOURCES, SINK)
+
+    error shouldBe named
   }
 
   @Test

@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.effects.overlay.MAX_OVERLAYS_PER_EFFECT
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media3.internal.alpha.joinsAlphaPlane
 import dev.jordond.filmstrip.media3.internal.fill.FillCoverBlur
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
 import dev.jordond.filmstrip.transform.internal.SpeedSteps
@@ -51,7 +52,7 @@ internal fun ResolvedClip.clipVideoEffects(
     } else {
       PlacedFrame(drawnRect, outputSize)
     }
-  val straight = StraightAlphaHead.takeIf { info.video?.hasAlpha == true }
+  val straight = StraightAlphaHead.takeIf { info.video?.hasAlpha == true && !joinsAlphaPlane }
   return listOfNotNull(straight, sdPrimaries?.let(::SdPrimariesHead), paint) +
     (chain + blackBars + placed).map(wrapper::wrap)
 }

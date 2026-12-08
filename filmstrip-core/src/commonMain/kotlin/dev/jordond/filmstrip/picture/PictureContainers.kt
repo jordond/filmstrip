@@ -140,9 +140,12 @@ internal suspend fun PictureWalk.heifMeta(): ByteView? {
   return null
 }
 
-internal suspend fun PictureWalk.jxlCodestreamHead(container: PictureContainer): ByteView {
-  if (container == PictureContainer.JxlCodestream) return block(0, minOf(size, JXL_HEADER_BYTES.toLong()))
-  val head = ByteArray(JXL_HEADER_BYTES)
+internal suspend fun PictureWalk.jxlCodestreamHead(
+  container: PictureContainer,
+  count: Int = JXL_HEADER_BYTES,
+): ByteView {
+  if (container == PictureContainer.JxlCodestream) return block(0, minOf(size, count.toLong()))
+  val head = ByteArray(minOf(size, count.toLong()).toInt())
   var gathered = 0
   var pos = 0L
   while (pos < size && gathered < head.size) {
@@ -166,6 +169,8 @@ internal suspend fun PictureWalk.jxlCodestreamHead(container: PictureContainer):
 internal suspend fun PictureWalk.riffEnd(): Long = minOf(RIFF_CHUNK_HEADER + u32(4, little = true), size)
 
 internal const val JXL_HEADER_BYTES: Int = 64
+
+internal val JXL_METADATA_BYTES: Int = JXL_MAX_EXTRA_CHANNELS * JXL_EXTRA_CHANNEL_BYTES
 
 internal const val RIFF_CHUNK_HEADER: Long = 8L
 

@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.media.movieDurationOf
 import dev.jordond.filmstrip.media.probeSolid
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.media.trackHeadersOf
+import dev.jordond.filmstrip.media.webmAlphaModeOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -162,6 +163,7 @@ internal actual class PlatformProber actual constructor() {
       duration = movieDurationOf(length) { at, count -> readAt(start + at, count) },
       tracks = trackHeadersOf(length) { at, count -> readAt(start + at, count) },
       overrun = sampleTableOverrunOf(length) { at, count -> readAt(start + at, count) },
+      alpha = webmAlphaModeOf(length) { at, count -> readAt(start + at, count) },
     )
 
   private fun FileChannel.readAt(
@@ -239,7 +241,7 @@ internal actual class PlatformProber actual constructor() {
             bitrate =
               video?.int(MediaFormat.KEY_BIT_RATE)?.toLong()?.let(::Bitrate)
                 ?: long(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.let(::Bitrate),
-            hasAlpha = false,
+            hasAlpha = headers.alpha != null && webmAlphaDecoderOf(headers.alpha) != null,
           )
         },
       audioTracks = if (hasAudio) audioTracksOf(tracks?.audio.orEmpty(), headers) else emptyList(),

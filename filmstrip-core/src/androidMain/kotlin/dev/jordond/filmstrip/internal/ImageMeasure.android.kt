@@ -3,20 +3,24 @@ package dev.jordond.filmstrip.internal
 import android.graphics.BitmapFactory
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.picture.ALPHA_HEADER_BYTES
-import dev.jordond.filmstrip.picture.imageHasAlphaOf
+import dev.jordond.filmstrip.picture.MAX_WALK_BYTES
+import dev.jordond.filmstrip.picture.pictureHasAlphaOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 
 internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
   withContext(Dispatchers.IO) {
@@ -32,7 +36,7 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
           opened.stream.use { it.readBounds() } ?: return@withContext ImageMeasurement.Unreadable()
         }
       }
-    val hasAlpha = (image.open() as? Opened.Stream)?.stream?.use { it.readHeader() }?.let(::imageHasAlphaOf) ?: false
+    val hasAlpha = bounds.mimeType !in ANDROID_ALPHA_DROPPING_MIME_TYPES && image.hasAlpha()
     val orientation = (image.open() as? Opened.Stream)?.stream?.use { it.readOrientation() } ?: EXIF_ORIENTATION_NORMAL
 
     ImageMeasurement.Measured(
@@ -42,6 +46,8 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
       hasAlpha = hasAlpha,
     )
   }
+
+internal val ANDROID_ALPHA_DROPPING_MIME_TYPES: Set<String> = setOf("image/heic", "image/heif")
 
 private fun InputStream.readBounds(): ImageBounds? {
   val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -54,16 +60,64 @@ private fun InputStream.readBounds(): ImageBounds? {
   )
 }
 
-private fun InputStream.readHeader(): ByteArray {
-  val buffer = ByteArray(ALPHA_HEADER_BYTES)
-  var filled = 0
-  while (filled < buffer.size) {
-    val read = read(buffer, filled, buffer.size - filled)
-    if (read <= 0) break
-    filled += read
+private suspend fun ImageSource.hasAlpha(): Boolean =
+  when (val arm = this) {
+    is ImageSource.Bytes -> {
+      pictureHasAlphaOf(arm.unsafeBytes())
+    }
+    is ImageSource.Path -> {
+      val file = File(arm.path).takeIf { it.isFile }
+      if (file == null) false else FileInputStream(file).use { it.hasAlphaFrom(file.length()) }
+    }
+    is ImageSource.Uri -> {
+      val descriptor = FilmstripContext.get()?.contentResolver?.openFileDescriptor(Uri.parse(arm.uri), "r")
+      if (descriptor == null) {
+        false
+      } else {
+        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.hasAlphaFrom(descriptor.statSize) }
+      }
+    }
   }
 
-  return buffer.copyOf(filled)
+private suspend fun FileInputStream.hasAlphaFrom(size: Long): Boolean {
+  val ranged =
+    if (size < 0) {
+      null
+    } else {
+      try {
+        pictureHasAlphaOf(size) { start, count -> channel.readAt(start, count) }
+      } catch (unseekable: IOException) {
+        null
+      }
+    }
+
+  return ranged ?: pictureHasAlphaOf(readUpTo(MAX_WALK_BYTES))
+}
+
+private fun InputStream.readUpTo(limit: Long): ByteArray {
+  val out = ByteArrayOutputStream()
+  val buffer = ByteArray(READ_CHUNK)
+  var total = 0L
+  while (total < limit) {
+    val read = read(buffer, 0, minOf(buffer.size.toLong(), limit - total).toInt())
+    if (read <= 0) break
+    out.write(buffer, 0, read)
+    total += read
+  }
+
+  return out.toByteArray()
+}
+
+private fun FileChannel.readAt(
+  start: Long,
+  count: Int,
+): ByteArray {
+  val buffer = ByteBuffer.allocate(count)
+  while (buffer.hasRemaining()) {
+    if (read(buffer, start + buffer.position()) < 0) break
+  }
+
+  return buffer.array().copyOf(buffer.position())
 }
 
 private fun InputStream.readOrientation(): Int =
@@ -109,6 +163,7 @@ private sealed interface Opened {
   data object ContextMissing : Opened
 }
 
+private const val READ_CHUNK = 8192
 private const val READ_DENIED = "Reading the image was denied."
 
 private class ImageBounds(

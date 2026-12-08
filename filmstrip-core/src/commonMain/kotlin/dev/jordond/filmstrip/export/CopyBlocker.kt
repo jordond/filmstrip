@@ -150,6 +150,11 @@ public enum class CopyBlocker {
   MuxerRefusesSource,
 
   /**
+   * The source's video carries alpha, which a copy would pass through without ever drawing the fill under it.
+   */
+  SourceHasAlpha,
+
+  /**
    * The source's codecs have no [VideoCodec] or [AudioCodec] member to name them by, so a copy
    * could not report what it wrote.
    */

@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.internal
 import android.media.MediaFormat
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.TrackHeader
 import dev.jordond.filmstrip.media.audioLanguageOf
 import dev.jordond.filmstrip.media.audioTrackIdOf
@@ -39,6 +40,7 @@ internal class MovieHeaders(
   val duration: Duration?,
   val tracks: List<TrackHeader>?,
   val overrun: Long? = null,
+  val alpha: CodecKind? = null,
 ) {
   companion object {
     val None = MovieHeaders(null, null)

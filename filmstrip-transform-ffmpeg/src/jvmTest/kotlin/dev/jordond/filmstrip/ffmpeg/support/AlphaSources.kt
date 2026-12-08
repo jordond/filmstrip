@@ -2,6 +2,8 @@ package dev.jordond.filmstrip.ffmpeg.support
 
 import io.kotest.matchers.shouldBe
 import java.io.File
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 internal fun proRes4444Clip(
   width: Int,
@@ -37,6 +39,49 @@ internal fun proRes4444HalfClear(
   return proRes4444Of("$a;$b;[l][r]hstack")
 }
 
+internal fun vp9AlphaClip(
+  width: Int,
+  height: Int,
+  red: Int,
+  green: Int,
+  blue: Int,
+  alpha: Int,
+  seconds: Int = 1,
+): File =
+  libvpxAlphaOf(
+    "color=c=${lavfiColour(red, green, blue, alpha)}:s=${width}x$height:r=30:d=$seconds",
+    listOf("-c:v", "libvpx-vp9", "-lossless", "1"),
+  )
+
+internal fun vp8AlphaClip(
+  width: Int,
+  height: Int,
+  red: Int,
+  green: Int,
+  blue: Int,
+  alpha: Int,
+  seconds: Int = 1,
+): File =
+  libvpxAlphaOf(
+    "color=c=${lavfiColour(red, green, blue, alpha)}:s=${width}x$height:r=30:d=$seconds",
+    listOf("-c:v", "libvpx", "-crf", "4", "-b:v", "0"),
+  )
+
+private fun libvpxAlphaOf(
+  graph: String,
+  encoder: List<String>,
+): File {
+  val file = File.createTempFile("filmstrip-libvpx-alpha", ".webm").apply { deleteOnExit() }
+  val encode =
+    ProcessBuilder(
+      listOf(hostFfmpeg, "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "$graph,format=yuva420p") +
+        encoder +
+        listOf("-auto-alt-ref", "0", "-pix_fmt", "yuva420p", file.path),
+    ).inheritIO().start()
+  encode.waitFor() shouldBe 0
+  return file
+}
+
 private fun lavfiColour(
   red: Int,
   green: Int,
@@ -70,3 +115,10 @@ private fun proRes4444Of(graph: String): File {
 }
 
 private const val BYTE_MAX = 255
+
+@OptIn(ExperimentalEncodingApi::class)
+internal fun hevcAlphaClip(encoded: String): File =
+  File.createTempFile("filmstrip-hevc-alpha", ".mov").apply {
+    deleteOnExit()
+    writeBytes(Base64.decode(encoded))
+  }

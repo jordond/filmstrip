@@ -19,7 +19,7 @@ couldn't, so you can see what to drop to get the copy back. See [Export](/guides
 | Audio            | `AudioSpecChanged`, `CompositionGainChanged`, `TrackGainChanged`, `ClipGainChanged`                       |
 | Audio effects    | `CompositionHasAudioEffects`, `TrackHasAudioEffects`, `ClipHasAudioEffects`                               |
 | Timing           | `ClipSpeedChanged`                                                                                        |
-| The source       | `TrimNotOnSyncSample`, `SourceUntimed`, `MuxerRefusesSource`, `SourceCodecUnnameable`, `GradeMustToneMap` |
+| The source       | `TrimNotOnSyncSample`, `SourceUntimed`, `MuxerRefusesSource`, `SourceHasAlpha`, `SourceCodecUnnameable`, `GradeMustToneMap` |
 | The backend      | `BackendCannotCopy`                                                                                       |
 
 - A `videoRate` other than `Auto` blocks as `BitrateSet`, a `Quality` tier included. `MatchSource` doesn't block. Neither does `keyFrameInterval`.
@@ -118,13 +118,21 @@ A source with transparent pixels draws over the fill, solid or blurred, even whe
 reports `hasAlpha` only for alpha its backend keeps, and a source whose alpha a backend drops is treated as opaque. On
 Apple that is read from the track's format, not from whether the device can decode it.
 
-- Android video decoders hand back opaque pictures, so a video with alpha, such as VP9 in WebM or HEVC with alpha,
-  reads as opaque there. A PNG or WebP still keeps its alpha.
-- ffmpeg decodes VP9 alpha with its native decoder, which drops it, so a WebM tagged `alpha_mode` reads as opaque.
-  ProRes 4444 and other formats whose pixel format has an alpha plane keep it.
-- A GIF, AVIF, HEIC or JPEG XL still reads as opaque everywhere except Apple.
-- On Apple, a ProRes 4444 clip draws through the compositor, which asks for BGRA frames so the alpha arrives. A graded
-  HDR export blends in Core Image's own space, not on stored codes.
+- Android keeps the alpha of a VP8 or VP9 WebM tagged `alpha_mode`, 8-bit, by decoding the alpha channel with the
+  platform's software decoder beside the colour. Its video decoders hand back opaque pictures for HEVC with alpha, so
+  that reads as opaque there. A PNG or WebP still keeps its alpha.
+- ffmpeg decodes a VP8 or VP9 WebM tagged `alpha_mode` through `libvpx` or `libvpx-vp9`, which keep its alpha. A build
+  without that decoder reads the clip as opaque. libvpx carries 8-bit alpha only. ProRes 4444 and other formats whose
+  pixel format has an alpha plane keep it.
+- ffmpeg keeps the alpha layer of an HEVC clip from the 8.0 floor. Before ffmpeg 9.0 a clip from an early VideoToolbox
+  version can fail to decode its alpha layer, and the source is refused as undecodable with that limit named.
+- A still's alpha comes from its own container on Android, ffmpeg and the browser, and from ImageIO on Apple, for every
+  format the backend opens as a still. A GIF counts as alpha when its first frame has a transparent index or does not
+  cover the whole logical screen, since the rest of the screen stays transparent. Android's decoder drops the alpha plane
+  of a HEIC or HEIF still, so those read as opaque there.
+- A source with alpha never copies, since a copy would not draw the fill under it. It transcodes as `SourceHasAlpha`.
+- On Apple, a ProRes 4444 clip or an HEVC clip with an alpha layer draws through the compositor, which asks for BGRA
+  frames so the alpha arrives. A graded HDR export blends in Core Image's own space, not on stored codes.
 - The browser decodes VP9 alpha through WebCodecs and composites it over the fill. Images are not a browser source.
 - The ffmpeg and Android blends are rounded to the nearest code on the stored channels, so a half transparent pixel can
   differ from another backend by a few codes.

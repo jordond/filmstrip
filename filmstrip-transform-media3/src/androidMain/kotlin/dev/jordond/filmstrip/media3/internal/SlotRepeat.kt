@@ -53,6 +53,7 @@ internal class SlotRepeatProgram(
   private val repeats = keys.map { repeatsUs.getValue(it) }
   private var handedOn = 0
   private var flushedStream = pin?.stream ?: 0
+  private var released = false
 
   override fun queueInputFrame(
     glObjectsProvider: GlObjectsProvider,
@@ -73,8 +74,14 @@ internal class SlotRepeatProgram(
   }
 
   override fun releaseOutputFrame(outputTexture: GlTextureInfo) {
+    if (released) return
     if (pin != null && pin.stream != flushedStream) return
     if (--handedOn == 0) super.releaseOutputFrame(outputTexture)
+  }
+
+  override fun release() {
+    released = true
+    super.release()
   }
 
   override fun flush() {

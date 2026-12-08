@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg.internal
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.media.MediaInfo
 import kotlin.time.Duration
 
@@ -15,7 +16,10 @@ internal sealed interface ProbeOutcome {
 
   data object Unreadable : ProbeOutcome
 
-  data object Undecodable : ProbeOutcome
+  class Undecodable(
+    val layered: Boolean,
+    val version: FfmpegVersion,
+  ) : ProbeOutcome
 
   class NoDecoder(
     val info: MediaInfo,

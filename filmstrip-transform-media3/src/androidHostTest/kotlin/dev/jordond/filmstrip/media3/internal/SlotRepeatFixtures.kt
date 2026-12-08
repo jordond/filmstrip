@@ -40,6 +40,8 @@ internal fun resolvedClip(
   at: Duration = Duration.ZERO,
   source: String = "clip.mp4",
   sourceLength: Duration = length + 1.seconds,
+  codec: String = "avc1",
+  hasAlpha: Boolean = false,
 ): ResolvedClip =
   ResolvedClip(
     source = MediaSource.ofPath(source),
@@ -53,12 +55,12 @@ internal fun resolvedClip(
             rotationDegrees = 0,
             pixelAspectRatio = 1f,
             frameRate = FrameRate.of(sourceRate),
-            codec = trackCodecOf("avc1"),
+            codec = trackCodecOf(codec),
             bitDepth = 8,
             colorSpace = ColorSpace.Bt709,
             hdrTransfer = null,
             bitrate = null,
-            hasAlpha = false,
+            hasAlpha = hasAlpha,
           ),
         audioTracks = emptyList(),
         isExportable = true,

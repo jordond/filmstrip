@@ -202,3 +202,14 @@ private const val BYTE_BITS = 8
 private const val UNSPECIFIED = 2
 private val ALPHA_TYPES =
   listOf(ascii("urn:mpeg:mpegB:cicp:systems:auxiliary:alpha"), ascii("urn:mpeg:hevc:2015:auxid:1"))
+
+internal fun heifHasAlpha(meta: ByteView): Boolean = deferring { meta.hasAlphaItem() } == true
+
+private fun ByteView.hasAlphaItem(): Boolean? {
+  val parts = metaParts() ?: return null
+  val heif = within(parts.meta.end)
+  val primary = parts.primary ?: return null
+  val iref = parts.iref ?: return null
+  val references = heif.within(iref.end).references(iref).toList()
+  return heif.alphaItemOf(primary, references, parts) != null
+}

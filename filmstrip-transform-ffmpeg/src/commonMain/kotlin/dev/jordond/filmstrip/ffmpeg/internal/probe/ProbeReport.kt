@@ -111,7 +111,7 @@ private fun ProbeSection.pixelFormatHasAlpha(): Boolean {
   return ALPHA_FORMATS.containsMatchIn(format)
 }
 
-private val ALPHA_FORMATS = Regex("^(yuva|ya\\d|ayuv|gbrap)|rgba|bgra|argb|abgr")
+internal val ALPHA_FORMATS = Regex("^(yuva|ya\\d|ayuv|gbrap)|rgba|bgra|argb|abgr")
 
 private fun ProbeSection.toVideoTrack(): VideoTrackInfo {
   val coded = Size(this["width"]?.toIntOrNull() ?: 0, this["height"]?.toIntOrNull() ?: 0)

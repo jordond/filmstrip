@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.SlotRestamp
+import dev.jordond.filmstrip.media3.internal.alpha.AlphaJoinHead
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -46,10 +47,11 @@ internal fun Media3Span.readbackChain(
   compositionEffects: List<Effect>,
   slot: SlotRestamp?,
 ): List<Effect> {
-  val chain = effects + compositionEffects
-  if (still) return chain
+  if (still) return effects + compositionEffects
+  val (heads, rest) = effects.partition { it is AlphaJoinHead }
+  val chain = rest + compositionEffects
   val onSlot = slot?.let { listOf(it) + chain + it.inverse } ?: chain
-  return listOf(clock) + onSlot + clock.itemClock
+  return listOf(clock) + heads + onSlot + clock.itemClock
 }
 
 internal fun Media3Span.restampOf(

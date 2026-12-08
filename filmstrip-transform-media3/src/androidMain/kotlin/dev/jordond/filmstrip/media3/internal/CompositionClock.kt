@@ -36,7 +36,7 @@ internal class CompositionClock(
     useHdr: Boolean,
   ): GlShaderProgram = RestampShaderProgram { compositionTimeOf(it.microseconds).inWholeMicroseconds }
 
-  private fun itemTimeUsOf(compositionTimeUs: Long): Long {
+  fun itemTimeUsOf(compositionTimeUs: Long): Long {
     val intoClip = compositionTimeUs - offset.inWholeMicroseconds
     if (positionsUs.isEmpty()) {
       return speed.sourceOffsetAt(intoClip.microseconds).toDouble(DurationUnit.MICROSECONDS).roundToLong()

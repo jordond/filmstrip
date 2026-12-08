@@ -17,12 +17,15 @@ internal class Toolchain(
   val filters: Set<String>,
   val encoders: Set<String>,
   val inputProtocols: Set<String> = emptySet(),
+  val decoders: Set<String> = emptySet(),
 ) {
   fun hasFilter(name: String): Boolean = name in filters
 
   fun hasEncoder(name: String): Boolean = name in encoders
 
   fun hasInputProtocol(name: String): Boolean = name in inputProtocols
+
+  fun hasDecoder(name: String): Boolean = name in decoders
 }
 
 internal sealed interface ToolchainResult {
@@ -99,6 +102,7 @@ internal class ToolchainLocator(
         filters = parseNameListing(listings.getValue(FILTERS)),
         encoders = parseNameListing(listings.getValue(ENCODERS)),
         inputProtocols = parseInputProtocols(listings.getValue(PROTOCOLS)),
+        decoders = parseNameListing(listings.getValue(DECODERS)),
       ),
     )
   }
@@ -216,8 +220,9 @@ internal class ToolchainLocator(
     const val FILTERS = "-filters"
     const val ENCODERS = "-encoders"
     const val PROTOCOLS = "-protocols"
+    const val DECODERS = "-decoders"
     const val BUNDLED = "add `filmstrip-transform-ffmpeg-bundled`, which carries its own"
 
-    val LISTINGS = listOf(BITSTREAM_FILTERS, FILTERS, ENCODERS, PROTOCOLS)
+    val LISTINGS = listOf(BITSTREAM_FILTERS, FILTERS, ENCODERS, PROTOCOLS, DECODERS)
   }
 }

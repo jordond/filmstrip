@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.diagnostics.CodecRole
 import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.causeChainOf
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
+import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.failure.causeMessages
 
 internal fun ExportException.toFilmstripError(
@@ -14,6 +15,12 @@ internal fun ExportException.toFilmstripError(
   sources: String,
   sink: String,
 ): FilmstripError {
+  val seen = java.util.IdentityHashMap<Throwable, Unit>()
+  generateSequence<Throwable>(this) { it.cause }
+    .takeWhile { seen.put(it, Unit) == null }
+    .filterIsInstance<Media3LoweringFailure>()
+    .firstOrNull()
+    ?.let { return it.error }
   val detail = causeMessages().joinToString(": ").ifEmpty { "media3 reported error code $errorCode." }
 
   return when (errorCode) {

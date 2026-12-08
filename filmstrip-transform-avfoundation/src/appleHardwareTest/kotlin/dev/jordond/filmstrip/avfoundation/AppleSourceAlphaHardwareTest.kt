@@ -16,9 +16,12 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.test.HevcAlphaClips
 import dev.jordond.filmstrip.test.OverlayPixels
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.geometry.blendOverFill
@@ -27,6 +30,8 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +61,37 @@ class AppleSourceAlphaHardwareTest {
         distance(clear, opaque) shouldBeGreaterThan MIN_COVER_GAP
       }
       assertBlend(half, opaque, clear, FILL_CODE_TOLERANCE)
+    }
+
+  @Test
+  fun `a half transparent hevc clip over a solid fill reads the shared blend`() =
+    runTest(timeout = TIMEOUT) {
+      val fill = Fill.Solid(SLATE)
+      val opaque = exported(HevcAlphaClips.OPAQUE, fill).average(LEFT_AT, MID_ROW)
+      val clear = exported(HevcAlphaClips.CLEAR, fill).average(LEFT_AT, MID_ROW)
+      val half = exported(HevcAlphaClips.HALF, fill).average(LEFT_AT, MID_ROW)
+
+      withClue("the fill has to differ from the source or this cannot tell a blend from no blend") {
+        distance(clear, opaque) shouldBeGreaterThan MIN_COVER_GAP
+      }
+      assertBlend(half, opaque, clear, FILL_CODE_TOLERANCE)
+    }
+
+  @Test
+  fun `a hevc clip written with an alpha layer probes as alpha`() =
+    runTest(timeout = TIMEOUT) {
+      val probed =
+        withContext(Dispatchers.Default) {
+          filmstrip.probe(MediaSource.ofBytes(Base64.decode(HevcAlphaClips.HALF)))
+        }
+
+      val video =
+        probed
+          .shouldBeInstanceOf<ProbeResult.Success>()
+          .info.video
+          .shouldNotBeNull()
+      video.hasAlpha.shouldBeTrue()
+      video.codec.kind shouldBe CodecKind.Hevc
     }
 
   @Test

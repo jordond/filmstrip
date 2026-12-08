@@ -13,9 +13,12 @@ import dev.jordond.filmstrip.media.probe.rotatedImageProbeBytes
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 
+@OptIn(ExperimentalEncodingApi::class)
 class ImageMeasureWebTest {
   @Test
   fun aBitmapInMemoryMeasuresToItsBoundsUnderTheTypeReadOffItsBytes() =
@@ -51,9 +54,29 @@ class ImageMeasureWebTest {
     }
 
   @Test
+  fun aHalfAlphaAvifReadsAsAlphaFromBytesAndFromAnObjectUrl() =
+    runTest {
+      val bytes = Base64.decode(AVIF_FROM_AVIFENC_LOSSLESS_OF_A_4X4_HALF_ALPHA_PNG)
+      val url = URL.createObjectURL(blobOf(bytes, "image/avif"))
+
+      try {
+        val inMemory = measureImage(ImageSource.ofBytes(bytes)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+        val byUrl = measureImage(ImageSource.ofUri(url)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+
+        inMemory.hasAlpha shouldBe true
+        byUrl.hasAlpha shouldBe true
+      } finally {
+        URL.revokeObjectURL(url)
+      }
+    }
+
+  @Test
   fun aPathOrBytesNoBrowserDecodesAreUnreadable() =
     runTest {
       measureImage(ImageSource.ofPath("/photos/beach.jpg")).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
       measureImage(ImageSource.ofBytes(ByteArray(64) { it.toByte() })).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 }
+
+private const val AVIF_FROM_AVIFENC_LOSSLESS_OF_A_4X4_HALF_ALPHA_PNG =
+  "AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAGGbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAACxpbG9jAAAAAEQAAAIAAQAAAAEAAAG8AAAAIQACAAAAAQAAAa4AAAAOAAAAQmlpbmYAAAAAAAIAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAABppbmZlAgAAAAACAABhdjAxQWxwaGEAAAAAGmlyZWYAAAAAAAAADmF1eGwAAgABAAEAAADDaXBycAAAAJ1pcGNvAAAAFGlzcGUAAAAAAAAABAAAAAQAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBIAAAAAAAE2NvbHJuY2x4AAEAAgAAgAAAAA5waXhpAAAAAAEIAAAADGF2MUOBABwAAAAAOGF1eEMAAAAAdXJuOm1wZWc6bXBlZ0I6Y2ljcDpzeXN0ZW1zOmF1eGlsaWFyeTphbHBoYQAAAAAeaXBtYQAAAAAAAAACAAEEAQKDBAACBAEFhgcAAAA3bWRhdBIACgUYBH2FQDIDEAAMEgAKCDgEfYQECAJAMhMQAAAAD/o+zI8Meo/EScp7MklQ"

@@ -71,6 +71,7 @@ private fun blockersOf(
   buildList {
     if (!support.supportsCopy) add(CopyBlocker.BackendCannotCopy)
     if (container == null) add(CopyBlocker.MuxerRefusesSource)
+    if (copied.video?.hasAlpha == true) add(CopyBlocker.SourceHasAlpha)
     support.copyLimit(copied)?.let(::add)
     if (!codecsAreNameable(copied)) add(CopyBlocker.SourceCodecUnnameable)
     if (spec.frameRate != null) add(CopyBlocker.FrameRateSet)

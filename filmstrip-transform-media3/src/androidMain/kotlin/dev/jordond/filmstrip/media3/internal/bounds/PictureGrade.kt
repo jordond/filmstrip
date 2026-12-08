@@ -3,8 +3,6 @@ package dev.jordond.filmstrip.media3.internal.bounds
 import android.annotation.TargetApi
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ColorSpace
 import android.graphics.Gainmap
 import android.net.Uri
 import android.os.Build
@@ -129,15 +127,13 @@ internal fun gainmapLimit(sdkInt: Int): String? =
 @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 internal fun gainmappedPictures(context: Context): BitmapLoader =
   NeutralGainmapLoader(
-    DataSourceBitmapLoader
-      .Builder(context)
-      .setBitmapFactoryOptions(
-        BitmapFactory.Options().apply {
-          inPreferredColorSpace =
-            ColorSpace.get(ColorSpace.Named.SRGB)
-        },
-      ).setMaximumOutputDimension(GlUtil.MAX_BITMAP_DECODING_SIZE)
-      .build(),
+    PremultipliedLoader(
+      DataSourceBitmapLoader
+        .Builder(context)
+        .setBitmapFactoryOptions(straightDecodeOptions())
+        .setMaximumOutputDimension(GlUtil.MAX_BITMAP_DECODING_SIZE)
+        .build(),
+    ),
   )
 
 @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

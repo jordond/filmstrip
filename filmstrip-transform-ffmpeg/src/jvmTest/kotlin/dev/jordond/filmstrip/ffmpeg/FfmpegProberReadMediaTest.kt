@@ -15,13 +15,16 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.AUDIO_SAMPLE_RATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.decodedAudio
-import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
+import dev.jordond.filmstrip.ffmpeg.support.hevcAlphaClip
 import dev.jordond.filmstrip.ffmpeg.support.proRes4444Clip
+import dev.jordond.filmstrip.ffmpeg.support.vp8AlphaClip
+import dev.jordond.filmstrip.ffmpeg.support.vp9AlphaClip
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.movieLengthOf
+import dev.jordond.filmstrip.test.HevcAlphaClips
 import dev.jordond.filmstrip.test.PrimedAudio
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
@@ -36,29 +39,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
-
-private fun vp9AlphaClip(): File {
-  val file = File.createTempFile("filmstrip-vp9-alpha", ".webm").apply { deleteOnExit() }
-  val encode =
-    ProcessBuilder(
-      hostFfmpeg,
-      "-y",
-      "-hide_banner",
-      "-loglevel",
-      "error",
-      "-f",
-      "lavfi",
-      "-i",
-      "color=c=0xC82828@0.5:s=64x64:r=30:d=1,format=yuva420p",
-      "-c:v",
-      "libvpx-vp9",
-      "-pix_fmt",
-      "yuva420p",
-      file.path,
-    ).inheritIO().start()
-  encode.waitFor() shouldBe 0
-  return file
-}
 
 class FfmpegProberReadMediaTest {
   private val fixture = FfmpegExportFixture()
@@ -184,16 +164,34 @@ class FfmpegProberReadMediaTest {
     }
 
   @Test
-  fun `a vp9 clip tagged with alpha reads as opaque`() =
+  fun `a vp9 clip tagged with alpha keeps its alpha through libvpx`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
       val prober = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig()))
-      val webm = vp9AlphaClip()
+      val tagged = vp9AlphaClip(64, 64, 200, 40, 40, alpha = 128)
+      val vp8 = vp8AlphaClip(64, 64, 200, 40, 40, alpha = 128)
 
-      val clip = prober.probe(MediaSource.ofPath(webm.path)).shouldBeInstanceOf<ProbeResult.Success>().info
+      for (webm in listOf(tagged, vp8)) {
+        val clip = prober.probe(MediaSource.ofPath(webm.path)).shouldBeInstanceOf<ProbeResult.Success>().info
 
-      clip.video.shouldNotBeNull().hasAlpha shouldBe false
+        clip.video.shouldNotBeNull().hasAlpha shouldBe true
+      }
+    }
+
+  @Test
+  fun `an hevc clip written with an alpha layer reads as alpha`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val prober = FfmpegProber(FfmpegRuntime.unshared(FfmpegConfig()))
+
+      for (encoded in listOf(HevcAlphaClips.HALF, HevcAlphaClips.OPAQUE)) {
+        val clip =
+          prober.probe(MediaSource.ofPath(hevcAlphaClip(encoded).path)).shouldBeInstanceOf<ProbeResult.Success>().info
+
+        clip.video.shouldNotBeNull().hasAlpha shouldBe true
+      }
     }
 
   @Test

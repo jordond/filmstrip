@@ -1,16 +1,24 @@
 package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Build
+import android.util.Base64
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.test.AlphaStills
+import dev.jordond.filmstrip.test.WebmAlphaClips
 import dev.jordond.filmstrip.test.writeAtomically
 import dev.jordond.filmstrip.transform.internal.geometry.blendOverFill
 import dev.jordond.filmstrip.transform.internal.geometry.blurPlan
@@ -18,12 +26,18 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeLessThanOrEqual
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import java.io.File
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.io.encoding.Base64 as KotlinBase64
 
+@OptIn(ExperimentalEncodingApi::class)
 class AndroidSourceAlphaMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -37,6 +51,45 @@ class AndroidSourceAlphaMediaTest {
 
       assertBlend(half, opaque, clear)
     }
+
+  @Test
+  fun aHeicFromHeifEncQ95OfAHalfAlphaPngOverASolidFillDrawsOpaqueBecauseTheDecoderDropsItsAlpha() =
+    runTest(timeout = TIMEOUT) {
+      assumeTrue(Build.VERSION.SDK_INT >= HEIC_MIN_API)
+
+      val still = MediaSource.Image(ImageSource.ofPath(stillOf(AlphaStills.HEIC_HALF, "heic").path), LENGTH)
+      val written = probe.written(composition(still, Fill.Solid(SLATE)))
+
+      assertWithin(written.rgbAt(LEFT_AT, MID_ROW), written.rgbAt(RIGHT_AT, MID_ROW), "left half of a HEIC")
+    }
+
+  @Test
+  fun anAvifFromAvifEncQ100Yuv444Bt709OfAHalfAlphaPngOverASolidFillReadsTheSharedBlend() =
+    runTest(timeout = TIMEOUT) {
+      assumeTrue(Build.VERSION.SDK_INT >= AVIF_MIN_API)
+
+      assertHalfStill(AlphaStills.AVIF_HALF, "avif")
+    }
+
+  private fun stillOf(
+    encoded: String,
+    extension: String,
+  ): File =
+    File(probe.context.cacheDir, "source-alpha-half.$extension").also { file ->
+      file.writeAtomically { it.write(Base64.decode(encoded, Base64.DEFAULT)) }
+    }
+
+  private suspend fun assertHalfStill(
+    encoded: String,
+    extension: String,
+  ) {
+    val file = stillOf(encoded, extension)
+    val fill = Fill.Solid(SLATE)
+    val clear = probe.written(composition(picture(0), fill)).rgbAt(LEFT_AT, MID_ROW)
+    val written = probe.written(composition(MediaSource.Image(ImageSource.ofPath(file.path), LENGTH), fill))
+
+    assertBlend(written.rgbAt(LEFT_AT, MID_ROW), written.rgbAt(RIGHT_AT, MID_ROW), clear)
+  }
 
   @Test
   fun aHalfTransparentPictureOverABlurredFillReadsTheSharedBlendOfItsOwnCover() =
@@ -88,6 +141,149 @@ class AndroidSourceAlphaMediaTest {
         assertWithin(drawn.rgbAt(at, MID_ROW), Triple(cover[0], cover[1], cover[2]), "at $at")
       }
     }
+
+  @Test
+  fun aVp9WebmOverASolidFillReadsItsRampAlphaAtEveryStop() =
+    runTest(timeout = TIMEOUT) {
+      val clip = Clip(ramp("ramp-vp9.webm", WebmAlphaClips.RAMP_VP9))
+
+      assertRamp(
+        listOf(clip),
+        listOf(Stop(200.milliseconds, 2), Stop(700.milliseconds, 7), Stop(2200.milliseconds, 22)),
+      )
+    }
+
+  @Test
+  fun aVp8WebmOverASolidFillReadsItsRampAlpha() =
+    runTest(timeout = TIMEOUT) {
+      val clip = Clip(ramp("ramp-vp8.webm", WebmAlphaClips.RAMP_VP8))
+
+      assertRamp(listOf(clip), listOf(Stop(500.milliseconds, 5), Stop(1700.milliseconds, 17)))
+    }
+
+  @Test
+  fun aVp9WebmSecondInASequenceReadsItsOwnRampNotTheCompositionClock() =
+    runTest(timeout = TIMEOUT) {
+      val source = ramp("ramp-vp9.webm", WebmAlphaClips.RAMP_VP9)
+      val length = RAMP_LENGTH
+
+      assertRamp(
+        listOf(Clip(source), Clip(source)),
+        listOf(Stop(length + 300.milliseconds, 3), Stop(length + 1400.milliseconds, 14)),
+      )
+    }
+
+  @Test
+  fun aVp9WebmTrimmedOffAKeyFrameReadsTheRampFromTheTrim() =
+    runTest(timeout = TIMEOUT) {
+      val source = ramp("ramp-vp9.webm", WebmAlphaClips.RAMP_VP9)
+      val clip = Clip(source, TimeRange.of(330.milliseconds, RAMP_LENGTH))
+
+      assertRamp(listOf(clip), listOf(Stop(400.milliseconds, 7), Stop(1200.milliseconds, 15)))
+    }
+
+  @Test
+  fun aVp9WebmAtDoubleSpeedReadsTheRampAtTwiceThePace() =
+    runTest(timeout = TIMEOUT) {
+      val clip = Clip(ramp("ramp-vp9.webm", WebmAlphaClips.RAMP_VP9), speed = ClipSpeed.Constant(2.0))
+
+      assertRamp(listOf(clip), listOf(Stop(300.milliseconds, 6), Stop(1000.milliseconds, 20)))
+    }
+
+  @Test
+  fun aVp9WebmOnALoopPassReadsItsRampFromTheStartOfThePass() =
+    runTest(timeout = TIMEOUT) {
+      val clip = Clip(ramp("ramp-vp9.webm", WebmAlphaClips.RAMP_VP9))
+
+      assertRamp(
+        listOf(clip),
+        listOf(Stop(RAMP_LENGTH + 700.milliseconds, 7), Stop(RAMP_LENGTH + 1400.milliseconds, 14)),
+        looping = true,
+      )
+    }
+
+  @Test
+  fun aVp9WebmOverABlurredFillPutsItsFrameAlphaIntoTheCover() =
+    runTest(timeout = TIMEOUT) {
+      val clips = listOf(Clip(ramp("ramp-vp9.webm", WebmAlphaClips.RAMP_VP9)))
+      val exported = probe.export(Composition(listOf(Track(clips)), fill = Fill.Blurred(radius = RADIUS, dim = 0f)))
+
+      val early = probe.frame(exported, 200.milliseconds)
+      val late = probe.frame(exported, 2200.milliseconds)
+      val row = (early.height * NEAR_BOUNDARY_ROW).toInt()
+
+      withClue("the cover has to follow the alpha of the frame under it") {
+        Color.red(
+          late.getPixel(late.width / 2, row),
+        ) - Color.red(early.getPixel(early.width / 2, row)) shouldBeGreaterThan
+          MIN_COVER_GAP * 2
+      }
+    }
+
+  private class Stop(
+    val at: Duration,
+    val sourceFrame: Int,
+  )
+
+  private suspend fun assertRamp(
+    clips: List<Clip>,
+    stops: List<Stop>,
+    looping: Boolean = false,
+  ) {
+    val tracks =
+      if (looping) {
+        val underlay = MediaSource.ofPath(probe.fixtureFile(UNDERLAY).path)
+        listOf(
+          Track(clips, looping = true),
+          Track(listOf(Clip(underlay, trim = TimeRange.of(Duration.ZERO, UNDERLAY_RUN))), content = TrackContent.Audio),
+        )
+      } else {
+        listOf(Track(clips))
+      }
+    val overBlack = probe.export(Composition(tracks, fill = Fill.Solid(BLACK)))
+    val overWhite = probe.export(Composition(tracks, fill = Fill.Solid(WHITE)))
+    for (stop in stops) {
+      val black = probe.frame(overBlack, stop.at)
+      val white = probe.frame(overWhite, stop.at)
+      for ((row, alpha) in listOf(
+        TOP_ROW to WebmAlphaClips.alphaAt(stop.sourceFrame),
+        BOTTOM_ROW to WebmAlphaClips.bottomAlphaAt(stop.sourceFrame),
+      )) {
+        val at = Pair(black.width / 2, (black.height * row).toInt())
+        val whitePixel = white.getPixel(at.first, at.second)
+        val blackPixel = black.getPixel(at.first, at.second)
+        val read =
+          listOf(
+            Color.red(whitePixel) - Color.red(blackPixel),
+            Color.green(whitePixel) - Color.green(blackPixel),
+            Color.blue(whitePixel) - Color.blue(blackPixel),
+          ).average()
+        val expected = blendOverFill(0, alpha, WHITE_CODE) - blendOverFill(0, alpha, 0)
+        withClue("at ${stop.at}, source frame ${stop.sourceFrame}, row $row, read $read, expected $expected") {
+          abs(read - expected) shouldBeLessThanOrEqual RAMP_ALPHA_CODES
+        }
+        val colour = if (row == TOP_ROW) TOP_COLOUR else BOTTOM_COLOUR
+        assertWithin(
+          Triple(Color.red(blackPixel), Color.green(blackPixel), Color.blue(blackPixel)),
+          Triple(
+            blendOverFill(colour.first, alpha, 0),
+            blendOverFill(colour.second, alpha, 0),
+            blendOverFill(colour.third, alpha, 0),
+          ),
+          "over black at ${stop.at}, row $row",
+        )
+      }
+    }
+  }
+
+  private fun ramp(
+    name: String,
+    encoded: String,
+  ): MediaSource {
+    val file = File(probe.context.cacheDir, name)
+    file.writeAtomically { it.write(KotlinBase64.decode(encoded)) }
+    return MediaSource.ofPath(file.path)
+  }
 
   private fun assertWithin(
     read: Triple<Int, Int, Int>,
@@ -159,6 +355,8 @@ class AndroidSourceAlphaMediaTest {
     const val WARM = 0xE61E1E
     const val COOL = 0x1E1EE6
     val SLATE = ArgbColor(0xFF2F4F6F)
+    const val HEIC_MIN_API = 28
+    const val AVIF_MIN_API = 34
     const val OPAQUE_ALPHA = 255
     const val HALF_ALPHA = 128
     const val ALPHA_SHIFT = 24
@@ -172,6 +370,18 @@ class AndroidSourceAlphaMediaTest {
     const val NEAR_EDGE_AT = 0.6f
     const val CLEAR_RADIUS = 0.25f
     const val MID_ROW = 0.5f
+    const val NEAR_BOUNDARY_ROW = 0.45
     const val MIN_COVER_GAP = 12
+    val RAMP_LENGTH = 3.seconds
+    val UNDERLAY_RUN = 5_300.milliseconds
+    const val UNDERLAY = "android_export_long.mp4"
+    val BLACK = ArgbColor(0xFF000000)
+    val WHITE = ArgbColor(0xFFFFFFFF)
+    const val WHITE_CODE = 255
+    const val TOP_ROW = 0.25
+    const val BOTTOM_ROW = 0.75
+    const val RAMP_ALPHA_CODES = 4.0
+    val TOP_COLOUR = Triple(199, 39, 39)
+    val BOTTOM_COLOUR = Triple(40, 39, 199)
   }
 }

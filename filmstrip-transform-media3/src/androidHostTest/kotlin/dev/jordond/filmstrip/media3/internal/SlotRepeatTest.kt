@@ -241,6 +241,18 @@ class SlotRepeatTest {
   }
 
   @Test
+  fun `a frame released after the program is released is not given back`() {
+    val program = programOf(mapOf(0L to listOf(33_333L)))
+    program.queueInputFrame(GL, FRAME, 0L)
+
+    program.release()
+    program.releaseOutputFrame(FRAME)
+    program.releaseOutputFrame(FRAME)
+
+    rig.processed.shouldBeEmpty()
+  }
+
+  @Test
   fun `two effects over the same repeats are equal and effects over other repeats are not`() {
     SlotRepeat(mapOf(0L to listOf(1L)), 0L, 1L) shouldBe SlotRepeat(mapOf(0L to listOf(1L)), 0L, 1L)
     SlotRepeat(mapOf(0L to listOf(1L)), 0L, 1L) shouldNotBe SlotRepeat(emptyMap(), 0L, 1L)

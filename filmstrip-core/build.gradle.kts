@@ -66,6 +66,7 @@ kotlin {
     commonTest {
       kotlin.srcDir("../filmstrip-test-fixtures/src/primedAudio/kotlin")
       kotlin.srcDir("../filmstrip-test-fixtures/src/animatedPictures/kotlin")
+      kotlin.srcDir("../filmstrip-test-fixtures/src/webmAlpha/kotlin")
     }
 
     val imageProbeTest = create("imageProbeTest") { dependsOn(commonTest.get()) }

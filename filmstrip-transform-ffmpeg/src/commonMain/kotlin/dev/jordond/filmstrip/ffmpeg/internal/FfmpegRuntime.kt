@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.concatListText
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.listablePath
 import dev.jordond.filmstrip.ffmpeg.internal.probe.FirstFrame
+import dev.jordond.filmstrip.ffmpeg.internal.probe.LayerRead
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PASS_PACKET_READ
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PASS_PROBE_MARGIN
 import dev.jordond.filmstrip.ffmpeg.internal.probe.PROBE_ARGUMENTS
@@ -24,10 +25,14 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.probe.UNLISTED_PACKETS
 import dev.jordond.filmstrip.ffmpeg.internal.probe.copyPacketArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.firstFrameArguments
+import dev.jordond.filmstrip.ffmpeg.internal.probe.keepingAlpha
+import dev.jordond.filmstrip.ffmpeg.internal.probe.layeredFirstFrameArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.movieLengthAt
 import dev.jordond.filmstrip.ffmpeg.internal.probe.packetCapReason
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseCopyPacket
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseFirstFrame
+import dev.jordond.filmstrip.ffmpeg.internal.probe.parseLayerRead
+import dev.jordond.filmstrip.ffmpeg.internal.probe.parseLayeredFirstFrame
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseMediaInfo
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parsePassPacket
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseSdColor
@@ -39,6 +44,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.passPacketCap
 import dev.jordond.filmstrip.ffmpeg.internal.probe.passProbeArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.provenEntry
 import dev.jordond.filmstrip.ffmpeg.internal.probe.syncSampleArguments
+import dev.jordond.filmstrip.ffmpeg.internal.probe.withLibvpxAlpha
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.DEFAULT_BYTES_ROOT
 import dev.jordond.filmstrip.ffmpeg.internal.process.FileStamp
@@ -58,6 +64,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.exclusively
 import dev.jordond.filmstrip.ffmpeg.internal.process.fileStampOf
 import dev.jordond.filmstrip.ffmpeg.internal.process.probeDeadline
 import dev.jordond.filmstrip.ffmpeg.internal.process.probeExpiredReason
+import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.transform.internal.ProbeOperation
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacket
@@ -85,6 +92,7 @@ internal class FfmpegRuntime private constructor(
 
   private val colorReads = mutableMapOf<String, Stamped<ColorRead>>()
   private val sourceStarts = mutableMapOf<String, Stamped<SourceStart>>()
+  private val layerReads = mutableMapOf<String, Stamped<LayerRead>>()
   private val syncSampleLock = Mutex()
   private val syncSamples = mutableMapOf<Triple<String, FileStamp?, Duration>, Duration?>()
   private val firstFrameLock = Mutex()
@@ -199,16 +207,23 @@ internal class FfmpegRuntime private constructor(
   suspend fun firstFrame(
     toolchain: Toolchain,
     path: String,
+    layered: Boolean = false,
   ): ProbeAnswer<FirstFrame> =
     firstFrameLock.withLock {
       val stamp = stampOf(path)
       firstFrames[path]?.valueAt(stamp)?.let { return@withLock ProbeAnswer.Answered(it) }
       firstFrameSpawns++
       val timeout = deadline(Duration.ZERO)
-      val output = capture(firstFrameArguments(toolchain, path), timeout)
+      val arguments = if (layered) layeredFirstFrameArguments(toolchain, path) else firstFrameArguments(toolchain, path)
+      val output = capture(arguments, timeout)
       if (output.timedOut) return@withLock expired(ProbeOperation.FIRST_FRAME_DECODE, timeout)
       val ran = output.started && output.exitCode == 0
-      val found = if (ran) parseFirstFrame(output.stdout, output.stderr) else FirstFrame.Damaged
+      val found =
+        when {
+          layered -> parseLayeredFirstFrame(output.stdout, output.stderr)
+          ran -> parseFirstFrame(output.stdout, output.stderr)
+          else -> FirstFrame.Damaged
+        }
       ProbeAnswer.Answered(found.also { firstFrames[path] = Stamped(stamp, it) })
     }
 
@@ -382,6 +397,7 @@ internal class FfmpegRuntime private constructor(
   ) {
     colorReads[path] = Stamped(stamp, colorReadOf(stdout))
     parseSourceStart(stdout)?.let { sourceStarts[path] = Stamped(stamp, it) }
+    parseLayerRead(stdout)?.let { layerReads[path] = Stamped(stamp, it) }
   }
 
   private suspend fun readStreams(
@@ -412,6 +428,7 @@ internal class FfmpegRuntime private constructor(
           probes.remove(path)
           colorReads.remove(path)
           sourceStarts.remove(path)
+          layerReads.remove(path)
         } else {
           probes[path] = Stamped(stamp, held)
         }
@@ -513,20 +530,35 @@ internal class FfmpegRuntime private constructor(
     path: String,
     info: MediaInfo,
   ): ProbeOutcome {
-    val video = info.video ?: return ProbeOutcome.Read(info)
-    return when (val decode = firstFrame(toolchain, path)) {
+    val probed = info.video ?: return ProbeOutcome.Read(info)
+    val kept = withKeptAlpha(toolchain, path, info)
+    val layered = isLayered(path, probed.codec.kind)
+    return when (val decode = firstFrame(toolchain, path, layered)) {
       is ProbeAnswer.Expired -> {
         ProbeOutcome.Expired(decode.operation, decode.deadline, decode.reason)
       }
       is ProbeAnswer.Answered -> {
         when (decode.value) {
-          FirstFrame.Decodes -> ProbeOutcome.Read(info)
-          FirstFrame.Damaged -> ProbeOutcome.Undecodable
-          FirstFrame.NoDecoder -> ProbeOutcome.NoDecoder(info, video.codec.name)
+          FirstFrame.Decodes -> ProbeOutcome.Read(kept)
+          FirstFrame.DecodesWithAlpha -> ProbeOutcome.Read(kept.keepingAlpha())
+          FirstFrame.Damaged -> ProbeOutcome.Undecodable(layered, toolchain.version)
+          FirstFrame.NoDecoder -> ProbeOutcome.NoDecoder(kept, probed.codec.name)
         }
       }
     }
   }
+
+  private suspend fun isLayered(
+    path: String,
+    codec: CodecKind,
+  ): Boolean =
+    codec == CodecKind.Hevc && (probeLock.withLock { layerReads[path]?.valueAt(stampOf(path)) }?.viewCount ?: 0) >= 2
+
+  private suspend fun withKeptAlpha(
+    toolchain: Toolchain,
+    path: String,
+    info: MediaInfo,
+  ): MediaInfo = info.withLibvpxAlpha(probeLock.withLock { layerReads[path]?.valueAt(stampOf(path)) }, toolchain)
 
   companion object {
     private const val BT709_MATRIX = "bt709"
