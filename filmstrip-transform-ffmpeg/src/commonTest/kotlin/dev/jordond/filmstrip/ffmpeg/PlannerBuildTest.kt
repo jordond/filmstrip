@@ -289,6 +289,7 @@ class PlannerBuildTest : PlannerCase() {
   fun `reports its own parity and not the mobile table`() {
     FfmpegParity.of(EffectIds.SCALE) shouldBe EffectParity.Approximate
     FfmpegParity.of(EffectIds.ROTATE) shouldBe EffectParity.Exact
+    FfmpegParity.of(EffectIds.KEN_BURNS) shouldBe EffectParity.Exact
     FfmpegParity.of(EffectIds.BRIGHTNESS) shouldBe EffectParity.Exact
     FfmpegParity.of(EffectIds.TEXT_OVERLAY) shouldBe EffectParity.Approximate
     FfmpegParity.of(EffectIds.GAUSSIAN_BLUR) shouldBe EffectParity.Approximate

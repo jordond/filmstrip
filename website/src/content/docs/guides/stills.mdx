@@ -77,8 +77,10 @@ your job.
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="encode" />
 
 <Aside type="note" title="Limits">
-- `StillFormat.Webp` is only written on Android and in a browser. The JVM refuses it with `UnsupportedStillFormat`, and
-  Apple refuses it because ImageIO has no WebP writer. Use `Png` or `Jpeg` in code that has to run everywhere.
+- `StillFormat.Webp` is written on Android and in a browser. On the JVM it is written from a frame the ffmpeg backend
+  rendered, when that ffmpeg was built with `libwebp`, which the bundled build always is. Any other frame on the JVM
+  is refused with `UnsupportedStillFormat`, naming `libwebp`, and Apple refuses it because ImageIO has no WebP writer.
+  Use `Png` or `Jpeg` in code that has to run everywhere.
 - A browser has no file system. A `MediaSink.Uri` gives you a `MediaOutput.ObjectUrl` that you own and have to
   revoke, and a `MediaSink.Path` or `MediaSink.Temporary` starts a download and reports a `MediaOutput.Download`.
 - A height that would scale a frame past the largest still filmstrip encodes, 3840x2160, is held to that size.

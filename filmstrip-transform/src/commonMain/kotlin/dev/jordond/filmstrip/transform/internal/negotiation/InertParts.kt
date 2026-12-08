@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.effects.color.fusedColorMatrices
 import dev.jordond.filmstrip.effects.color.identityColorRuns
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.CropRect
+import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.keepsWholeFrame
 import dev.jordond.filmstrip.effects.overlay.OverlayEffect
@@ -303,6 +304,9 @@ private fun EffectSpec.changesNoGeometry(reaches: List<Reach>): Boolean =
     }
     is CropRect -> {
       rect == NormalizedRect.Full
+    }
+    is KenBurns -> {
+      from == NormalizedRect.Full && to == NormalizedRect.Full
     }
     is Crop -> {
       reaches.isNotEmpty() &&

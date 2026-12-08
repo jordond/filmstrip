@@ -52,6 +52,85 @@ class StillEncodeJvmTest {
       failure.format shouldBe StillFormat.Webp
       withClue(failure.message) { failure.message.contains("Webp").shouldBeTrue() }
       withClue(failure.message) { failure.message.contains("ImageIO").shouldBeTrue() }
+      withClue(failure.message) { failure.message.contains("libwebp").shouldBeTrue() }
+    }
+
+  @Test
+  fun `webp hands the encoder the scaled pixels and the quality the spec clamps to`() =
+    runTest {
+      for (quality in listOf(37, 150)) {
+        val encoder = RecordingEncoder(WebpBytes.Written(WEBP_BYTES))
+        val spec = StillSpec(format = StillFormat.Webp, heightPx = FRAME_HEIGHT / 2, quality = quality)
+        val wanted = stillSizeOf(Size(FRAME_WIDTH, FRAME_HEIGHT), spec.heightPx)
+
+        solidFrame(COLOR, encoder).use { it.encodeStill(spec) }
+
+        val call = encoder.calls.single()
+        call.size shouldBe wanted
+        call.rgba.size shouldBe wanted.width * wanted.height * RGBA
+        call.qualityPercent shouldBe spec.qualityPercent
+        call.rgba.take(RGBA) shouldBe listOf(0x33.toByte(), 0x66.toByte(), 0xCC.toByte(), 0xFF.toByte())
+      }
+    }
+
+  @Test
+  fun `webp bytes the encoder wrote come back as the still`() =
+    runTest {
+      val encoder = RecordingEncoder(WebpBytes.Written(WEBP_BYTES))
+
+      val encoded = solidFrame(COLOR, encoder).use { it.encodeStill(StillSpec(format = StillFormat.Webp)) }
+
+      val success = encoded as StillBytes.Success
+      success.bytes shouldBe WEBP_BYTES
+      success.format shouldBe StillFormat.Webp
+      success.size shouldBe Size(FRAME_WIDTH, FRAME_HEIGHT)
+    }
+
+  @Test
+  fun `an encoder that cannot write webp is refused by name with its own words`() =
+    runTest {
+      val encoder = RecordingEncoder(WebpBytes.Unavailable(REASON))
+
+      val encoded = solidFrame(COLOR, encoder).use { it.encodeStill(StillSpec(format = StillFormat.Webp)) }
+
+      val failure = (encoded as StillBytes.Failure).error as FilmstripError.UnsupportedStillFormat
+      failure.format shouldBe StillFormat.Webp
+      withClue(failure.message) { failure.message.contains(REASON).shouldBeTrue() }
+    }
+
+  @Test
+  fun `a write the encoder failed comes back as that error`() =
+    runTest {
+      val error = FilmstripError.Underlying(null, "the encoder fell over")
+      val encoder = RecordingEncoder(WebpBytes.Failed(error))
+
+      val encoded = solidFrame(COLOR, encoder).use { it.encodeStill(StillSpec(format = StillFormat.Webp)) }
+
+      (encoded as StillBytes.Failure).error shouldBe error
+    }
+
+  @Test
+  fun `png and jpeg never reach the webp encoder`() =
+    runTest {
+      val encoder = RecordingEncoder(WebpBytes.Written(WEBP_BYTES))
+
+      for (format in listOf(StillFormat.Png, StillFormat.Jpeg)) {
+        solidFrame(COLOR, encoder).use { it.encodeStill(StillSpec(format = format)) }
+      }
+
+      encoder.calls.size shouldBe 0
+    }
+
+  @Test
+  fun `a closed frame is refused as closed and never reaches the webp encoder`() =
+    runTest {
+      val encoder = RecordingEncoder(WebpBytes.Written(WEBP_BYTES))
+      val closed = solidFrame(COLOR, encoder).apply { close() }
+
+      val encoded = closed.encodeStill(StillSpec(format = StillFormat.Webp))
+
+      (encoded as StillBytes.Failure).error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+      encoder.calls.size shouldBe 0
     }
 
   @Test
@@ -170,22 +249,52 @@ class StillEncodeJvmTest {
     const val BYTE = 0xFF
     const val TOLERANCE = 8
     const val CHANNEL = 256
+    const val RGBA = 4
+    const val REASON = "The ffmpeg at /opt/none, which has no libwebp encoder,"
+    val WEBP_BYTES = byteArrayOf(1, 2, 3)
 
     val CHANNELS = listOf(16, 8, 0)
 
-    fun solidFrame(color: Int): PlatformImage = frame { _, _ -> color }
+    fun solidFrame(
+      color: Int,
+      encoder: StillEncoder? = null,
+    ): PlatformImage = frame(encoder) { _, _ -> color }
 
     fun gradientFrame(): PlatformImage =
       frame { x, y -> ALPHA or ((x * 7 % CHANNEL) shl 16) or ((y * 13 % CHANNEL) shl 8) or ((x * y) % CHANNEL) }
 
-    fun frame(color: (Int, Int) -> Int): PlatformImage {
+    fun frame(
+      encoder: StillEncoder? = null,
+      color: (Int, Int) -> Int,
+    ): PlatformImage {
       val image = BufferedImage(FRAME_WIDTH, FRAME_HEIGHT, BufferedImage.TYPE_INT_ARGB)
       for (y in 0 until FRAME_HEIGHT) {
         for (x in 0 until FRAME_WIDTH) {
           image.setRGB(x, y, color(x, y))
         }
       }
-      return PlatformImage(image)
+      return PlatformImage(image, encoder)
+    }
+  }
+
+  private class RecordingEncoder(
+    private val answer: WebpBytes,
+  ) : StillEncoder {
+    class Call(
+      val rgba: ByteArray,
+      val size: Size,
+      val qualityPercent: Int,
+    )
+
+    val calls = mutableListOf<Call>()
+
+    override suspend fun webp(
+      rgba: ByteArray,
+      size: Size,
+      qualityPercent: Int,
+    ): WebpBytes {
+      calls += Call(rgba, size, qualityPercent)
+      return answer
     }
   }
 }

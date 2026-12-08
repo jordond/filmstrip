@@ -138,17 +138,19 @@ the bars and any transparent part of the frame stay exactly as they are there to
 
 ## Pan and zoom
 
-`kenBurns` travels between two regions of the frame over the clip's length. It's marked `@ExperimentalFilmstripApi`.
+`kenBurns` travels between two regions of the frame over the clip's length.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Effects.kt" region="ken-burns" />
 
 A region whose shape differs from the frame's stretches to fill it. Its result depends on where a frame sits in the clip,
 so the effect is only valid on a clip. A plan refuses it on a track, on the composition and on a clip of a looping track.
+A pan from the whole frame to the whole frame shows the frame as it is, so the plan leaves it out and says so.
 
 ## Limits
 
 - The browser only turns a frame by whole quarter turns, and refuses any other `rotate` angle by name.
-- The ffmpeg backend refuses `kenBurns`, since it has no per-frame crop.
+- The ffmpeg backend draws `kenBurns` on the CPU, once for every frame, so a pan costs more there than on a GPU. See
+  [Filters are heavy on ffmpeg](/reference/limits/#filters).
 - An effect or a blurred fill on the ffmpeg backend is refused by name when the build lacks a filter it runs on, like
   `convolution` for `blur`, or `convolution`, `fillborders`, `pad` and `transpose` for `Fill.Blur`.
 - On Apple, `blur` and `vignette` run a Core Image Metal kernel, which takes an Apple6 GPU on iOS or macOS 12. A device

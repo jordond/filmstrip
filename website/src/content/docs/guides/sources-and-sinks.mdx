@@ -49,7 +49,8 @@ A finished export or still reports a `MediaOutput`, which is where the file is r
 `toSourceOrNull()` turns an output back into a source to probe, preview or edit again, and is null for a `Download`.
 
 <Aside>
-The temporary file is yours once the export finishes. filmstrip never deletes it.
+The temporary file is yours once the export finishes. filmstrip never deletes it. On ffmpeg it is readable by its owner
+only, and an export that is refused, fails or is cancelled removes it.
 </Aside>
 
 ## Okio and kotlinx-io

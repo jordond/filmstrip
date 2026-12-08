@@ -11,7 +11,6 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
-import kotlin.random.Random
 
 internal class Scratch private constructor(
   private val directory: Path,
@@ -38,6 +37,8 @@ internal class Scratch private constructor(
     return target.toString()
   }
 
+  fun reserve(extension: String): String = Path(directory, "asset${counter++}.$extension").toString()
+
   fun delete() {
     runCatching {
       SystemFileSystem.list(directory).forEach { SystemFileSystem.delete(it, mustExist = false) }
@@ -49,6 +50,7 @@ internal class Scratch private constructor(
     class Ready(
       val path: String,
       val output: MediaOutput,
+      val temporary: Boolean = false,
     ) : SinkResult
 
     class Refused(
@@ -57,18 +59,12 @@ internal class Scratch private constructor(
   }
 
   companion object {
-    fun create(root: Path = SystemTemporaryDirectory): Scratch {
-      val directory = Path(root, "filmstrip-${Random.nextToken()}")
-      SystemFileSystem.createDirectories(directory)
-      if (SystemFileSystem.metadataOrNull(directory)?.isDirectory != true) {
-        throw IOException("The scratch directory $directory could not be created.")
-      }
-      return Scratch(directory)
-    }
+    fun create(root: Path = SystemTemporaryDirectory): Scratch = Scratch(createPrivateDirectory(root))
 
     fun resolveSink(
       sink: MediaSink,
       extension: String,
+      root: Path = SystemTemporaryDirectory,
     ): SinkResult =
       when (val arm = sink) {
         is MediaSink.Path -> {
@@ -83,8 +79,12 @@ internal class Scratch private constructor(
           }
         }
         is MediaSink.Temporary -> {
-          val path = Path(SystemTemporaryDirectory, "filmstrip-export-${Random.nextToken()}.$extension").toString()
-          SinkResult.Ready(path, MediaOutput.File(path))
+          try {
+            val path = createPrivateFile(root, "filmstrip-export-", extension).toString()
+            SinkResult.Ready(path, MediaOutput.File(path), temporary = true)
+          } catch (failure: IOException) {
+            SinkResult.Refused(scratchFailure(failure))
+          }
         }
       }
   }
@@ -93,7 +93,3 @@ internal class Scratch private constructor(
 internal const val NOT_A_FILE_URL: String =
   "This backend writes to file URLs only. Copy the result out of a MediaSink.Temporary export to " +
     "reach anywhere else."
-
-private fun Random.nextToken(): String = nextLong(0, Long.MAX_VALUE).toString(RADIX)
-
-private const val RADIX = 36

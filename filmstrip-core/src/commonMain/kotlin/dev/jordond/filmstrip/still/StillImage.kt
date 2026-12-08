@@ -56,6 +56,9 @@ public sealed interface StillResult {
  * The frame stays open, so closing it is still the caller's job. A [StillSpec.heightPx] that
  * differs from the frame's own height scales it on the way out, keeping the frame's aspect.
  *
+ * On the JVM, [StillFormat.Webp] encodes only a frame an ffmpeg backend rendered, through that backend's ffmpeg when it
+ * has `libwebp`. Any other frame is refused with [dev.jordond.filmstrip.FilmstripError.UnsupportedStillFormat].
+ *
  * @param spec What the encoded still should look like.
  * @return The encoded bytes, or why they could not be produced.
  */

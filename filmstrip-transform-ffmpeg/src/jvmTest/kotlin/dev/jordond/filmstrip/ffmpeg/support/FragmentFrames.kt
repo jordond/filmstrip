@@ -99,6 +99,12 @@ internal fun fragmentFrame(
   }
 }
 
+internal fun fragmentFrame(
+  source: String,
+  frame: Size,
+  chain: String,
+): Yuv420Frame = fragmentFrame("$source,$chain", frame)
+
 private fun graphOf(
   source: String,
   branches: List<FilterBranch>,

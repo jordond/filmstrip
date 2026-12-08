@@ -67,7 +67,7 @@ internal class FfmpegThumbnailSource(
           )
 
       return FrameResult.Success(
-        image = PlatformImage(frame.pixels.toBufferedImage(plan.resolved.output.size)),
+        image = PlatformImage(frame.pixels.toBufferedImage(plan.resolved.output.size), planner.stillEncoder),
         presentationTime = frame.position,
       )
     } finally {

@@ -15,6 +15,7 @@ internal object FfmpegParity {
       EffectIds.FLIP to EffectParity.Exact,
       EffectIds.CROP to EffectParity.Exact,
       EffectIds.CROP_RECT to EffectParity.Exact,
+      EffectIds.KEN_BURNS to EffectParity.Exact,
       EffectIds.BRIGHTNESS to EffectParity.Exact,
       EffectIds.RGB_ADJUSTMENT to EffectParity.Exact,
       EffectIds.CONTRAST to EffectParity.Exact,

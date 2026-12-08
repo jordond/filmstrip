@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.docs.guides
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
@@ -111,7 +110,6 @@ internal fun colorEffects(): Composition {
   return composition
 }
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun panAndZoom(): Composition {
   // region ken-burns
   val composition =

@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.effects.filters.internal.FilterNoise
 import dev.jordond.filmstrip.effects.filters.internal.HASH_RANGE
 import dev.jordond.filmstrip.effects.filters.internal.HashExpression
 import dev.jordond.filmstrip.motion.Easing
+import dev.jordond.filmstrip.motion.pacedExpression
 import kotlin.math.max
 import kotlin.math.min
 
@@ -265,7 +266,7 @@ internal class TapePictureExpressions(
       val centre = "st(1,$elapsed/${params.trackingPeriodTicks});st(1,ld(1)-floor(ld(1)))"
       if (params.trackingSettleTicks == 0.0) return "$centre;$distance;$fade$on"
       val progress = "st(0,clip(($tick-$anchor)/${params.trackingSettleTicks},0,1))"
-      return "$progress;$centre;$distance;$fade*(1-${pacedExpression(params.trackingSettleEasing, "ld(0)")})$on"
+      return "$progress;$centre;$distance;$fade*(1-${params.trackingSettleEasing.pacedExpression("ld(0)")})$on"
     }
     val windowTicks = TapePictureSignal.trackWindowTicks
     val window = "floor($tick/$windowTicks)"

@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.effects.color.ColorMatrix
 import dev.jordond.filmstrip.effects.color.HueRotate
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
+import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
@@ -38,6 +39,7 @@ import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.style.TextStyle
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
@@ -155,6 +157,62 @@ class InertPlanTest {
     reasonsOf(same) shouldContainExactly listOf(EffectIds.CROP.value to InertReason.NoChangeToFrame)
     clipEffectsOf(same).shouldBeEmpty()
     reasonsOf(narrower).shouldBeEmpty()
+  }
+
+  @Test
+  fun `a pan from the whole frame to the whole frame is left out and named for every easing`() {
+    Easing.entries.forEach { easing ->
+      val edit = single(fixture.clip(effects = listOf(KenBurns(NormalizedRect.Full, NormalizedRect.Full, easing))))
+
+      reasonsOf(edit) shouldContainExactly listOf(EffectIds.KEN_BURNS.value to InertReason.NoChangeToFrame)
+      clipEffectsOf(edit).shouldBeEmpty()
+    }
+  }
+
+  @Test
+  fun `a pan that holds one region of the frame is kept`() {
+    val edit = single(fixture.clip(effects = listOf(KenBurns(REGION, REGION))))
+
+    reasonsOf(edit).shouldBeEmpty()
+    clipEffectsOf(edit).size shouldBe 1
+  }
+
+  @Test
+  fun `a pan that starts on the whole frame and ends on a region is kept`() {
+    val edit = single(fixture.clip(effects = listOf(KenBurns(NormalizedRect.Full, REGION))))
+
+    reasonsOf(edit).shouldBeEmpty()
+    clipEffectsOf(edit).size shouldBe 1
+  }
+
+  @Test
+  fun `a whole frame pan beside a crop drops only the pan`() {
+    val crop = Crop(AspectRatio(4, 3))
+    val both = single(fixture.clip(effects = listOf(crop, KenBurns(NormalizedRect.Full, NormalizedRect.Full))))
+    val alone = single(fixture.clip(effects = listOf(crop)))
+
+    reasonsOf(both) shouldContainExactly listOf(EffectIds.KEN_BURNS.value to InertReason.NoChangeToFrame)
+    clipEffectsOf(both).map { it.specId } shouldBe clipEffectsOf(alone).map { it.specId }
+    val withPan =
+      fixture
+        .resolve(both)
+        .tracks
+        .single()
+        .clips
+        .single()
+        .placement
+    val without =
+      fixture
+        .resolve(alone)
+        .tracks
+        .single()
+        .clips
+        .single()
+        .placement
+    withPan.drawnSize shouldBe without.drawnSize
+    withPan.drawnRect shouldBe without.drawnRect
+    withPan.canvasInFrame shouldBe without.canvasInFrame
+    withPan.fit shouldBe without.fit
   }
 
   @Test
@@ -545,6 +603,7 @@ class InertPlanTest {
   private companion object {
     val BLUR = Fill.Blurred(radius = 0.1f)
     val HALF = Brightness(0.5f)
+    val REGION = NormalizedRect(0.1f, 0.1f, 0.6f, 0.7f)
     val PLATE = ArgbColor(0xFF000000)
     val DISSOLVE = Transition(TransitionKind.Dissolve, 1.seconds)
     const val AUDIO_RATE = 48_000

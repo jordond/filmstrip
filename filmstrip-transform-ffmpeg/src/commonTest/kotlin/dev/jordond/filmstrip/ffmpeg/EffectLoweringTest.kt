@@ -7,7 +7,6 @@ import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.CropRect
 import dev.jordond.filmstrip.effects.geometry.Flip
-import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.effects.geometry.applyTo
@@ -105,15 +104,5 @@ class EffectLoweringTest : EffectLoweringCase() {
     resolver
       .resolve(TextOverlay("hello"), capabilities(), attributes())
       .shouldBeInstanceOf<EffectResolution.Unsupported>()
-  }
-
-  @Test
-  fun `refuses a pan by name`() {
-    val pan = KenBurns(NormalizedRect.Full, NormalizedRect(0.2f, 0.2f, 0.8f, 0.8f))
-
-    val resolution = resolver.resolve(pan, capabilities(), attributes())
-
-    resolution.shouldBeInstanceOf<EffectResolution.Unsupported>()
-    resolution.specId shouldBe EffectIds.KEN_BURNS
   }
 }

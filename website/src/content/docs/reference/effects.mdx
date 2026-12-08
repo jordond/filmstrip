@@ -12,7 +12,7 @@ to use them.
 | `flip`           | ✓       | ✓     | ✓             | ✓   |
 | `crop`           | ✓       | ✓     | ✓             | ✓   |
 | `scale`          | ✓       | ✓     | ✓             | ✓   |
-| `kenBurns`       | ✓       | ✓     | ✓             | ✗   |
+| `kenBurns`       | ✓       | ✓     | ✓             | ✓   |
 | `brightness`     | ✓       | ✓     | ✓             | ✓   |
 | `contrast`       | ✓       | ✓     | ✓             | ✓   |
 | `saturation`     | ✓       | ✓     | ✓             | ✓   |
@@ -51,7 +51,9 @@ angle.
 
 ### kenBurns
 
-ffmpeg refuses it.
+ffmpeg draws the pan with one `geq` node on the composition clock, so it runs on the CPU for every frame. Without a pan
+the same export ran at 52 fps at 1080p and 14 fps at 4K, and with one at 18 and 4.7. An RGB source goes through an 8 bit 4:4:4 frame before the pan, so its Y'CbCr planes land up to one code from the same
+clip with no pan, measured on ffmpeg against ffmpeg. That reads as up to 3 codes once the frame is back in RGB.
 
 ### Color effects
 

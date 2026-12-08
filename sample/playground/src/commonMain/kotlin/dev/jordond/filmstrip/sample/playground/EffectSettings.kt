@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.sample.playground
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.color.brightness
@@ -103,7 +102,6 @@ internal data class EffectSettings(
   fun showsLook(look: Look): Boolean = ColorControl.entries.all { value(it) == (look.values[it] ?: it.neutral) }
 }
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun effectsEdit(
   source: MediaSource,
   settings: EffectSettings,

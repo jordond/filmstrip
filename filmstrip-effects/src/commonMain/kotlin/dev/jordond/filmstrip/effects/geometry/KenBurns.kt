@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.effects.geometry
 
 import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.EffectId
@@ -35,7 +34,6 @@ import kotlin.time.Duration
  */
 @Immutable
 @Poko
-@ExperimentalFilmstripApi
 public class KenBurns(
   public val from: NormalizedRect,
   public val to: NormalizedRect,
@@ -60,7 +58,6 @@ public class KenBurns(
  * Valid on a clip alone, since the region it shows depends on where the frame sits inside that
  * clip.
  */
-@ExperimentalFilmstripApi
 public fun EffectsBuilder.kenBurns(
   from: NormalizedRect,
   to: NormalizedRect,
@@ -81,7 +78,6 @@ public fun EffectsBuilder.kenBurns(
  * @param span The clip's slot on that timeline.
  * @return The region that fills the frame at [time].
  */
-@ExperimentalFilmstripApi
 public fun KenBurns.regionAt(
   time: Duration,
   span: TimeRange,

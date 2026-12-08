@@ -166,6 +166,23 @@ internal class FilterFrames(
       Yuv420Frame(width, height, bytes)
     }
 
+  suspend fun planesOpenedAt(
+    composition: Composition,
+    slot: Int,
+    spec: ExportSpec = ExportSpec(),
+  ): Yuv420Frame =
+    rawFrameAt(
+      composition,
+      slot,
+      spec,
+      PLANES_ARGUMENTS,
+      1,
+      opensAt = slotTime(slot),
+      skip = 0,
+    ) { width, height, bytes ->
+      Yuv420Frame(width, height, bytes)
+    }
+
   suspend fun tenBitLumaAt(
     composition: Composition,
     slot: Int,
@@ -190,6 +207,8 @@ internal class FilterFrames(
     spec: ExportSpec,
     format: List<String>,
     bytesPerSample: Int,
+    opensAt: Duration = Duration.ZERO,
+    skip: Int = slot,
     frameOf: (width: Int, height: Int, bytes: ByteArray) -> T,
   ): T {
     val (toolchain, invocation) =
@@ -206,7 +225,7 @@ internal class FilterFrames(
             engine.runtime.config,
             invocation.inputs.map { scratch.resolve(it.source).path },
             invocation.sidecars.map { scratch.write(it) },
-            Duration.ZERO,
+            opensAt,
           ).flatMap { if (it == PREVIEW_PIXEL_FORMAT) format else listOf(it) }
           .readingGraphFrom(scratch)
       val size = invocation.output.size
@@ -214,7 +233,7 @@ internal class FilterFrames(
       val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
       val read =
         process.inputStream.run {
-          skipNBytes(bytes.toLong() * slot)
+          skipNBytes(bytes.toLong() * skip)
           readNBytes(bytes)
         }
       process.destroy()
@@ -257,6 +276,7 @@ internal class FilterFrames(
     seconds: Int = 2,
     container: String = "mkv",
     timescale: Int? = null,
+    codec: String = "ffv1",
   ): Clip {
     val image = imageOf(width, height) { x, _ -> source(x) }
     val still = File.createTempFile("filter-still", ".png").apply { deleteOnExit() }
@@ -293,7 +313,7 @@ internal class FilterFrames(
         *if (container == "mov") MOV_COLOUR_TAGS else emptyArray(),
         *timescale?.let { arrayOf("-video_track_timescale", "$it") }.orEmpty(),
         "-c:v",
-        "ffv1",
+        codec,
         "-pix_fmt",
         pixelFormat,
         video.path,

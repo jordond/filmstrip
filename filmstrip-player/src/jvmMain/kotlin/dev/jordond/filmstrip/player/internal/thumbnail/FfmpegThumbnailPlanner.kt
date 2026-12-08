@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.player.internal.HeightLowering
 import dev.jordond.filmstrip.player.internal.MISSING_FFMPEG
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.lowerAtHeight
+import dev.jordond.filmstrip.still.StillEncoder
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import kotlin.time.Duration
 
@@ -17,6 +18,8 @@ internal open class FfmpegThumbnailPlanner(
   components: FilmstripComponents,
 ) {
   private val engine = components.registeredFfmpegEngine()
+
+  open val stillEncoder: StillEncoder? get() = engine?.stillEncoder()
 
   suspend fun lower(request: ThumbnailRequest): PlanResult<HeightLowering, FilmstripError> =
     when (val engine = engine) {

@@ -3,7 +3,7 @@ package dev.jordond.filmstrip.ffmpeg.support
 internal class Yuv420Frame(
   val width: Int,
   val height: Int,
-  private val bytes: ByteArray,
+  val bytes: ByteArray,
 ) {
   fun luma(
     x: Int,

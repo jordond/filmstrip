@@ -42,12 +42,14 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.missingSource
 import dev.jordond.filmstrip.ffmpeg.internal.process.readablePath
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import dev.jordond.filmstrip.ffmpeg.internal.process.scratchFailure
+import dev.jordond.filmstrip.ffmpeg.internal.still.FfmpegStillEncoder
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.sinkParentRefusal
+import dev.jordond.filmstrip.still.StillEncoder
 import dev.jordond.filmstrip.transform.internal.EngineLowering
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.LoweredExport
@@ -73,6 +75,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.time.Duration
 
@@ -119,6 +122,17 @@ public class FfmpegExportEngine internal constructor(
   }
 
   private var reportedAvailable: Boolean? = null
+
+  /**
+   * An encoder that writes WebP stills through this engine's ffmpeg.
+   *
+   * It writes the picture with `libwebp` when the ffmpeg this engine resolved was built with it, and says it cannot
+   * when it was not. Each call to it spawns its own ffmpeg process, so one encoder serves any number of frames.
+   *
+   * @return The encoder, which holds this engine's runtime and scratch directory.
+   */
+  @InternalFilmstripApi
+  public fun stillEncoder(): StillEncoder = FfmpegStillEncoder(runtime, scratchRoot)
 
   override suspend fun capabilities(): CapabilitiesResult =
     when (val result = toolchain()) {
@@ -341,14 +355,27 @@ public class FfmpegExportEngine internal constructor(
     plan: ExportPlan,
     to: MediaSink,
   ) {
-    val (toolchain, planned, adjustments) = graph
-
     val extension = plan.output.container.fileExtension(audioOnly = plan.composition.audio == AudioSpec.AudioOnly)
     val sink =
-      when (val resolved = Scratch.resolveSink(to, extension)) {
+      when (val resolved = Scratch.resolveSink(to, extension, scratchRoot)) {
         is Scratch.SinkResult.Refused -> return send(ExportStatus.Failure(resolved.error))
         is Scratch.SinkResult.Ready -> resolved
       }
+    var delivered = false
+    try {
+      runResolved(graph, plan, sink) { delivered = true }
+    } finally {
+      if (sink.temporary && !delivered) SystemFileSystem.delete(Path(sink.path), mustExist = false)
+    }
+  }
+
+  private suspend fun ProducerScope<ExportStatus>.runResolved(
+    graph: FfmpegRun,
+    plan: ExportPlan,
+    sink: Scratch.SinkResult.Ready,
+    onDelivered: () -> Unit,
+  ) {
+    val (toolchain, planned, adjustments) = graph
     val outputPath = sink.path
     sinkParentRefusal(outputPath)?.let { return send(ExportStatus.Failure(it)) }
 
@@ -430,6 +457,7 @@ public class FfmpegExportEngine internal constructor(
         return send(ExportStatus.Failure(FilmstripError.Underlying(null, it)))
       }
 
+      onDelivered()
       send(
         ExportStatus.Success(
           output = sink.output,

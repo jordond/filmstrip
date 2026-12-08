@@ -1,19 +1,25 @@
 package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.still.StillEncoder
 import java.awt.image.BufferedImage
 
 /**
  * The JVM form, wrapping a [BufferedImage].
  *
  * The image belongs to this object. Nothing else may hold it after [close]. There is no native
- * buffer to free here, so [close] only drops the reference.
+ * buffer to free here, so [close] only drops the references to the image and to the encoder a frame carries to write
+ * WebP.
  */
 public actual class PlatformImage
   @InternalFilmstripApi
   constructor(
     private var image: BufferedImage?,
+    private var stillEncoder: StillEncoder?,
   ) : AutoCloseable {
+    @InternalFilmstripApi
+    public constructor(image: BufferedImage?) : this(image, null)
+
     public actual val widthPx: Int
       get() = image?.width ?: 0
 
@@ -21,6 +27,8 @@ public actual class PlatformImage
       get() = image?.height ?: 0
 
     public fun asBufferedImage(): BufferedImage? = image
+
+    internal fun encoderForStills(): StillEncoder? = stillEncoder
 
     public actual fun toRgba8888(): ByteArray {
       val source = image ?: return ByteArray(0)
@@ -42,6 +50,7 @@ public actual class PlatformImage
 
     actual override fun close() {
       image = null
+      stillEncoder = null
     }
   }
 

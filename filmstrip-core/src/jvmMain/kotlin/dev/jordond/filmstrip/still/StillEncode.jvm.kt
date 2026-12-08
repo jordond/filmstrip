@@ -32,7 +32,12 @@ internal actual suspend fun PlatformImage.encode(
           ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_JPEG_WRITER))
       }
       StillFormat.Webp -> {
-        StillBytes.Failure(unsupportedStillFormat(spec.format, TARGET))
+        val encoder = encoderForStills()
+        if (encoder == null) {
+          StillBytes.Failure(unsupportedStillFormat(spec.format, NO_WEBP_ENCODER))
+        } else {
+          webpBytes(encoder, source.prepared(spec.format, size), spec, size)
+        }
       }
     }
   }
@@ -47,6 +52,29 @@ internal actual suspend fun writeStill(
       writeStillFileUrl(bytes, uri, filePathOf(uri))
     }
   }
+
+private suspend fun webpBytes(
+  encoder: StillEncoder,
+  image: BufferedImage,
+  spec: StillSpec,
+  size: Size,
+): StillBytes {
+  val argb = image.getRGB(0, 0, size.width, size.height, null, 0, size.width)
+  val rgba = ByteArray(argb.size * BYTES_PER_PIXEL)
+  argb.forEachIndexed { index, pixel ->
+    val offset = index * BYTES_PER_PIXEL
+    rgba[offset] = (pixel shr RED_SHIFT).toByte()
+    rgba[offset + 1] = (pixel shr GREEN_SHIFT).toByte()
+    rgba[offset + 2] = pixel.toByte()
+    rgba[offset + 3] = (pixel shr ALPHA_SHIFT).toByte()
+  }
+
+  return when (val written = encoder.webp(rgba, size, spec.qualityPercent)) {
+    is WebpBytes.Written -> StillBytes.Success(written.bytes, size, spec.format)
+    is WebpBytes.Unavailable -> StillBytes.Failure(unsupportedStillFormat(spec.format, written.reason))
+    is WebpBytes.Failed -> StillBytes.Failure(written.error)
+  }
+}
 
 private fun BufferedImage.prepared(
   format: StillFormat,
@@ -95,7 +123,15 @@ private fun jpegBytes(
   }
 }
 
-private const val TARGET = "The JDK's ImageIO"
+private const val NO_WEBP_ENCODER = "The JDK's ImageIO, with no ffmpeg that has libwebp behind this frame,"
+
+private const val BYTES_PER_PIXEL = 4
+
+private const val ALPHA_SHIFT = 24
+
+private const val RED_SHIFT = 16
+
+private const val GREEN_SHIFT = 8
 
 private const val NO_PNG_WRITER = "ImageIO found no PNG writer on this JDK."
 

@@ -221,9 +221,10 @@ public sealed interface FilmstripError {
   /**
    * This target cannot write the still image format that was asked for.
    *
-   * [StillFormat.Webp] is the one that is not writable everywhere. Distinct from [BackendMissing],
-   * whose [BackendMissing.artifact] is a Maven coordinate: nothing a build file can add fixes this,
-   * so a caller that has to run on all four targets asks for another format instead.
+   * [StillFormat.Webp] is the one that is not writable everywhere. On the JVM it is written only for a frame an
+   * ffmpeg backend rendered, and only when that ffmpeg has `libwebp`. Distinct from [BackendMissing],
+   * whose [BackendMissing.artifact] is a Maven coordinate: no artifact adds an encoder to Apple or the
+   * JDK's own writers, so a caller that has to run on all four targets asks for another format instead.
    *
    * @property format The format the target refused.
    * @property message A human-readable description naming the target and the format.

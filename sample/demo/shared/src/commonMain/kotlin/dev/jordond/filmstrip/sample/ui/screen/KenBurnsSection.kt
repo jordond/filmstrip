@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
-
 package dev.jordond.filmstrip.sample.ui.screen
 
 import androidx.compose.foundation.Canvas
@@ -11,7 +9,6 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.compose.ui.CropBox
 import dev.jordond.filmstrip.compose.ui.CropBoxDefaults
 import dev.jordond.filmstrip.compose.ui.CropConstraint

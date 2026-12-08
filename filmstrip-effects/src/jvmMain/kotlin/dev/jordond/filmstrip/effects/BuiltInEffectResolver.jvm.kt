@@ -28,6 +28,7 @@ import dev.jordond.filmstrip.effects.geometry.Flip
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
+import dev.jordond.filmstrip.effects.geometry.kenBurnsFragment
 import dev.jordond.filmstrip.effects.geometry.retainedRect
 import dev.jordond.filmstrip.effects.geometry.turnedFrame
 import dev.jordond.filmstrip.effects.overlay.AnimatedGraph
@@ -129,7 +130,7 @@ public actual class BuiltInEffectResolver : EffectResolver {
         fragment(listOf(spec.rect.cropNode(attributes.inputSize)))
       }
       is KenBurns -> {
-        EffectResolution.Unsupported(spec.id, PAN_PENDING)
+        EffectResolution.Resolved(PlatformEffect(kenBurnsFragment(spec, attributes.span)))
       }
       is Scale -> {
         fragment(emptyList())
@@ -273,8 +274,3 @@ private const val FULL_TURN = 360
 private const val QUARTER_TURN = 90
 private const val HALF_TURN = 180
 private const val THREE_QUARTER_TURN = 270
-
-private const val PAN_PENDING =
-  "A pan moves the region it shows on every frame, and this backend resolves a crop to whole " +
-    "pixels once at plan time so that the plan and the export cannot disagree about the frame. " +
-    "The time-varying form has not landed here yet."
