@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3.internal.encoder
 
+import android.media.MediaCodecInfo
 import androidx.media3.transformer.VideoEncoderSettings
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
@@ -31,6 +32,26 @@ class VideoEncoderSettingsTest {
   @Test
   fun `a rate past media3's Int bitrate is held at Int MAX_VALUE`() {
     videoEncoderSettings(Bitrate(Long.MAX_VALUE), null).bitrate shouldBe Int.MAX_VALUE
+  }
+
+  @Test
+  fun `only vp9 is asked for a constant bitrate`() {
+    VideoCodec.entries.filter { usesConstantBitrate(it) } shouldBe listOf(VideoCodec.Vp9)
+  }
+
+  @Test
+  fun `a constant bitrate is passed to media3 as its mode and the default is not`() {
+    val planned = Bitrate.mbps(2)
+
+    videoEncoderSettings(planned, null, constantBitrate = true).bitrateMode shouldBe
+      MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
+    videoEncoderSettings(planned, null).bitrateMode shouldBe VideoEncoderSettings.DEFAULT.bitrateMode
+  }
+
+  @Test
+  fun `a constant bitrate is kept when the plan names no bitrate and no key frame spacing`() {
+    videoEncoderSettings(null, null, constantBitrate = true).bitrateMode shouldBe
+      MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
   }
 
   @Test

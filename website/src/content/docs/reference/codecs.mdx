@@ -14,13 +14,14 @@ to another and reports a `CodecFallback`. A `strict` spec refuses instead.
 | ------------ | ------- | ----- | ------- | --- |
 | `H264`       | ✓       | ✓     | ✓       | ✓   |
 | `Hevc`       | ✓       | ✓     | ✓       | ✓   |
-| `Vp9`        | ✗       | ✗     | ✓       | ✓   |
-| `Vp8`        | ✗       | ✗     | ✓       | ✓   |
+| `Vp9`        | ✓       | ✗     | ✓       | ✓   |
+| `Vp8`        | ✓       | ✗     | ✓       | ✓   |
 | `Av1`        | ✗       | ✗     | ✓       | ✓   |
 
 `Auto` tries H.264 and then HEVC. The browser tries H.264, then VP9, then HEVC. ffmpeg only writes VP9, VP8 and AV1
 when you ask for them, and only if its build has `libvpx-vp9`, `libvpx` or an AV1 encoder (`libsvtav1` or `libaom-av1`).
-The browser writes VP8 and AV1 only where its WebCodecs encoder reports them.
+The browser writes VP8 and AV1 only where its WebCodecs encoder reports them. Android writes VP9 and VP8 when you ask,
+from the device's own encoders.
 
 Keeping an HDR grade needs a specific codec, HEVC on Android, Apple and ffmpeg, and VP9 Profile 2 in the browser. See
 [HDR](/guides/hdr/#keeping-a-grade).
@@ -31,7 +32,7 @@ Keeping an HDR grade needs a specific codec, HEVC on Android, Apple and ffmpeg, 
 | ------------ | ------- | ----- | ---------------------- | ---------------- |
 | `Aac`        | ✓       | ✓     | Depends on the browser | ✓                |
 | `Alac`       | ✗       | ✗     | ✗                      | ✓                |
-| `Opus`       | ✗       | ✗     | Depends on the browser | ✓                |
+| `Opus`       | API 29+ | ✗     | Depends on the browser | ✓                |
 | `Mp3`        | ✗       | ✗     | ✗                      | ✓                |
 | `Flac`       | ✗       | ✗     | ✗                      | ✓                |
 | `Vorbis`     | ✗       | ✗     | ✗                      | `libvorbis` only |
@@ -64,8 +65,8 @@ What stops a copy is on [Limits](/reference/limits/#stream-copy).
 | Container | Android | Apple   | Chrome      | JVM (ffmpeg) |
 | --------- | ------- | ------- | ----------- | ------------ |
 | MP4       | ✓       | ✓       | ✓           | ✓            |
-| MOV       | ✗       | ✓       | ✓           | ✓            |
-| WebM      | ✗       | ✗       | ✓           | ✓            |
+| MOV       | ✓       | ✓       | ✓           | ✓            |
+| WebM      | ✓       | ✗       | ✓           | ✓            |
 
 - With none asked, filmstrip walks MP4, WebM, then MOV, over the containers the backend writes, and takes the first that
   carries both the video and the audio. VP8 and Vorbis end up in WebM and nearly everything else in MP4.
@@ -75,7 +76,7 @@ What stops a copy is on [Limits](/reference/limits/#stream-copy).
   AAC, ALAC and MP3. WebM carries VP8, VP9 and AV1 with Opus and Vorbis.
 - The container comes from the spec, never from the sink's name, so a sink named `out.mkv` holds MP4 unless WebM is
   asked for. A temporary sink is named after the container, and an audio-only MP4 is named `.m4a`.
-- A stream copy picks the same way, so a VP8 copy writes WebM. The browser copies into MP4, MOV and WebM. A turned
+- A stream copy picks the same way, so a VP8 copy writes WebM. Android and the browser copy into MP4, MOV and WebM. A turned
   source is never copied into WebM, which stores no rotation.
 
 ## Overlay pictures

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3.internal.encoder
 
 import android.content.Context
+import android.media.MediaCodecInfo
 import android.media.metrics.LogSessionId
 import android.os.Build
 import android.util.Log
@@ -17,6 +18,7 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.VideoEncoderSettings
 import com.google.common.collect.ImmutableList
 import dev.jordond.filmstrip.codec.Bitrate
+import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
@@ -31,6 +33,7 @@ internal class EncoderColor(
   private val log: (String) -> Unit = { Log.w(TAG, it) },
   private val sdkInt: Int = Build.VERSION.SDK_INT,
   private val frameRate: FrameRate? = null,
+  private val writesVpcC: Boolean = true,
 ) : Codec.EncoderFactory {
   /**
    * The encoder whose output was tagged with another color than media3 asked for, or null while none was.
@@ -58,20 +61,20 @@ internal class EncoderColor(
   override fun createForVideoEncoding(
     format: Format,
     logSessionId: LogSessionId?,
-  ): Codec = videoEncoderFor(format, logSessionId).also { videoEncoder = it.name }
+  ): Codec =
+    vp9Described(videoEncoderFor(format, logSessionId), pacedFormat(format), writesVpcC).also {
+      videoEncoder =
+        it.name
+    }
+
+  private fun pacedFormat(format: Format): Format =
+    if (frameRate == null) format else format.buildUpon().setFrameRate(frameRate.toDouble().toFloat()).build()
 
   private fun videoEncoderFor(
     format: Format,
     logSessionId: LogSessionId?,
   ): Codec {
-    val paced =
-      if (frameRate ==
-        null
-      ) {
-        format
-      } else {
-        format.buildUpon().setFrameRate(frameRate.toDouble().toFloat()).build()
-      }
+    val paced = pacedFormat(format)
     val made =
       if (paced.colorInfo?.isSdrBt601() == true) {
         paced.buildUpon().setColorInfo(ColorInfo.SDR_BT709_LIMITED).build()
@@ -132,7 +135,9 @@ internal fun encoderFactory(
   bitrate: Bitrate?,
   keyFrameSeconds: Float?,
   audioBitrate: Bitrate?,
-): Codec.EncoderFactory = encoderFactoryBuilder(context, bitrate, keyFrameSeconds, audioBitrate).build()
+  constantBitrate: Boolean = false,
+): Codec.EncoderFactory =
+  encoderFactoryBuilder(context, bitrate, keyFrameSeconds, audioBitrate, constantBitrate).build()
 
 internal fun pinnedEncoderFactory(
   context: Context,
@@ -140,8 +145,9 @@ internal fun pinnedEncoderFactory(
   bitrate: Bitrate?,
   keyFrameSeconds: Float?,
   audioBitrate: Bitrate?,
+  constantBitrate: Boolean = false,
 ): Codec.EncoderFactory =
-  encoderFactoryBuilder(context, bitrate, keyFrameSeconds, audioBitrate)
+  encoderFactoryBuilder(context, bitrate, keyFrameSeconds, audioBitrate, constantBitrate)
     .setVideoEncoderSelector { mimeType ->
       ImmutableList.copyOf(EncoderSelector.DEFAULT.selectEncoderInfos(mimeType).filter { it.name == encoder })
     }.build()
@@ -149,13 +155,17 @@ internal fun pinnedEncoderFactory(
 internal fun videoEncoderSettings(
   bitrate: Bitrate?,
   keyFrameSeconds: Float?,
+  constantBitrate: Boolean = false,
 ): VideoEncoderSettings {
-  if (bitrate == null && keyFrameSeconds == null) return VideoEncoderSettings.DEFAULT
+  if (bitrate == null && keyFrameSeconds == null && !constantBitrate) return VideoEncoderSettings.DEFAULT
   val settings = VideoEncoderSettings.Builder()
+  if (constantBitrate) settings.setBitrateMode(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
   bitrate?.let { settings.setBitrate(it.bitsPerSecond.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) }
   keyFrameSeconds?.let { settings.setiFrameIntervalSeconds(it) }
   return settings.build()
 }
+
+internal fun usesConstantBitrate(codec: VideoCodec): Boolean = codec == VideoCodec.Vp9
 
 internal fun keyFrameSecondsOf(output: OutputFormat): Float? =
   output.keyFrameSpacing?.let { (it / output.frameRate.toDouble()).toFloat() }
@@ -169,10 +179,11 @@ private fun encoderFactoryBuilder(
   bitrate: Bitrate?,
   keyFrameSeconds: Float?,
   audioBitrate: Bitrate?,
+  constantBitrate: Boolean,
 ): DefaultEncoderFactory.Builder =
   DefaultEncoderFactory
     .Builder(context)
-    .setRequestedVideoEncoderSettings(videoEncoderSettings(bitrate, keyFrameSeconds))
+    .setRequestedVideoEncoderSettings(videoEncoderSettings(bitrate, keyFrameSeconds, constantBitrate))
     .setRequestedAudioEncoderSettings(audioEncoderSettings(audioBitrate))
 
 internal class Retag(

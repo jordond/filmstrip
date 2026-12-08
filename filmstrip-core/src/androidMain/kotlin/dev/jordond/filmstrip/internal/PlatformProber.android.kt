@@ -211,7 +211,11 @@ internal actual class PlatformProber actual constructor() {
         width = int(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH) ?: 0,
         height = int(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT) ?: 0,
       )
-    val pixelAspect = video?.pixelAspectRatio() ?: SQUARE
+    val pixelAspect =
+      headers.tracks
+        ?.firstOrNull { it.isVideo }
+        ?.pixelAspect
+        ?.ratio ?: video?.pixelAspectRatio() ?: SQUARE
     val signal = headers.tracks?.firstNotNullOfOrNull { it.signal }
 
     return MediaInfo(
@@ -318,11 +322,21 @@ internal actual class PlatformProber actual constructor() {
       else -> null
     }
 
-  private fun MediaFormat.pixelAspectRatio(): Float? {
+  private fun MediaFormat.pixelAspectRatio(): Float? = sampleAspectRatio() ?: displayPixelAspect()
+
+  private fun MediaFormat.sampleAspectRatio(): Float? {
     val width = int(SAR_WIDTH) ?: return null
     val height = int(SAR_HEIGHT)?.takeIf { it != 0 } ?: return null
     return width.toFloat() / height
   }
+
+  private fun MediaFormat.displayPixelAspect(): Float? =
+    pixelAspectOfDisplay(
+      width = int(MediaFormat.KEY_WIDTH) ?: return null,
+      height = int(MediaFormat.KEY_HEIGHT) ?: return null,
+      displayWidth = int(DISPLAY_WIDTH) ?: return null,
+      displayHeight = int(DISPLAY_HEIGHT) ?: return null,
+    )
 
   private fun MediaMetadataRetriever.retrieverColorSpace(): ColorSpace =
     when (int(MediaMetadataRetriever.METADATA_KEY_COLOR_STANDARD)) {
@@ -369,6 +383,8 @@ internal actual class PlatformProber actual constructor() {
     const val TRANSFER_PQ = 16
     const val TRANSFER_HLG = 18
 
+    const val DISPLAY_WIDTH = "display-width"
+    const val DISPLAY_HEIGHT = "display-height"
     const val SAR_WIDTH = "sar-width"
     const val SAR_HEIGHT = "sar-height"
 

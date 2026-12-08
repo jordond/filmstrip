@@ -4,9 +4,9 @@ import android.content.Context
 import android.os.Build
 import androidx.media3.transformer.Codec
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.jordond.filmstrip.media3.internal.encoder.AAC_UNIT_FRAMES
 import dev.jordond.filmstrip.media3.internal.encoder.EncoderColor
 import dev.jordond.filmstrip.media3.internal.encoder.MeasuredEncoderColor
+import dev.jordond.filmstrip.media3.internal.encoder.aacBlockFrames
 import dev.jordond.filmstrip.media3.internal.encoder.aacTailPadFrames
 import dev.jordond.filmstrip.media3.internal.encoder.aacTailUnits
 import dev.jordond.filmstrip.media3.internal.encoder.encoderFactory
@@ -29,7 +29,9 @@ class AacEncoderFlushMediaTest {
       val units = encode(stream, exportFactory())
       val tone = decodedToneFrames(stream, units)
       withClue("$stream made ${units.access.size} access units on ${units.name} and $tone decoded frames of the tone") {
-        units.access.size.toLong() shouldBe (stream.frames + aacTailPadFrames(stream.frames.toLong())) / AAC_UNIT_FRAMES
+        units.access.size.toLong() shouldBe
+          (stream.frames + aacTailPadFrames(stream.frames.toLong(), stream.sampleRate)) /
+          aacBlockFrames(stream.sampleRate)
         (tone > 0).shouldBeTrue()
       }
     }
@@ -41,8 +43,10 @@ class AacEncoderFlushMediaTest {
     assertSoftly {
       STREAMS.forEach { stream ->
         val units = encode(stream, encoderFactory(context, null, null, null))
-        val flushed = (stream.frames + aacTailPadFrames(stream.frames.toLong())) / AAC_UNIT_FRAMES
-        val filled = stream.frames / AAC_UNIT_FRAMES
+        val flushed =
+          (stream.frames + aacTailPadFrames(stream.frames.toLong(), stream.sampleRate)) /
+            aacBlockFrames(stream.sampleRate)
+        val filled = stream.frames / aacBlockFrames(stream.sampleRate)
         withClue("$stream made ${units.access.size} access units on ${units.name} unpadded on API $sdkInt") {
           units.access.size.toLong() shouldBe (aacTailUnits(units.name, sdkInt)?.let { filled + it } ?: flushed)
         }

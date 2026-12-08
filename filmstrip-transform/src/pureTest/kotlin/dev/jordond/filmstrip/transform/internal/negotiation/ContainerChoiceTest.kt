@@ -160,7 +160,7 @@ class ContainerChoiceTest {
   @Test
   fun `an engine limit refuses a container it otherwise writes`() {
     val edit = composition(fixture.clip())
-    val limited = ContainerSupport(everything.writes, everything.copies, { _, _, _, _ -> "too narrow" })
+    val limited = ContainerSupport(everything.writes, everything.copies, limit = { _, _, _, _ -> "too narrow" })
 
     refusalOf(edit, ExportSpec(container = Container.Mov), limited).message shouldBe "too narrow"
   }

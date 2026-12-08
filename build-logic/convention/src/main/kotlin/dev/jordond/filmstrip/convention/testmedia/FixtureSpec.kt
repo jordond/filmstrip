@@ -20,6 +20,7 @@ data class FixtureSpec(
   val container: FixtureContainer = FixtureContainer.Mp4,
   val videoTrackId: Int? = null,
   val frameRateDenominator: Int = 1,
+  val pixelAspect: String? = null,
 ) : Serializable {
   val fileName: String get() = "$name.${container.extension}"
 
@@ -64,6 +65,7 @@ enum class FixtureContainer(
   Mp4("mp4"),
   Matroska("mkv"),
   MpegTs("ts"),
+  WebM("webm"),
 }
 
 enum class FixtureTransfer(

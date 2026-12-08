@@ -19,6 +19,9 @@ import dev.jordond.filmstrip.media.videoCodecOf
  * when nothing does. It answers for an encode and for a copy alike, and the video codec is null for an export with no
  * video.
  *
+ * [copyLimit] is [limit] for a stream copy, which also sees the source it would copy, and names what stops the engine
+ * copying that source into a container.
+ *
  * A codec sits in a container the way [carries] says for every engine, the container an export with none asked writes
  * is [pickCarrying], and an engine's own gap goes in [limit].
  */
@@ -26,6 +29,7 @@ import dev.jordond.filmstrip.media.videoCodecOf
 public class ContainerSupport(
   public val writes: Set<Container>,
   public val copies: Set<Container>,
+  public val copyLimit: (Container, MediaInfo) -> String? = { _, _ -> null },
   public val limit: (Container, VideoCodec?, AudioCodec, Boolean) -> String? = { _, _, _, _ -> null },
 ) {
   @InternalFilmstripApi
@@ -140,7 +144,8 @@ public fun copyContainer(
       it.carries(videoCodec) &&
       it.carries(audioCodec) &&
       (!turned || it.storesRotation) &&
-      support.limit(it, videoCodec, audioCodec, hdr) == null
+      support.limit(it, videoCodec, audioCodec, hdr) == null &&
+      support.copyLimit(it, info) == null
   }
 }
 

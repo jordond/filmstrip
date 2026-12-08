@@ -1512,6 +1512,7 @@ public final class dev/jordond/filmstrip/export/AdjustmentKind : java/lang/Enum 
 	public static final field ColorSpaceChanged Ldev/jordond/filmstrip/export/AdjustmentKind;
 	public static final field EffectApproximated Ldev/jordond/filmstrip/export/AdjustmentKind;
 	public static final field EffectDropped Ldev/jordond/filmstrip/export/AdjustmentKind;
+	public static final field EndShortened Ldev/jordond/filmstrip/export/AdjustmentKind;
 	public static final field FrameRateClamped Ldev/jordond/filmstrip/export/AdjustmentKind;
 	public static final field HdrToneMapped Ldev/jordond/filmstrip/export/AdjustmentKind;
 	public static final field KeyFrameIntervalClamped Ldev/jordond/filmstrip/export/AdjustmentKind;
@@ -1579,7 +1580,6 @@ public final class dev/jordond/filmstrip/export/CopyBlocker : java/lang/Enum {
 	public static final field MultipleClips Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field MultipleTracks Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field MuxerRefusesSource Ldev/jordond/filmstrip/export/CopyBlocker;
-	public static final field NonSquarePixels Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field SourceCodecUnnameable Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field SourceUntimed Ldev/jordond/filmstrip/export/CopyBlocker;
 	public static final field TrackDropsAStream Ldev/jordond/filmstrip/export/CopyBlocker;

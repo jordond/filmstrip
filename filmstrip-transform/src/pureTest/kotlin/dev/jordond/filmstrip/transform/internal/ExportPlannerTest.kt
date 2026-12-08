@@ -89,11 +89,11 @@ class ExportPlannerTest {
 
   @Test
   fun `a copy limit on an otherwise untouched clip transcodes and names its blocker`() {
-    val verdict = fixture.plan(composition(fixture.clip()), copyLimit = { CopyBlocker.NonSquarePixels })
+    val verdict = fixture.plan(composition(fixture.clip()), copyLimit = { CopyBlocker.BackendCannotCopy })
 
     val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
     plan.path shouldBe ExportPath.Transcode
-    plan.copyBlockedBy shouldBe listOf(CopyBlocker.NonSquarePixels)
+    plan.copyBlockedBy shouldBe listOf(CopyBlocker.BackendCannotCopy)
   }
 
   @Test

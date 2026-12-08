@@ -7,6 +7,8 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.decoder.DecoderInputBuffer
 import androidx.media3.transformer.Codec
+import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.transform.internal.encode.audioBlockFrames
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
@@ -14,6 +16,8 @@ import io.kotest.matchers.shouldBe
 import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
+
+private val AAC_BLOCK = checkNotNull(audioBlockFrames(AudioCodec.Aac, 48_000))
 
 class AacTailPadTest {
   @Test
@@ -26,7 +30,7 @@ class AacTailPadTest {
     drain(pad)
 
     val tail = encoder.queued.drop(FED_FRAMES / BUFFER_FRAMES + 1)
-    val padFrames = aacTailPadFrames(FED_FRAMES.toLong())
+    val padFrames = aacTailPadFrames(FED_FRAMES.toLong(), SAMPLE_RATE)
     tail.sumOf { it.bytes.size } shouldBe padFrames * FRAME_BYTES
     tail.all { queued -> queued.bytes.all { it == 0.toByte() } } shouldBe true
     tail.dropLast(1).none { it.endOfStream } shouldBe true
@@ -50,7 +54,7 @@ class AacTailPadTest {
 
     val tail = encoder.queued.drop(FED_FRAMES / BUFFER_FRAMES + 1)
     tail.sumOf { it.bytes.size }.toLong() shouldBe
-      (aacTailPadFrames(FED_FRAMES.toLong()) - AAC_UNIT_FRAMES) * FRAME_BYTES
+      (aacTailPadFrames(FED_FRAMES.toLong(), SAMPLE_RATE) - AAC_BLOCK) * FRAME_BYTES
     tail.last().endOfStream shouldBe true
   }
 
@@ -86,7 +90,7 @@ class AacTailPadTest {
     drain(pad)
 
     val tail = encoder.queued.drop(FED_FRAMES / BUFFER_FRAMES + 1)
-    tail.sumOf { it.bytes.size }.toLong() shouldBe aacTailPadFrames(FED_FRAMES.toLong()) * FRAME_BYTES
+    tail.sumOf { it.bytes.size }.toLong() shouldBe aacTailPadFrames(FED_FRAMES.toLong(), SAMPLE_RATE) * FRAME_BYTES
     encoder.queued.filter { it.endOfStream } shouldHaveSize 1
     encoder.queued.last().endOfStream shouldBe true
   }
@@ -121,7 +125,7 @@ class AacTailPadTest {
 
       withClue("encoding $encoding over $channels channels") {
         val padBytes = encoder.queued.drop(FED_FRAMES / (BUFFER_BYTES / frameBytes) + 1).sumOf { it.bytes.size }
-        padBytes.toLong() shouldBe aacTailPadFrames(FED_FRAMES.toLong()) * frameBytes
+        padBytes.toLong() shouldBe aacTailPadFrames(FED_FRAMES.toLong(), SAMPLE_RATE) * frameBytes
         encoder.queued.last().endOfStream shouldBe true
       }
     }
@@ -132,7 +136,7 @@ class AacTailPadTest {
     val measured = mapOf(1_024L to 3L, 1_124L to 4L, 2_448L to 5L, 18_000L to 20L, 48_000L to 49L, 48_228L to 50L)
 
     measured.forEach { (frames, units) ->
-      (frames + aacTailPadFrames(frames)) shouldBe units * AAC_UNIT_FRAMES
+      (frames + aacTailPadFrames(frames, SAMPLE_RATE)) shouldBe units * AAC_BLOCK
     }
   }
 

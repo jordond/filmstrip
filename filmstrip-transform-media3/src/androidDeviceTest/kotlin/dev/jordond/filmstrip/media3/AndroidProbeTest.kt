@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3
 
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.platformProber
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
@@ -9,8 +10,10 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.NEUTRAL_CONTAINER_EXTENSION
+import dev.jordond.filmstrip.media.PixelAspect
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.containerExtensionOf
+import dev.jordond.filmstrip.media.displaySizeOf
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
@@ -54,6 +57,19 @@ class AndroidProbeTest {
       withClue("30fps clip") { thirty.video?.frameRate shouldBe FrameRate.of(30) }
       withClue("24fps clip") { twentyFour.video?.frameRate shouldBe FrameRate.of(24) }
       withClue("29.97fps clip") { ntsc.video?.frameRate shouldBe NtscClip.RATE }
+    }
+
+  @Test
+  fun readsThePixelAspectTheMovieStatesAndGrowsTheDisplaySizeByIt() =
+    runTest(timeout = TIMEOUT) {
+      val video = withClue("no video track") { infoOf(ANAMORPHIC_CLIP).video.shouldNotBeNull() }
+      val ratio = PixelAspect(4, 3).ratio
+
+      withClue("pixel aspect of ${video.pixelAspectRatio}") { video.pixelAspectRatio shouldBe ratio }
+      withClue("display size ${video.displaySize}") {
+        video.displaySize shouldBe displaySizeOf(video.codedSize, 0, ratio)
+      }
+      withClue("coded size ${video.codedSize}") { video.codedSize shouldBe Size(480, 360) }
     }
 
   @Test
@@ -181,6 +197,7 @@ class AndroidProbeTest {
 
   private companion object {
     const val CLIP_24FPS = "android_export_24fps.mp4"
+    const val ANAMORPHIC_CLIP = "android_export_anamorphic.mp4"
   }
 }
 

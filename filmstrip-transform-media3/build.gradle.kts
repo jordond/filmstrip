@@ -1,5 +1,6 @@
 import dev.jordond.filmstrip.convention.androidDeviceTests
 import dev.jordond.filmstrip.convention.testmedia.AudioTrackSpec
+import dev.jordond.filmstrip.convention.testmedia.FixtureContainer
 import dev.jordond.filmstrip.convention.testmedia.FixturePatch
 import dev.jordond.filmstrip.convention.testmedia.FixtureSpec
 import dev.jordond.filmstrip.convention.testmedia.FixtureTransfer
@@ -26,6 +27,7 @@ kotlin {
         api(projects.filmstripTransform)
         implementation(libs.media3.transformer)
         implementation(libs.media3.inspector)
+        implementation(libs.media3.muxer)
       }
     }
 
@@ -77,6 +79,19 @@ val exportFixtures =
         FixtureSpec("android_export_long", 1280, 720, 30, 12.0, 48000, 2, bitrateKbps = 6_000),
         FixtureSpec("android_export_24fps", 640, 360, 24, 2.0, 48000, 2, bitrateKbps = 1_500),
         FixtureSpec("android_export_rotated", 640, 360, 30, 2.0, 48000, 2, bitrateKbps = 1_500, rotationDegrees = 90),
+        FixtureSpec("android_export_anamorphic", 480, 360, 30, 2.0, 48000, 2, bitrateKbps = 1_500, pixelAspect = "4:3"),
+        FixtureSpec(
+          "android_export_anamorphic_webm",
+          480,
+          360,
+          30,
+          2.0,
+          48000,
+          2,
+          bitrateKbps = 800,
+          container = FixtureContainer.WebM,
+          pixelAspect = "4:3",
+        ),
         FixtureSpec(
           "android_export_hdr",
           1280,

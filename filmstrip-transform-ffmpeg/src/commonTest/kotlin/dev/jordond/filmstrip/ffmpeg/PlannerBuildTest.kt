@@ -36,11 +36,18 @@ import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegParity
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegPlanner
+import dev.jordond.filmstrip.ffmpeg.internal.audioEncoders
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.filterNames
+import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.trackCodecOf
+import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -507,4 +514,32 @@ class PlannerBuildTest : PlannerCase() {
         concurrentSessionBudget = null,
       )
     }
+
+  @Test
+  fun `opus from a 24 kilohertz source plans the shared opus rate`() {
+    val source = MediaSource.ofPath("/clips/narrow.mp4")
+    val track =
+      AudioTrackInfo(AudioTrackId(1), trackCodecOf("mp4a"), 24_000, 2, null, language = null, isDefault = true)
+    val sourceInfos =
+      infos +
+        (
+          source to
+            info(Size(1920, 1080), 4_000.milliseconds).let { MediaInfo(it.duration, it.video, listOf(track), true) }
+        )
+    val base = toolchain()
+    val toolchain = Toolchain(base.ffmpeg, base.ffprobe, base.version, base.filters, base.encoders + "libopus")
+    val device = device().let { DeviceCapabilities(it.video, toolchain.audioEncoders(), false, null) }
+    val composition = Composition(listOf(Track(listOf(Clip(source)))))
+
+    val verdict =
+      planner(
+        toolchain,
+      ).lower(
+        composition,
+        Ask(ExportSpec(audioCodec = AudioCodec.Opus), device, sourceInfos, undecodable = emptyMap()),
+      ).verdict
+
+    val output = verdict.shouldBeInstanceOf<Verdict.Capable>().plan.output
+    output.audioFormat.shouldNotBeNull().sampleRate shouldBe OPUS_SAMPLE_RATE
+  }
 }

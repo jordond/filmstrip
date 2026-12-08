@@ -55,6 +55,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.test.TimelineBursts
+import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import dev.jordond.filmstrip.transform.internal.geometry.frameAfter
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.resolve.stillUnsupportedMessage
@@ -398,7 +399,7 @@ class BrowserPlannerTest : BrowserPlannerCase() {
         .shouldBeInstanceOf<Verdict.Capable>()
         .plan.output
     output.audioCodec shouldBe AudioCodec.Opus
-    output.audioFormat.shouldNotBeNull().sampleRate shouldBe 48_000
+    output.audioFormat.shouldNotBeNull().sampleRate shouldBe OPUS_SAMPLE_RATE
   }
 
   @Test

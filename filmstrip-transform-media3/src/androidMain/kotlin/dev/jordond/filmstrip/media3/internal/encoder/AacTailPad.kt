@@ -6,6 +6,8 @@ import androidx.media3.common.Format
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.decoder.DecoderInputBuffer
 import androidx.media3.transformer.Codec
+import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.transform.internal.encode.audioBlockFrames
 
 internal class AacTailPad(
   private val delegate: Codec,
@@ -32,7 +34,7 @@ internal class AacTailPad(
     check(inputBuffer.data?.hasRemaining() != true) { "media3's end of stream carried PCM, which the pad would drop" }
     val format = pcmFormatOf(delegate.configurationFormat)
     val fedFrames = fedBytes / format.bytesPerFrame
-    val padFrames = aacTailPadFrames(fedFrames) - tailUnits * AAC_UNIT_FRAMES
+    val padFrames = aacTailPadFrames(fedFrames, format.sampleRate) - tailUnits * aacBlockFrames(format.sampleRate)
     val started = Tail(format, inputBuffer.timeUs, padFrames * format.bytesPerFrame)
     tail = started
     padBuffer.data = inputBuffer.data
@@ -74,10 +76,14 @@ internal class AacTailPad(
   }
 }
 
-internal fun aacTailPadFrames(fedFrames: Long): Long {
+internal fun aacTailPadFrames(
+  fedFrames: Long,
+  sampleRate: Int,
+): Long {
+  val block = aacBlockFrames(sampleRate)
   val covered = fedFrames + AAC_PRIMING_FRAMES
-  val units = (covered + AAC_UNIT_FRAMES - 1) / AAC_UNIT_FRAMES
-  return units * AAC_UNIT_FRAMES - fedFrames
+  val units = (covered + block - 1) / block
+  return units * block - fedFrames
 }
 
 internal fun aacTailPadded(
@@ -95,7 +101,7 @@ internal fun aacTailUnits(
     else -> null
   }
 
-internal const val AAC_UNIT_FRAMES = 1_024L
+internal fun aacBlockFrames(sampleRate: Int): Long = checkNotNull(audioBlockFrames(AudioCodec.Aac, sampleRate))
 
 internal const val AAC_PRIMING_FRAMES = 2_048L
 

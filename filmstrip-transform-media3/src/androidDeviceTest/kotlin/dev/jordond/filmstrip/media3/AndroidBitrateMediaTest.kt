@@ -3,7 +3,9 @@ package dev.jordond.filmstrip.media3
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.net.Uri
+import android.os.Build
 import androidx.media3.inspector.MediaExtractorCompat
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.Bitrate
@@ -20,6 +22,8 @@ import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.encoder.encoderFactory
+import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import dev.jordond.filmstrip.transform.internal.encode.audioBitrateRangeOf
 import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
@@ -31,8 +35,10 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.nio.ByteBuffer
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -93,6 +99,22 @@ class AndroidBitrateMediaTest {
         assertNear(bitrateOf(probe.export(plan), "audio/"), planned.bitsPerSecond)
       }
     }
+
+  @Test
+  fun anOpusEncoderWritesNearTheMiddleOfTheSharedRangeOnNoise() {
+    assumeTrue("no Opus encoder below API 29", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+    val range = audioBitrateRangeOf(AudioCodec.Opus, 2).shouldNotBeNull()
+    val asked = (range.first + range.last) / 2
+    val seeded = Random(NOISE_SEED)
+    val noise = ShortArray(OPUS_NOISE_FRAMES) { seeded.nextInt(-NOISE_LEVEL, NOISE_LEVEL).toShort() }
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    val encoded =
+      encodeOpus(OPUS_NOISE_FRAMES, encoderFactory(context, null, null, Bitrate(asked)), asked.toInt()) { noise[it] }
+
+    val seconds = OPUS_NOISE_FRAMES.toDouble() / OPUS_SAMPLE_RATE
+    assertNear(encoded.bytes * BITS_PER_BYTE / seconds, asked)
+  }
 
   @Test
   fun everyAacEncoderTakesTheSharedRange() {
@@ -177,6 +199,9 @@ class AndroidBitrateMediaTest {
 
   private companion object {
     const val TOLERANCE = 0.15
+    const val NOISE_SEED = 7
+    const val NOISE_LEVEL = 12_000
+    const val OPUS_NOISE_FRAMES = 5 * 48_000
     const val LONG_CLIP = "android_export_long.mp4"
     const val SAMPLE_BUFFER = 8 * 1024 * 1024
     const val BITS_PER_BYTE = 8.0

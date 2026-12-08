@@ -33,6 +33,13 @@ public fun displaySizeOf(
   return if (rotationDegrees % HALF_TURN == 0) grown else Size(grown.height, grown.width)
 }
 
+/**
+ * Whether [pixelAspectRatio] is one [displaySizeOf] honours, so a ratio outside the band real containers report is
+ * known as a bad read.
+ */
+@InternalFilmstripApi
+public fun isPlausiblePixelAspect(pixelAspectRatio: Float): Boolean = pixelAspectRatio in PLAUSIBLE_RATIOS
+
 internal fun codedSizeOf(
   displaySize: Size,
   rotationDegrees: Int,

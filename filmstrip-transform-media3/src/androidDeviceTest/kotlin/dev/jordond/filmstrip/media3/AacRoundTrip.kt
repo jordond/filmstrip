@@ -8,7 +8,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.decoder.DecoderInputBuffer
 import androidx.media3.transformer.Codec
-import dev.jordond.filmstrip.media3.internal.encoder.AAC_UNIT_FRAMES
+import dev.jordond.filmstrip.media3.internal.encoder.aacBlockFrames
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.fail
@@ -105,7 +105,7 @@ internal fun decodeAac(
             ended = true
           } else {
             checkNotNull(codec.getInputBuffer(input)).put(unit)
-            val timeUs = next * AAC_UNIT_FRAMES * MICROS_PER_SECOND / stream.sampleRate
+            val timeUs = next * aacBlockFrames(stream.sampleRate) * MICROS_PER_SECOND / stream.sampleRate
             codec.queueInputBuffer(input, 0, unit.size, timeUs, 0)
             next++
           }

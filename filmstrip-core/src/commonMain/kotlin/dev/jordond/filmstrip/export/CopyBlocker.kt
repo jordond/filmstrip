@@ -150,12 +150,6 @@ public enum class CopyBlocker {
   MuxerRefusesSource,
 
   /**
-   * The source's pixels are not square and the backend cannot copy such a source as it is. On Android, media3's
-   * Transformer re-encodes it to square pixels or writes it across unchecked, so a copy never runs there.
-   */
-  NonSquarePixels,
-
-  /**
    * The source's codecs have no [VideoCodec] or [AudioCodec] member to name them by, so a copy
    * could not report what it wrote.
    */

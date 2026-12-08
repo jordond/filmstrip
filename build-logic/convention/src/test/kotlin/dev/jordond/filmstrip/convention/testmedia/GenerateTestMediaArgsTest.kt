@@ -53,6 +53,18 @@ class GenerateTestMediaArgsTest {
   }
 
   @Test
+  fun `a webm spec writes vp9 and opus with no x264 preset or mp4 flags`() {
+    val webm = sdr.copy(name = "webm", container = FixtureContainer.WebM, pixelAspect = "2:1")
+    val args = task.ffmpegArgs(webm, "out.webm")
+
+    args.shouldContainRun("-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p")
+    args.shouldContainRun("-c:a", "libopus")
+    args.none { it == "-preset" || it == "-movflags" || it == "libx264" || it == "aac" } shouldBe true
+    args.single { it.contains("setsar=") } shouldContain "setsar=2/1"
+    webm.fileName shouldBe "webm.webm"
+  }
+
+  @Test
   fun `a click spec carries silence with one click in place of the tone`() {
     val args = task.ffmpegArgs(sdr.copy(name = "click", clickSeconds = 0.25), "out.mp4")
 

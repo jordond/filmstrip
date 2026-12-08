@@ -168,6 +168,32 @@ class TrackHeadersTest {
       track.frameRate.shouldBeNull()
     }
 
+  @Test
+  fun aPixelAspectBoxReadsItsRatioForATallAndAWidePixel() =
+    runTest {
+      val tall = headersOf(movieFile(movieHeader(1000, 2000) + videoTrack(pasp(10, 11)))).shouldNotBeNull().single()
+      val wide = headersOf(movieFile(movieHeader(1000, 2000) + videoTrack(pasp(40, 33)))).shouldNotBeNull().single()
+      val square = headersOf(movieFile(movieHeader(1000, 2000) + videoTrack(pasp(1, 1)))).shouldNotBeNull().single()
+
+      tall.pixelAspect.shouldNotBeNull().ratio shouldBe 10f / 11f
+      wide.pixelAspect.shouldNotBeNull().ratio shouldBe 40f / 33f
+      square.pixelAspect.shouldNotBeNull().ratio shouldBe 1f
+    }
+
+  @Test
+  fun aZeroSpacingAShortBoxAndAnEntryWithoutOneReadNoPixelAspect() =
+    runTest {
+      val short = box("pasp", u32(4))
+      val zero = headersOf(movieFile(movieHeader(1000, 2000) + videoTrack(pasp(0, 3)))).shouldNotBeNull().single()
+      val torn = headersOf(movieFile(movieHeader(1000, 2000) + videoTrack(short))).shouldNotBeNull().single()
+      val none = headersOf(movieFile(movieHeader(1000, 2000) + videoTrack())).shouldNotBeNull().single()
+
+      zero.pixelAspect.shouldBeNull()
+      torn.pixelAspect.shouldBeNull()
+      torn.id shouldBe 1L
+      none.pixelAspect.shouldBeNull()
+    }
+
   private fun videoTrack(
     vararg children: ByteArray,
     timescale: Long = 1000,

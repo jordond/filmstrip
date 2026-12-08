@@ -1,7 +1,7 @@
 package dev.jordond.filmstrip.media3.internal
 
 import androidx.media3.common.MimeTypes
-import dev.jordond.filmstrip.media3.internal.encoder.AAC_UNIT_FRAMES
+import dev.jordond.filmstrip.media3.internal.encoder.aacBlockFrames
 
 private const val MICROS_PER_SECOND = 1_000_000L
 
@@ -38,7 +38,7 @@ internal fun fixedAudioUnitOf(
   sampleRate: Int,
 ): Long? =
   if (mimeType == MimeTypes.AUDIO_AAC && sampleRate > 0) {
-    AAC_UNIT_FRAMES * MICROS_PER_SECOND / sampleRate
+    aacBlockFrames(sampleRate) * MICROS_PER_SECOND / sampleRate
   } else {
     null
   }

@@ -182,6 +182,15 @@ public enum class AdjustmentKind {
    * back to reach it, and a cut copied from the file can only start on one of those key frames.
    */
   KeyFrameIntervalClamped,
+
+  /**
+   * A track of the file ends before the plan says it should, because the container's muxer ends it a fixed gap after
+   * its last sample.
+   *
+   * Every sample is written. The container's duration still covers the whole composition when another track runs on,
+   * and a player holds the last frame until then.
+   */
+  EndShortened,
 }
 
 /**

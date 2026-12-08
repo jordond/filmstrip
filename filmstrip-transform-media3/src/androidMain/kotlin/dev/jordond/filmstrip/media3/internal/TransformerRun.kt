@@ -8,6 +8,7 @@ import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.ExperimentalApi
+import androidx.media3.muxer.Muxer
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -18,9 +19,11 @@ import androidx.media3.transformer.Transformer
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.diagnostics.attachFailure
+import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
@@ -32,6 +35,8 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.toSourceOrNull
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTrackAssetLoaderFactory
+import dev.jordond.filmstrip.media3.internal.bounds.CopyTarget
+import dev.jordond.filmstrip.media3.internal.bounds.HiddenPixelAspect
 import dev.jordond.filmstrip.media3.internal.bounds.SrgbPictureProcessors
 import dev.jordond.filmstrip.media3.internal.encoder.EncoderColor
 import dev.jordond.filmstrip.media3.internal.encoder.MeasuredEncoderColor
@@ -40,6 +45,7 @@ import dev.jordond.filmstrip.media3.internal.encoder.keyFrameReport
 import dev.jordond.filmstrip.media3.internal.encoder.keyFrameSecondsOf
 import dev.jordond.filmstrip.media3.internal.encoder.pinnedEncoderFactory
 import dev.jordond.filmstrip.media3.internal.encoder.retagReport
+import dev.jordond.filmstrip.media3.internal.encoder.usesConstantBitrate
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
 import dev.jordond.filmstrip.media3.internal.route.routeGrade
@@ -74,11 +80,23 @@ internal class TransformerRun(
   @Volatile
   private var negotiated: TransformationRequest? = null
 
+  @Volatile
+  private var patching = false
+  private val hiddenAspect = HiddenPixelAspect()
+
+  private val writesWebm = resolved.output.container == Container.WebM
+
+  private val probedFrameRate =
+    resolved.tracks
+      .flatMap { it.clips }
+      .firstNotNullOfOrNull { it.info.video?.frameRate }
+
   private val copyMuxer =
     CopyEndMuxerFactory(
       sourceEnd = copiedVideoEnd,
       gridEnd =
         outputSlotTime(resolved.videoSlots, resolved.output.frameRate),
+      end = if (writesWebm) CopyEnd.Webm else CopyEnd.Mp4,
     )
 
   private val encoders =
@@ -88,6 +106,7 @@ internal class TransformerRun(
         resolved.output.bitrate,
         keyFrameSecondsOf(resolved.output),
         resolved.output.audioBitrate,
+        usesConstantBitrate(resolved.output.videoCodec),
       ),
       { encoder ->
         pinnedEncoderFactory(
@@ -96,10 +115,12 @@ internal class TransformerRun(
           resolved.output.bitrate,
           keyFrameSecondsOf(resolved.output),
           resolved.output.audioBitrate,
+          usesConstantBitrate(resolved.output.videoCodec),
         )
       },
       MeasuredEncoderColor.Device,
       frameRate = resolved.output.frameRate,
+      writesVpcC = !writesWebm,
     )
 
   fun run(): Flow<ExportStatus> =
@@ -121,7 +142,7 @@ internal class TransformerRun(
         }
       } finally {
         withContext(NonCancellable) {
-          val abandoned = !outcome.isCompleted
+          val abandoned = !outcome.isCompleted || patching
           transformer?.let { engine -> looper.run { if (abandoned) engine.cancel() } }
           if (abandoned) destination.discard()
           looper.close()
@@ -139,17 +160,24 @@ internal class TransformerRun(
         .Builder(context)
         .apply {
           if (resolved.path != ExportPath.Copy) {
-            setVideoMimeType(resolved.output.videoCodec.toMimeType())
+            if (resolved.audio != AudioSpec.AudioOnly) setVideoMimeType(resolved.output.videoCodec.toMimeType())
             resolved.output.audioCodec
               .toMimeType()
               ?.let(::setAudioMimeType)
-            setMuxerFactory(videoEndingOnTheGrid())
+            setMuxerFactory(encodeMuxer())
+            drawingTurnedVideoUprightFor(resolved.output.container)
           } else {
             setMuxerFactory(copyMuxer)
           }
         }.setEncoderFactory(encoders)
-        .setAssetLoaderFactory(ChosenTrackAssetLoaderFactory(context))
-        .apply {
+        .setAssetLoaderFactory(
+          ChosenTrackAssetLoaderFactory(
+            context,
+            CopyTarget(hiddenAspect, resolved.output.container, probedFrameRate).takeIf {
+              resolved.path == ExportPath.Copy
+            },
+          ),
+        ).apply {
           when (route) {
             Media3Route.Single -> setVideoFrameProcessorFactory(SrgbPictureProcessors())
             Media3Route.TwoInput -> setFrameProcessorFactory(decoderSampledProcessors(context, resolved.routeGrade))
@@ -192,7 +220,8 @@ internal class TransformerRun(
     }
   }
 
-  private fun videoEndingOnTheGrid(): InAppMp4Muxer.Factory {
+  private fun encodeMuxer(): Muxer.Factory {
+    if (writesWebm) return Media3WebmMuxerFactory()
     val rate = resolved.output.frameRate
     return InAppMp4Muxer
       .Factory()
@@ -241,9 +270,18 @@ internal class TransformerRun(
         ExportStatus.Failure(error)
       }
       is Outcome.Completed -> {
-        published()
+        patched() ?: published()
       }
     }
+
+  private suspend fun patched(): ExportStatus? {
+    patching = true
+    val refusal = Media3Mp4Patch.patch(destination.path, resolved.output.container, hiddenAspect.format)
+    patching = false
+    if (refusal == null) return null
+    destination.discard()
+    return ExportStatus.Failure(FilmstripError.SinkUnwritable(destination.path, refusal))
+  }
 
   private suspend fun published(): ExportStatus =
     when (val published = destination.publish()) {
@@ -259,7 +297,8 @@ internal class TransformerRun(
       is ProbeResult.Success -> {
         val retagged = retagReport(resolved.path, encoders.retag)
         val spaced = keyFrameReport(resolved.path, encoders.videoEncoder, resolved.output.keyFrameSpacing)
-        val adjustments = resolved.adjustments + negotiatedAway() + listOfNotNull(retagged, spaced, copiedSilent())
+        val adjustments =
+          resolved.adjustments + negotiatedAway() + listOfNotNull(retagged, spaced, copiedSilent(), copyMuxer.webmEnd)
         ExportStatus.Success(output, probe.info, adjustments)
       }
     }

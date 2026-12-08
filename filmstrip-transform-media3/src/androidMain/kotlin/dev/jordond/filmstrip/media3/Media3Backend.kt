@@ -1,17 +1,20 @@
 package dev.jordond.filmstrip.media3
 
+import androidx.media3.common.MimeTypes
+import androidx.media3.muxer.Mp4Muxer
 import dev.jordond.filmstrip.FilmstripBuild
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripRegistrar
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.RegistrarId
 import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.builtInEffects
-import dev.jordond.filmstrip.export.CopyBlocker
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.MediaInfo
@@ -87,18 +90,57 @@ public fun media3ExportEngine(
     parity = MEDIA3_PARITY,
     ladder = MEDIA3_LADDER,
     supportsCopy = true,
-    copyLimit = ::media3CopyLimit,
     containers = MEDIA3_CONTAINERS,
   )
 
-internal val MEDIA3_CONTAINERS: ContainerSupport = ContainerSupport.Mp4Only
+internal val MEDIA3_CONTAINERS: ContainerSupport =
+  ContainerSupport(
+    writes = setOf(Container.Mp4, Container.Mov, Container.WebM),
+    copies = setOf(Container.Mp4, Container.Mov, Container.WebM),
+    limit = ::media3ContainerLimit,
+    copyLimit = ::media3ContainerCopyLimit,
+  )
 
-internal fun media3CopyLimit(info: MediaInfo): CopyBlocker? {
-  val video = info.video ?: return null
-  return if (video.pixelAspectRatio == SQUARE_PIXELS) null else CopyBlocker.NonSquarePixels
-}
+internal fun media3ContainerLimit(
+  container: Container,
+  video: VideoCodec?,
+  audio: AudioCodec,
+  hdr: Boolean,
+): String? =
+  when (container) {
+    Container.WebM -> {
+      if (video == VideoCodec.Av1) "media3's WebmMuxer does not write AV1 video into $container files." else null
+    }
+    Container.Mp4, Container.Mov -> {
+      val mime = carriedMimeOf(audio)
+      if (mime != null && mime !in Mp4Muxer.SUPPORTED_AUDIO_SAMPLE_MIME_TYPES) {
+        "media3's Mp4Muxer does not write $audio audio into $container files."
+      } else {
+        null
+      }
+    }
+  }
 
-private const val SQUARE_PIXELS = 1f
+internal fun media3ContainerCopyLimit(
+  container: Container,
+  info: MediaInfo,
+): String? =
+  if (container == Container.WebM && (info.video?.pixelAspectRatio ?: 1f) != 1f) {
+    "media3's WebmMuxer writes no pixel aspect, so a source with non-square pixels is not copied into $container files."
+  } else {
+    null
+  }
+
+internal fun carriedMimeOf(codec: AudioCodec): String? =
+  when (codec) {
+    AudioCodec.Aac -> MimeTypes.AUDIO_AAC
+    AudioCodec.Alac -> MimeTypes.AUDIO_ALAC
+    AudioCodec.Opus -> MimeTypes.AUDIO_OPUS
+    AudioCodec.Mp3 -> MimeTypes.AUDIO_MPEG
+    AudioCodec.Flac -> MimeTypes.AUDIO_FLAC
+    AudioCodec.Vorbis -> MimeTypes.AUDIO_VORBIS
+    AudioCodec.Auto, AudioCodec.None -> null
+  }
 
 private val MEDIA3_LADDER: List<VideoCodec> = listOf(VideoCodec.H264, VideoCodec.Hevc)
 

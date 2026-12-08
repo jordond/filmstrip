@@ -20,18 +20,26 @@ couldn't, so you can see what to drop to get the copy back. See [Export](/guides
 | Audio effects    | `CompositionHasAudioEffects`, `TrackHasAudioEffects`, `ClipHasAudioEffects`                               |
 | Timing           | `ClipSpeedChanged`                                                                                        |
 | The source       | `TrimNotOnSyncSample`, `SourceUntimed`, `MuxerRefusesSource`, `SourceCodecUnnameable`, `GradeMustToneMap` |
-| The backend      | `BackendCannotCopy`, `NonSquarePixels`                                                                    |
+| The backend      | `BackendCannotCopy`                                                                                       |
 
 - A `videoRate` other than `Auto` blocks as `BitrateSet`, a `Quality` tier included. `MatchSource` doesn't block. Neither does `keyFrameInterval`.
 - The `Upload`, `Share` and `Archive` [presets](/guides/export/#presets) name a codec, so they never copy. `Original`
   can.
-- On Android a source with non-square pixels always transcodes, as `NonSquarePixels`.
 - A source whose packets have no timestamps, like an AVI with B-frames, can't be copied when trimmed before its end. It
   transcodes as `SourceUntimed`.
 - A copy that ends on a B-frame also writes the few frames that B-frame depends on. A player shows them after the end,
   the preview doesn't.
 - On Android a copy only keeps the audio units that end inside its window. A window shorter than one unit, about 21 ms
   of AAC at 48 kHz, writes no audio track and reports `AudioDropped`.
+- Android writes no AV1 into WebM, as media3's WebM writer takes none.
+- A copy into WebM can't say how long its last video frame lasts, so media3's WebM writer ends the video one frame gap
+  after its last frame. When the audio outlasts the video, as it does in most sources, the video ends before the plan
+  does, and the export reports `EndShortened` with the time. The container's duration still covers the audio, and a
+  player holds the last frame until then.
+- Android doesn't copy a source with non-square pixels into WebM, since media3's WebM writer writes no pixel aspect. It
+  transcodes as `MuxerRefusesSource`, and the file's pixels are square at the source's display size.
+- Android writes every Opus export at 48 kHz, whatever rate the source has, and resamples to get there. media3's WebM
+  writer writes no codec delay, and the encoder's own pre-skip is zero, so an Opus track in WebM has no start offset.
 - On ffmpeg, Apple and the browser, a source with more than 1000 packets a second, or one whose packets can't be read,
   is refused at `plan()` as `SourceUnreadable`.
 

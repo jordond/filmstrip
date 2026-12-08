@@ -5,6 +5,7 @@ import android.media.MediaFormat
 import android.os.Looper
 import android.util.Pair
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackGroup
@@ -17,7 +18,13 @@ import androidx.media3.transformer.DefaultAssetLoaderFactory
 import androidx.media3.transformer.DefaultDecoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExoPlayerAssetLoader
+import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ImageAssetLoader
+import dev.jordond.filmstrip.export.Container
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media3.internal.encoder.carriesVpcC
+import dev.jordond.filmstrip.media3.internal.encoder.vp9CodecPrivateOf
+import dev.jordond.filmstrip.media3.internal.encoder.vp9MatroskaPrivateOf
 
 internal data class ChosenTracks(
   val audioOrdinal: Int?,
@@ -27,6 +34,7 @@ internal val MediaItem.chosenTracks: ChosenTracks? get() = localConfiguration?.t
 
 internal class ChosenTrackAssetLoaderFactory(
   context: Context,
+  private val copy: CopyTarget? = null,
 ) : AssetLoader.Factory {
   private val context = context.applicationContext
   private val decoders = DefaultDecoderFactory.Builder(this.context).build()
@@ -47,12 +55,77 @@ internal class ChosenTrackAssetLoaderFactory(
         compositionSettings,
       )
     }
+    val formatted = copy?.let { Media3CopyFormatListener(listener, it.hidden, it.container, it.frameRate) } ?: listener
     val chosen =
       editedMediaItem.mediaItem.chosenTracks
-        ?: return fallback.createAssetLoader(editedMediaItem, looper, listener, compositionSettings)
+        ?: return fallback.createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
     return ExoPlayerAssetLoader
       .Factory(context, decoders, Clock.DEFAULT, null, { ChosenTrackSelector(it, chosen) }, null, null)
-      .createAssetLoader(editedMediaItem, looper, listener, compositionSettings)
+      .createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
+  }
+}
+
+internal class HiddenPixelAspect {
+  @Volatile
+  var format: Format? = null
+}
+
+internal class CopyTarget(
+  val hidden: HiddenPixelAspect,
+  val container: Container,
+  val frameRate: FrameRate?,
+)
+
+internal class Media3CopyFormatListener(
+  private val listener: AssetLoader.Listener,
+  private val hidden: HiddenPixelAspect,
+  private val container: Container,
+  private val frameRate: FrameRate?,
+) : AssetLoader.Listener by listener {
+  override fun onTrackAdded(
+    inputFormat: Format,
+    supportedOutputTypes: Int,
+  ): Boolean {
+    if (!MimeTypes.isVideo(inputFormat.sampleMimeType)) return listener.onTrackAdded(inputFormat, supportedOutputTypes)
+    val builder = inputFormat.buildUpon()
+    if (inputFormat.pixelWidthHeightRatio != SQUARE) {
+      hidden.format = inputFormat
+      builder.setPixelWidthHeightRatio(SQUARE)
+    }
+    if (inputFormat.sampleMimeType == MimeTypes.VIDEO_VP9) {
+      val config = vp9ConfigFor(inputFormat)
+      if (config == null) {
+        listener.onError(unreadableConfig(container))
+        return false
+      }
+      config.takeIf { it.isNotEmpty() }?.let { builder.setInitializationData(listOf(it)) }
+    }
+    return listener.onTrackAdded(builder.build(), supportedOutputTypes)
+  }
+
+  private fun vp9ConfigFor(format: Format): ByteArray? {
+    val rate = frameRate?.toDouble()?.toFloat()
+    val held = format.initializationData.firstOrNull()
+    return when (container) {
+      Container.WebM -> {
+        if (held != null && format.carriesVpcC()) vp9MatroskaPrivateOf(format, rate) else held ?: ByteArray(0)
+      }
+      else -> {
+        if (format.carriesVpcC()) held else vp9CodecPrivateOf(format, rate)
+      }
+    }
+  }
+
+  private fun unreadableConfig(container: Container): ExportException =
+    ExportException.createForAssetLoader(
+      IllegalArgumentException(
+        "the source's VP9 codec config is unreadable, so a copy into a $container file is refused",
+      ),
+      ExportException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+    )
+
+  private companion object {
+    const val SQUARE = 1f
   }
 }
 

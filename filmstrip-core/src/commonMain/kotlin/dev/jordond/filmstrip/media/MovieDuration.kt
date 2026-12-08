@@ -43,6 +43,7 @@ internal class TrackHeader(
   val language: String?,
   val signal: CodestreamSignal? = null,
   val frameRate: FrameRate? = null,
+  val pixelAspect: PixelAspect? = null,
 ) {
   val isSound: Boolean get() = handler == SOUN
 
@@ -129,6 +130,7 @@ private suspend fun PictureWalk.trackHeader(
   var handler: Int? = null
   var language: String? = null
   var signal: CodestreamSignal? = null
+  var pixelAspect: PixelAspect? = null
   var timescale = 0L
   var delta: Long? = null
   forEachChild(start, end) { type, childStart, childEnd ->
@@ -150,6 +152,7 @@ private suspend fun PictureWalk.trackHeader(
             }
             MINF -> {
               signal = sampleSignal(mediaStart, mediaEnd)
+              pixelAspect = samplePixelAspect(mediaStart, mediaEnd)
               delta = commonSampleDelta(mediaStart, mediaEnd)
             }
           }
@@ -158,7 +161,7 @@ private suspend fun PictureWalk.trackHeader(
     }
   }
   val rate = delta?.takeIf { handler == VIDE && timescale > 0 }?.let { frameRateOf(timescale.toDouble() / it) }
-  return id?.let { TrackHeader(it, enabled, handler, language, signal, rate) }
+  return id?.let { TrackHeader(it, enabled, handler, language, signal, rate, pixelAspect.takeIf { handler == VIDE }) }
 }
 
 private suspend fun PictureWalk.mediaTimescale(
@@ -171,37 +174,54 @@ private suspend fun PictureWalk.sampleSignal(
   end: Long,
 ): CodestreamSignal? =
   try {
-    var signal: CodestreamSignal? = null
-    forEachChild(start, end) { type, tableStart, tableEnd ->
-      if (type == STBL) {
-        forEachChild(tableStart, tableEnd) { boxType, boxStart, boxEnd ->
-          if (boxType == STSD) signal = firstEntrySignal(boxStart, boxEnd)
-        }
+    var described: CodestreamSignal? = null
+    var configured: CodestreamSignal? = null
+    forEachVideoEntryChild(start, end) { childType, childStart, childEnd ->
+      when (childType) {
+        COLR -> described = colorBox(childStart, childEnd) ?: described
+        HVCC -> configured = hvccSpsLayout(block(childStart, childEnd - childStart), 0)?.signal
       }
     }
-    signal
+    described ?: configured
   } catch (_: MalformedPicture) {
     null
   }
 
-private suspend fun PictureWalk.firstEntrySignal(
+private suspend fun PictureWalk.samplePixelAspect(
   start: Long,
   end: Long,
-): CodestreamSignal? {
-  val entry = start + STSD_HEADER
-  val declared = u32(entry, limit = end)
-  if (declared < BOX_HEADER + VISUAL_ENTRY_FIELDS || declared > end - entry) return null
-  val type = u32(entry + 4, limit = end).toInt()
-  if (type !in VISUAL_ENTRIES) return null
-  var described: CodestreamSignal? = null
-  var configured: CodestreamSignal? = null
-  forEachChild(entry + BOX_HEADER + VISUAL_ENTRY_FIELDS, entry + declared) { childType, childStart, childEnd ->
-    when (childType) {
-      COLR -> described = colorBox(childStart, childEnd) ?: described
-      HVCC -> configured = hvccSpsLayout(block(childStart, childEnd - childStart), 0)?.signal
+): PixelAspect? =
+  try {
+    var found: PixelAspect? = null
+    forEachVideoEntryChild(start, end) { childType, childStart, childEnd ->
+      if (childType == PASP) {
+        found = pixelAspectOf(u32(childStart, limit = childEnd), u32(childStart + 4, limit = childEnd))
+      }
+    }
+    found
+  } catch (_: MalformedPicture) {
+    null
+  }
+
+internal suspend inline fun PictureWalk.forEachVideoEntryChild(
+  start: Long,
+  end: Long,
+  visit: (type: Int, start: Long, end: Long) -> Unit,
+) {
+  forEachChild(start, end) { type, tableStart, tableEnd ->
+    if (type == STBL) {
+      forEachChild(tableStart, tableEnd) { boxType, boxStart, boxEnd ->
+        if (boxType == STSD) {
+          val entry = boxStart + STSD_HEADER
+          val declared = u32(entry, limit = boxEnd)
+          val visual = declared >= BOX_HEADER + VISUAL_ENTRY_FIELDS && declared <= boxEnd - entry
+          if (visual && u32(entry + 4, limit = boxEnd).toInt() in VISUAL_ENTRIES) {
+            forEachChild(entry + BOX_HEADER + VISUAL_ENTRY_FIELDS, entry + declared, visit)
+          }
+        }
+      }
     }
   }
-  return described ?: configured
 }
 
 private suspend fun PictureWalk.colorBox(
@@ -376,19 +396,20 @@ internal val MVEX = fourcc("mvex")
 internal val TRAK = fourcc("trak")
 internal val TKHD = fourcc("tkhd")
 internal val MDIA = fourcc("mdia")
-private val HDLR = fourcc("hdlr")
+internal val HDLR = fourcc("hdlr")
 internal val MDHD = fourcc("mdhd")
 private val SOUN = fourcc("soun")
-private val VIDE = fourcc("vide")
+internal val VIDE = fourcc("vide")
 internal val MINF = fourcc("minf")
 internal val STBL = fourcc("stbl")
-private val STSD = fourcc("stsd")
+internal val STSD = fourcc("stsd")
 internal val STTS = fourcc("stts")
 private val COLR = fourcc("colr")
 private val HVCC = fourcc("hvcC")
+internal val PASP = fourcc("pasp")
 private val NCLX = fourcc("nclx")
 private val NCLC = fourcc("nclc")
-private val VISUAL_ENTRIES =
+internal val VISUAL_ENTRIES =
   setOf(fourcc("avc1"), fourcc("avc3"), fourcc("hvc1"), fourcc("hev1"), fourcc("vp09"), fourcc("av01"))
 
 internal const val BOX_HEADER = 8L
@@ -396,8 +417,8 @@ internal const val BOX_HEADER = 8L
 private val MAX_SAMPLE_TICKS: Long = MAX_MOVIE_LENGTH.inWholeSeconds * 0xFFFFFFFFL
 private const val TRACK_ENABLED = 1L
 
-private const val STSD_HEADER = 8L
-private const val VISUAL_ENTRY_FIELDS = 78L
+internal const val STSD_HEADER = 8L
+internal const val VISUAL_ENTRY_FIELDS = 78L
 private const val FULL_RANGE = 0x80
 
 private const val FIRST_PACKED_LANGUAGE = 0x400

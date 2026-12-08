@@ -145,7 +145,11 @@ internal fun ResolvedComposition.toMedia3(
     .setTransmuxAudio(transmuxes)
     .setEffects(
       Effects(
-        if (keepAudio) kernelProcessors(mixAudioEffects, Duration.ZERO) else emptyList(),
+        if (keepAudio) {
+          kernelProcessors(mixAudioEffects, Duration.ZERO) + if (exactLengths) outputRateProcessors() else emptyList()
+        } else {
+          emptyList()
+        },
         if (keepVideo) compositionVideoEffects(wrapper, route) else emptyList(),
       ),
     ).setHdrMode(
@@ -164,7 +168,13 @@ internal fun VideoCodec.toMimeType(): String =
     VideoCodec.Hevc -> {
       MimeTypes.VIDEO_H265
     }
-    VideoCodec.Auto, VideoCodec.MatchSource, VideoCodec.Vp9, VideoCodec.Vp8, VideoCodec.Av1 -> {
+    VideoCodec.Vp9 -> {
+      MimeTypes.VIDEO_VP9
+    }
+    VideoCodec.Vp8 -> {
+      MimeTypes.VIDEO_VP8
+    }
+    VideoCodec.Auto, VideoCodec.MatchSource, VideoCodec.Av1 -> {
       error(
         "media3 has no encoder for $this.",
       )
@@ -175,7 +185,8 @@ internal fun AudioCodec.toMimeType(): String? =
   when (this) {
     AudioCodec.None -> null
     AudioCodec.Aac -> MimeTypes.AUDIO_AAC
-    AudioCodec.Auto, AudioCodec.Alac, AudioCodec.Opus -> error("media3 has no encoder for $this.")
+    AudioCodec.Opus -> MimeTypes.AUDIO_OPUS
+    AudioCodec.Auto, AudioCodec.Alac -> error("media3 has no encoder for $this.")
     AudioCodec.Mp3, AudioCodec.Flac, AudioCodec.Vorbis -> error("media3 has no encoder for $this.")
   }
 
@@ -183,12 +194,15 @@ internal fun videoCodecName(mimeType: String): String =
   when (mimeType) {
     MimeTypes.VIDEO_H265 -> VideoCodec.Hevc.toString()
     MimeTypes.VIDEO_H264 -> VideoCodec.H264.toString()
+    MimeTypes.VIDEO_VP9 -> VideoCodec.Vp9.toString()
+    MimeTypes.VIDEO_VP8 -> VideoCodec.Vp8.toString()
     else -> mimeType
   }
 
 internal fun audioCodecName(mimeType: String): String =
   when (mimeType) {
     MimeTypes.AUDIO_AAC -> AudioCodec.Aac.toString()
+    MimeTypes.AUDIO_OPUS -> AudioCodec.Opus.toString()
     else -> mimeType
   }
 

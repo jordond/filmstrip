@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import kotlin.concurrent.thread
 
 internal fun encoderCapabilities(): DeviceCapabilities {
@@ -199,9 +200,18 @@ private fun Array<MediaCodecInfo>.audioCapability(
   val info = encoderFor(mime) ?: return null
   val audio = info.getCapabilitiesForType(mime).audioCapabilities ?: return null
 
+  val supported = audio.supportedSampleRates?.toList() ?: emptyList()
+  val rates =
+    if (codec == AudioCodec.Opus) {
+      val holds = OPUS_SAMPLE_RATE in supported || audio.supportedSampleRateRanges.any { OPUS_SAMPLE_RATE in it }
+      if (holds) listOf(OPUS_SAMPLE_RATE) else return null
+    } else {
+      supported
+    }
+
   return AudioEncoderCapability(
     codec = codec,
-    sampleRates = audio.supportedSampleRates?.toList() ?: emptyList(),
+    sampleRates = rates,
     maxChannelCount = audio.maxInputChannelCount,
   )
 }
@@ -230,6 +240,12 @@ private val VIDEO_MIME_TYPES =
   listOf(
     VideoCodec.H264 to MediaFormat.MIMETYPE_VIDEO_AVC,
     VideoCodec.Hevc to MediaFormat.MIMETYPE_VIDEO_HEVC,
+    VideoCodec.Vp9 to MediaFormat.MIMETYPE_VIDEO_VP9,
+    VideoCodec.Vp8 to MediaFormat.MIMETYPE_VIDEO_VP8,
   )
 
-private val AUDIO_MIME_TYPES = listOf(AudioCodec.Aac to MediaFormat.MIMETYPE_AUDIO_AAC)
+private val AUDIO_MIME_TYPES =
+  listOf(
+    AudioCodec.Aac to MediaFormat.MIMETYPE_AUDIO_AAC,
+    AudioCodec.Opus to MediaFormat.MIMETYPE_AUDIO_OPUS,
+  )

@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.awaitCatching
 import dev.jordond.filmstrip.transform.internal.HDR_PROBE_SIZE
 import dev.jordond.filmstrip.transform.internal.RESOLUTION_LADDER
+import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import dev.jordond.filmstrip.transform.internal.smallestAccepted
 import dev.jordond.filmstrip.webcodecs.BROWSER_AAC_ENCODER
 import dev.jordond.filmstrip.webcodecs.internal.interop.AudioEncoder
@@ -100,7 +101,7 @@ internal suspend fun audioEncoderSupports(
   }.getOrDefault(false)
 
 internal val BROWSER_OPUS_ENCODER: AudioEncoderCapability =
-  AudioEncoderCapability(codec = AudioCodec.Opus, sampleRates = listOf(PROBE_SAMPLE_RATE), maxChannelCount = 2)
+  AudioEncoderCapability(codec = AudioCodec.Opus, sampleRates = listOf(OPUS_SAMPLE_RATE), maxChannelCount = 2)
 
 internal suspend fun encoderSupports(
   codec: String,

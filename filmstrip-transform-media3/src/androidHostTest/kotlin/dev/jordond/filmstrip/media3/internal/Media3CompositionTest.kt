@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3.internal
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.Effect
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.effect.AlphaScale
 import androidx.media3.effect.RgbMatrix
@@ -55,11 +56,37 @@ import io.mockk.unmockkAll
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class Media3CompositionTest {
+  @Test
+  fun `vp9 maps to its mime type and back`() {
+    VideoCodec.Vp9.toMimeType() shouldBe MimeTypes.VIDEO_VP9
+    videoCodecName(MimeTypes.VIDEO_VP9) shouldBe VideoCodec.Vp9.toString()
+  }
+
+  @Test
+  fun `vp8 maps to its mime type and back`() {
+    VideoCodec.Vp8.toMimeType() shouldBe MimeTypes.VIDEO_VP8
+    videoCodecName(MimeTypes.VIDEO_VP8) shouldBe VideoCodec.Vp8.toString()
+  }
+
+  @Test
+  fun `opus maps to its mime type and back`() {
+    AudioCodec.Opus.toMimeType() shouldBe MimeTypes.AUDIO_OPUS
+    audioCodecName(MimeTypes.AUDIO_OPUS) shouldBe AudioCodec.Opus.toString()
+  }
+
+  @Test
+  fun `a codec media3 has no encoder for is refused`() {
+    listOf(AudioCodec.Alac, AudioCodec.Mp3, AudioCodec.Flac, AudioCodec.Vorbis).forEach {
+      assertFailsWith<IllegalStateException> { it.toMimeType() }
+    }
+  }
+
   @Test
   fun `flattens when a clip leaves bars and not when every clip fills the frame`() {
     composition(clips = listOf(barred())).compositionVideoEffects().any { it is FillFlatten } shouldBe true

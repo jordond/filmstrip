@@ -100,6 +100,7 @@ abstract class GenerateTestMediaTask
         val filters =
           buildList {
             if (spec.hue != 0) add("hue=h=${spec.hue}")
+            spec.pixelAspect?.let { add("setsar=${it.replace(':', '/')}") }
             add("noise=alls=14:allf=t+u:all_seed=20260819")
             spec.patch?.let { patch ->
               add(
@@ -109,11 +110,10 @@ abstract class GenerateTestMediaTask
             }
           }
         addAll(listOf("-filter:v", filters.joinToString(",")))
-        addAll(spec.transfer?.let { hdrVideoArgs(it) } ?: sdrVideoArgs())
+        addAll(spec.transfer?.let { hdrVideoArgs(it) } ?: sdrVideoArgs(spec))
+        if (spec.container != FixtureContainer.WebM) addAll(listOf("-preset", "medium"))
         addAll(
           listOf(
-            "-preset",
-            "medium",
             "-b:v",
             "${spec.bitrateKbps}k",
             "-maxrate",
@@ -125,7 +125,7 @@ abstract class GenerateTestMediaTask
             "-keyint_min",
             spec.keyFrameFrames.toString(),
             "-c:a",
-            "aac",
+            if (spec.container == FixtureContainer.WebM) "libopus" else "aac",
             "-b:a",
             "128k",
             "-ar",
@@ -169,8 +169,12 @@ abstract class GenerateTestMediaTask
         "duration=${spec.durationSeconds}"
     }
 
-    private fun sdrVideoArgs(): List<String> =
-      listOf("-c:v", "libx264", "-pix_fmt", "yuv420p", "-x264-params", "threads=1:lookahead-threads=1:asm=0")
+    private fun sdrVideoArgs(spec: FixtureSpec): List<String> =
+      if (spec.container == FixtureContainer.WebM) {
+        listOf("-c:v", "libvpx-vp9", "-pix_fmt", "yuv420p", "-threads", "1", "-row-mt", "0", "-deadline", "good")
+      } else {
+        listOf("-c:v", "libx264", "-pix_fmt", "yuv420p", "-x264-params", "threads=1:lookahead-threads=1:asm=0")
+      }
 
     private fun rotate(
       spec: FixtureSpec,
@@ -249,7 +253,7 @@ abstract class GenerateTestMediaTask
             "-count_frames",
             "-show_entries",
             "stream=id,codec_type,width,height,avg_frame_rate,nb_read_frames,bit_rate,sample_rate,channels," +
-              "pix_fmt,color_transfer,color_primaries:stream_tags=language:stream_disposition=default",
+              "pix_fmt,color_transfer,color_primaries,sample_aspect_ratio:stream_tags=language:stream_disposition=default",
             "-show_entries",
             "stream_side_data=rotation",
             "-show_entries",
@@ -310,6 +314,10 @@ abstract class GenerateTestMediaTask
           if (spec.rotationDegrees != 0) {
             val rotation = fields["rotation"]?.firstOrNull()?.toIntOrNull()
             if (rotation != spec.rotationDegrees) add("rotation $rotation != ${spec.rotationDegrees}")
+          }
+          spec.pixelAspect?.let { asked ->
+            val written = single("sample_aspect_ratio")
+            if (written != asked) add("sample_aspect_ratio $written != $asked")
           }
           spec.transfer?.let { asked ->
             val pixelFormat = single("pix_fmt")

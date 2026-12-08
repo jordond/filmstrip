@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 
 internal class FfmpegEncoder(
   val name: String,
@@ -112,8 +113,6 @@ internal class FfmpegAudioEncoder(
 
 private const val MAX_CHANNELS = 8
 
-private val OPUS_SAMPLE_RATES = listOf(8_000, 12_000, 16_000, 24_000, 48_000)
-
 private val MP3_SAMPLE_RATES = listOf(32_000, 44_100, 48_000)
 
 private val SAMPLE_RATES = listOf(8_000, 16_000, 22_050, 24_000, 32_000, 44_100, 48_000, 96_000)
@@ -122,7 +121,7 @@ internal val FFMPEG_AUDIO_ENCODERS: List<FfmpegAudioEncoder> =
   listOf(
     FfmpegAudioEncoder(AudioCodec.Aac, "aac", SAMPLE_RATES, MAX_CHANNELS),
     FfmpegAudioEncoder(AudioCodec.Alac, "alac", SAMPLE_RATES, MAX_CHANNELS),
-    FfmpegAudioEncoder(AudioCodec.Opus, "libopus", OPUS_SAMPLE_RATES, MAX_CHANNELS),
+    FfmpegAudioEncoder(AudioCodec.Opus, "libopus", listOf(OPUS_SAMPLE_RATE), MAX_CHANNELS),
     FfmpegAudioEncoder(AudioCodec.Mp3, "libmp3lame", MP3_SAMPLE_RATES, 2),
     FfmpegAudioEncoder(AudioCodec.Flac, "flac", SAMPLE_RATES, MAX_CHANNELS),
     FfmpegAudioEncoder(AudioCodec.Vorbis, "libvorbis", SAMPLE_RATES, MAX_CHANNELS),
