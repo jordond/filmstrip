@@ -5,15 +5,34 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.HdrTransfer
 
 /**
- * The refusal for a plan that draws two pictures from clips at once, a mix of two clips or a layer, where media3 draws
- * one video input per frame, on API levels below [FRAME_PROCESSOR_MIN_SDK] and wherever a test forces the single
- * input route.
+ * The refusal for a plan that draws two pictures from clips at once, a mix of two clips or a layer, on API levels
+ * below [FRAME_PROCESSOR_MIN_SDK], where media3 draws one video input per frame.
  */
 @InternalFilmstripApi
 public val MEDIA3_ONE_VIDEO_INPUT: String =
   "Media3 below API $FRAME_PROCESSOR_MIN_SDK draws one video input per frame, so it cannot draw two pictures from " +
     "clips at once, a mix of two clips or a layer over the primary track. Dissolve into a colour, set the layer's " +
     "content to Audio, or export with a backend that draws two clips at once."
+
+internal val MEDIA3_TWO_LANE_MIN_SDK: Int = 29
+
+internal val MEDIA3_API_28_LANE_MATCH: String =
+  "Media3 below API $MEDIA3_TWO_LANE_MIN_SDK pairs a second video with its first frame at or after the other " +
+    "picture's time, and a held picture lands a microsecond late on every third frame at 30 fps, so that video " +
+    "skips frames. It cannot draw two pictures from clips at once on this device, a mix of two clips or a layer " +
+    "over the primary track. Dissolve into a colour, set the layer's content to Audio, or export with a backend " +
+    "that draws two clips at once."
+
+/**
+ * The refusal for a plan that draws two pictures from clips at once, a mix of two clips or a layer, where the media3
+ * backend is on its default pipeline and the device could run the frame processor.
+ */
+@InternalFilmstripApi
+public val MEDIA3_SINGLE_INPUT_PIPELINE: String =
+  "Media3's default pipeline draws one video input per frame, so it cannot draw two pictures from clips at once, a " +
+    "mix of two clips or a layer over the primary track. Opt in to the experimental frame processor with " +
+    "media3Backend(Media3Config(pipeline = Media3Pipeline.FrameProcessor)), dissolve into a colour, set the " +
+    "layer's content to Audio, or export with a backend that draws two clips at once."
 
 /**
  * The refusal for a plan that draws two pictures from clips at once and keeps a PQ grade, on every API level.

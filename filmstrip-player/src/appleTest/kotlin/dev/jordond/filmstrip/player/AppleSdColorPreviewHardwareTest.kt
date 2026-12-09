@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
@@ -119,7 +120,9 @@ class AppleSdColorPreviewHardwareTest {
       withClip("thumbnail") { path, shown ->
         val edit = editOf(path)
         val request = ThumbnailRequest(edit, POSITION, CLIP_HEIGHT, REVISION, precise = true)
-        val source = createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the edit")
+        val source =
+          platformPlayback(FilmstripBuilder()).createThumbnailSource(request, CONTRACT_COMPONENTS)
+            ?: fail("no thumbnail source claimed the edit")
         val thumbnail = source.thumbnailOf(request)
         try {
           val frame = TestFrame(thumbnail.image.toRgba8888(), Size(thumbnail.image.widthPx, thumbnail.image.heightPx))

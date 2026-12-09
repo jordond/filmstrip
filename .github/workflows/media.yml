@@ -6,10 +6,11 @@ name: Media
 # release goes out.
 #
 # Job budget. GitHub runs at most 20 jobs at once, five of them macOS, and a job past that waits for a free slot, so
-# the lane's wall time is its slowest job only while it stays inside both. It holds 24, so four jobs wait for a slot.
+# the lane's wall time is its slowest job only while it stays inside both. It holds 28, so eight jobs wait for a slot.
 #
 #   macOS  4   ios 3, macos 1
-#   Linux 20   ffmpeg 8 in 5 and ffmpeg 9 in 3, browser 4, android device 4 on each of two API levels
+#   Linux 24   ffmpeg 8 in 5 and ffmpeg 9 in 3, browser 4, android device 4 on each of two API levels and 4 on the
+#              FrameProcessor pipeline
 #
 # A new cell or shard has to come out of this budget. Shard counts follow gradle/test-weights.txt, written from a run
 # of this lane, so a shard's share of a cell's weight is close to its hosted time.
@@ -244,25 +245,29 @@ jobs:
   # device lane. A hung emulator hits the test step's timeout, which fails the cell. A job timeout would cancel it
   # instead, and a cancelled cell stops a release.
   device:
-    name: "Test android device ${{ matrix.suite }} ${{ matrix.shard }} api${{ matrix.api }}"
+    name: "Test android device ${{ matrix.suite }} ${{ matrix.shard }} api${{ matrix.api }} ${{ matrix.pipeline }}"
     runs-on: ubuntu-latest
     timeout-minutes: 60
     continue-on-error: true
     env:
-      CELL: device-${{ matrix.suite }}-${{ matrix.shard }}-api${{ matrix.api }}
-      CACHE_WRITER: ${{ matrix.api == 36 && matrix.suite == 'media3' && matrix.shard == '1/2' }}
+      CELL: device-${{ matrix.suite }}-${{ matrix.shard }}-api${{ matrix.api }}-${{ matrix.pipeline }}
+      CACHE_WRITER: ${{ matrix.api == 36 && matrix.pipeline == 'SingleInput' && matrix.suite == 'media3' && matrix.shard == '1/2' }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { api: 30, suite: media3, shard: 1/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 30, suite: media3, shard: 2/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 30, suite: rest, shard: 1/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 30, suite: rest, shard: 2/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 36, suite: media3, shard: 1/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 36, suite: media3, shard: 2/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 36, suite: rest, shard: 1/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 36, suite: rest, shard: 2/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 30, pipeline: SingleInput, suite: media3, shard: 1/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 30, pipeline: SingleInput, suite: media3, shard: 2/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 30, pipeline: SingleInput, suite: rest, shard: 1/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 30, pipeline: SingleInput, suite: rest, shard: 2/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: SingleInput, suite: media3, shard: 1/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: SingleInput, suite: media3, shard: 2/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: SingleInput, suite: rest, shard: 1/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: SingleInput, suite: rest, shard: 2/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: FrameProcessor, suite: media3, shard: 1/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: FrameProcessor, suite: media3, shard: 2/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: FrameProcessor, suite: rest, shard: 1/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: FrameProcessor, suite: rest, shard: 2/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
     steps:
       - *checkout
       - *java
@@ -308,7 +313,7 @@ jobs:
           emulator-options: "-no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -feature -HardwareDecoder"
           script: |
             bash "$RUNNER_TEMP/await-apks.sh"
-            ./gradlew ${{ matrix.tasks }} -PtestShard=${{ matrix.shard }} -Pmedia --scan
+            ./gradlew ${{ matrix.tasks }} -PtestShard=${{ matrix.shard }} -Pandroid.testInstrumentationRunnerArguments.pipeline=${{ matrix.pipeline }} -Pmedia --scan
 
       - *slowest
 

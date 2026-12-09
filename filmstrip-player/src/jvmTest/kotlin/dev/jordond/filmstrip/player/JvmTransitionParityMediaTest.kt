@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TransitionEdge
@@ -192,7 +193,7 @@ class JvmTransitionParityMediaTest {
       engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the fade to be presentable") { recorder.lastState.hasComposition }
       val source =
-        createThumbnailSource(
+        platformPlayback(FilmstripBuilder()).createThumbnailSource(
           ThumbnailRequest(edit, Duration.ZERO, FIXTURE_FRAME.height, REVISION, precise = true),
           CONTRACT_COMPONENTS,
         ) ?: fail("no thumbnail source claimed the fade")

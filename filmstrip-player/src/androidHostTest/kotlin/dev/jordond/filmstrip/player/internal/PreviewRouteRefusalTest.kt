@@ -74,7 +74,7 @@ class PreviewRouteRefusalTest {
 
   @Test
   fun `a fixed single route refuses two pictures for the one video input`() {
-    val single = Media3RoutePicker.Fixed(Media3Route.Single)
+    val single = Media3RoutePicker.SingleInput
     previewRouteRefusal(single, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, true, 36) shouldBe
       single.limit(36, RouteGrade.Sdr, PreviewTargetKind.SurfaceView) { true }
     previewRouteOf(single, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, 36) shouldBe Media3Route.Single

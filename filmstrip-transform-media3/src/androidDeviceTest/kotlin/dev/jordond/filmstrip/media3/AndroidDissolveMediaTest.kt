@@ -25,7 +25,8 @@ import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP_B
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HLG_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
-import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_TWO_LANE_MIN_SDK
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
 import dev.jordond.filmstrip.test.assumeDecodesTenBitHevc
@@ -55,7 +56,7 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalFilmstripApi::class)
 class AndroidDissolveMediaTest {
   private val readback = RouteReadback(1, Int.MAX_VALUE)
-  private val probe = Media3ExportProbe { addEffectResolver(readback.resolver) }
+  private val probe = Media3ExportProbe(Media3RoutePicker.Device) { addEffectResolver(readback.resolver) }
 
   @BeforeTest
   fun needsTheRoute() {

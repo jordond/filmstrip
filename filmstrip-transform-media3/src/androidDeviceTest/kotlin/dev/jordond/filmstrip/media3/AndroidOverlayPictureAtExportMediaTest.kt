@@ -60,7 +60,7 @@ class AndroidOverlayPictureAtExportMediaTest {
       picture.writeBytes(OverlayPixels.pngOf(CHANGED_SIZE, AuthoredColors.MID_GREY.argb))
 
       val written = probe.writtenBy(probe.finish(plan))
-      val size = written.codes.size
+      val size = written.shown
       val rect = badge.placedOn(size, CHANGED_SIZE).rectOn(size)
       val drawn = written.rgbAt((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f)
       withClue("read $drawn") {
@@ -109,7 +109,7 @@ class AndroidOverlayPictureAtExportMediaTest {
 
       val finished = probe.finish(plan)
       val written = probe.writtenBy(finished)
-      val size = written.codes.size
+      val size = written.shown
       val rect = badge.placedOn(size, PLANNED_SIZE).rectOn(size)
       val middleX = (rect.left + rect.right) / 2f
       val middleY = (rect.top + rect.bottom) / 2f

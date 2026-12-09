@@ -39,7 +39,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
 internal class Media3ExportProbe(
-  routes: Media3RoutePicker = Media3RoutePicker.Device,
+  routes: Media3RoutePicker = deviceRoutes(),
+  config: Media3Config? = null,
   extras: FilmstripBuilder.() -> Unit = {},
 ) {
   val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -50,7 +51,7 @@ internal class Media3ExportProbe(
 
   val filmstrip: Filmstrip =
     Filmstrip {
-      install(Media3Registrar(routes))
+      if (config == null) install(Media3Registrar(routes)) else media3Backend(config)
       extras()
     }
 

@@ -11,11 +11,12 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
-import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_API_28_LANE_MATCH
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
-import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_API_28_LANE_MATCH
-import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_TWO_LANE_MIN_SDK
+import dev.jordond.filmstrip.media3.internal.route.RouteGrade
+import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
@@ -25,7 +26,7 @@ import org.junit.Test
 class AndroidLayerLimitTest {
   private val probe = Media3ExportProbe()
 
-  private val single = Media3ExportProbe(Media3RoutePicker.Fixed(Media3Route.Single))
+  private val single = Media3ExportProbe(Media3RoutePicker.SingleInput)
 
   @Test
   fun aLayerIsRefusedOnApi28ForMedia3sLaneMatch() =
@@ -40,7 +41,7 @@ class AndroidLayerLimitTest {
   @Test
   fun aLayerIsRefusedAtPlanTimeForTheOneVideoInput() =
     runTest(timeout = TIMEOUT) {
-      refusalOf(single, layered()) shouldBe MEDIA3_ONE_VIDEO_INPUT
+      refusalOf(single, layered()) shouldBe singleInputLimit()
     }
 
   private suspend fun refusalOf(
@@ -64,3 +65,6 @@ class AndroidLayerLimitTest {
     }
   }
 }
+
+private fun singleInputLimit(): String? =
+  Media3RoutePicker.SingleInput.limit(Build.VERSION.SDK_INT, RouteGrade.Sdr, null, ::deviceGlIsSurfaceless)

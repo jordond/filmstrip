@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -153,7 +154,8 @@ class JvmThumbnailGapMediaTest {
     }
 
   private fun source(request: ThumbnailRequest): ThumbnailSource =
-    createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the fixture")
+    platformPlayback(FilmstripBuilder()).createThumbnailSource(request, CONTRACT_COMPONENTS)
+      ?: fail("no thumbnail source claimed the fixture")
 
   private fun request(
     composition: Composition,

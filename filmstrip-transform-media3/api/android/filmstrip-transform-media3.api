@@ -1,4 +1,24 @@
 public final class dev/jordond/filmstrip/media3/Media3BackendKt {
 	public static final fun media3Backend (Ldev/jordond/filmstrip/FilmstripBuilder;)Ldev/jordond/filmstrip/FilmstripBuilder;
+	public static final fun media3Backend (Ldev/jordond/filmstrip/FilmstripBuilder;Ldev/jordond/filmstrip/media3/Media3Config;)Ldev/jordond/filmstrip/FilmstripBuilder;
+}
+
+public final class dev/jordond/filmstrip/media3/Media3Config {
+	public fun <init> ()V
+	public fun <init> (Ldev/jordond/filmstrip/media3/Media3Pipeline;)V
+	public synthetic fun <init> (Ldev/jordond/filmstrip/media3/Media3Pipeline;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPipeline ()Ldev/jordond/filmstrip/media3/Media3Pipeline;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public final fun withPipeline (Ldev/jordond/filmstrip/media3/Media3Pipeline;)Ldev/jordond/filmstrip/media3/Media3Config;
+}
+
+public final class dev/jordond/filmstrip/media3/Media3Pipeline : java/lang/Enum {
+	public static final field FrameProcessor Ldev/jordond/filmstrip/media3/Media3Pipeline;
+	public static final field SingleInput Ldev/jordond/filmstrip/media3/Media3Pipeline;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/media3/Media3Pipeline;
+	public static fun values ()[Ldev/jordond/filmstrip/media3/Media3Pipeline;
 }
 

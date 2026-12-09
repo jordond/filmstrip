@@ -19,7 +19,6 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
-import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.toMedia3PreviewOnDeviceRoute
 import dev.jordond.filmstrip.test.firstEightBitFrame
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -85,7 +84,7 @@ class AndroidSdColorMediaTest {
     val engine =
       media3ExportEngine(
         ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
-        routes = Media3RoutePicker.Device,
+        routes = deviceRoutes(),
       )
     val resolved =
       engine

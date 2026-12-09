@@ -1,10 +1,16 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.media.FrameResult
+import dev.jordond.filmstrip.media3.Media3Config
+import dev.jordond.filmstrip.media3.Media3Pipeline
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -19,7 +25,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalFilmstripApi::class)
 class PlatformPlaybackAndroidTest {
   private val components = ComponentRegistry.Builder().build()
 
@@ -35,8 +41,22 @@ class PlatformPlaybackAndroidTest {
   }
 
   @Test
+  fun `no option gives the single input picker`() {
+    val playback = platformPlayback(FilmstripBuilder()).shouldBeInstanceOf<Media3Playback>()
+
+    playback.routes.value shouldBe Media3RoutePicker.SingleInput
+  }
+
+  @Test
+  fun `the frame processor option gives the device picker`() {
+    val builder = FilmstripBuilder().media3Backend(Media3Config(Media3Pipeline.FrameProcessor))
+
+    platformPlayback(builder).shouldBeInstanceOf<Media3Playback>().routes.value shouldBe Media3RoutePicker.Device
+  }
+
+  @Test
   fun `an engine built without a context fails every load with the missing install`() {
-    val engine = createPlayerEngine(PlayerConfig(), components).shouldNotBeNull()
+    val engine = platformPlayback(FilmstripBuilder()).createPlayerEngine(PlayerConfig(), components).shouldNotBeNull()
     var result: SetCompositionResult? = null
 
     engine.setComposition(SetCompositionRequest(Composition(tracks = emptyList()))) { result = it }
@@ -48,7 +68,7 @@ class PlatformPlaybackAndroidTest {
 
   @Test
   fun `an engine built without a context answers a load after dispose with superseded`() {
-    val engine = createPlayerEngine(PlayerConfig(), components).shouldNotBeNull()
+    val engine = platformPlayback(FilmstripBuilder()).createPlayerEngine(PlayerConfig(), components).shouldNotBeNull()
     var result: SetCompositionResult? = null
     engine.dispose()
 
@@ -62,7 +82,12 @@ class PlatformPlaybackAndroidTest {
     val request = ThumbnailRequest(Composition(tracks = emptyList()), Duration.ZERO, 90, 1L, precise = false)
     var result: FrameResult? = null
 
-    createThumbnailSource(request, components).shouldNotBeNull().requestThumbnail(request) { result = it }
+    platformPlayback(
+      FilmstripBuilder(),
+    ).createThumbnailSource(request, components).shouldNotBeNull().requestThumbnail(request) {
+      result =
+        it
+    }
 
     val error = result.shouldBeInstanceOf<FrameResult.Failure>().error
     error.shouldBeInstanceOf<FilmstripError.ContextMissing>().message shouldBe FilmstripContext.MISSING_CONTEXT

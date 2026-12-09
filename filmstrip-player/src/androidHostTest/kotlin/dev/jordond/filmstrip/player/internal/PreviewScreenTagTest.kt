@@ -57,7 +57,7 @@ class PreviewScreenTagTest {
 
   @Test
   fun `a fixed two input route puts a surface view on the route`() {
-    val forced = Media3RoutePicker.Fixed(Media3Route.TwoInput)
+    val forced = Media3RoutePicker.TwoInputOnly
 
     previewRouteOf(forced, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, ROUTE_SDK) shouldBe Media3Route.TwoInput
     previewRouteRefusal(forced, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, true, ROUTE_SDK).shouldBeNull()
@@ -75,7 +75,7 @@ class PreviewScreenTagTest {
 
   @Test
   fun `a fixed single input route keeps a surface view off the route`() {
-    val forced = Media3RoutePicker.Fixed(Media3Route.Single)
+    val forced = Media3RoutePicker.SingleInput
 
     previewRouteOf(forced, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, ROUTE_SDK) shouldBe Media3Route.Single
   }
@@ -84,7 +84,7 @@ class PreviewScreenTagTest {
     grade: RouteGrade,
     target: PreviewTargetKind,
   ) {
-    val forced = Media3RoutePicker.Fixed(Media3Route.TwoInput)
+    val forced = Media3RoutePicker.TwoInputOnly
     val limit = media3RouteLimit(ROUTE_SDK, grade, target, surfacelessGl = { true }).shouldNotBeNull()
 
     previewRouteOf(forced, grade, target, ROUTE_SDK) shouldBe Media3Route.TwoInput

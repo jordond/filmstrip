@@ -11,6 +11,7 @@ import android.os.Build
 import androidx.media3.inspector.MediaExtractorCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.edit.Clip
@@ -32,11 +33,14 @@ import dev.jordond.filmstrip.installContext
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.Media3Config
+import dev.jordond.filmstrip.media3.Media3Pipeline
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.PreviewTargetKind
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
+import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.media3.media3ExportEngine
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
@@ -57,22 +61,39 @@ import kotlin.time.Duration.Companion.seconds
 
 internal fun contractContext(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
+@OptIn(ExperimentalFilmstripApi::class)
 internal fun contractFilmstrip(
-  routes: Media3RoutePicker = contractRoutes(),
+  routes: Media3RoutePicker? = null,
   block: FilmstripBuilder.() -> Unit = {},
 ): Filmstrip {
   Filmstrip.installContext(contractContext())
   return Filmstrip {
+    media3Backend(Media3Config(contractPipeline()))
     block()
-    addPlayerEngineFactory { config, components -> media3PlayerEngine(config, components, routes) }
+    if (routes != null) addPlayerEngineFactory { config, components -> media3PlayerEngine(config, components, routes) }
   }
 }
 
-internal fun contractRoutes(): Media3RoutePicker {
-  val asked =
-    InstrumentationRegistry.getArguments().getString(PREVIEW_ROUTE_ARGUMENT) ?: return Media3RoutePicker.Device
-  return Media3RoutePicker.Fixed(Media3Route.entries.single { it.name == asked })
-}
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun contractPipeline(): Media3Pipeline =
+  when (val asked = InstrumentationRegistry.getArguments().getString(PIPELINE_ARGUMENT)) {
+    null, "SingleInput" -> Media3Pipeline.SingleInput
+    "FrameProcessor" -> Media3Pipeline.FrameProcessor
+    else -> throw IllegalArgumentException("pipeline is SingleInput or FrameProcessor, not $asked")
+  }
+
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun contractRoutes(): Media3RoutePicker =
+  when (contractPipeline()) {
+    Media3Pipeline.SingleInput -> Media3RoutePicker.SingleInput
+    Media3Pipeline.FrameProcessor -> Media3RoutePicker.Device
+  }
+
+internal fun pickerOf(route: Media3Route): Media3RoutePicker =
+  when (route) {
+    Media3Route.Single -> Media3RoutePicker.SingleInput
+    Media3Route.TwoInput -> Media3RoutePicker.TwoInputOnly
+  }
 
 internal fun assumeTwoClipsMix(routes: Media3RoutePicker = contractRoutes()) {
   routes
@@ -80,7 +101,7 @@ internal fun assumeTwoClipsMix(routes: Media3RoutePicker = contractRoutes()) {
     ?.let { limit -> throw AssumptionViolatedException(limit) }
 }
 
-internal const val PREVIEW_ROUTE_ARGUMENT = "previewRoute"
+internal const val PIPELINE_ARGUMENT = "pipeline"
 
 internal fun androidFixtureClip(): MediaSource = androidFixture(CLIP_NAME)
 
@@ -181,19 +202,19 @@ internal fun forgetAndroidExport(composition: Composition): Boolean = exports.re
 internal suspend fun androidToneMappedExportFrame(
   composition: Composition,
   position: Duration,
-  routes: Media3RoutePicker = Media3RoutePicker.Device,
+  routes: Media3RoutePicker = contractRoutes(),
 ): TestFrame = eightBitFrameAt(export(composition, HdrMode.ToneMapToSdr, routes), position).toTestFrame()
 
 internal suspend fun export(
   composition: Composition,
   hdr: HdrMode = ExportSpec().hdr,
-  routes: Media3RoutePicker = Media3RoutePicker.Device,
+  routes: Media3RoutePicker = contractRoutes(),
 ): File = export(composition, ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE), hdr = hdr), routes)
 
 internal suspend fun export(
   composition: Composition,
   spec: ExportSpec,
-  routes: Media3RoutePicker = Media3RoutePicker.Device,
+  routes: Media3RoutePicker = contractRoutes(),
 ): File {
   val engine = media3ExportEngine(CONTRACT_COMPONENTS, routes = routes)
   val plan =

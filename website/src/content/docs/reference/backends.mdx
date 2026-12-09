@@ -20,7 +20,9 @@ brings the right one. With `autoRegister(false)` in the block, call its own func
 ### Media3
 
 Android API {versions.minSdk} or later. There's nothing to set up, filmstrip picks up the application context through
-App Startup. Which codecs and sizes you get depends on the device's encoders.
+App Startup. Which codecs and sizes you get depends on the device's encoders. A transition between two clips and a video
+layer need the experimental frame processor pipeline, which you
+[opt in to](/guides/setup/#media3-pipeline).
 
 ### AVFoundation
 

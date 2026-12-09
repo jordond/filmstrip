@@ -7,9 +7,9 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 /**
  * Picks the route a media3 backend draws a plan through, and names why a plan cannot take it.
  *
- * Each export and preview backend is built with one picker and reads every route decision from it. [Device] reads
- * the device through [media3RouteOf] and [media3RouteLimit]. [Fixed] holds one route whatever the device is, and
- * refuses a plan the device cannot run on it.
+ * Each export and preview backend is built with one picker and reads every route decision from it. [SingleInput]
+ * draws one video input per frame whatever the device is. [Device] reads the device through [media3RouteOf] and
+ * [media3RouteLimit]. [TwoInputOnly] holds the frame processor route for a test.
  */
 @InternalFilmstripApi
 public sealed interface Media3RoutePicker {
@@ -66,7 +66,7 @@ public sealed interface Media3RoutePicker {
   /**
    * Picks the route the device can run, as [media3RouteOf] does.
    *
-   * `media3Backend` and the Android player are built with this picker.
+   * `media3Backend` and the Android player are built with this picker when the frame processor is named.
    */
   @InternalFilmstripApi
   public data object Device : Media3RoutePicker {
@@ -86,24 +86,20 @@ public sealed interface Media3RoutePicker {
   }
 
   /**
-   * Holds [forced] on every device.
+   * Draws every plan on [Media3Route.Single], the pipeline `media3Backend` and the Android player use unless the
+   * frame processor is named.
    *
-   * On [Media3Route.Single] two pictures from clips never draw at once, with [MEDIA3_ONE_VIDEO_INPUT] as the reason.
-   * On [Media3Route.TwoInput] every plan is refused with the limit [media3RouteLimit] names for the device, whether
-   * or not it draws two pictures.
-   *
-   * @property forced The route every plan draws through.
+   * A plan that draws two pictures from clips at once is refused. The reason is the device's own limit where it names
+   * one, then the API 28 lane match, then [MEDIA3_SINGLE_INPUT_PIPELINE], which says how to opt in.
    */
   @InternalFilmstripApi
-  public data class Fixed(
-    val forced: Media3Route,
-  ) : Media3RoutePicker {
+  public data object SingleInput : Media3RoutePicker {
     override fun route(
       sdkInt: Int,
       grade: RouteGrade,
       target: PreviewTargetKind?,
       surfacelessGl: () -> Boolean,
-    ): Media3Route = forced
+    ): Media3Route = Media3Route.Single
 
     override fun limit(
       sdkInt: Int,
@@ -111,10 +107,30 @@ public sealed interface Media3RoutePicker {
       target: PreviewTargetKind?,
       surfacelessGl: () -> Boolean,
     ): String? =
-      when (forced) {
-        Media3Route.Single -> MEDIA3_ONE_VIDEO_INPUT
-        Media3Route.TwoInput -> media3RouteLimit(sdkInt, grade, target, surfacelessGl)
-      }
+      media3RouteLimit(sdkInt, grade, target, surfacelessGl)
+        ?: if (sdkInt < MEDIA3_TWO_LANE_MIN_SDK) MEDIA3_API_28_LANE_MATCH else MEDIA3_SINGLE_INPUT_PIPELINE
+  }
+
+  /**
+   * Holds [Media3Route.TwoInput] on every device, for a test.
+   *
+   * Every plan is refused with the limit [media3RouteLimit] names for the device, whether or not it draws two pictures.
+   */
+  @InternalFilmstripApi
+  public data object TwoInputOnly : Media3RoutePicker {
+    override fun route(
+      sdkInt: Int,
+      grade: RouteGrade,
+      target: PreviewTargetKind?,
+      surfacelessGl: () -> Boolean,
+    ): Media3Route = Media3Route.TwoInput
+
+    override fun limit(
+      sdkInt: Int,
+      grade: RouteGrade,
+      target: PreviewTargetKind?,
+      surfacelessGl: () -> Boolean,
+    ): String? = media3RouteLimit(sdkInt, grade, target, surfacelessGl)
 
     override fun refusal(
       sdkInt: Int,
@@ -122,11 +138,7 @@ public sealed interface Media3RoutePicker {
       target: PreviewTargetKind?,
       drawsTwoPictures: Boolean,
       surfacelessGl: () -> Boolean,
-    ): String? =
-      when (forced) {
-        Media3Route.Single -> super.refusal(sdkInt, grade, target, drawsTwoPictures, surfacelessGl)
-        Media3Route.TwoInput -> media3RouteLimit(sdkInt, grade, target, surfacelessGl)
-      }
+    ): String? = media3RouteLimit(sdkInt, grade, target, surfacelessGl)
   }
 }
 

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
 import dev.jordond.filmstrip.player.contract.LayerParityContractTest
 import dev.jordond.filmstrip.player.contract.contractTest
@@ -16,7 +17,7 @@ class WebLayerParityMediaTest : LayerParityContractTest(WebLayerParity) {
     contractTest {
       val edit = layered(HALF)
       val source =
-        createThumbnailSource(
+        platformPlayback(FilmstripBuilder()).createThumbnailSource(
           ThumbnailRequest(edit, Duration.ZERO, FIXTURE_FRAME.height, REVISION, precise = true),
           CONTRACT_COMPONENTS,
         ) ?: fail("no thumbnail source claimed the layered edit")

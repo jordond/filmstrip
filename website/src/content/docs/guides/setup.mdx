@@ -159,6 +159,21 @@ On the JVM, `ffmpegBackend()` does the same, and `ffmpegBackend(config)` sets it
 Each registration goes in at the front, so a backend registered later in the block wins over one registered
 before it. Calling a module's function twice, or calling it with discovery on, registers it once.
 
+## Media3 pipeline
+
+media3 draws one video input per frame by default, so Android refuses a transition between two clips and a video layer.
+A dissolve into a colour and everything else works on it. The frame processor pipeline draws both pictures, from API 29.
+It is experimental, so `Media3Pipeline.FrameProcessor` needs an opt in.
+
+<Snippet
+  file="androidMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.android.kt"
+  region="setup-media3-frame-processor"
+/>
+
+`media3Backend(config)` registers the export backend and the player's engine reads the same config. A player only build
+sets it the same way, and that also installs the export backend. Shared code that builds its instance with
+`allBackends()` in `commonMain` can't name the option, so set it from an Android hook, as the demo does.
+
 ## Android context
 
 filmstrip picks up the application context through App Startup. `filmstrip-core` ships this entry in its manifest

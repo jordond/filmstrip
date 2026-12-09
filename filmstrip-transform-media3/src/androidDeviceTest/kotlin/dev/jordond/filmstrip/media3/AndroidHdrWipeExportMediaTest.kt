@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HLG_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.FrameCodes
 import dev.jordond.filmstrip.test.assumeDecodesTenBitHevc
@@ -43,7 +44,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalFilmstripApi::class)
 class AndroidHdrWipeExportMediaTest {
-  private val probe = Media3ExportProbe()
+  private val probe = Media3ExportProbe(Media3RoutePicker.Device)
 
   @Test
   fun aWipeOnKeptPqPicksPixelsAtTheSharedEdge() =

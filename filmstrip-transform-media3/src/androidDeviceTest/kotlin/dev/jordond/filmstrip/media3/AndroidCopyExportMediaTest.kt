@@ -23,9 +23,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class AndroidCopyExportMediaTest : AndroidExportCase() {
-  private val single = Media3ExportProbe(Media3RoutePicker.Fixed(Media3Route.Single))
+  private val single = Media3ExportProbe(Media3RoutePicker.SingleInput)
 
-  private val twoInput = Media3ExportProbe(Media3RoutePicker.Fixed(Media3Route.TwoInput))
+  private val twoInput = Media3ExportProbe(Media3RoutePicker.TwoInputOnly)
 
   @Test
   fun carriesTheSourceRotationIntoTheOutputContainerWhenItReEncodes() =

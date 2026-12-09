@@ -4,11 +4,10 @@ import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media3.internal.Media3Driver
-import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_API_28_LANE_MATCH
-import dev.jordond.filmstrip.media3.internal.transition.MEDIA3_TWO_LANE_MIN_SDK
 import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
@@ -41,10 +40,22 @@ class LayerLimitTest {
   }
 
   @Test
-  fun `a layer on a fixed single input route is refused for the one video input at every level`() {
-    listOf(API_27, MEDIA3_TWO_LANE_MIN_SDK - 1, LATEST).forEach { level ->
-      media3LayerLimit(sdr, sdr.exportRouteLimit(SINGLE, level, SURFACELESS), level) shouldBe MEDIA3_ONE_VIDEO_INPUT
-    }
+  fun `a layer on the single input picker is refused for the level's own reason`() {
+    fun limit(level: Int) = media3LayerLimit(sdr, sdr.exportRouteLimit(SINGLE, level, SURFACELESS), level)
+
+    limit(API_27) shouldBe MEDIA3_ONE_VIDEO_INPUT
+    limit(MEDIA3_TWO_LANE_MIN_SDK - 1) shouldBe MEDIA3_API_28_LANE_MATCH
+    limit(LATEST) shouldBe MEDIA3_SINGLE_INPUT_PIPELINE
+  }
+
+  @Test
+  fun `an HDR, looping or transitioned layer is told its own reason on the single input picker`() {
+    listOf(sdr.copy(hdrTransfer = HdrTransfer.Hlg), sdr.copy(looping = true), sdr.copy(transitions = true))
+      .forEach { ask ->
+        val own = layerLimit(ask).shouldNotBeNull()
+        media3LayerLimit(ask, ask.exportRouteLimit(SINGLE, LATEST, SURFACELESS), LATEST) shouldBe own
+        media3LayerLimit(ask, ask.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST) shouldBe own
+      }
   }
 
   @Test
@@ -55,10 +66,11 @@ class LayerLimitTest {
   }
 
   @Test
-  fun `a layer on a kept PQ grade takes the frame processor's PQ limit`() {
+  fun `a layer on a kept PQ grade takes the shared HDR limit before the route's`() {
     val pq = sdr.copy(hdrTransfer = HdrTransfer.Pq)
 
-    media3LayerLimit(pq, pq.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST) shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
+    pq.exportRouteLimit(DEVICE, LATEST, SURFACELESS) shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
+    media3LayerLimit(pq, pq.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST) shouldBe layerLimit(pq)
   }
 
   @Test
@@ -80,6 +92,6 @@ class LayerLimitTest {
     const val LATEST = 36
     val SURFACELESS: () -> Boolean = { true }
     val DEVICE: Media3RoutePicker = Media3RoutePicker.Device
-    val SINGLE: Media3RoutePicker = Media3RoutePicker.Fixed(Media3Route.Single)
+    val SINGLE: Media3RoutePicker = Media3RoutePicker.SingleInput
   }
 }

@@ -24,9 +24,10 @@ internal class PlayerRegistrar : FilmstripRegistrar {
   override fun transformVersion(): String = compiledTransformVersion()
 
   override fun register(builder: FilmstripBuilder) {
+    val playback = platformPlayback(builder)
     builder
       .builtInEffects()
-      .addPlayerEngineFactory { config, components -> createPlayerEngine(config, components) }
-      .addThumbnailSourceFactory { request, components -> createThumbnailSource(request, components) }
+      .addPlayerEngineFactory { config, components -> playback.createPlayerEngine(config, components) }
+      .addThumbnailSourceFactory { request, components -> playback.createThumbnailSource(request, components) }
   }
 }

@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.Filmstrip
 
 fun createSampleFilmstrip(recorder: DiagnosticsRecorder): Filmstrip =
   Filmstrip {
+    sampleBackendOptions()
     addDiagnosticListener(recorder.asListener())
   }
 

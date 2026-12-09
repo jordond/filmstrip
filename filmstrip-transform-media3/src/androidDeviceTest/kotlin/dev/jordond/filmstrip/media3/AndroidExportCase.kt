@@ -36,11 +36,13 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-abstract class AndroidExportCase {
-  internal val probe = Media3ExportProbe()
+abstract class AndroidExportCase(
+  routes: Media3RoutePicker = deviceRoutes(),
+) {
+  internal val probe = Media3ExportProbe(routes)
 
   internal val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()
-  internal val engine = media3ExportEngine(components, routes = Media3RoutePicker.Device)
+  internal val engine = media3ExportEngine(components, routes = routes)
 
   internal suspend fun lowered(
     composition: Composition,

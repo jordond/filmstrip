@@ -92,8 +92,8 @@ class AndroidRotateMediaTest {
       val rotate = Rotate(THIRTY)
       val picture = picture(OPAQUE_ALPHA)
       val written = probe.written(Composition(listOf(Track(listOf(EditClip(picture)))), listOf(rotate)))
-      val turn = Turn(rotate, PICTURE, written.codes.size)
-      val (inside, outside) = turn.edgeProbes(written.codes.size.height / 2.0, EDGE_BAND)
+      val turn = Turn(rotate, PICTURE, written.shown)
+      val (inside, outside) = turn.edgeProbes(written.shown.height / 2.0, EDGE_BAND)
 
       val drawn = written.pixelAt(inside)
       val expected = turn.sourceOf(inside).let { if (it.x < PICTURE.width / 2) WARM_RGB else COOL_RGB }
@@ -138,7 +138,7 @@ class AndroidRotateMediaTest {
         fill = Fill.Solid(FILL),
       )
     val written = probe.written(composition)
-    val frame = written.codes.size
+    val frame = written.shown
     val turn = Turn(rotate, PICTURE, frame)
 
     val bar = written.pixelAt(Point(frame.width / 2.0, 2.0))
@@ -324,7 +324,7 @@ class AndroidRotateMediaTest {
     const val EDGE_BAND = 2.0
 
     fun Written.pixelAt(at: Point): Triple<Int, Int, Int> =
-      pixelAt(at.x.roundToInt().coerceIn(0, codes.size.width - 1), at.y.roundToInt().coerceIn(0, codes.size.height - 1))
+      pixelAt(at.x.roundToInt().coerceIn(0, shown.width - 1), at.y.roundToInt().coerceIn(0, shown.height - 1))
 
     const val FLAT = 12
     const val STEPS = 8

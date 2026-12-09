@@ -91,7 +91,7 @@ class AndroidLayerParityMediaTest : LayerParityContractTest(AndroidLayerParity) 
           withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
           activity.resizeSurface(FIXTURE_FRAME.width, FIXTURE_FRAME.height)
           awaitOrFail("the view to take its shape") { activity.surfaceView.width == FIXTURE_FRAME.width }
-          val routes = Media3RoutePicker.Fixed(Media3Route.TwoInput)
+          val routes = Media3RoutePicker.TwoInputOnly
           val player = contractFilmstrip(routes) { playerBackend() }.preview(layered(HALF))
           val events = CopyOnWriteArrayList<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }

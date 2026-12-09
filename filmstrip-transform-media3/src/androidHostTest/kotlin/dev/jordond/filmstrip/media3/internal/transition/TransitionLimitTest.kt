@@ -1,26 +1,36 @@
 package dev.jordond.filmstrip.media3.internal.transition
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
+import dev.jordond.filmstrip.media3.Media3Config
+import dev.jordond.filmstrip.media3.Media3Pipeline
 import dev.jordond.filmstrip.media3.internal.Media3Driver
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_API_28_LANE_MATCH
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_HDR_NEEDS_SURFACELESS_GL
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_PQ_ONE_VIDEO_INPUT
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_SINGLE_INPUT_PIPELINE
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TEXTURE_VIEW_ONE_VIDEO_INPUT
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.media3.internal.route.media3RouteLimit
+import dev.jordond.filmstrip.media3.internal.route.media3Routes
+import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
+@OptIn(ExperimentalFilmstripApi::class)
 class TransitionLimitTest {
   private val driver =
     Media3Driver(
@@ -217,16 +227,35 @@ class TransitionLimitTest {
   }
 
   @Test
-  fun `a fixed single input route refuses two clips on a level that would mix them`() {
+  fun `the single input picker refuses two clips on a level that would mix them`() {
     ask(
       TransitionShape.BetweenVideos,
-    ).exportRouteLimit(Media3RoutePicker.Fixed(Media3Route.Single), LATEST, SURFACELESS) shouldBe
-      MEDIA3_ONE_VIDEO_INPUT
+    ).exportRouteLimit(Media3RoutePicker.SingleInput, LATEST, SURFACELESS) shouldBe
+      MEDIA3_SINGLE_INPUT_PIPELINE
+  }
+
+  @Test
+  fun `a builder's pipeline decides whether two clips are refused on the latest level`() {
+    val between = ask(TransitionShape.BetweenVideos)
+    val none = FilmstripBuilder().media3Routes().value
+    val opted = FilmstripBuilder().media3Backend(Media3Config(Media3Pipeline.FrameProcessor)).media3Routes().value
+
+    media3TransitionLimit(between, between.exportRouteLimit(none, LATEST, SURFACELESS), LATEST) shouldBe
+      MEDIA3_SINGLE_INPUT_PIPELINE
+    media3TransitionLimit(between, between.exportRouteLimit(opted, LATEST, SURFACELESS), LATEST).shouldBeNull()
+  }
+
+  @Test
+  fun `a fade through a colour is drawn on either pipeline`() {
+    val colour = ask(TransitionShape.WithColour)
+    listOf(Media3RoutePicker.SingleInput, Media3RoutePicker.Device).forEach { routes ->
+      media3TransitionLimit(colour, colour.exportRouteLimit(routes, LATEST, SURFACELESS), LATEST).shouldBeNull()
+    }
   }
 
   @Test
   fun `a fixed frame processor route keeps the limit of a level that cannot run it`() {
-    val forced = Media3RoutePicker.Fixed(Media3Route.TwoInput)
+    val forced = Media3RoutePicker.TwoInputOnly
     ask(TransitionShape.BetweenVideos).exportRouteLimit(forced, 26, SURFACELESS) shouldBe
       media3RouteLimit(26, RouteGrade.Sdr, null, SURFACELESS)
     ask(TransitionShape.BetweenVideos).exportRouteLimit(forced, 26, SURFACELESS) shouldBe MEDIA3_ONE_VIDEO_INPUT

@@ -192,10 +192,14 @@ each frame. What differs is how the mix rounds, so a few limits are named.
 - An ffmpeg preview slows inside a transition, to 20 to 50 frames a second at 1080p. The export is unaffected.
 - A composition effect under the fill beside a solid stops that solid folding into the colour. The solid stays a clip,
   so a `Dissolve` into it is a dissolve between two clips.
-- Android mixes two clips from API 29, through media3's frame processor, which decodes both pictures of a window. A
-  `Dissolve`, `Wipe`, `Slide` or `Push` between two clips, beside a still and beside a translucent solid works there,
-  in SDR, tone mapped from HDR to SDR and on a kept HLG grade. The rest is refused, an export as
+- Android mixes two clips only when you opt in to media3's frame processor pipeline, which is experimental. By default
+  media3 draws one video input per frame, so a `Dissolve`, `Wipe`, `Slide` or `Push` between two clips, beside a
+  still and beside a translucent solid, is refused. Set `Media3Config(pipeline = Media3Pipeline.FrameProcessor)` as
+  [Setup](/guides/setup/#media3-pipeline) shows. From API 29 the frame processor decodes both pictures of a window and
+  mixes them in SDR, tone mapped from HDR to SDR and on a kept HLG grade. The rest is refused, an export as
   `TransitionUnsupported` and a preview as `PlaybackError.UnsupportedFormat`, and the message names the reason:
+  - On the default pipeline. The message names the opt in where opting in would help, and the device's limit in the
+    cases below.
   - Below API 28 media3 draws one video input per frame. On API 28 it pairs the second clip with its first frame at
     or after the other picture's time, so that clip skips frames, and the mix is refused there too.
   - A kept PQ grade, on every level, since the frame processor doesn't keep PQ.
@@ -206,7 +210,7 @@ each frame. What differs is how the mix rounds, so a few limits are named.
 
   A fade through a colour, a first clip's `transitionIn` and a last clip's `transitionOut` work on every level, graded
   or not, with a kept HDR grade too. A crossfade of an audio track works.
-- The frame processor route costs a paused seek more than the single input one. On a Galaxy Z Fold7 the median and
+- The frame processor pipeline costs a paused seek more than the default one. On a Galaxy Z Fold7 the median and
   95th percentile of 30 seeks are 81 and 113 ms at 1080p against 51 and 82, and 195 and 346 ms at 4K against 103 and
   170. A play from rest reaches its first frame in 89 ms against 55.
 - A still image beside a clip dissolves on every backend, on Android where it mixes two clips.
@@ -246,10 +250,12 @@ share of each picture at each pixel and puts the rect on the same pixels. What d
 - ffmpeg keeps 4:2:0 output at one colour sample for every two by two pixels. A rect with an odd edge splits one colour
   sample, so the colour sits at most one pixel off the picture along that edge. The picture itself is exact.
 - ffmpeg rounds within one code more on a layer whose source has alpha, and on one under a composition blur.
-- Android draws layers from API 29, through media3's frame processor, which decodes every picture of a frame. Below
-  API 28 media3 draws one video input per frame, and on API 28 it pairs a layer with its first frame at or after the
-  primary's time, so the layer skips frames. Both are refused, an export as `CompositionProblem.BackendLimit` and a
-  preview as `PlaybackError.UnsupportedFormat`. A preview into a `TextureView` or a bare `Surface` is refused on
+- Android draws a video layer only when you opt in to media3's frame processor pipeline, which is experimental, as
+  [Setup](/guides/setup/#media3-pipeline) shows. By default media3 draws one video input per frame and refuses a video
+  layer. With the opt in it draws layers from API 29, through the frame processor, which decodes every picture of a
+  frame. Below API 28 media3 draws one video input per frame, and on API 28 it pairs a layer with its first frame at or
+  after the primary's time, so the layer skips frames. Each refusal is an export as `CompositionProblem.BackendLimit`
+  and a preview as `PlaybackError.UnsupportedFormat`. A preview into a `TextureView` or a bare `Surface` is refused on
   every level, and a `SurfaceView` previews the same edit.
 - An Android readback and thumbnail draw each layer through a frame reader of its own and mix them the way the export
   does. Each layer adds a decode to the read.

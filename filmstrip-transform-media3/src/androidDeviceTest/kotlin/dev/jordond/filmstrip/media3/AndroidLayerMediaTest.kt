@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.test.eightBitFrameAt
 import dev.jordond.filmstrip.transform.internal.dissolvedCode
 import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
@@ -32,7 +33,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 class AndroidLayerMediaTest {
-  private val probe = Media3ExportProbe()
+  private val probe = Media3ExportProbe(Media3RoutePicker.Device)
   private val rate = FrameRate.of(RATE)
   private val spec = ExportSpec().withFrameRate(rate)
 

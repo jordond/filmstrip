@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.avfoundation.avFoundationBackend
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -257,7 +258,8 @@ class AppleThumbnailGapHardwareTest {
   }
 
   private fun thumbnailSource(request: ThumbnailRequest): ThumbnailSource =
-    createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the fixture")
+    platformPlayback(FilmstripBuilder()).createThumbnailSource(request, CONTRACT_COMPONENTS)
+      ?: fail("no thumbnail source claimed the fixture")
 
   private fun request(
     composition: Composition,

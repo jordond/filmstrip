@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionDiff
@@ -84,7 +85,7 @@ class AppleDissolveParityHardwareTest {
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the dissolve to be presentable") { recorder.lastState.hasComposition }
         val source =
-          createThumbnailSource(
+          platformPlayback(FilmstripBuilder()).createThumbnailSource(
             ThumbnailRequest(edit, Duration.ZERO, THUMBNAIL_HEIGHT, REVISION, true, EXPORT),
             CONTRACT_COMPONENTS,
           ) ?: fail("no thumbnail source claimed the dissolve")
@@ -120,7 +121,7 @@ class AppleDissolveParityHardwareTest {
       val edit = dissolveOf()
       val window = dissolveWindow(edit)
       val source =
-        createThumbnailSource(
+        platformPlayback(FilmstripBuilder()).createThumbnailSource(
           ThumbnailRequest(edit, Duration.ZERO, THUMBNAIL_HEIGHT, REVISION, true, EXPORT),
           CONTRACT_COMPONENTS,
         ) ?: fail("no thumbnail source claimed the dissolve")

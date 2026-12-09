@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.test.eightBitFrameCodesAt
 import dev.jordond.filmstrip.transform.internal.slideOffsetPx
@@ -39,7 +40,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalFilmstripApi::class)
 class AndroidWipeMediaTest {
-  private val probe = Media3ExportProbe()
+  private val probe = Media3ExportProbe(Media3RoutePicker.Device)
   private val rate = FrameRate.of(RATE)
   private val spec =
     ExportSpec(

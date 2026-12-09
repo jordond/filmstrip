@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.color.sdSourceDisplayed
 import dev.jordond.filmstrip.edit.compositionOf
@@ -166,7 +167,8 @@ class JvmThumbnailContractMediaTest {
     }
 
   private fun source(request: ThumbnailRequest): ThumbnailSource =
-    createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the fixture")
+    platformPlayback(FilmstripBuilder()).createThumbnailSource(request, CONTRACT_COMPONENTS)
+      ?: fail("no thumbnail source claimed the fixture")
 
   private companion object {
     const val REVISION = 1L

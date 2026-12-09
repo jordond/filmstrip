@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TransitionKind
@@ -135,7 +136,7 @@ class AppleStillDissolveParityHardwareTest {
       val edit = dissolveOf()
       val slots = dissolveSlots(edit)
       val source =
-        createThumbnailSource(
+        platformPlayback(FilmstripBuilder()).createThumbnailSource(
           ThumbnailRequest(edit, Duration.ZERO, THUMBNAIL_HEIGHT, REVISION, true, EXPORT),
           CONTRACT_COMPONENTS,
         ) ?: fail("no thumbnail source claimed the dissolve")

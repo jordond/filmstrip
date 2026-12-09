@@ -23,7 +23,9 @@ import dev.jordond.filmstrip.media3.internal.Media3Driver
 import dev.jordond.filmstrip.media3.internal.Media3Prober
 import dev.jordond.filmstrip.media3.internal.deviceDrawsYuvTarget
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_CONFIG
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.media3.internal.route.media3Routes
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
 import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
@@ -37,14 +39,35 @@ import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
  * The backend registers itself when its artifact is a dependency, so a builder only calls this with discovery turned
  * off. A second call on the same builder does nothing.
  *
+ * It draws on media3's default single input pipeline, which refuses a plan that draws two pictures at once. Call the
+ * overload that takes a [Media3Config] to choose another pipeline.
+ *
  * @return This builder.
  */
 public fun FilmstripBuilder.media3Backend(): FilmstripBuilder = install(Media3Registrar())
 
+/**
+ * Sets how the media3 backend draws, then registers the backend.
+ *
+ * The backend reads [config] when the instance first needs it, so this call can go anywhere in the block, with
+ * discovery on or off. A later call replaces an earlier config and registers no second backend.
+ *
+ * ```kotlin
+ * val filmstrip = Filmstrip {
+ *   media3Backend(Media3Config(pipeline = Media3Pipeline.FrameProcessor))
+ * }
+ * ```
+ *
+ * @param config How the backend draws.
+ * @return This builder.
+ */
+public fun FilmstripBuilder.media3Backend(config: Media3Config): FilmstripBuilder =
+  option(MEDIA3_CONFIG, config).media3Backend()
+
 internal class Media3Registrar(
-  private val routes: Media3RoutePicker,
+  private val routes: Media3RoutePicker?,
 ) : FilmstripRegistrar {
-  constructor() : this(Media3RoutePicker.Device)
+  constructor() : this(null)
 
   override val id: RegistrarId = RegistrarId("filmstrip-transform-media3")
 
@@ -53,9 +76,10 @@ internal class Media3Registrar(
   override fun transformVersion(): String = compiledTransformVersion()
 
   override fun register(builder: FilmstripBuilder) {
+    val picker = routes?.let { lazyOf(it) } ?: builder.media3Routes()
     builder
       .builtInEffects()
-      .addExportEngineFactory { components -> media3ExportEngine(components, routes = routes) }
+      .addExportEngineFactory { components -> media3ExportEngine(components, routes = picker.value) }
       .addMediaProberFactory { Media3Prober() }
       .addBackendInfo(BackendInfo(name = MEDIA3_BACKEND, artifact = "dev.jordond.filmstrip:filmstrip-transform-media3"))
   }

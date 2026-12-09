@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_SURFACE_ONE_VIDEO_INPUT
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.SURFACE_CLEAR_TIMEOUT
 import dev.jordond.filmstrip.player.internal.SurfaceTarget
@@ -237,7 +238,7 @@ class AndroidPreviewSurfaceTargetMediaTest {
   @Test
   fun aPlanOfTwoPicturesIsRefusedOnARawSurface() =
     runTest(timeout = TIMEOUT) {
-      withHost { activity, player, _ ->
+      withHost(routes = Media3RoutePicker.Device) { activity, player, _ ->
         val handle = player.attachPreviewSurface(activity.surfaceView.holder.surface, COMPOSITION)
         player.awaitReady()
 
@@ -318,6 +319,7 @@ class AndroidPreviewSurfaceTargetMediaTest {
 
   private suspend fun withHost(
     composition: Composition = androidFixtureComposition(),
+    routes: Media3RoutePicker = contractRoutes(),
     body: suspend (SurfaceHostActivity, VideoPlayer, List<PlaybackEvent>) -> Unit,
   ) = withContext(Dispatchers.Default) {
     ActivityScenario.launch(SurfaceHostActivity::class.java).use { scenario ->
@@ -326,7 +328,7 @@ class AndroidPreviewSurfaceTargetMediaTest {
       val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
       withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-      val player = contractFilmstrip { playerBackend() }.preview(composition)
+      val player = contractFilmstrip(routes) { playerBackend() }.preview(composition)
       val events = mutableListOf<PlaybackEvent>()
       val collector = launch { player.events.collect { events += it } }
       try {

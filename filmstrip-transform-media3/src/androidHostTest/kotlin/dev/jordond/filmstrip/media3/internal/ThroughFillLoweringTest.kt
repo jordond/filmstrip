@@ -194,8 +194,8 @@ class ThroughFillLoweringTest {
   @Test
   fun `an export lowers on the route its picker gives`() {
     val plan = laidPlan(barredVideo = true)
-    val twoInput = Media3RoutePicker.Fixed(Media3Route.TwoInput).exportRouteOf(plan)
-    val single = Media3RoutePicker.Fixed(Media3Route.Single).exportRouteOf(plan)
+    val twoInput = Media3RoutePicker.TwoInputOnly.exportRouteOf(plan)
+    val single = Media3RoutePicker.SingleInput.exportRouteOf(plan)
 
     plan
       .toMedia3(Media3ClipReads.None, twoInput)

@@ -9,7 +9,6 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
@@ -126,8 +125,6 @@ class AndroidRouteHeldSlotPlayMediaTest {
   fun aPlayFromRestOnTheSingleInputRouteReachesTheScreen() = playFromRestCost(Media3Route.Single)
 
   private fun playFromRestCost(route: Media3Route) {
-    val asked = InstrumentationRegistry.getArguments().getString(PREVIEW_ROUTE_ARGUMENT)
-    assumeTrue(asked == null || asked == route.name)
     onPreview(Shape.TwentyFourOnThirty, route = route) { rig ->
       withClue("the preview is not on $route") { rig.engine.previewRoute shouldBe route }
       val took =
@@ -239,7 +236,7 @@ class AndroidRouteHeldSlotPlayMediaTest {
         withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
         activity.resizeSurface(WIDE.width, WIDE.height)
         awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
-        val player = contractFilmstrip(Media3RoutePicker.Fixed(route)) { playerBackend() }.preview(shape.edit())
+        val player = contractFilmstrip(pickerOf(route)) { playerBackend() }.preview(shape.edit())
         val events = CopyOnWriteArrayList<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
         try {

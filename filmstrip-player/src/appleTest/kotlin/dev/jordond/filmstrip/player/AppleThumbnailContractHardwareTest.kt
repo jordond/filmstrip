@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
@@ -137,7 +138,8 @@ class AppleThumbnailContractHardwareTest {
     }
 
   private fun source(request: ThumbnailRequest): ThumbnailSource =
-    createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the fixture")
+    platformPlayback(FilmstripBuilder()).createThumbnailSource(request, CONTRACT_COMPONENTS)
+      ?: fail("no thumbnail source claimed the fixture")
 
   private companion object {
     const val REVISION = 1L

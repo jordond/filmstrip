@@ -4,7 +4,6 @@ import android.os.Build
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media3.internal.Media3Driver
-import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -19,13 +18,13 @@ class AndroidEncoderCacheTest {
         Media3Driver(
           prober = UNUSED_PROBER,
           components = ComponentRegistry.Builder().build(),
-          routes = Media3RoutePicker.Device,
+          routes = deviceRoutes(),
         ).capabilities()
       val second =
         Media3Driver(
           prober = UNUSED_PROBER,
           components = ComponentRegistry.Builder().build(),
-          routes = Media3RoutePicker.Device,
+          routes = deviceRoutes(),
         ).capabilities()
 
       withClue("each driver probed the video encoders for itself") { second.video shouldBeSameInstanceAs first.video }
@@ -41,7 +40,7 @@ class AndroidEncoderCacheTest {
           prober = UNUSED_PROBER,
           components = ComponentRegistry.Builder().build(),
           drawsYuvTarget = { true.also { asked++ } },
-          routes = Media3RoutePicker.Device,
+          routes = deviceRoutes(),
         )
 
       driver.capabilities()

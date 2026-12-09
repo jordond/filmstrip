@@ -92,6 +92,9 @@ public abstract class TransitionKind internal constructor() {
    * The two clips overlap and the later one fades in over the earlier one.
    *
    * The clip it leads into opens a whole duration earlier, so the track gets that much shorter.
+   *
+   * Between two clips Android draws this only on the frame processor pipeline, which `media3Backend(config)` opts in
+   * to with `Media3Pipeline.FrameProcessor`.
    */
   @ExperimentalFilmstripApi
   @Immutable
@@ -128,6 +131,9 @@ public abstract class TransitionKind internal constructor() {
    *
    * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
    *
+   * Between two clips Android draws this only on the frame processor pipeline, which `media3Backend(config)` opts in
+   * to with `Media3Pipeline.FrameProcessor`.
+   *
    * @property from The side of the frame the edge starts from.
    */
   @ExperimentalFilmstripApi
@@ -149,6 +155,9 @@ public abstract class TransitionKind internal constructor() {
    *
    * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
    *
+   * Between two clips Android draws this only on the frame processor pipeline, which `media3Backend(config)` opts in
+   * to with `Media3Pipeline.FrameProcessor`.
+   *
    * @property from The side of the frame the later side enters from.
    */
   @ExperimentalFilmstripApi
@@ -169,6 +178,9 @@ public abstract class TransitionKind internal constructor() {
    * The later side moves in from [from] and pushes the earlier side out across the opposite side, the two touching.
    *
    * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
+   *
+   * Between two clips Android draws this only on the frame processor pipeline, which `media3Backend(config)` opts in
+   * to with `Media3Pipeline.FrameProcessor`.
    *
    * @property from The side of the frame the later side enters from.
    */

@@ -43,20 +43,62 @@ class Media3RoutePickerTest {
   }
 
   @Test
-  fun `a fixed single input route never draws two pictures`() {
-    everyAsk { level, grade, target, surfaceless ->
-      val single = Media3RoutePicker.Fixed(Media3Route.Single)
-      single.route(level, grade, target, surfaceless) shouldBe Media3Route.Single
-      single.limit(level, grade, target, surfaceless) shouldBe MEDIA3_ONE_VIDEO_INPUT
-      single.refusal(level, grade, target, true, surfaceless) shouldBe MEDIA3_ONE_VIDEO_INPUT
-      single.refusal(level, grade, target, false, surfaceless).shouldBeNull()
+  fun `the single input picker draws on one input at every level, grade and target`() {
+    listOf(26, 27, 28, 29, 30, 36).forEach { level ->
+      RouteGrade.entries.forEach { grade ->
+        targets.forEach { target ->
+          Media3RoutePicker.SingleInput.route(level, grade, target) { true } shouldBe Media3Route.Single
+          Media3RoutePicker.SingleInput.refusal(level, grade, target, false) { true }.shouldBeNull()
+        }
+      }
     }
   }
 
   @Test
-  fun `a fixed frame processor route is refused wherever the device names a limit`() {
+  fun `the single input picker names the device limit below the floor`() {
+    listOf(26, 27).forEach { level ->
+      listOf(null, PreviewTargetKind.SurfaceView).forEach { target ->
+        Media3RoutePicker.SingleInput.limit(level, RouteGrade.Sdr, target) { true } shouldBe
+          media3RouteLimit(level, RouteGrade.Sdr, target) { true }
+      }
+    }
+  }
+
+  @Test
+  fun `the single input picker names the lane match on API 28 and the pipeline from API 29`() {
+    Media3RoutePicker.SingleInput.limit(28, RouteGrade.Sdr, null) { true } shouldBe MEDIA3_API_28_LANE_MATCH
+    listOf(MEDIA3_TWO_LANE_MIN_SDK, 30, 36).forEach { level ->
+      Media3RoutePicker.SingleInput.limit(level, RouteGrade.Sdr, null) { true } shouldBe MEDIA3_SINGLE_INPUT_PIPELINE
+      Media3RoutePicker.SingleInput.limit(level, RouteGrade.Sdr, PreviewTargetKind.SurfaceView) { true } shouldBe
+        MEDIA3_SINGLE_INPUT_PIPELINE
+    }
+  }
+
+  @Test
+  fun `the single input picker keeps the device limit that opting in cannot lift`() {
+    val level = 36
+    listOf(
+      Triple(RouteGrade.KeptPq, null, { true }),
+      Triple(RouteGrade.KeptHlg, null, { false }),
+      Triple(RouteGrade.Sdr, PreviewTargetKind.TextureView, { true }),
+    ).forEach { (grade, target, surfaceless) ->
+      val limit = media3RouteLimit(level, grade, target, surfaceless).shouldNotBeNull()
+      Media3RoutePicker.SingleInput.limit(level, grade, target, surfaceless) shouldBe limit
+      Media3RoutePicker.SingleInput.refusal(level, grade, target, true, surfaceless) shouldBe limit
+    }
+  }
+
+  @Test
+  fun `the single input picker refuses two pictures and only two pictures`() {
+    Media3RoutePicker.SingleInput.refusal(36, RouteGrade.Sdr, null, true) { true } shouldBe
+      MEDIA3_SINGLE_INPUT_PIPELINE
+    Media3RoutePicker.SingleInput.refusal(36, RouteGrade.Sdr, null, false) { true }.shouldBeNull()
+  }
+
+  @Test
+  fun `the two input only picker is refused wherever the device names a limit`() {
     everyAsk { level, grade, target, surfaceless ->
-      val twoInput = Media3RoutePicker.Fixed(Media3Route.TwoInput)
+      val twoInput = Media3RoutePicker.TwoInputOnly
       val limit = media3RouteLimit(level, grade, target, surfaceless)
       twoInput.route(level, grade, target, surfaceless) shouldBe Media3Route.TwoInput
       twoInput.limit(level, grade, target, surfaceless) shouldBe limit
@@ -66,17 +108,15 @@ class Media3RoutePickerTest {
   }
 
   @Test
-  fun `a fixed frame processor route refuses a plan that mixes nothing below the floor`() {
-    Media3RoutePicker
-      .Fixed(Media3Route.TwoInput)
+  fun `the two input only picker refuses a plan that mixes nothing below the floor`() {
+    Media3RoutePicker.TwoInputOnly
       .refusal(26, RouteGrade.Sdr, null, drawsTwoPictures = false) { true }
       .shouldNotBeNull() shouldBe media3RouteLimit(26, RouteGrade.Sdr, null) { true }
   }
 
   @Test
-  fun `a fixed frame processor route runs where the device can`() {
-    Media3RoutePicker
-      .Fixed(Media3Route.TwoInput)
+  fun `the two input only picker runs where the device can`() {
+    Media3RoutePicker.TwoInputOnly
       .refusal(30, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, drawsTwoPictures = true) { false }
       .shouldBeNull()
   }

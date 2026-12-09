@@ -49,7 +49,7 @@ class Media3DriverTest {
   @Test
   fun `a fixed frame processor route refuses an export the device cannot run on it`() =
     runTest {
-      val refused = driver(Media3RoutePicker.Fixed(Media3Route.TwoInput)).failure()
+      val refused = driver(Media3RoutePicker.TwoInputOnly).failure()
 
       refused.shouldBeInstanceOf<FilmstripError.Underlying>().message shouldBe
         media3RouteLimit(0, RouteGrade.Sdr, null) { false }

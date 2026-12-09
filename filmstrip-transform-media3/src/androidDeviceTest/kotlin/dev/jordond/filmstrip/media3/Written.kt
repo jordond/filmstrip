@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.color.EBU_PRIMARIES
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.test.FrameCodes
 import dev.jordond.filmstrip.test.ycbcrToRgb
 import java.io.File
@@ -16,6 +17,13 @@ internal class Written(
   val fullRange: Boolean,
   val rotationDegrees: Int = 0,
 ) {
+  val shown: Size =
+    if (rotationDegrees == QUARTER_TURN || rotationDegrees == THREE_QUARTER_TURN) {
+      Size(codes.size.height, codes.size.width)
+    } else {
+      codes.size
+    }
+
   fun rgbAt(
     fx: Float,
     fy: Float,
@@ -30,10 +38,7 @@ internal class Written(
     column: Int,
     row: Int,
   ): Triple<Int, Int, Int> {
-    val turned = rotationDegrees == QUARTER_TURN || rotationDegrees == THREE_QUARTER_TURN
-    val shownWidth = if (turned) codes.size.height else codes.size.width
-    val shownHeight = if (turned) codes.size.width else codes.size.height
-    val (fx, fy) = storedPointOf((column + 0.5f) / shownWidth, (row + 0.5f) / shownHeight)
+    val (fx, fy) = storedPointOf((column + 0.5f) / shown.width, (row + 0.5f) / shown.height)
     val storedX = (fx * codes.size.width).toInt().coerceIn(0, codes.size.width - 1)
     val storedY = (fy * codes.size.height).toInt().coerceIn(0, codes.size.height - 1)
     val (red, green, blue) =

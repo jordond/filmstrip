@@ -119,7 +119,7 @@ class AndroidRoutePreviewParityMediaTest {
 
         shownAt(edit, config, Media3Route.TwoInput, HLG_FRAME).forEach { (landed, frame) ->
           assertFramesSimilar(
-            expected = androidToneMappedExportFrame(edit, landed, Media3RoutePicker.Fixed(Media3Route.TwoInput)),
+            expected = androidToneMappedExportFrame(edit, landed, Media3RoutePicker.TwoInputOnly),
             actual = frame,
             minPsnrDb = MIN_PSNR_DB,
             minSsim = MIN_SSIM,
@@ -151,7 +151,7 @@ class AndroidRoutePreviewParityMediaTest {
     body: suspend CoroutineScope.(HeldRig) -> Unit,
   ) = run {
     assumeTrue(Build.VERSION.SDK_INT >= FRAME_PROCESSOR_MIN_SDK)
-    onHeldSurface(case, Media3RoutePicker.Fixed(Media3Route.TwoInput), body)
+    onHeldSurface(case, Media3RoutePicker.TwoInputOnly, body)
   }
 
   private suspend fun HeldRig.readyOnTheRoute() {
@@ -220,7 +220,7 @@ class AndroidRoutePreviewParityMediaTest {
         scenario.onActivity { host = it }
         val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
         withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
-        val player = contractFilmstrip(Media3RoutePicker.Fixed(route)) { playerBackend() }.preview(edit, config)
+        val player = contractFilmstrip(pickerOf(route)) { playerBackend() }.preview(edit, config)
         val events = CopyOnWriteArrayList<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
         try {

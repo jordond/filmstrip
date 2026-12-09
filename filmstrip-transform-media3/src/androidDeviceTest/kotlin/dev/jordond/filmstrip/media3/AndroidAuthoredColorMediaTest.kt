@@ -80,7 +80,7 @@ class AndroidAuthoredColorMediaTest {
         val swatch =
           ImageOverlay(ImageSource.ofPath(swatchFile(argb.argb).path), Corner.BottomEnd, scale = SWATCH_SCALE)
         val written = written(plain(source, swatch))
-        val frameSize = written.codes.size
+        val frameSize = written.shown
         val rect = swatch.placedOn(frameSize, SWATCH).rectOn(frameSize)
 
         written.assertReads(

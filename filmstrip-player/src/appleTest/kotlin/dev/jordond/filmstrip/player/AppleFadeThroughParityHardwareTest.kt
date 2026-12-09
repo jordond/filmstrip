@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.color.ArgbColor
@@ -145,7 +146,7 @@ class AppleFadeThroughParityHardwareTest {
     exportFrame: suspend (Duration) -> TestFrame,
   ) {
     val source =
-      createThumbnailSource(
+      platformPlayback(FilmstripBuilder()).createThumbnailSource(
         ThumbnailRequest(edit, Duration.ZERO, thumbnailHeight, REVISION, true, spec),
         CONTRACT_COMPONENTS,
       )

@@ -79,7 +79,7 @@ class AndroidRouteIdentityMediaTest {
   private val probe = Media3ExportProbe { addEffectResolver(readback.resolver) }
   private val routeProbes =
     Media3Route.entries.associateWith { route ->
-      Media3ExportProbe(Media3RoutePicker.Fixed(route)) { addEffectResolver(readback.resolver) }
+      Media3ExportProbe(pickerOf(route)) { addEffectResolver(readback.resolver) }
     }
 
   @BeforeTest
@@ -238,8 +238,7 @@ class AndroidRouteIdentityMediaTest {
   private suspend fun assumeKeptHlg() {
     assumeDecodesTenBitHevc()
     probe.filmstrip.assumeEncodesHdr()
-    Media3RoutePicker
-      .Fixed(Media3Route.TwoInput)
+    Media3RoutePicker.TwoInputOnly
       .refusal(Build.VERSION.SDK_INT, RouteGrade.KeptHlg, null, drawsTwoPictures = false, ::deviceGlIsSurfaceless)
       ?.let { limit -> throw AssumptionViolatedException(limit) }
   }

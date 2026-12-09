@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.capability.OutputProperty
 import dev.jordond.filmstrip.capability.PreviewFidelity
 import dev.jordond.filmstrip.codec.Bitrate
@@ -72,7 +73,10 @@ class FfmpegExportSpecMediaTest {
 
       val request =
         ThumbnailRequest(edit, POSITION, null, edit.effectsRevision(), precise = true, exportSpec = TONE_MAP)
-      val source = createThumbnailSource(request, CONTRACT_COMPONENTS).shouldNotBeNull()
+      val source =
+        platformPlayback(
+          FilmstripBuilder(),
+        ).createThumbnailSource(request, CONTRACT_COMPONENTS).shouldNotBeNull()
       val thumbnail =
         suspendCancellableCoroutine { waiting ->
           val handle = source.requestThumbnail(request) { waiting.resume(it) }
