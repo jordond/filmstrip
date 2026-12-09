@@ -135,8 +135,8 @@ reports `hasAlpha` only for alpha its backend keeps, and a source whose alpha a 
 Apple that is read from the track's format, not from whether the device can decode it.
 
 - Android keeps the alpha of a VP8 or VP9 WebM tagged `alpha_mode`, 8-bit, by decoding the alpha channel with the
-  platform's software decoder beside the colour. Its video decoders hand back opaque pictures for HEVC with alpha, so
-  that reads as opaque there. A PNG or WebP still keeps its alpha.
+  platform's software decoder beside the colour. Its decoders hand back no frames for HEVC with alpha, so such a clip is
+  refused as `SourceUnreadable`. A PNG or WebP still keeps its alpha.
 - ffmpeg decodes a VP8 or VP9 WebM tagged `alpha_mode` through `libvpx` or `libvpx-vp9`, which keep its alpha. A build
   without that decoder reads the clip as opaque. libvpx carries 8-bit alpha only. ProRes 4444 and other formats whose
   pixel format has an alpha plane keep it.
