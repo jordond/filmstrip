@@ -56,10 +56,11 @@ import platform.Foundation.NSURL
 import platform.VideoToolbox.VTDecompressionSessionCreate
 import platform.VideoToolbox.VTDecompressionSessionInvalidate
 import platform.VideoToolbox.VTDecompressionSessionRefVar
-import platform.VideoToolbox.VTIsHardwareDecodeSupported
 import platform.posix.RTLD_NOW
 import platform.posix.dlopen
 import platform.posix.dlsym
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.math.round
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -69,10 +70,23 @@ private const val VORBIS_PLACEHOLDER: UInt = 0x766F7262u
 private const val TIMESCALE = 600
 private const val RATE_96K = 96_000.0
 private const val AUDIBLE = 1000
-private const val AV1_CODEC: UInt = 0x61763031u
 private const val VP9_CODEC: UInt = 0x76703039u
 private const val VP9_START = "vp9_opus_webm.webm track 0"
 private val VORBIS_SKIP = listOf("vorbis_aac_matroska.mkv track 1")
+
+private const val AV1_REFERENCE_MP4 =
+  "AAAAIGZ0eXBpc29tAAACAGlzb21hdjAxaXNvMm1wNDEAAAMObW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAAGQAAQAAAQAA" +
+    "AAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAA" +
+    "Al10cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAAGQAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAA" +
+    "AAAAAAAAAAAAAABAAAAAAEAAAABAAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAABkAAAAAAABAAAAAAHVbWRpYQAAACBtZGhk" +
+    "AAAAAAAAAAAAAAAAAAA8AAAABgBVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABgG1p" +
+    "bmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAUBzdGJsAAAArXN0c2QA" +
+    "AAAAAAAAAQAAAJ1hdjAxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAEAAQABIAAAASAAAAAAAAAABDkxhdmMgbGlic3Z0YXYxAAAA" +
+    "AAAAAAAAAAAAAAAAAAAAGP//AAAAGWF2MUOBAAwACgsCAAAFVX/8AvgAQAAAAApmaWVsAQAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0" +
+    "cnQAAAAAAAAV4AAAFeAAAAAYc3R0cwAAAAAAAAABAAAAAwAAAgAAAAAUc3RzcwAAAAAAAAABAAAAAQAAAA9zZHRwAAAAACAYEAAA" +
+    "ABxzdHNjAAAAAAAAAAEAAAABAAAAAwAAAAEAAAAgc3RzegAAAAAAAAAAAAAAAwAAAB0AAAAmAAAAAwAAABRzdGNvAAAAAAAAAAEA" +
+    "AAM+AAAAPXVkdGEAAAA1bWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAbWRpcmFwcGwAAAAAAAAAAAAAAAAIaWxzdAAAAAhmcmVlAAAA" +
+    "Tm1kYXQKCwIAAAVVf/xq+YBAMg4QAK4CBRQggQAACACQwDIRKAIAQAAAHYwAAAIAAAwAnBAyETACAAAASTsYAAAEACAMAJtwGgGY"
 
 @OptIn(ExperimentalForeignApi::class, InternalFilmstripApi::class)
 class RemuxAvFoundationMediaTest {
@@ -92,7 +106,7 @@ class RemuxAvFoundationMediaTest {
       RemuxFixtures.RotatedMatroska,
     )
 
-  private val av1Decodes = VTIsHardwareDecodeSupported(AV1_CODEC)
+  private val av1Decodes: Boolean by lazy { referenceAv1Decodes() }
 
   @Test
   fun `a remuxed source lists its tracks in order and decodes them`() =
@@ -179,6 +193,19 @@ class RemuxAvFoundationMediaTest {
   }
 
   private fun Duration.seconds(): Double = inWholeMicroseconds / 1_000_000.0
+
+  @OptIn(ExperimentalEncodingApi::class)
+  private fun referenceAv1Decodes(): Boolean {
+    val path = TestScratch.directory + "av1-reference.mp4"
+    SystemFileSystem.sink(Path(path)).buffered().use { it.write(Base64.decode(AV1_REFERENCE_MP4)) }
+    try {
+      val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
+      val track = asset.tracksWithMediaType(AVMediaTypeVideo).firstOrNull() as? AVAssetTrack ?: return false
+      return decodes(asset, track, 0.0, true)
+    } finally {
+      NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+    }
+  }
 
   private fun vp9Decodes(output: String): Boolean {
     val symbol = dlsym(dlopen(null, RTLD_NOW), "VTRegisterSupplementalVideoDecoderIfAvailable")
