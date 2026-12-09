@@ -27,6 +27,9 @@ internal class StillSamples(
   var held: Int = 0
     private set
 
+  var peakHeld: Int = 0
+    private set
+
   val limits: List<Degradation> get() = seen.distinctBy { it.message }
 
   suspend fun open(
@@ -42,6 +45,7 @@ internal class StillSamples(
       entry.evict()
     }
     held++
+    peakHeld = maxOf(peakHeld, held)
     val drawn = entry.drawn
     return OpenedStill(sampleOf(drawn), drawn.orientation) {
       held--

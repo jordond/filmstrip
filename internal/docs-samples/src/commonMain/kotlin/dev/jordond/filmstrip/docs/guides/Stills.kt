@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
@@ -26,6 +27,20 @@ internal fun photoOnTimeline(): Composition {
     compositionOf {
       image(ImageSource.ofPath("/path/to/title.jpg"), duration = 3.seconds)
       clip(MediaSource.ofPath("/path/to/clip.mp4"))
+    }
+  // endregion
+  return composition
+}
+
+internal fun photoAsLayer(): Composition {
+  // region still-layer
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
+      track {
+        placement(NormalizedRect(0.6f, 0.05f, 0.95f, 0.35f))
+        image(ImageSource.ofPath("/path/to/badge.png"), duration = 3.seconds)
+      }
     }
   // endregion
   return composition

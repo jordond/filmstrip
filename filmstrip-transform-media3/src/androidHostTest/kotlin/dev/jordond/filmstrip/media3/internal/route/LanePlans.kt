@@ -21,11 +21,14 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
+import dev.jordond.filmstrip.media.imageMediaInfoOf
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.media3.internal.UnwrappedEffects
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
@@ -121,32 +124,45 @@ internal object LanePlans {
     transitionIn: ResolvedTransition? = null,
     display: Size = FRAME,
     placement: ClipPlacement = ClipPlacement.Filling,
+    still: Boolean = false,
   ): ResolvedClip {
     val span = TimeRange.of(outputSlotTime(slots.first, RATE), outputSlotTime(slots.last + 1, RATE))
     outputSlotsOf(span, RATE) shouldBe slots
     val length = checkNotNull(span.duration)
     return ResolvedClip(
-      source = MediaSource.ofPath("clip.mp4"),
+      source =
+        if (still) {
+          MediaSource.Image(
+            ImageSource.ofPath("/fixtures/still.png"),
+            length,
+          )
+        } else {
+          MediaSource.ofPath("clip.mp4")
+        },
       info =
-        MediaInfo(
-          duration = length,
-          video =
-            VideoTrackInfo(
-              codedSize = Size(WIDTH, HEIGHT),
-              displaySize = display,
-              rotationDegrees = 0,
-              pixelAspectRatio = 1f,
-              frameRate = RATE,
-              codec = trackCodecOf("avc1"),
-              bitDepth = 8,
-              colorSpace = ColorSpace.Bt709,
-              hdrTransfer = null,
-              bitrate = null,
-              hasAlpha = false,
-            ),
-          audioTracks = emptyList(),
-          isExportable = true,
-        ),
+        if (still) {
+          imageMediaInfoOf(FRAME, EXIF_ORIENTATION_NORMAL, "png", length)
+        } else {
+          MediaInfo(
+            duration = length,
+            video =
+              VideoTrackInfo(
+                codedSize = Size(WIDTH, HEIGHT),
+                displaySize = display,
+                rotationDegrees = 0,
+                pixelAspectRatio = 1f,
+                frameRate = RATE,
+                codec = trackCodecOf("avc1"),
+                bitDepth = 8,
+                colorSpace = ColorSpace.Bt709,
+                hdrTransfer = null,
+                bitrate = null,
+                hasAlpha = false,
+              ),
+            audioTracks = emptyList(),
+            isExportable = true,
+          )
+        },
       start = Duration.ZERO,
       end = length,
       effects = emptyList(),
@@ -163,12 +179,13 @@ internal object LanePlans {
   fun layerTrack(
     opacity: Float,
     slots: LongRange = SECOND,
+    still: Boolean = false,
   ): ResolvedTrack =
     ResolvedTrack(
       content = TrackContent.Video,
       looping = false,
       start = outputSlotTime(slots.first, RATE),
-      clips = listOf(clip(slots, lane = 0)),
+      clips = listOf(clip(slots, lane = 0, still = still)),
       layer = ResolvedLayer(NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f), opacity),
     )
 

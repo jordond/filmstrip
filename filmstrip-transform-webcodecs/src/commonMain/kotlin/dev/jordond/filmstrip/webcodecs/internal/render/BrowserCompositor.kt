@@ -70,6 +70,9 @@ internal class BrowserCompositor(
   private var uprightPass: UprightPass? = null
   private val stillTextures = LinkedHashMap<RenderedClip, JsAny>()
 
+  var peakStillTextures: Int = 0
+    private set
+
   var compositionUs: Double = 0.0
     private set
 
@@ -407,6 +410,7 @@ internal class BrowserCompositor(
     val target = createTexture(gl, GL_LINEAR)
     uploadInto(target, frame)
     stillTextures[clip] = target
+    peakStillTextures = maxOf(peakStillTextures, stillTextures.size)
     if (stillTextures.size > STILL_TEXTURES) {
       val oldest = stillTextures.keys.first()
       stillTextures.remove(oldest)?.let { gl.deleteTexture(it) }

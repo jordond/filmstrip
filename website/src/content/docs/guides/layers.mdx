@@ -47,7 +47,7 @@ the bars are transparent, so the tracks beneath show through them. A `crop` cuts
 a layer draws leaves its rect.
 
 The rect is rounded to whole pixels once, for every backend, so its edges sit on the same pixels everywhere. A
-`MediaSource.Solid` on a layer is the size of the rect.
+`MediaSource.Solid` on a layer is the size of the rect, and a photo fits it by its clip's fit.
 
 Each pixel mixes over what is beneath by the layer's opacity times the pixel's own alpha. The mix happens in the codes
 the output stores, and every backend takes the same share.

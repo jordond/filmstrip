@@ -15,6 +15,8 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectIds
@@ -49,6 +51,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
@@ -56,11 +59,14 @@ import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.media.imageMediaInfoOf
 import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.test.TimelineBursts
 import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import dev.jordond.filmstrip.transform.internal.geometry.frameAfter
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_LOOPING_PENDING
+import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_TRANSITIONS_PENDING
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_OPUS_ENCODER
 import dev.jordond.filmstrip.webcodecs.internal.BrowserExportEngine
 import dev.jordond.filmstrip.webcodecs.internal.BrowserPlanner
@@ -424,6 +430,51 @@ class BrowserPlannerTest : BrowserPlannerCase() {
       .clips
       .single()
       .source shouldBe layer.source
+  }
+
+  @Test
+  fun aLoopingLayerOfStillsIsRefusedForLooping() {
+    val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 1_000.milliseconds)
+    val composition =
+      Composition(
+        tracks = listOf(Track(listOf(Clip(source("a")))), Track(listOf(Clip(still)), looping = true)),
+        audio = AudioSpec.Remove,
+      )
+    val infos =
+      mapOf(
+        source("a") to info(),
+        still to imageMediaInfoOf(Size(640, 480), EXIF_ORIENTATION_NORMAL, "png", 1_000.milliseconds),
+      )
+
+    lower(composition, infos = infos)
+      .verdict
+      .shouldBeInstanceOf<Verdict.Incapable>()
+      .reasons
+      .single()
+      .message shouldBe LAYER_LOOPING_PENDING
+  }
+
+  @Test
+  fun aTransitionOnAStillLayerClipIsRefusedForTransitions() {
+    val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 1_000.milliseconds)
+    val dissolved = Clip(still).withTransitionIn(Transition(TransitionKind.Dissolve, 200.milliseconds))
+    val composition =
+      Composition(
+        tracks = listOf(Track(listOf(Clip(source("a")))), Track(listOf(Clip(still), dissolved))),
+        audio = AudioSpec.Remove,
+      )
+    val infos =
+      mapOf(
+        source("a") to info(),
+        still to imageMediaInfoOf(Size(640, 480), EXIF_ORIENTATION_NORMAL, "png", 1_000.milliseconds),
+      )
+
+    lower(composition, infos = infos)
+      .verdict
+      .shouldBeInstanceOf<Verdict.Incapable>()
+      .reasons
+      .single()
+      .message shouldBe LAYER_TRANSITIONS_PENDING
   }
 
   @Test

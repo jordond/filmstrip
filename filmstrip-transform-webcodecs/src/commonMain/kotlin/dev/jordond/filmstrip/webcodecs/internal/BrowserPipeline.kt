@@ -16,6 +16,9 @@ internal class BrowserPipeline(
   private val render: BrowserRender,
   private val sources: SourceCache,
   private val stills: StillSamples = StillSamples(render.textureSide),
+  private val compositorOf: () -> BrowserCompositor = {
+    BrowserCompositor.create(render.width, render.height, render.fill, render.hdrTransfer)
+  },
   private val framesOf: suspend (RenderedClip) -> FrameStream? = { clip ->
     sources
       .open(
@@ -35,9 +38,8 @@ internal class BrowserPipeline(
   suspend fun run(onProgress: suspend (Long, Double) -> Unit): PipelineResult {
     if (!render.writesVideo) return runAudioOnly()
 
-    val compositor =
-      BrowserCompositor.create(render.width, render.height, render.fill, render.hdrTransfer)
-    val layers = render.layers.filter { it.draws }.map { LayerCursor(it, framesOf) }
+    val compositor = compositorOf()
+    val layers = render.layers.filter { it.draws }.map { LayerCursor(it, framesOf, stills, compositor::forgetStill) }
     try {
       val encoder = BrowserEncoder.open(render)
       var finished = false

@@ -209,14 +209,7 @@ internal class CoreImageChain(
     val drawnAt = span?.heldFrom?.let { minOf(time, it) } ?: time
 
     if (span != null) {
-      val still = span.still
-      if (still != null) {
-        image =
-          stills.of(still, span.attributes.inputSize, state.encodedTransfer, state.compositionAttributes.colorSpace)
-      } else {
-        image = image.rotated(span.rotationDegrees)
-      }
-      image = image.throughChain(span, FrameInfo(span.attributes, drawnAt), resolved.fill)
+      image = picture(state, span, image).throughChain(span, FrameInfo(span.attributes, drawnAt), resolved.fill)
     } else {
       image = image.cleared()
     }
@@ -252,6 +245,15 @@ internal class CoreImageChain(
     return graded.over(background, mask = laid, size = size, inCodes = blendsInCodes)
   }
 
+  private fun picture(
+    state: ChainSnapshot,
+    span: ClipSpan,
+    source: CIImage,
+  ): CIImage {
+    val still = span.still ?: return source.rotated(span.rotationDegrees)
+    return stills.of(still, span.attributes.inputSize, state.encodedTransfer, state.compositionAttributes.colorSpace)
+  }
+
   private fun CIImage.finished(
     state: ChainSnapshot,
     spans: List<ClipSpan>,
@@ -273,8 +275,7 @@ internal class CoreImageChain(
   ): CIImage {
     val layer = checkNotNull(span.layer)
     val size = state.output.size
-    var image = span.still?.let { stills.of(it, span.attributes.inputSize, state.encodedTransfer) } ?: source
-    image = image.rotated(span.rotationDegrees).throughChain(span, FrameInfo(span.attributes, time), Fill.Black)
+    val image = picture(state, span, source).throughChain(span, FrameInfo(span.attributes, time), Fill.Black)
     val scissor = layer.pixelRectIn(size)
     val laid =
       image

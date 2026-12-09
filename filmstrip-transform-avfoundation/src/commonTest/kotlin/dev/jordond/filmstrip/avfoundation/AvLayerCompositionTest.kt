@@ -1,13 +1,24 @@
 package dev.jordond.filmstrip.avfoundation
 
+import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvCompositorInstruction
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
+import dev.jordond.filmstrip.avfoundation.internal.export.AvDriver
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.chainedProber
+import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media.imageMediaInfoOf
+import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_LOOPING_PENDING
+import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_TRANSITIONS_PENDING
+import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedLayer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import io.kotest.matchers.shouldBe
@@ -15,6 +26,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.test.runTest
 import platform.Foundation.NSNumber
 import kotlin.test.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalForeignApi::class)
@@ -84,6 +96,52 @@ class AvLayerCompositionTest : AvOverlapCase() {
 
       layer.single().start to layer.single().end shouldBe (LAYER_AT.laid() to (LAYER_AT + LAYER_LENGTH).laid())
     }
+
+  @Test
+  fun `a translucent still layer lays a track of its own and is held as a still`() =
+    runTest {
+      val duration = LAYER_LENGTH.milliseconds
+      val still =
+        ResolvedClip(
+          source = MediaSource.Image(PHOTO_IMAGE, duration),
+          info = imageMediaInfoOf(Size(640, 360), EXIF_ORIENTATION_NORMAL, "png", duration, hasAlpha = true),
+          start = Duration.ZERO,
+          end = duration,
+          effects = emptyList(),
+          gain = ResolvedGain.constant(1f, Duration.ZERO, duration),
+          startsAtKeyFrame = false,
+          span = TimeRange.of(Duration.ZERO, duration),
+          sourceIndex = 0,
+          lane = 0,
+        ).rolled(Rolled(LAYER_LENGTH, LAYER_AT, 0))
+      val track =
+        ResolvedTrack(
+          TrackContent.Video,
+          looping = false,
+          start = LAYER_AT.milliseconds,
+          clips = listOf(still),
+          layer = ResolvedLayer(NormalizedRect(0.5f, 0f, 1f, 0.5f), 0.5f),
+        )
+
+      val composition = overlapped(Rolled(1_000, 0, 0), layer = track).toAvComposition()
+      val (primary, layer) = composition.spans.partition { it.layer == null }
+
+      layer.single().track shouldBe 1
+      primary.single().track shouldBe 0
+      layer.single().hasAlpha shouldBe true
+      layer.single().still shouldBe MediaSource.Image(PHOTO_IMAGE, duration)
+      composition.drawnByCompositor shouldBe true
+    }
+
+  @Test
+  fun `a looping or transitioned layer is refused with the shared reason`() {
+    val driver = AvDriver(chainedProber(ComponentRegistry.Builder().build()), ComponentRegistry.Builder().build())
+
+    driver.layerLimit(LayerAsk(hdrTransfer = null, transitions = false, looping = true)) shouldBe LAYER_LOOPING_PENDING
+    driver.layerLimit(LayerAsk(hdrTransfer = null, transitions = true, looping = false)) shouldBe
+      LAYER_TRANSITIONS_PENDING
+    driver.layerLimit(LayerAsk(hdrTransfer = null, transitions = false, looping = false)) shouldBe null
+  }
 
   private fun ResolvedClip.withoutPicture(at: Int): ResolvedClip =
     ResolvedClip(

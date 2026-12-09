@@ -38,6 +38,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockk
@@ -106,6 +107,24 @@ class LayerCompositorSettingsTest {
       .videoEffects()
       .any { it is FillFlatten } shouldBe true
     video[1].editedMediaItems.forEach { item -> item.videoEffects().none { it is FillFlatten } shouldBe true }
+  }
+
+  @Test
+  fun `a still layer lays one lane of its own and never flattens the fill`() {
+    val square = Size(HEIGHT, HEIGHT)
+    val primary = clip(FIRST, lane = 0, display = square, placement = placementOf(square, listOf(emptyList()), FRAME))
+    val plan = planOf(listOf(primary), layers = listOf(layerTrack(1f, still = true)))
+    val video = plan.lowered().sequences
+
+    plan.laneCompositorSettings().shouldNotBeNull().roles shouldBe
+      listOf(SequenceRole(0, FIRST_LANE), SequenceRole(1, FIRST_LANE))
+    video shouldHaveSize 2
+    video[1].editedMediaItems.filterNot { it.isGap }.forEach { item ->
+      item.mediaItem.localConfiguration
+        .shouldNotBeNull()
+        .imageDurationMs shouldNotBe C.TIME_UNSET
+      item.videoEffects().none { it is FillFlatten } shouldBe true
+    }
   }
 
   @Test

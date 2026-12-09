@@ -9,6 +9,8 @@ import dev.jordond.filmstrip.edit.EnvelopePoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.color.Brightness
@@ -44,6 +46,8 @@ import dev.jordond.filmstrip.test.OrientedPictures
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
+import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_LOOPING_PENDING
+import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_TRANSITIONS_PENDING
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedBetween
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import io.kotest.assertions.withClue
@@ -312,6 +316,27 @@ class PlannerTest : PlannerCase() {
 
       lowered.verdict.shouldBeInstanceOf<Verdict.Capable>()
       lowered.graph.shouldNotBeNull()
+    }
+  }
+
+  @Test
+  fun `refuses a looping layer of stills and a transition on one`() {
+    val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 1_000.milliseconds)
+    val stillInfo = imageMediaInfoOf(Size(1920, 1080), EXIF_ORIENTATION_NORMAL, "png", 1_000.milliseconds)
+    val dissolved = Clip(still).withTransitionIn(Transition(TransitionKind.Dissolve, 200.milliseconds))
+    val looping = Composition(listOf(Track(listOf(Clip(landscape))), Track(listOf(Clip(still)), looping = true)))
+    val transitioned = Composition(listOf(Track(listOf(Clip(landscape))), Track(listOf(Clip(still), dissolved))))
+
+    listOf(looping to LAYER_LOOPING_PENDING, transitioned to LAYER_TRANSITIONS_PENDING).forEach { (composition, why) ->
+      val ask = Ask(ExportSpec(), device(), infos + (still to stillInfo), undecodable = emptyMap())
+
+      planner(toolchain(CATALOGUE_FILTERS + setOf("loop", "sidedata")))
+        .lower(composition, ask)
+        .verdict
+        .shouldBeInstanceOf<Verdict.Incapable>()
+        .reasons
+        .single()
+        .message shouldBe why
     }
   }
 

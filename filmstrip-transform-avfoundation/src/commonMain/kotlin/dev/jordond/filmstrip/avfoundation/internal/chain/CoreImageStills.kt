@@ -24,7 +24,7 @@ internal class CoreImageStills {
     source: MediaSource,
     size: Size,
     transfer: HdrTransfer?,
-    colorSpace: ColorSpace = ColorSpace.Bt709,
+    colorSpace: ColorSpace,
   ): CIImage {
     val key = source.key(size, transfer, colorSpace)
     lock.lock()

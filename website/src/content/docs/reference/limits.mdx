@@ -124,6 +124,7 @@ See [Fit](/guides/effects/#fit).
   no spatial effect is read at the size it is drawn, so it counts less.
 - Chrome does not decode a HEIC still, so the browser refuses it by name. A JPEG XL still on Android is refused as
   `BitmapFactory` cannot read it.
+- A photo on a layer is read and sized like any other, and keeps its alpha and orientation as on the timeline.
 - A video on an audio track plays only its audio, so it no longer counts toward whether the edit is HDR, whether its
   sources share a transfer, or the limit on a solid beside an HDR clip.
 
@@ -261,7 +262,9 @@ share of each picture at each pixel and puts the rect on the same pixels. What d
   does. Each layer adds a decode to the read.
 - Every layer on screen decodes at once. No backend names a ceiling yet, and none has been measured.
 - A layer on a kept HDR grade, a transition on a layer's clip and a looping layer are refused for now. The message says
-  what to change.
+  what to change. A looping layer of photos is refused the same way.
+- A photo layer needs the same Android pipeline as any layer, so on the default single input pipeline it is refused with
+  the message a video layer gets.
 
 ## Texture surface on Android
 

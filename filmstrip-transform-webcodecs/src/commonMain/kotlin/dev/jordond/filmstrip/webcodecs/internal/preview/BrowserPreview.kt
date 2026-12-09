@@ -323,7 +323,7 @@ public class BrowserPreview internal constructor(
     return render.layerSlotsAt(written).map { (layer, slot) ->
       val frame = take(slot) ?: return null
       taken += frame
-      LayerSide(layer, slot.clip, frame.sample)
+      LayerSide(layer, frame.clip, frame.sample)
     }
   }
 

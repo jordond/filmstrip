@@ -67,6 +67,8 @@ internal class ClipCursor private constructor(
 internal class LayerCursor(
   private val layer: RenderedLayer,
   private val framesOf: suspend (RenderedClip) -> FrameStream?,
+  private val stills: StillSamples,
+  private val forgetStill: (RenderedClip) -> Unit,
 ) {
   private var cursor: ClipCursor? = null
 
@@ -80,18 +82,21 @@ internal class LayerCursor(
       return null
     }
     val open =
-      cursor?.takeIf { it.clip === clip } ?: run {
+      cursor?.takeIf { it.origin === clip } ?: run {
         close()
-        ClipCursor.open(clip, framesOf).also { cursor = it }
+        ClipCursor.open(clip, framesOf, stills).also { cursor = it }
       }
     val frame =
       open.sampleAt(clip.sourceUsOf(slot - clip.firstSlot, frameRate))
         ?: throw BrowserExportFailure(unreadableMessage(clip.source))
-    return LayerSide(layer, clip, frame)
+    return LayerSide(layer, open.clip, frame)
   }
 
   fun close() {
-    cursor?.close()
+    cursor?.let {
+      it.close()
+      if (it.clip.source is MediaSource.Image) forgetStill(it.clip)
+    }
     cursor = null
   }
 }

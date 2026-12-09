@@ -7,11 +7,14 @@ import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.ReadbackFrame
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.test.OrientedPictures
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
 import dev.jordond.filmstrip.test.assertFramesSimilar
@@ -78,6 +81,60 @@ abstract class LayerParityContractTest(
       }
     }
 
+  @Test
+  fun aReadInsideAStillLayerEqualsTheExport() =
+    contractTest { scope ->
+      val edit = stillLayered(OrientedPictures.png())
+      val engine = createEngine(scope)
+      withEngine(engine) { recorder ->
+        engine.setQualityPolicy(PreviewQualityPolicy.Full)
+        engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the still layer edit to be presentable") { recorder.lastState.hasComposition }
+
+        val before = engine.readback.awaitFrame(BEFORE_LAYER)
+        val inside = engine.readback.awaitFrame(INSIDE_LAYER)
+        assertMatchesExport(edit, before)
+        assertMatchesExport(edit, inside)
+        val bare =
+          exportFrame(
+            compositionOf { clip(fixtureClip) { trim(Duration.ZERO, PRIMARY_LENGTH) } },
+            inside.presentationTime,
+          )
+        assertFramesDiffer(bare, inside.asTestFrame(), message = "the still layer drew nothing")
+      }
+    }
+
+  @Test
+  fun aStillLayersOrientationReachesThePreview() =
+    contractTest { scope ->
+      val upright = stillLayered(OrientedPictures.png())
+      val turned = stillLayered(OrientedPictures.taggedPng(OrientedPictures.png(), TURN_EXIF))
+      val engine = createEngine(scope)
+      withEngine(engine) { recorder ->
+        engine.setQualityPolicy(PreviewQualityPolicy.Full)
+        engine.awaitComposition(upright).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the upright still layer to be presentable") { recorder.lastState.hasComposition }
+        val straight = engine.readback.awaitFrame(INSIDE_LAYER)
+
+        engine.awaitComposition(turned).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the turned still layer to be presentable") { recorder.lastState.hasComposition }
+        val shown = engine.readback.awaitFrame(INSIDE_LAYER)
+
+        assertMatchesExport(turned, shown)
+        assertFramesDiffer(straight.asTestFrame(), shown.asTestFrame(), message = "the turn reached no pixel")
+      }
+    }
+
+  protected fun stillLayered(picture: ByteArray): Composition =
+    compositionOf {
+      clip(fixtureClip) { trim(Duration.ZERO, PRIMARY_LENGTH) }
+      track {
+        start(LAYER_START)
+        placement(RECT)
+        clip(MediaSource.Image(ImageSource.ofBytes(picture), LAYER_LENGTH))
+      }
+    }
+
   protected fun layered(opacity: Float): Composition =
     compositionOf {
       clip(fixtureClip) { trim(Duration.ZERO, PRIMARY_LENGTH) }
@@ -118,6 +175,7 @@ abstract class LayerParityContractTest(
 
     val RECT = NormalizedRect(0.55f, 0.1f, 0.95f, 0.4f)
 
+    const val TURN_EXIF = 6
     const val HALF = 0.5f
     const val THREE_QUARTERS = 0.75f
   }

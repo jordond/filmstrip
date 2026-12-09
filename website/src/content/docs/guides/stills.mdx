@@ -28,6 +28,13 @@ mirror included, and a tagged picture is converted to sRGB. A GIF, APNG or anima
 on an audio track is silent and draws nothing. A photo past what a backend can draw is scaled down to fit and the plan
 reports it as an `EffectApproximated` adjustment, and the [limits](/reference/limits/#stills) name each ceiling.
 
+## A photo as a layer
+
+A photo on a later video track is a [layer](/guides/layers/) like any clip. It fits the layer's rect by its own fit,
+keeps its orientation and its alpha, and mixes by the layer's opacity.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="still-layer" />
+
 ## A solid colour
 
 `solid` adds one colour held for a duration, as an `ArgbColor` like `Fill.Solid`. It's a gap of black, a slate, or the
