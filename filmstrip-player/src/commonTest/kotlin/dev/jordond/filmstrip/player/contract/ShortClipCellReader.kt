@@ -140,8 +140,9 @@ abstract class ShortClipCellReader(
     rate: FrameRate,
   ) = cell.reads.forEach { read ->
     val frame = exportFrame(cell.edit, outputSlotTime(read.slot, rate))
-    val closest = closestOf(references, frame)
-    assertSameFrame(references.getValue(read.sourceFrame), frame, read.slot, "the file at slot ${read.slot}, $closest,")
+    assertSameFrame(references.getValue(read.sourceFrame), frame, read.slot) {
+      "the file at slot ${read.slot}, ${closestOf(references, frame)},"
+    }
   }
 
   private suspend fun assertPreview(
@@ -169,8 +170,9 @@ abstract class ShortClipCellReader(
     cell.reads.forEach { read ->
       val frame = shown.getValue(read.slot)
       val where = "the preview at slot ${read.slot}, landed at ${landed.getValue(read.slot)}"
-      val closest = closestOf(references, frame)
-      assertSameFrame(references.getValue(read.sourceFrame), frame, read.slot, "$where and $closest,")
+      assertSameFrame(references.getValue(read.sourceFrame), frame, read.slot) {
+        "$where and ${closestOf(references, frame)},"
+      }
     }
   }
 
@@ -210,12 +212,9 @@ abstract class ShortClipCellReader(
     }
     (before - 1..seam.slot + 1).forEach { slot ->
       val time = outputSlotTime(slot, rate)
-      assertSameFrame(
-        exportFrame(seam.whole, time),
-        exportFrame(cell.edit, time),
-        slot,
-        "the file at slot $slot, cut at the seam and played as one clip,",
-      )
+      assertSameFrame(exportFrame(seam.whole, time), exportFrame(cell.edit, time), slot) {
+        "the file at slot $slot, cut at the seam and played as one clip,"
+      }
     }
   }
 
@@ -226,7 +225,7 @@ abstract class ShortClipCellReader(
   ) {
     shown.forEach { (slot, frame) ->
       val written = exportFrame(edit, outputSlotTime(slot, rate))
-      assertSameFrame(written, frame, slot, "the preview and the file at slot $slot")
+      assertSameFrame(written, frame, slot) { "the preview and the file at slot $slot" }
     }
   }
 
@@ -234,14 +233,20 @@ abstract class ShortClipCellReader(
     expected: TestFrame,
     actual: TestFrame,
     slot: Long,
-    what: String,
-  ) = assertFramesSimilar(
-    expected = comparedPart(expected),
-    actual = comparedPart(actual),
-    minPsnrDb = minPsnrDb,
-    minSsim = minSsimAt(slot),
-    message = "$what is not the frame it should be",
-  )
+    what: () -> String,
+  ) {
+    try {
+      assertFramesSimilar(comparedPart(expected), comparedPart(actual), minPsnrDb, minSsimAt(slot))
+    } catch (_: AssertionError) {
+      assertFramesSimilar(
+        expected = comparedPart(expected),
+        actual = comparedPart(actual),
+        minPsnrDb = minPsnrDb,
+        minSsim = minSsimAt(slot),
+        message = "${what()} is not the frame it should be",
+      )
+    }
+  }
 
   private suspend fun referencesOf(
     scope: CoroutineScope,
