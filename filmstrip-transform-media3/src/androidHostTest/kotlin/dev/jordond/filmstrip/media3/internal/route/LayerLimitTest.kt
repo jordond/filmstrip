@@ -3,12 +3,10 @@ package dev.jordond.filmstrip.media3.internal.route
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripBuilder
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media3.Media3Config
-import dev.jordond.filmstrip.media3.Media3Pipeline
 import dev.jordond.filmstrip.media3.internal.Media3Driver
-import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
 import io.kotest.matchers.nulls.shouldBeNull
@@ -96,7 +94,7 @@ class LayerLimitTest {
   @Test
   fun `a layer of stills asks like any layer and a builder's pipeline decides it from API 29`() {
     val none = FilmstripBuilder().media3Routes().value
-    val opted = FilmstripBuilder().media3Backend(Media3Config(Media3Pipeline.FrameProcessor)).media3Routes().value
+    val opted = FilmstripBuilder().videoPipeline(VideoPipeline.MultiInput).media3Routes().value
 
     listOf(MEDIA3_TWO_LANE_MIN_SDK, MEDIA3_TWO_LANE_MIN_SDK + 1, LATEST).forEach { level ->
       media3LayerLimit(sdr, sdr.exportRouteLimit(none, level, SURFACELESS), level) shouldBe

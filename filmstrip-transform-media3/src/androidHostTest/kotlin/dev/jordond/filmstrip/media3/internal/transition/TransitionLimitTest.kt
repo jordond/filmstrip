@@ -3,12 +3,11 @@ package dev.jordond.filmstrip.media3.internal.transition
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripBuilder
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media3.Media3Config
-import dev.jordond.filmstrip.media3.Media3Pipeline
 import dev.jordond.filmstrip.media3.internal.Media3Driver
 import dev.jordond.filmstrip.media3.internal.route.FRAME_PROCESSOR_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_API_28_LANE_MATCH
@@ -23,7 +22,6 @@ import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.media3.internal.route.media3RouteLimit
 import dev.jordond.filmstrip.media3.internal.route.media3Routes
-import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionShape
 import io.kotest.matchers.nulls.shouldBeNull
@@ -238,7 +236,7 @@ class TransitionLimitTest {
   fun `a builder's pipeline decides whether two clips are refused on the latest level`() {
     val between = ask(TransitionShape.BetweenVideos)
     val none = FilmstripBuilder().media3Routes().value
-    val opted = FilmstripBuilder().media3Backend(Media3Config(Media3Pipeline.FrameProcessor)).media3Routes().value
+    val opted = FilmstripBuilder().videoPipeline(VideoPipeline.MultiInput).media3Routes().value
 
     media3TransitionLimit(between, between.exportRouteLimit(none, LATEST, SURFACELESS), LATEST) shouldBe
       MEDIA3_SINGLE_INPUT_PIPELINE

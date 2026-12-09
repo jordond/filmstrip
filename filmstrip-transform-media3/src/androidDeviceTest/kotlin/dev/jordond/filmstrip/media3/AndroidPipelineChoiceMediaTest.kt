@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -49,11 +50,11 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalFilmstripApi::class)
 class AndroidPipelineChoiceMediaTest {
   private val readback = RouteReadback(1, Int.MAX_VALUE)
-  private val frameProcessor = Media3Config(Media3Pipeline.FrameProcessor)
+  private val frameProcessor = VideoPipeline.MultiInput
   private val fixtures = Media3ExportProbe()
-  private val drawing = Media3ExportProbe(config = frameProcessor) { addEffectResolver(readback.resolver) }
-  private val cutOnFrameProcessor = Media3ExportProbe(config = frameProcessor)
-  private val cutOnSingleInput = Media3ExportProbe(config = Media3Config())
+  private val drawing = Media3ExportProbe(pipeline = frameProcessor) { addEffectResolver(readback.resolver) }
+  private val cutOnFrameProcessor = Media3ExportProbe(pipeline = frameProcessor)
+  private val cutOnSingleInput = Media3ExportProbe(pipeline = VideoPipeline.SingleInput)
 
   @Test
   fun aDiscoveredBackendRefusesATwoClipDissolveForTheSingleInputPipeline() =

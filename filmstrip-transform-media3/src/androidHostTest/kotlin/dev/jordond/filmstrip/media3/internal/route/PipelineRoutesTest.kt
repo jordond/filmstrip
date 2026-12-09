@@ -2,52 +2,57 @@ package dev.jordond.filmstrip.media3.internal.route
 
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripBuilder
-import dev.jordond.filmstrip.media3.Media3Config
-import dev.jordond.filmstrip.media3.Media3Pipeline
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.media3.Media3Registrar
 import dev.jordond.filmstrip.media3.media3Backend
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 @OptIn(ExperimentalFilmstripApi::class)
 class PipelineRoutesTest {
-  private val frameProcessor = Media3Config(Media3Pipeline.FrameProcessor)
-
   @Test
-  fun `a builder with no option draws on the single input pipeline`() {
+  fun `a builder with no pipeline draws on the single input pipeline`() {
     FilmstripBuilder().media3Routes().value shouldBe Media3RoutePicker.SingleInput
-  }
-
-  @Test
-  fun `the backend with no config and the default config draw on the single input pipeline`() {
     FilmstripBuilder().media3Backend().media3Routes().value shouldBe Media3RoutePicker.SingleInput
-    FilmstripBuilder().media3Backend(Media3Config()).media3Routes().value shouldBe Media3RoutePicker.SingleInput
   }
 
   @Test
-  fun `the frame processor config gives the device picker`() {
-    FilmstripBuilder().media3Backend(frameProcessor).media3Routes().value shouldBe Media3RoutePicker.Device
-  }
-
-  @Test
-  fun `a later config replaces an earlier one`() {
+  fun `each pipeline gives its picker`() {
     FilmstripBuilder()
-      .media3Backend(frameProcessor)
-      .media3Backend(Media3Config())
+      .videoPipeline(VideoPipeline.SingleInput)
       .media3Routes()
       .value shouldBe Media3RoutePicker.SingleInput
     FilmstripBuilder()
-      .media3Backend(Media3Config())
-      .media3Backend(frameProcessor)
+      .videoPipeline(VideoPipeline.MultiInput)
       .media3Routes()
       .value shouldBe Media3RoutePicker.Device
   }
 
   @Test
-  fun `a config set after the backend is installed still wins`() {
+  fun `a later pipeline replaces an earlier one`() {
+    FilmstripBuilder()
+      .videoPipeline(VideoPipeline.MultiInput)
+      .videoPipeline(VideoPipeline.SingleInput)
+      .media3Routes()
+      .value shouldBe Media3RoutePicker.SingleInput
+    FilmstripBuilder()
+      .videoPipeline(VideoPipeline.SingleInput)
+      .videoPipeline(VideoPipeline.MultiInput)
+      .media3Routes()
+      .value shouldBe Media3RoutePicker.Device
+  }
+
+  @Test
+  fun `a pipeline set before or after the backend is installed both apply`() {
     FilmstripBuilder()
       .install(Media3Registrar())
-      .media3Backend(frameProcessor)
+      .videoPipeline(VideoPipeline.MultiInput)
+      .media3Routes()
+      .value shouldBe Media3RoutePicker.Device
+    FilmstripBuilder()
+      .videoPipeline(VideoPipeline.MultiInput)
+      .media3Backend()
       .media3Routes()
       .value shouldBe Media3RoutePicker.Device
   }
@@ -56,23 +61,27 @@ class PipelineRoutesTest {
   fun `the choice is read when first asked for`() {
     val builder = FilmstripBuilder()
     val routes = builder.media3Routes()
-    builder.media3Backend(frameProcessor)
+    builder.videoPipeline(VideoPipeline.MultiInput)
 
     routes.value shouldBe Media3RoutePicker.Device
   }
 
   @Test
-  fun `two builders each read their own config`() {
-    val single = FilmstripBuilder().media3Backend(Media3Config())
-    val device = FilmstripBuilder().media3Backend(frameProcessor)
+  fun `two builders each read their own pipeline`() {
+    val single = FilmstripBuilder().videoPipeline(VideoPipeline.SingleInput)
+    val device = FilmstripBuilder().videoPipeline(VideoPipeline.MultiInput)
 
     device.media3Routes().value shouldBe Media3RoutePicker.Device
     single.media3Routes().value shouldBe Media3RoutePicker.SingleInput
   }
 
   @Test
-  fun `a config copies with another pipeline`() {
-    Media3Config().withPipeline(Media3Pipeline.FrameProcessor) shouldBe frameProcessor
-    frameProcessor.withPipeline(Media3Pipeline.SingleInput) shouldBe Media3Config()
+  fun `the pipeline alone registers no backend`() {
+    FilmstripBuilder()
+      .autoRegister(false)
+      .videoPipeline(VideoPipeline.MultiInput)
+      .build()
+      .backends
+      .shouldBeEmpty()
   }
 }

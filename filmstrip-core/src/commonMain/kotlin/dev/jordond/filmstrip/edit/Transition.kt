@@ -3,6 +3,8 @@ package dev.jordond.filmstrip.edit
 import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.FilmstripBuilder
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.motion.Easing
 import kotlin.time.Duration
@@ -93,8 +95,8 @@ public abstract class TransitionKind internal constructor() {
    *
    * The clip it leads into opens a whole duration earlier, so the track gets that much shorter.
    *
-   * Between two clips Android draws this only on the frame processor pipeline, which `media3Backend(config)` opts in
-   * to with `Media3Pipeline.FrameProcessor`.
+   * Between two clips Android draws this only on [VideoPipeline.MultiInput], which [FilmstripBuilder.videoPipeline]
+   * opts in to.
    */
   @ExperimentalFilmstripApi
   @Immutable
@@ -131,8 +133,8 @@ public abstract class TransitionKind internal constructor() {
    *
    * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
    *
-   * Between two clips Android draws this only on the frame processor pipeline, which `media3Backend(config)` opts in
-   * to with `Media3Pipeline.FrameProcessor`.
+   * Between two clips Android draws this only on [VideoPipeline.MultiInput], which [FilmstripBuilder.videoPipeline]
+   * opts in to.
    *
    * @property from The side of the frame the edge starts from.
    */
@@ -155,8 +157,8 @@ public abstract class TransitionKind internal constructor() {
    *
    * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
    *
-   * Between two clips Android draws this only on the frame processor pipeline, which `media3Backend(config)` opts in
-   * to with `Media3Pipeline.FrameProcessor`.
+   * Between two clips Android draws this only on [VideoPipeline.MultiInput], which [FilmstripBuilder.videoPipeline]
+   * opts in to.
    *
    * @property from The side of the frame the later side enters from.
    */
@@ -179,8 +181,8 @@ public abstract class TransitionKind internal constructor() {
    *
    * The clip it leads into opens a whole duration earlier, as for a [Dissolve].
    *
-   * Between two clips Android draws this only on the frame processor pipeline, which `media3Backend(config)` opts in
-   * to with `Media3Pipeline.FrameProcessor`.
+   * Between two clips Android draws this only on [VideoPipeline.MultiInput], which [FilmstripBuilder.videoPipeline]
+   * opts in to.
    *
    * @property from The side of the frame the later side enters from.
    */

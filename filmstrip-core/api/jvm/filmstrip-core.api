@@ -190,6 +190,7 @@ public final class dev/jordond/filmstrip/FilmstripBuilder {
 	public final fun addThumbnailSourceFactory (Ldev/jordond/filmstrip/thumbnail/ThumbnailSourceFactory;)Ldev/jordond/filmstrip/FilmstripBuilder;
 	public final fun autoRegister (Z)Ldev/jordond/filmstrip/FilmstripBuilder;
 	public final fun build ()Ldev/jordond/filmstrip/Filmstrip;
+	public final fun videoPipeline (Ldev/jordond/filmstrip/VideoPipeline;)Ldev/jordond/filmstrip/FilmstripBuilder;
 }
 
 public final class dev/jordond/filmstrip/FilmstripBuilderKt {
@@ -438,6 +439,14 @@ public final class dev/jordond/filmstrip/FilmstripVersion {
 }
 
 public abstract interface annotation class dev/jordond/filmstrip/InternalFilmstripApi : java/lang/annotation/Annotation {
+}
+
+public final class dev/jordond/filmstrip/VideoPipeline : java/lang/Enum {
+	public static final field MultiInput Ldev/jordond/filmstrip/VideoPipeline;
+	public static final field SingleInput Ldev/jordond/filmstrip/VideoPipeline;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/jordond/filmstrip/VideoPipeline;
+	public static fun values ()[Ldev/jordond/filmstrip/VideoPipeline;
 }
 
 public final class dev/jordond/filmstrip/audio/AudioAttributes {

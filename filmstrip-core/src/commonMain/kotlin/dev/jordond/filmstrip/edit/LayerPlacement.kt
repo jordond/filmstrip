@@ -2,6 +2,8 @@ package dev.jordond.filmstrip.edit
 
 import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
+import dev.jordond.filmstrip.FilmstripBuilder
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.geometry.NormalizedRect
 
 /**
@@ -10,8 +12,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
  * The layer's clips fit into [rect] the way a primary clip fits the frame, so bars a clip leaves inside the rect are
  * transparent and a crop is clipped to it. The layer is then mixed over the tracks beneath it at [opacity].
  *
- * Android draws a video layer only on the frame processor pipeline, which `media3Backend(config)` opts in to with
- * `Media3Pipeline.FrameProcessor`.
+ * Android draws a video layer only on [VideoPipeline.MultiInput], which [FilmstripBuilder.videoPipeline] opts in to.
  *
  * @property rect The part of the output frame the layer covers, inside the frame with positive area.
  * @property opacity How much of the layer shows over what is beneath it, from 0, nothing, to 1, all of it.

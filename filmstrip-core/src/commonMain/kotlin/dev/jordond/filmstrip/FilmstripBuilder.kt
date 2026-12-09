@@ -65,6 +65,17 @@ public class FilmstripBuilder private constructor(
   public fun autoRegister(enabled: Boolean): FilmstripBuilder = apply { autoRegister = enabled }
 
   /**
+   * Sets the pipeline every plan draws through on a backend that reads one, replacing any earlier choice.
+   *
+   * Unset, a backend draws through [VideoPipeline.SingleInput]. The call goes in shared code, and only the media3
+   * backend reads it.
+   *
+   * @param pipeline The pipeline every plan draws through.
+   * @return This builder.
+   */
+  public fun videoPipeline(pipeline: VideoPipeline): FilmstripBuilder = option(VIDEO_PIPELINE, pipeline)
+
+  /**
    * Has every build run [registrar], unless one with the same id was installed ahead of it.
    *
    * It runs where this call sits among the builder's other registrations, once for each build. A registrar built for

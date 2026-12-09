@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player
 import android.os.Build
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.edit.Transition
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
@@ -10,8 +11,6 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.installContext
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media3.Media3Config
-import dev.jordond.filmstrip.media3.Media3Pipeline
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
@@ -119,7 +118,7 @@ class AndroidPipelineChoiceMediaTest {
 
       val outcome =
         withContext(Dispatchers.Main) {
-          Filmstrip { media3Backend(Media3Config(Media3Pipeline.FrameProcessor)) }.preview(edit).use { player ->
+          Filmstrip { videoPipeline(VideoPipeline.MultiInput).media3Backend() }.preview(edit).use { player ->
             val engine = player.engine().shouldBeInstanceOf<Media3PlayerEngine>()
             val state =
               player.state.first {

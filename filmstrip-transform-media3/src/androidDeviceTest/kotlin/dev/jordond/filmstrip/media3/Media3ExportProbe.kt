@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripBuilder
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -40,7 +41,7 @@ import kotlin.time.Duration.Companion.minutes
 
 internal class Media3ExportProbe(
   routes: Media3RoutePicker = deviceRoutes(),
-  config: Media3Config? = null,
+  pipeline: VideoPipeline? = null,
   extras: FilmstripBuilder.() -> Unit = {},
 ) {
   val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -51,7 +52,7 @@ internal class Media3ExportProbe(
 
   val filmstrip: Filmstrip =
     Filmstrip {
-      if (config == null) install(Media3Registrar(routes)) else media3Backend(config)
+      if (pipeline == null) install(Media3Registrar(routes)) else videoPipeline(pipeline).media3Backend()
       extras()
     }
 

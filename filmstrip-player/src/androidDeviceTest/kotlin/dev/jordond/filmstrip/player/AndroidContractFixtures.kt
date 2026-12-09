@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripBuilder
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -33,13 +34,12 @@ import dev.jordond.filmstrip.installContext
 import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media3.Media3Config
-import dev.jordond.filmstrip.media3.Media3Pipeline
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.PreviewTargetKind
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.media3.internal.route.deviceGlIsSurfaceless
+import dev.jordond.filmstrip.media3.internal.route.media3Routes
 import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.media3.media3ExportEngine
 import dev.jordond.filmstrip.motion.Easing
@@ -68,26 +68,21 @@ internal fun contractFilmstrip(
 ): Filmstrip {
   Filmstrip.installContext(contractContext())
   return Filmstrip {
-    media3Backend(Media3Config(contractPipeline()))
+    videoPipeline(contractPipeline())
+    media3Backend()
     block()
     if (routes != null) addPlayerEngineFactory { config, components -> media3PlayerEngine(config, components, routes) }
   }
 }
 
-@OptIn(ExperimentalFilmstripApi::class)
-internal fun contractPipeline(): Media3Pipeline =
-  when (val asked = InstrumentationRegistry.getArguments().getString(PIPELINE_ARGUMENT)) {
-    null, "SingleInput" -> Media3Pipeline.SingleInput
-    "FrameProcessor" -> Media3Pipeline.FrameProcessor
-    else -> throw IllegalArgumentException("pipeline is SingleInput or FrameProcessor, not $asked")
-  }
+internal fun contractPipeline(): VideoPipeline {
+  val asked = InstrumentationRegistry.getArguments().getString(PIPELINE_ARGUMENT) ?: return VideoPipeline.SingleInput
+  return VideoPipeline.entries.firstOrNull { it.name == asked }
+    ?: throw IllegalArgumentException("pipeline is one of ${VideoPipeline.entries.map { it.name }}, not $asked")
+}
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun contractRoutes(): Media3RoutePicker =
-  when (contractPipeline()) {
-    Media3Pipeline.SingleInput -> Media3RoutePicker.SingleInput
-    Media3Pipeline.FrameProcessor -> Media3RoutePicker.Device
-  }
+  FilmstripBuilder().videoPipeline(contractPipeline()).media3Routes().value
 
 internal fun pickerOf(route: Media3Route): Media3RoutePicker =
   when (route) {

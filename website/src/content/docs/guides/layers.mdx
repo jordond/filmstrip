@@ -98,7 +98,7 @@ Three shapes are refused for now, as `CompositionProblem.BackendLimit` with a me
 - A looping layer. Lay its clips out as many times as it needs.
 
 Android draws a video layer from API 29, through the frame processor pipeline it mixes two clips on, which you opt in
-to with [`Media3Config`](/guides/setup/#media3-pipeline). By default, below API 29, and in a preview drawn into a
+to with [`VideoPipeline.MultiInput`](/guides/setup/#video-pipeline). By default, below API 29, and in a preview drawn into a
 `TextureView` or a bare `Surface`, it refuses the plan and the message names the reason.
 
 <Aside>

@@ -10,7 +10,7 @@ name: Media
 #
 #   macOS  4   ios 3, macos 1
 #   Linux 24   ffmpeg 8 in 5 and ffmpeg 9 in 3, browser 4, android device 4 on each of two API levels and 4 on the
-#              FrameProcessor pipeline
+#              MultiInput pipeline
 #
 # A new cell or shard has to come out of this budget. Shard counts follow gradle/test-weights.txt, written from a run
 # of this lane, so a shard's share of a cell's weight is close to its hosted time.
@@ -264,10 +264,10 @@ jobs:
           - { api: 36, pipeline: SingleInput, suite: media3, shard: 2/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
           - { api: 36, pipeline: SingleInput, suite: rest, shard: 1/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
           - { api: 36, pipeline: SingleInput, suite: rest, shard: 2/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 36, pipeline: FrameProcessor, suite: media3, shard: 1/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 36, pipeline: FrameProcessor, suite: media3, shard: 2/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 36, pipeline: FrameProcessor, suite: rest, shard: 1/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
-          - { api: 36, pipeline: FrameProcessor, suite: rest, shard: 2/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: MultiInput, suite: media3, shard: 1/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: MultiInput, suite: media3, shard: 2/2, tasks: ":filmstrip-transform-media3:connectedAndroidDeviceTest", apks: ":filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: MultiInput, suite: rest, shard: 1/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
+          - { api: 36, pipeline: MultiInput, suite: rest, shard: 2/2, tasks: "connectedAndroidDeviceTest -x :filmstrip-transform-media3:connectedAndroidDeviceTest", apks: "packageAndroidDeviceTest -x :filmstrip-transform-media3:packageAndroidDeviceTest" }
     steps:
       - *checkout
       - *java

@@ -31,8 +31,8 @@ internal val MEDIA3_API_28_LANE_MATCH: String =
 public val MEDIA3_SINGLE_INPUT_PIPELINE: String =
   "Media3's default pipeline draws one video input per frame, so it cannot draw two pictures from clips at once, a " +
     "mix of two clips or a layer over the primary track. Opt in to the experimental frame processor with " +
-    "media3Backend(Media3Config(pipeline = Media3Pipeline.FrameProcessor)), dissolve into a colour, set the " +
-    "layer's content to Audio, or export with a backend that draws two clips at once."
+    "videoPipeline(VideoPipeline.MultiInput), dissolve into a colour, set the layer's content to Audio, or export " +
+    "with a backend that draws two clips at once."
 
 /**
  * The refusal for a plan that draws two pictures from clips at once and keeps a PQ grade, on every API level.

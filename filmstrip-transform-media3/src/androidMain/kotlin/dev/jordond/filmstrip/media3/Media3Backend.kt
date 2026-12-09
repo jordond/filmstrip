@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripRegistrar
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.RegistrarId
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.capability.EffectParity
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
@@ -23,7 +24,6 @@ import dev.jordond.filmstrip.media3.internal.Media3Driver
 import dev.jordond.filmstrip.media3.internal.Media3Prober
 import dev.jordond.filmstrip.media3.internal.deviceDrawsYuvTarget
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
-import dev.jordond.filmstrip.media3.internal.route.MEDIA3_CONFIG
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.media3Routes
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
@@ -39,30 +39,12 @@ import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
  * The backend registers itself when its artifact is a dependency, so a builder only calls this with discovery turned
  * off. A second call on the same builder does nothing.
  *
- * It draws on media3's default single input pipeline, which refuses a plan that draws two pictures at once. Call the
- * overload that takes a [Media3Config] to choose another pipeline.
+ * It draws on media3's default single input pipeline, which refuses a plan that draws two pictures at once.
+ * [FilmstripBuilder.videoPipeline] with [VideoPipeline.MultiInput] opts in to the frame processor instead.
  *
  * @return This builder.
  */
 public fun FilmstripBuilder.media3Backend(): FilmstripBuilder = install(Media3Registrar())
-
-/**
- * Sets how the media3 backend draws, then registers the backend.
- *
- * The backend reads [config] when the instance first needs it, so this call can go anywhere in the block, with
- * discovery on or off. A later call replaces an earlier config and registers no second backend.
- *
- * ```kotlin
- * val filmstrip = Filmstrip {
- *   media3Backend(Media3Config(pipeline = Media3Pipeline.FrameProcessor))
- * }
- * ```
- *
- * @param config How the backend draws.
- * @return This builder.
- */
-public fun FilmstripBuilder.media3Backend(config: Media3Config): FilmstripBuilder =
-  option(MEDIA3_CONFIG, config).media3Backend()
 
 internal class Media3Registrar(
   private val routes: Media3RoutePicker?,

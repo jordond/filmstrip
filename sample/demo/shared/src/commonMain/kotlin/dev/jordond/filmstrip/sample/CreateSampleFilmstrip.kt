@@ -1,10 +1,13 @@
 package dev.jordond.filmstrip.sample
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.VideoPipeline
 
+@OptIn(ExperimentalFilmstripApi::class)
 fun createSampleFilmstrip(recorder: DiagnosticsRecorder): Filmstrip =
   Filmstrip {
-    sampleBackendOptions()
+    videoPipeline(VideoPipeline.MultiInput)
     addDiagnosticListener(recorder.asListener())
   }
 

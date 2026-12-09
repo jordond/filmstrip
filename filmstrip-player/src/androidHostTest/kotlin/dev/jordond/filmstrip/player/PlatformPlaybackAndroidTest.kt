@@ -5,10 +5,9 @@ import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.VideoPipeline
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.media.FrameResult
-import dev.jordond.filmstrip.media3.Media3Config
-import dev.jordond.filmstrip.media3.Media3Pipeline
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.media3Backend
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
@@ -48,8 +47,8 @@ class PlatformPlaybackAndroidTest {
   }
 
   @Test
-  fun `the frame processor option gives the device picker`() {
-    val builder = FilmstripBuilder().media3Backend(Media3Config(Media3Pipeline.FrameProcessor))
+  fun `the multi input pipeline gives the device picker`() {
+    val builder = FilmstripBuilder().videoPipeline(VideoPipeline.MultiInput).media3Backend()
 
     platformPlayback(builder).shouldBeInstanceOf<Media3Playback>().routes.value shouldBe Media3RoutePicker.Device
   }

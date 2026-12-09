@@ -195,8 +195,8 @@ each frame. What differs is how the mix rounds, so a few limits are named.
   so a `Dissolve` into it is a dissolve between two clips.
 - Android mixes two clips only when you opt in to media3's frame processor pipeline, which is experimental. By default
   media3 draws one video input per frame, so a `Dissolve`, `Wipe`, `Slide` or `Push` between two clips, beside a
-  still and beside a translucent solid, is refused. Set `Media3Config(pipeline = Media3Pipeline.FrameProcessor)` as
-  [Setup](/guides/setup/#media3-pipeline) shows. From API 29 the frame processor decodes both pictures of a window and
+  still and beside a translucent solid, is refused. Call `videoPipeline(VideoPipeline.MultiInput)` as
+  [Setup](/guides/setup/#video-pipeline) shows. From API 29 the frame processor decodes both pictures of a window and
   mixes them in SDR, tone mapped from HDR to SDR and on a kept HLG grade. The rest is refused, an export as
   `TransitionUnsupported` and a preview as `PlaybackError.UnsupportedFormat`, and the message names the reason:
   - On the default pipeline. The message names the opt in where opting in would help, and the device's limit in the
@@ -252,7 +252,7 @@ share of each picture at each pixel and puts the rect on the same pixels. What d
   sample, so the colour sits at most one pixel off the picture along that edge. The picture itself is exact.
 - ffmpeg rounds within one code more on a layer whose source has alpha, and on one under a composition blur.
 - Android draws a video layer only when you opt in to media3's frame processor pipeline, which is experimental, as
-  [Setup](/guides/setup/#media3-pipeline) shows. By default media3 draws one video input per frame and refuses a video
+  [Setup](/guides/setup/#video-pipeline) shows. By default media3 draws one video input per frame and refuses a video
   layer. With the opt in it draws layers from API 29, through the frame processor, which decodes every picture of a
   frame. Below API 28 media3 draws one video input per frame, and on API 28 it pairs a layer with its first frame at or
   after the primary's time, so the layer skips frames. Each refusal is an export as `CompositionProblem.BackendLimit`
