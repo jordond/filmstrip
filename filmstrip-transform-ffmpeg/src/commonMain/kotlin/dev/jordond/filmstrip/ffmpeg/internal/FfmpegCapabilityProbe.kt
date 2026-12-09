@@ -9,6 +9,9 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FFMPEG_AUDIO_ENCODERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FFMPEG_ENCODERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FfmpegEncoder
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.rateArguments
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.speedArguments
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.writtenPixelFormat
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Size
@@ -107,7 +110,16 @@ internal suspend fun FfmpegRuntime.floorOf(
 ): ProbeAnswer<Size?> {
   val floor =
     smallestAccepted { rung ->
-      when (val answer = canEncode(toolchain, encoder, rung)) {
+      when (
+        val answer =
+          canEncode(
+            toolchain,
+            encoder,
+            rung,
+            settings = encoder.exportSettings(),
+            frames = FLOOR_PROBE_FRAMES,
+          )
+      ) {
         is ProbeAnswer.Expired -> return answer
         is ProbeAnswer.Answered -> answer.value
       }
@@ -129,6 +141,8 @@ internal suspend fun FfmpegRuntime.canEncode(
   size: Size,
   pixelFormat: String? = null,
   profile: String? = null,
+  settings: List<String> = encoder.probeArguments,
+  frames: Int = 1,
 ): ProbeAnswer<Boolean> {
   val command =
     buildList {
@@ -140,7 +154,7 @@ internal suspend fun FfmpegRuntime.canEncode(
       add("-f")
       add("lavfi")
       add("-i")
-      add("color=s=${size.width}x${size.height}:d=0.04")
+      add("color=s=${size.width}x${size.height}:r=$PROBE_FRAME_RATE")
       pixelFormat?.let {
         add("-vf")
         add("format=$it")
@@ -151,17 +165,19 @@ internal suspend fun FfmpegRuntime.canEncode(
         add("-pix_fmt")
         add(it)
       }
-      addAll(encoder.probeArguments)
+      addAll(settings)
       (profile ?: encoder.profile)?.let {
         add("-profile:v")
         add(it)
       }
+      add("-frames:v")
+      add(frames.toString())
       add("-f")
       add("null")
       add("-")
     }
   return testEncode(command) { deadline ->
-    ProbeAnswer.Expired(ProbeOperation.ENCODER_TEST, deadline, rungExpiredReason(encoder, size, deadline))
+    ProbeAnswer.Expired(ProbeOperation.ENCODER_TEST, deadline, rungExpiredReason(encoder, size, frames, deadline))
   }
 }
 
@@ -188,10 +204,21 @@ private suspend fun FfmpegRuntime.videoCapability(
 private fun rungExpiredReason(
   encoder: FfmpegEncoder,
   size: Size,
+  frames: Int,
   deadline: Duration,
 ): String =
-  "Encoding one ${size.width}x${size.height} test frame with `${encoder.name}` was still running after $deadline and " +
+  "Encoding ${if (frames == 1) "one" else frames} ${size.width}x${size.height} test " +
+    "${if (frames == 1) "frame" else "frames"} with `${encoder.name}` was still running after $deadline and " +
     "was stopped, so filmstrip could not tell what this build can encode. Asking for the capabilities again measures " +
     "them again."
 
 internal const val ENCODER_SIZE_ALIGNMENT: Int = 2
+
+internal val FLOOR_PROBE_FRAMES: Int = 30
+
+private val FLOOR_PROBE_BITRATE: Long = 1_000_000
+
+private fun FfmpegEncoder.exportSettings(): List<String> =
+  listOf("-pix_fmt", writtenPixelFormat(null)) + speedArguments() + rateArguments(this, FLOOR_PROBE_BITRATE)
+
+private val PROBE_FRAME_RATE: Int = 25

@@ -49,7 +49,10 @@ class OpenH264CapabilityTest {
       val profile = checkNotNull(ffmpegEncoderNamed("libopenh264")?.profile)
       val rungs = encodes.readLines()
       rungs.shouldNotBeEmpty()
-      rungs.forEach { it shouldContain "-c:v libopenh264 -profile:v $profile" }
+      rungs.forEach {
+        it shouldContain "-c:v libopenh264 "
+        it shouldContain "-profile:v $profile "
+      }
     }
 
   private fun ffmpeg(): File =

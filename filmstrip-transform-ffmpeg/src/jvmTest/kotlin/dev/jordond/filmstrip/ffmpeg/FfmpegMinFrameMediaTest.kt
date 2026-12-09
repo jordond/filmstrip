@@ -5,6 +5,9 @@ import dev.jordond.filmstrip.capability.VideoEncoderCapability
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.ffmpegEncoderNamed
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.rateArguments
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.speedArguments
 import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainResult
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
@@ -93,10 +96,11 @@ class FfmpegMinFrameMediaTest {
     size: Size,
   ): Int {
     val toolchain = runtime.toolchain().shouldBeInstanceOf<ToolchainResult.Available>().toolchain
-    val source = "color=s=${size.width}x${size.height}:r=30:d=0.2,format=yuv420p"
+    val settings = checkNotNull(ffmpegEncoderNamed(encoder)).let { it.speedArguments() + rateArguments(it, BITRATE) }
+    val source = "color=s=${size.width}x${size.height}:r=30:d=1,format=yuv420p"
     val command =
       listOf(toolchain.ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "lavfi", "-i", source) +
-        listOf("-c:v", encoder, "-f", "null", "-")
+        listOf("-c:v", encoder) + settings + listOf("-f", "null", "-")
     return runtime.stream(command, onStdout = {}, onStderr = {})
   }
 
@@ -104,5 +108,7 @@ class FfmpegMinFrameMediaTest {
     const val SMALL_HEIGHT = 8
 
     const val MIDDLE_HEIGHT = 180
+
+    const val BITRATE = 2_000_000L
   }
 }

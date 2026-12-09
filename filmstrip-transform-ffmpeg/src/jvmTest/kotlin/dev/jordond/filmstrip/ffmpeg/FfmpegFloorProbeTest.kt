@@ -2,12 +2,14 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.ffmpeg.internal.FLOOR_PROBE_FRAMES
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegExportEngine
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.process.PACKET_DROP_FILTER
 import dev.jordond.filmstrip.transform.internal.FLOOR_LADDER
 import io.kotest.matchers.collections.shouldContainInOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -46,6 +48,17 @@ class FfmpegFloorProbeTest {
       val walk = (refused + floor).map { "${it.width}x${it.height}" }
       asked shouldContainInOrder walk
       asked.count { it == "${floor.width}x${floor.height}" } shouldBe 1
+    }
+
+  @Test
+  fun `every rung of the walk encodes a run of frames`() =
+    runTest {
+      engine.capabilities().shouldBeInstanceOf<CapabilitiesResult.Success>()
+
+      val walk = (refused + floor).map { "color=s=${it.width}x${it.height}:" }
+      val rungs = encodes.readLines().filter { line -> walk.any { line.contains(it) } }
+      rungs.size shouldBe walk.size
+      rungs.forEach { it shouldContain "-frames:v $FLOOR_PROBE_FRAMES " }
     }
 
   private fun ffmpeg(): File =

@@ -230,11 +230,7 @@ private fun Invocation.videoArguments(callerX265Params: List<String>): List<Stri
     add(name)
     add("-pix_fmt")
     add(writtenPixelFormat(hdrPixelFormat))
-    encoder?.preset?.let {
-      add("-preset")
-      add(it)
-    }
-    encoder?.encodeArguments?.let(::addAll)
+    encoder?.speedArguments()?.let(::addAll)
     if (output.videoCodec == VideoCodec.Hevc) {
       add("-tag:v")
       add("hvc1")
@@ -265,6 +261,18 @@ private fun Invocation.videoArguments(callerX265Params: List<String>): List<Stri
       }
     }
     val bitrate = checkNotNull(output.bitrate) { "The planner settles a bitrate on every transcode." }.bitsPerSecond
+    addAll(rateArguments(encoder, bitrate))
+    output.keyFrameSpacing?.let { addAll(keyFrameArguments(name, it)) }
+  }
+
+internal fun FfmpegEncoder.speedArguments(): List<String> =
+  preset?.let { listOf("-preset", it) }.orEmpty() + encodeArguments
+
+internal fun rateArguments(
+  encoder: FfmpegEncoder?,
+  bitrate: Long,
+): List<String> =
+  buildList {
     add("-b:v")
     add(bitrate.toString())
     if (encoder?.takesMaxrate != false) {
@@ -273,7 +281,6 @@ private fun Invocation.videoArguments(callerX265Params: List<String>): List<Stri
     }
     add("-bufsize")
     add((bitrate * BUFSIZE_FACTOR).toString())
-    output.keyFrameSpacing?.let { addAll(keyFrameArguments(name, it)) }
   }
 
 internal fun keyFrameArguments(
