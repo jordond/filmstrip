@@ -44,6 +44,7 @@ class AndroidWebmExportMediaTest {
   @Test
   fun vp9AndOpusAskedForWebmWriteWebmWithBothCodecsOnTheSlotGrid() =
     runTest(timeout = TIMEOUT) {
+      assumeVp9Encoder()
       assumeTrue("no Opus encoder below API 29", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
       val plan =
         probe.plan(

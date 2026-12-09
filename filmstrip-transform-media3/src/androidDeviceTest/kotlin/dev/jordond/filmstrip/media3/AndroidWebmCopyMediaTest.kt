@@ -44,6 +44,7 @@ class AndroidWebmCopyMediaTest {
   @Test
   fun aWebmCopiedWithNoContainerAskedGoesIntoMp4WithTheVp9ConfigBuiltFromItsFormat() =
     runTest(timeout = TIMEOUT) {
+      assumeVp9Encoder()
       val source = vp9WebmSource()
       val plan = probe.plan(composition(source), ExportSpec())
       withClue("this export was meant to copy the streams across") { plan.path shouldBe ExportPath.Copy }
@@ -167,6 +168,7 @@ class AndroidWebmCopyMediaTest {
   @Test
   fun anMp4Vp9CopiedIntoWebmCarriesTheMatroskaFormOfItsConfig() =
     runTest(timeout = TIMEOUT) {
+      assumeVp9Encoder()
       val clip = Clip(probe.fixture(LONG_CLIP), trim = TimeRange.of(Duration.ZERO, 3.seconds))
       val silent = Composition(listOf(Track(listOf(clip)))).withAudio(AudioSpec.Remove)
       val mp4 = probe.export(probe.plan(silent, ExportSpec(videoCodec = VideoCodec.Vp9, container = Container.Mp4)))

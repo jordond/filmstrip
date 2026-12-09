@@ -14,13 +14,18 @@ import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeFalse
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.test.Test
@@ -33,6 +38,7 @@ class AndroidVideoCodecMediaTest {
   @Test
   fun vp9WithNoContainerAskedWritesMp4WithItsMimeAndConfigBox() =
     runTest(timeout = TIMEOUT) {
+      assumeVp9Encoder()
       val plan = probe.plan(threeSeconds(), ExportSpec(videoCodec = VideoCodec.Vp9))
       withClue("this export was meant to re-encode") { plan.path shouldBe ExportPath.Transcode }
       plan.output.container shouldBe Container.Mp4
@@ -51,6 +57,7 @@ class AndroidVideoCodecMediaTest {
   @Test
   fun vp9WritesTheSharedKeyFrameSpacing() =
     runTest(timeout = TIMEOUT) {
+      assumeVp9Encoder()
       val plan = probe.plan(threeSeconds(), ExportSpec(videoCodec = VideoCodec.Vp9))
       val spacing = plan.output.keyFrameSpacing.shouldNotBeNull()
 
@@ -60,8 +67,22 @@ class AndroidVideoCodecMediaTest {
     }
 
   @Test
-  fun vp9WritesNearThePlannedBitrateOnShortAndLongerClips() =
+  fun vp9WritesNearThePlannedBitrateOnShortAndLongerClips() {
+    assumeVp9Encoder()
     writesNearThePlannedBitrate(VideoCodec.Vp9, MimeTypes.VIDEO_VP9)
+  }
+
+  @Test
+  fun aVp9AskWithNoVp9EncoderFallsBackAndSaysSo() =
+    runTest(timeout = TIMEOUT) {
+      assumeFalse("this device lists a VP9 encoder", deviceHasVp9Encoder())
+
+      val verdict = probe.filmstrip.plan(threeSeconds(), ExportSpec(videoCodec = VideoCodec.Vp9))
+
+      val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
+      degraded.adjustments.map { it.kind } shouldContain AdjustmentKind.CodecFallback
+      degraded.plan.output.videoCodec shouldNotBe VideoCodec.Vp9
+    }
 
   @Test
   fun vp8WritesNearThePlannedBitrateOnShortAndLongerClips() =
@@ -70,6 +91,7 @@ class AndroidVideoCodecMediaTest {
   @Test
   fun vp9ReportsNoColorSpaceChange() =
     runTest(timeout = TIMEOUT) {
+      assumeVp9Encoder()
       val plan = probe.plan(threeSeconds(), ExportSpec(videoCodec = VideoCodec.Vp9))
 
       val finished = probe.finish(plan)
