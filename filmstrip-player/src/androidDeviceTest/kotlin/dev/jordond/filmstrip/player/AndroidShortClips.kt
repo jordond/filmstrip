@@ -72,9 +72,17 @@ internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by Andro
     fail("the source holds no sync sample at $at, only at $times")
   }
 
-  override suspend fun sourceAt(rate: FrameRate): MediaSource {
-    val moving = movingSource().shouldBeInstanceOf<MediaSource.Path>()
-    val target = File(contractContext().cacheDir, "short-clip-${rate.numerator}-${rate.denominator}.mp4")
+  override suspend fun sourceAt(rate: FrameRate): MediaSource = retimed(movingSource(), rate, "short-clip")
+
+  fun keyedSourceAt(rate: FrameRate): MediaSource = retimed(androidFixture(KEYED_FIXTURE), rate, "keyed-short-clip")
+
+  private fun retimed(
+    from: MediaSource,
+    rate: FrameRate,
+    name: String,
+  ): MediaSource {
+    val moving = from.shouldBeInstanceOf<MediaSource.Path>()
+    val target = File(contractContext().cacheDir, "$name-${rate.numerator}-${rate.denominator}.mp4")
     val extractor = MediaExtractorCompat().apply { setDataSource(Uri.fromFile(File(moving.path)), 0L) }
     val muxer = MediaMuxer(target.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
     try {
@@ -115,6 +123,7 @@ internal object AndroidShortClips : ShortClipBackend, ClipParityBackend by Andro
     }
 
   private const val SAMPLE_BUFFER_BYTES = 1 shl 20
+  private const val KEYED_FIXTURE = "apple_export_long.mp4"
 }
 
 class AndroidShortClipSlotMediaTest : ShortClipSlotContractTest(AndroidShortClips)

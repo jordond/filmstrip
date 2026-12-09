@@ -159,7 +159,7 @@ class AndroidNearestSeekMediaTest {
     { source, _ ->
       Composition(listOf(Track(opening(lead) + Clip(source))))
     },
-    sourceOf = { AndroidShortClips.sourceAt(sourceRate) },
+    sourceOf = { AndroidShortClips.keyedSourceAt(sourceRate) },
   ) { rig ->
     rig.ready()
     val resolved =
