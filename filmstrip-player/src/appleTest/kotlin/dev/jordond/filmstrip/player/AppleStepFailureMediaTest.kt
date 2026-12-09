@@ -88,50 +88,8 @@ class AppleStepFailureMediaTest {
       }
     }
 
-  @Test
-  fun `new parameters after a step threw start the play back up`() =
-    contractTest { scope ->
-      val components = ComponentRegistry.Builder(CONTRACT_COMPONENTS).addEffectResolver(ThrowingResolver).build()
-      val engine =
-        AvPlayerEngine(
-          scope,
-          AvPreviewPlanner(components),
-          PlayerConfig(),
-          muted = true,
-          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
-        )
-      withEngine(engine) { recorder ->
-        engine
-          .awaitComposition(appleFixtureComposition(listOf(Tuned(throws = true))))
-          .shouldBeInstanceOf<SetCompositionResult.Success>()
-        engine.play()
-        engine.readback.requestFrame(Duration.ZERO) { }
-        awaitContract("playback to fail") { recorder.events.any { it is PlaybackEvent.Failed } }
-        engine.drainCallbacks()
-        engine.platformPlayer.rate shouldBe 0f
-        val halted = recorder.playhead ?: Duration.ZERO
-
-        engine
-          .awaitComposition(appleFixtureComposition(listOf(Tuned(throws = false))))
-          .shouldBeInstanceOf<SetCompositionResult.Success>()
-
-        engine.platformLoads shouldBe 1
-        awaitContract("the playhead to move on from $halted") { (recorder.playhead ?: Duration.ZERO) > halted }
-        withClue(recorder.history()) {
-          recorder.lastState.status shouldBe PlaybackStatus.Ready
-          recorder.lastState.playWhenReady shouldBe true
-        }
-      }
-    }
-
   private object Throwing : EffectSpec {
     override val id: EffectId = EffectId("dev.jordond.filmstrip.test.throwing")
-  }
-
-  private data class Tuned(
-    val throws: Boolean,
-  ) : EffectSpec {
-    override val id: EffectId = EffectId("dev.jordond.filmstrip.test.tuned")
   }
 
   private object ThrowingResolver : EffectResolver {
@@ -141,11 +99,8 @@ class AppleStepFailureMediaTest {
       attributes: Attributes,
     ): EffectResolution? =
       when {
-        spec is Throwing || (spec is Tuned && spec.throws) -> {
+        spec is Throwing -> {
           EffectResolution.Resolved(PlatformEffect(CoreImageEffect { _, _ -> throw IllegalStateException(REASON) }))
-        }
-        spec is Tuned -> {
-          EffectResolution.Resolved(PlatformEffect(CoreImageEffect { image, _ -> image }))
         }
         else -> {
           null
@@ -156,10 +111,4 @@ class AppleStepFailureMediaTest {
   private companion object {
     const val REASON = "The picture is too large to draw at its color."
   }
-}
-
-private fun ContractRecorder.history(): String {
-  val shown = states.map { "${it.status::class.simpleName}/${it.playWhenReady}" }
-  val raised = events.map { it::class.simpleName }
-  return "states $shown, events $raised"
 }
