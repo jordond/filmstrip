@@ -28,7 +28,7 @@ class BrowserCopyContainerMediaTest {
   @Test
   fun h264WithAacIsCopiedIntoAskedMov() =
     runTest {
-      val bytes = makeCopySource(Container.Mp4, videoCodec = "avc", audioCodec = "aac", fullCodecString = H264_CODEC)
+      val bytes = CopyClips.h264AacMp4
 
       val output = copiedOf(bytes, ExportSpec(container = Container.Mov))
 
@@ -39,8 +39,7 @@ class BrowserCopyContainerMediaTest {
   @Test
   fun h264WithAacIsCopiedIntoMp4WithNoContainerAsked() =
     runTest {
-      val bytes =
-        makeCopySource(Container.Mov, videoCodec = "avc", audioCodec = "aac", fullCodecString = H264_CODEC)
+      val bytes = CopyClips.h264AacMov
 
       val output = copiedOf(bytes, ExportSpec())
 
@@ -87,6 +86,5 @@ class BrowserCopyContainerMediaTest {
     const val MP4 = "video/mp4"
     const val QUICKTIME = "video/quicktime"
     const val WEBM = "video/webm"
-    const val H264_CODEC = "avc1.42001F"
   }
 }
