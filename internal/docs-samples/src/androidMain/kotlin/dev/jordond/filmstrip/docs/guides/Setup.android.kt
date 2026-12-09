@@ -35,7 +35,6 @@ internal fun setupMedia3FrameProcessor(): Filmstrip {
   val filmstrip =
     Filmstrip {
       media3Backend(Media3Config(pipeline = Media3Pipeline.FrameProcessor))
-      playerBackend()
     }
   // endregion
   return filmstrip
