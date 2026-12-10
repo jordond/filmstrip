@@ -338,7 +338,7 @@ class AndroidStillLayerMediaTest {
     runTest(timeout = TIMEOUT) {
       val texture = deviceStillTexture()
       val stored = Size(texture.side + OVERSIZE, OVERSIZE_HEIGHT)
-      val wide = MediaSource.Image(ImageSource.ofBytes(OverlayPixels.pngOf(stored, OVERSIZE_ARGB)), PRIMARY_LENGTH)
+      val wide = MediaSource.Image(ImageSource.ofBytes(flatPngOf(stored, OVERSIZE_ARGB)), PRIMARY_LENGTH)
 
       val finished = probe.finish(probe.plan(layered(wide), spec))
 

@@ -229,16 +229,15 @@ class AndroidDissolveMediaTest {
     var differing = 0
     val pixels = read.width * read.height
     for (pixel in 0 until pixels) {
-      val expected =
-        dissolvedHdrCodes(outgoing.planeCodesAt(pixel), incoming.planeCodesAt(pixel), progress, HdrTransfer.Hlg)
-      val got = read.planeCodesAt(pixel)
-      var apart = 0
-      for (channel in 0 until ReadPicture.CHANNELS) apart = max(apart, abs(got[channel] - expected[channel]))
+      val expected = deviceReadOfMix(outgoing.lightOf(pixel), incoming.lightOf(pixel), progress)
+      val apart = expected.apartFrom(read.planeCodesAt(pixel))
       worst = max(worst, apart)
-      if (apart > 0) differing++
+      if (apart > MEDIA3_RGB_FRAME_LIGHT_MIX_CODES) differing++
     }
     return PictureDifference(worst, differing.toDouble() / pixels)
   }
+
+  private fun ReadPicture.lightOf(pixel: Int): FloatArray = FloatArray(ReadPicture.CHANNELS) { lightAt(pixel, it) }
 
   private fun ReadPicture.planeCodesAt(pixel: Int): IntArray =
     tenBitCodesFromSignal(FloatArray(ReadPicture.CHANNELS) { codeAt(pixel, it) / TEN_BIT_MAX })

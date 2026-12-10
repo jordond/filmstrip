@@ -131,6 +131,8 @@ internal class LayerMixDrawer(
   private val programs = HashMap<HdrTransfer?, GlProgram>()
   private val tables = ArrayList<StepsTable>()
 
+  private fun copyPrecision() = if (highPrecision) "mediump" else "highp"
+
   fun draw(
     below: Int,
     layer: Int,
@@ -183,7 +185,7 @@ internal class LayerMixDrawer(
   }
 
   private fun layerProgram(transfer: HdrTransfer?): GlProgram =
-    GlProgram(FRAME_VERTEX_SHADER, layerMixShader(laneLightMixGlsl(transfer))).apply {
+    GlProgram(FRAME_VERTEX_SHADER, layerMixShader(laneLightMixGlsl(transfer), copyPrecision())).apply {
       setInternalTexturesRequireNearestSampling(true)
       setBufferAttribute(
         "aFramePosition",
@@ -242,7 +244,10 @@ private const val LAYER_RUN = 2
 
 private const val RUN_COUNT = 3
 
-internal fun layerMixShader(lightMix: String): String =
+internal fun layerMixShader(
+  lightMix: String,
+  copy: String = "highp",
+): String =
   """
   #version 100
   precision highp float;
@@ -260,7 +265,7 @@ internal fun layerMixShader(lightMix: String): String =
   uniform float uShift;
   varying vec2 vTexSamplingCoord;
   $lightMix
-  vec4 texel(sampler2D frame, vec2 pixel) {
+  $copy vec4 texel(sampler2D frame, vec2 pixel) {
     return texture2D(frame, (pixel + 0.5) / uSize);
   }
   float code(float value) {
@@ -273,7 +278,7 @@ internal fun layerMixShader(lightMix: String): String =
   }
   void main() {
     vec2 pixel = floor(vTexSamplingCoord * uSize);
-    vec4 below = texel(uBelow, pixel);
+    $copy vec4 below = texel(uBelow, pixel);
     float row = uSize.y - 1.0 - pixel.y;
     if (pixel.x < uScissor.x || pixel.x >= uScissor.z || row < uScissor.y || row >= uScissor.w) {
       gl_FragColor = below;
@@ -293,7 +298,7 @@ internal fun layerMixShader(lightMix: String): String =
         at = uVertical > 0.5 ? vec2(pixel.x, uSize.y - 1.0 - source) : vec2(source, pixel.y);
       }
     }
-    vec4 layer = texel(uLayer, at);
+    $copy vec4 layer = texel(uLayer, at);
     if (uByCodes > 0.5) {
       vec3 from = vec3(code(below.r), code(below.g), code(below.b));
       vec3 to = vec3(code(layer.r), code(layer.g), code(layer.b));
@@ -301,7 +306,7 @@ internal fun layerMixShader(lightMix: String): String =
       vec3 mixed = from + vec3(stepOf(from.r, to.r, alpha), stepOf(from.g, to.g, alpha), stepOf(from.b, to.b, alpha));
       gl_FragColor = vec4(mixed / 255.0, 1.0);
     } else {
-      gl_FragColor = vec4(mixInLight(below.rgb, layer.rgb, uWeight * layer.a), 1.0);
+      gl_FragColor = vec4(flushedLight(mixInLight(below.rgb, layer.rgb, uWeight * layer.a)), 1.0);
     }
   }
   """.trimIndent()
@@ -312,6 +317,8 @@ internal class LaneMixDrawer(
   private val programs = HashMap<HdrTransfer?, GlProgram>()
   private val codes = IntArray(1)
   private var codesProgress = Double.NaN
+
+  private fun copyPrecision() = if (highPrecision) "mediump" else "highp"
 
   fun draw(
     first: Int,
@@ -350,7 +357,7 @@ internal class LaneMixDrawer(
 
   private fun programFor(transfer: HdrTransfer?): GlProgram =
     programs.getOrPut(transfer) {
-      GlProgram(FRAME_VERTEX_SHADER, laneMixShader(laneLightMixGlsl(transfer))).apply {
+      GlProgram(FRAME_VERTEX_SHADER, laneMixShader(laneLightMixGlsl(transfer), copyPrecision())).apply {
         setInternalTexturesRequireNearestSampling(true)
         setBufferAttribute(
           "aFramePosition",
@@ -412,7 +419,10 @@ internal class LaneMixDrawer(
   }
 }
 
-internal fun laneMixShader(lightMix: String): String =
+internal fun laneMixShader(
+  lightMix: String,
+  copy: String = "highp",
+): String =
   """
   #version 100
   precision highp float;
@@ -433,13 +443,13 @@ internal fun laneMixShader(lightMix: String): String =
   uniform float uKeepsAlpha;
   varying vec2 vTexSamplingCoord;
   $lightMix
-  vec4 texel(sampler2D lane, vec2 pixel) {
+  $copy vec4 texel(sampler2D lane, vec2 pixel) {
     return texture2D(lane, (pixel + 0.5) / uSize);
   }
-  vec4 incomingAt(vec2 pixel) {
+  $copy vec4 incomingAt(vec2 pixel) {
     return uIncomingFirst > 0.5 ? texel(uFirst, pixel) : texel(uSecond, pixel);
   }
-  vec4 outgoingAt(vec2 pixel) {
+  $copy vec4 outgoingAt(vec2 pixel) {
     return uIncomingFirst > 0.5 ? texel(uSecond, pixel) : texel(uFirst, pixel);
   }
   float codeOf(float from, float to) {
@@ -457,8 +467,8 @@ internal fun laneMixShader(lightMix: String): String =
       return;
     }
     if (uMode < 1.5) {
-      vec4 from = outgoingAt(pixel);
-      vec4 to = incomingAt(pixel);
+      $copy vec4 from = outgoingAt(pixel);
+      $copy vec4 to = incomingAt(pixel);
       float alpha = uKeepsAlpha > 0.5 ? from.a + (to.a - from.a) * uProgress : 1.0;
       vec3 shownFrom = uKeepsAlpha > 0.5 && from.a <= 0.0 ? to.rgb : from.rgb;
       vec3 shownTo = uKeepsAlpha > 0.5 && to.a <= 0.0 ? from.rgb : to.rgb;
@@ -466,7 +476,7 @@ internal fun laneMixShader(lightMix: String): String =
         gl_FragColor =
           vec4(codeOf(shownFrom.r, shownTo.r), codeOf(shownFrom.g, shownTo.g), codeOf(shownFrom.b, shownTo.b), alpha);
       } else {
-        gl_FragColor = vec4(mixInLight(shownFrom, shownTo, uProgress), alpha);
+        gl_FragColor = vec4(flushedLight(mixInLight(shownFrom, shownTo, uProgress)), alpha);
       }
       return;
     }

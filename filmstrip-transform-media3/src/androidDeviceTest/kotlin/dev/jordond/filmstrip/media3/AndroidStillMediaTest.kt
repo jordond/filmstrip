@@ -106,7 +106,7 @@ class AndroidStillMediaTest {
     runTest(timeout = TIMEOUT) {
       val texture = deviceStillTexture()
       val width = texture.side + OVERSIZE
-      val wide = pngOf(Size(width, WIDE_HEIGHT), OVERSIZE_CODES)
+      val wide = flatPngOf(Size(width, WIDE_HEIGHT), OVERSIZE_CODES)
       val still = MediaSource.Image(ImageSource.ofBytes(wide), STILL_LENGTH)
       val plan = probe.plan(Composition(listOf(Track(listOf(Clip(still))))), ExportSpec(heightPx = FRAME_HEIGHT))
 

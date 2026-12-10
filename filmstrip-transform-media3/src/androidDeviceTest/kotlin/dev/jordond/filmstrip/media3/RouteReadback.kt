@@ -27,7 +27,13 @@ internal class ReadPicture(
   val width: Int,
   val height: Int,
   private val codes: ShortArray,
+  private val light: FloatArray = FloatArray(0),
 ) {
+  fun lightAt(
+    pixel: Int,
+    channel: Int,
+  ): Float = light[pixel * CHANNELS + channel]
+
   fun codeAt(
     pixel: Int,
     channel: Int,
@@ -72,6 +78,7 @@ internal class RouteReadback(
 ) {
   private val times = CopyOnWriteArrayList<Long>()
   private val pictures = ConcurrentHashMap<Long, ReadPicture>()
+  val lightBelowZero = ConcurrentHashMap<Long, Pair<Int, Float>>()
 
   @Volatile
   private var glThread = ""
@@ -86,6 +93,7 @@ internal class RouteReadback(
   fun clear() {
     times.clear()
     pictures.clear()
+    lightBelowZero.clear()
     glThread = ""
   }
 
@@ -113,6 +121,8 @@ internal class RouteReadback(
     private val readFramebuffer = IntArray(1)
     private var width = 0
     private var height = 0
+    private var lastBelow = 0 to 0f
+    private var lastLight = FloatArray(0)
 
     override fun configure(
       inputWidth: Int,
@@ -134,6 +144,7 @@ internal class RouteReadback(
         index / keepEvery < keepAtMost
       ) {
         pictures[presentationTimeUs] = readTexture(inputTexId)
+        lightBelowZero[presentationTimeUs] = lastBelow
       }
       program.use()
       program.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
@@ -157,7 +168,7 @@ internal class RouteReadback(
       val codes = if (hdr) tenBitHlgCodes() else eightBitCodes()
       GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, previous[0])
       GlUtil.checkGlError()
-      return ReadPicture(width, height, codes)
+      return ReadPicture(width, height, codes, lastLight)
     }
 
     private fun eightBitCodes(): ShortArray {
@@ -172,6 +183,19 @@ internal class RouteReadback(
       val buffer = ByteBuffer.allocateDirect(width * height * RGBA * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
       GLES20.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_FLOAT, buffer)
       val light = buffer.asFloatBuffer()
+      var below = 0
+      var lowest = 0f
+      for (at in 0 until width * height * RGBA) {
+        if (at % RGBA != RGBA - 1 && light.get(at) < 0f) {
+          below++
+          lowest = minOf(lowest, light.get(at))
+        }
+      }
+      lastBelow = below to lowest
+      lastLight =
+        FloatArray(width * height * ReadPicture.CHANNELS) { at ->
+          light.get((at / ReadPicture.CHANNELS) * RGBA + at % ReadPicture.CHANNELS)
+        }
       return ShortArray(width * height * ReadPicture.CHANNELS) { at ->
         val scene = light.get((at / ReadPicture.CHANNELS) * RGBA + at % ReadPicture.CHANNELS).coerceIn(0f, 1f)
         (hlgSignalFromScene(scene) * TEN_BIT_MAX).roundToInt().toShort()

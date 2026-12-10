@@ -193,7 +193,12 @@ class AndroidHdrWipeExportMediaTest {
 
   private companion object {
     val RATE = FrameRate.of(30)
-    val KEPT_SPEC = ExportSpec(heightPx = 360, hdr = HdrMode.KeepHdr).withFrameRate(RATE)
+    val KEPT_SPEC =
+      ExportSpec(
+        heightPx = 360,
+        videoRate = VideoRate.Fixed(Bitrate.mbps(DETAIL_MBPS)),
+        hdr = HdrMode.KeepHdr,
+      ).withFrameRate(RATE)
     val TONE_MAPPED_SPEC =
       ExportSpec(heightPx = 360, videoRate = VideoRate.Fixed(Bitrate.mbps(DETAIL_MBPS)), hdr = HdrMode.ToneMapToSdr)
         .withFrameRate(RATE)

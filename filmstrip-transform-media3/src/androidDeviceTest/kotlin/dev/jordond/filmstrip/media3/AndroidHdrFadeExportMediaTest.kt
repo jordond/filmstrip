@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3
 import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
@@ -14,6 +15,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -147,7 +149,10 @@ class AndroidHdrFadeExportMediaTest {
 
   private companion object {
     val RATE = FrameRate.of(30)
-    val SPEC = ExportSpec(heightPx = 360, hdr = HdrMode.KeepHdr).withFrameRate(RATE)
+    val SPEC =
+      ExportSpec(heightPx = 360, videoRate = VideoRate.Fixed(Bitrate.mbps(DETAIL_MBPS)), hdr = HdrMode.KeepHdr)
+        .withFrameRate(RATE)
+    const val DETAIL_MBPS = 20
     val EDGE = 400.milliseconds
     val COLOUR = ArgbColor(0xFF2060C0.toInt())
     const val CHANNELS = 3

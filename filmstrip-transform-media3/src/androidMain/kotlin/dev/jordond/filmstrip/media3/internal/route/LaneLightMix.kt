@@ -16,7 +16,17 @@ import dev.jordond.filmstrip.effects.color.glsl
 import dev.jordond.filmstrip.effects.media3BlendLightGlsl
 import dev.jordond.filmstrip.media.HdrTransfer
 
+internal val GPU_FP16_TARGET_FLOOR: Float = 1f / 16384f
+
 internal fun laneLightMixGlsl(transfer: HdrTransfer?): String =
+  """
+  ${mixGlsl(transfer)}
+  vec3 flushedLight(vec3 light) {
+    return light * step(vec3(${GPU_FP16_TARGET_FLOOR.glsl()}), abs(light));
+  }
+  """.trimIndent()
+
+private fun mixGlsl(transfer: HdrTransfer?): String =
   if (transfer == HdrTransfer.Hlg) {
     HLG_PLANE_MIX_GLSL
   } else {
