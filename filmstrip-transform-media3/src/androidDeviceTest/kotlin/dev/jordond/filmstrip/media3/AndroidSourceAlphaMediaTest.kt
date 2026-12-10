@@ -58,31 +58,38 @@ class AndroidSourceAlphaMediaTest {
     runTest(timeout = TIMEOUT) {
       assumeTrue(Build.VERSION.SDK_INT >= HEIC_MIN_API)
 
-      val file = stillOf(AlphaStills.HEIC_HALF, "heic")
-      val decoded = decodeStill(file.readBytes())
-      val keptAlpha = Color.alpha(decoded.getPixel(decoded.width / 4, decoded.height / 2))
-      val still = MediaSource.Image(ImageSource.ofPath(file.path), LENGTH)
-      val written = probe.written(composition(still, Fill.Solid(SLATE)))
-
-      val clear = probe.written(composition(picture(0), Fill.Solid(SLATE))).rgbAt(LEFT_AT, MID_ROW)
-      val left = written.rgbAt(LEFT_AT, MID_ROW)
-      val right = written.rgbAt(RIGHT_AT, MID_ROW)
-      val expected =
-        Triple(
-          blendOverFill(right.first, keptAlpha, clear.first),
-          blendOverFill(right.second, keptAlpha, clear.second),
-          blendOverFill(right.third, keptAlpha, clear.third),
-        )
-      assertWithin(left, expected, "left half of a HEIC whose decoder kept alpha $keptAlpha, over the fill")
+      assertKeptHalfStill(AlphaStills.HEIC_HALF, "heic")
     }
 
   @Test
-  fun anAvifFromAvifEncQ100Yuv444Bt709OfAHalfAlphaPngOverASolidFillReadsTheSharedBlend() =
+  fun anAvifFromAvifEncQ100Yuv444Bt709OfAHalfAlphaPngOverASolidFillDrawsTheAlphaItsDecoderKeeps() =
     runTest(timeout = TIMEOUT) {
       assumeTrue(Build.VERSION.SDK_INT >= AVIF_MIN_API)
 
-      assertHalfStill(AlphaStills.AVIF_HALF, "avif")
+      assertKeptHalfStill(AlphaStills.AVIF_HALF, "avif")
     }
+
+  private suspend fun assertKeptHalfStill(
+    encoded: String,
+    extension: String,
+  ) {
+    val file = stillOf(encoded, extension)
+    val decoded = decodeStill(file.readBytes())
+    val keptAlpha = Color.alpha(decoded.getPixel(decoded.width / 4, decoded.height / 2))
+    val still = MediaSource.Image(ImageSource.ofPath(file.path), LENGTH)
+    val written = probe.written(composition(still, Fill.Solid(SLATE)))
+
+    val clear = probe.written(composition(picture(0), Fill.Solid(SLATE))).rgbAt(LEFT_AT, MID_ROW)
+    val left = written.rgbAt(LEFT_AT, MID_ROW)
+    val right = written.rgbAt(RIGHT_AT, MID_ROW)
+    val expected =
+      Triple(
+        blendOverFill(right.first, keptAlpha, clear.first),
+        blendOverFill(right.second, keptAlpha, clear.second),
+        blendOverFill(right.third, keptAlpha, clear.third),
+      )
+    assertWithin(left, expected, "left half of a $extension whose decoder kept alpha $keptAlpha, over the fill")
+  }
 
   private fun stillOf(
     encoded: String,
@@ -91,18 +98,6 @@ class AndroidSourceAlphaMediaTest {
     File(probe.context.cacheDir, "source-alpha-half.$extension").also { file ->
       file.writeAtomically { it.write(Base64.decode(encoded, Base64.DEFAULT)) }
     }
-
-  private suspend fun assertHalfStill(
-    encoded: String,
-    extension: String,
-  ) {
-    val file = stillOf(encoded, extension)
-    val fill = Fill.Solid(SLATE)
-    val clear = probe.written(composition(picture(0), fill)).rgbAt(LEFT_AT, MID_ROW)
-    val written = probe.written(composition(MediaSource.Image(ImageSource.ofPath(file.path), LENGTH), fill))
-
-    assertBlend(written.rgbAt(LEFT_AT, MID_ROW), written.rgbAt(RIGHT_AT, MID_ROW), clear)
-  }
 
   @Test
   fun aHalfTransparentPictureOverABlurredFillReadsTheSharedBlendOfItsOwnCover() =

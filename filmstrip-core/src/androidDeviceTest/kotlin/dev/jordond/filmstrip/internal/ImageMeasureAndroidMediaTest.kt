@@ -59,33 +59,39 @@ class ImageMeasureAndroidMediaTest {
       assumeTrue(Build.VERSION.SDK_INT >= HEIC_MIN_API)
 
       val bytes = HEIC_HALF.hex()
-      val decoded =
-        BitmapFactory.decodeByteArray(
-          bytes,
-          0,
-          bytes.size,
-          BitmapFactory.Options().apply {
-            inPremultiplied =
-              false
-          },
-        )
-      val pixels =
-        IntArray(decoded.width * decoded.height).also {
-          decoded.getPixels(it, 0, decoded.width, 0, 0, decoded.width, decoded.height)
-        }
-      val kept = pixels.any { Color.alpha(it) < OPAQUE }
 
-      heifDecoderKeepsAlpha shouldBe kept
+      heifDecoderKeepsAlpha shouldBe decodedKeepsAlpha(bytes)
       readsAlphaEveryWay(bytes, "heic", expected = heifDecoderKeepsAlpha)
     }
 
   @Test
-  fun anAvifFromAvifEncQ100Yuv444Bt709OfAHalfAlphaPngReadsAlphaFromBytesPathAndUri() =
+  fun anAvifFromAvifEncQ100Yuv444Bt709OfAHalfAlphaPngReadsTheAlphaItsDecoderKeeps() =
     runTest {
       assumeTrue(Build.VERSION.SDK_INT >= AVIF_MIN_API)
 
-      readsAlphaEveryWay(AVIF_HALF.hex(), "avif")
+      val bytes = AVIF_HALF.hex()
+
+      avifDecoderKeepsAlpha shouldBe decodedKeepsAlpha(bytes)
+      readsAlphaEveryWay(bytes, "avif", expected = avifDecoderKeepsAlpha)
     }
+
+  private fun decodedKeepsAlpha(bytes: ByteArray): Boolean {
+    val decoded =
+      BitmapFactory.decodeByteArray(
+        bytes,
+        0,
+        bytes.size,
+        BitmapFactory.Options().apply {
+          inPremultiplied =
+            false
+        },
+      )
+    val pixels =
+      IntArray(decoded.width * decoded.height).also {
+        decoded.getPixels(it, 0, decoded.width, 0, 0, decoded.width, decoded.height)
+      }
+    return pixels.any { Color.alpha(it) < OPAQUE }
+  }
 
   private suspend fun readsAlphaEveryWay(
     bytes: ByteArray,
