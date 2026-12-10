@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.internal
 
+import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
@@ -52,11 +54,29 @@ class ImageMeasureAndroidMediaTest {
     }
 
   @Test
-  fun aHeicFromHeifEncQ95OfAHalfAlphaPngReadsOpaqueBecauseTheDecoderDropsItsAlpha() =
+  fun aHeicFromHeifEncQ95OfAHalfAlphaPngReadsTheAlphaItsDecoderKeeps() =
     runTest {
       assumeTrue(Build.VERSION.SDK_INT >= HEIC_MIN_API)
 
-      readsAlphaEveryWay(HEIC_HALF.hex(), "heic", expected = false)
+      val bytes = HEIC_HALF.hex()
+      val decoded =
+        BitmapFactory.decodeByteArray(
+          bytes,
+          0,
+          bytes.size,
+          BitmapFactory.Options().apply {
+            inPremultiplied =
+              false
+          },
+        )
+      val pixels =
+        IntArray(decoded.width * decoded.height).also {
+          decoded.getPixels(it, 0, decoded.width, 0, 0, decoded.width, decoded.height)
+        }
+      val kept = pixels.any { Color.alpha(it) < OPAQUE }
+
+      heifDecoderKeepsAlpha shouldBe kept
+      readsAlphaEveryWay(bytes, "heic", expected = heifDecoderKeepsAlpha)
     }
 
   @Test
@@ -118,6 +138,8 @@ class ImageMeasureAndroidMediaTest {
 private const val ABSENT_PROVIDER = "content://dev.jordond.filmstrip.absent/still.jpg"
 
 private const val HEIC_MIN_API = 28
+
+private const val OPAQUE = 255
 private const val AVIF_MIN_API = 34
 
 private fun String.hex(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toByteArray()

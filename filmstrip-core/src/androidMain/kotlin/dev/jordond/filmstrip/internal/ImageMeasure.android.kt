@@ -37,7 +37,7 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
           opened.stream.use { it.readBounds() } ?: return@withContext ImageMeasurement.Unreadable()
         }
       }
-    val hasAlpha = bounds.mimeType !in ANDROID_ALPHA_DROPPING_MIME_TYPES && image.hasAlpha()
+    val hasAlpha = image.hasAlpha() && (bounds.mimeType !in HEIF_MIME_TYPES || heifDecoderKeepsAlpha)
     val orientation = image.orientation()
 
     ImageMeasurement.Measured(
@@ -48,7 +48,7 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
     )
   }
 
-internal val ANDROID_ALPHA_DROPPING_MIME_TYPES: Set<String> = setOf("image/heic", "image/heif")
+private val HEIF_MIME_TYPES: Set<String> = setOf("image/heic", "image/heif")
 
 private fun InputStream.readBounds(): ImageBounds? {
   val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
