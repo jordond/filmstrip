@@ -54,6 +54,7 @@ kotlin {
 val exportFixtures =
   testMedia(
     name = "device",
+    kept = listOf("android_export_hdr_hlg_subblack.mp4"),
     specs =
       listOf(
         FixtureSpec("android_export_a", 640, 360, 30, 2.0, 48000, 2, bitrateKbps = 1_500),
