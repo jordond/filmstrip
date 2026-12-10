@@ -248,7 +248,7 @@ class VideoSurfaceAndroidTest {
         player = rememberVideoPlayer(filmstrip, composition)
         state = rememberVideoSurfaceState(player)
         Box(Modifier.fillMaxSize().background(BESIDE), contentAlignment = Alignment.CenterStart) {
-          Box(Modifier.pixelSize(BOX).testTag(SURFACE)) {
+          Box(Modifier.pixelSize(OVERFLOW_BOX).testTag(SURFACE)) {
             VideoSurface(player, Modifier.fillMaxSize(), ContentScale.Crop, Alignment.TopStart, type)
           }
         }
@@ -269,8 +269,11 @@ class VideoSurfaceAndroidTest {
           Bitmap.Config.ARGB_8888,
           false,
         )
-      val inside = screen.pixels(Rect(left + INSET, top, left + BOX.width - INSET, bottom))
-      val beside = screen.pixels(Rect(left + BOX.width + INSET, top, left + BOX.width + INSET + STRIP, bottom))
+      val inside = screen.pixels(Rect(left + INSET, top, left + OVERFLOW_BOX.width - INSET, bottom))
+      val beside =
+        screen.pixels(
+          Rect(left + OVERFLOW_BOX.width + INSET, top, left + OVERFLOW_BOX.width + INSET + STRIP, bottom),
+        )
       val besideArgb = BESIDE.toArgb()
 
       withClue("the box itself shows no video, so the read proves nothing") {
@@ -476,6 +479,7 @@ class VideoSurfaceAndroidTest {
     const val BLEND_TOLERANCE = 6.0
 
     val BOX = IntSize(300, 300)
+    val OVERFLOW_BOX = IntSize(200, 200)
     val OUTPUT = Size(1920, 1080)
     val FIXTURE_FRAME = Size(640, 360)
     val FIXTURE_LENGTH: Duration = 1500.milliseconds

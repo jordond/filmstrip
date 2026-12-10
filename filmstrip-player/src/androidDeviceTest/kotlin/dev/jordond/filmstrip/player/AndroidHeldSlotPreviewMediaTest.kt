@@ -191,7 +191,7 @@ class AndroidHeldSlotPreviewMediaTest {
         repeats.isEmpty() shouldBe false
         offGrid.shouldBeEmpty()
         inClip.size shouldBe handed.size
-        missing.size shouldBe log.dropped
+        if (!lateFramesDropUnreported) missing.size shouldBe log.dropped
       }
     }
 

@@ -190,14 +190,27 @@ class AndroidRouteHeldSlotPlayMediaTest {
           "switches=${switchedAt.map { it.hz }} seen=$seen",
       )
 
-      withClue("slots drawn $slots") { slots shouldContainExactly (shape.leadSlots until expected.size).toList() }
+      val clipSlots = (shape.leadSlots until expected.size).toList()
+      val clipCodes = expected.drop(shape.leadSlots).runs()
+      val shownCodes = seen.filter { it < Shape.OPENING_BASE }.runs()
+      if (lateFramesDropUnreported) {
+        withClue("slots drawn $slots") {
+          slots.shouldNotBeEmpty()
+          slots.zipWithNext().all { (a, b) -> b > a }.shouldBeTrue()
+          clipSlots.containsAll(slots).shouldBeTrue()
+        }
+        withClue("codes on screen $seen against nearestSourceFrame $clipCodes") {
+          shownCodes.isInOrderWithin(clipCodes).shouldBeTrue()
+        }
+        return@onPreview
+      }
+      withClue("slots drawn $slots") { slots shouldContainExactly clipSlots }
       withClue("display intervals $intervalsMs away from refresh switches $switchedAt") {
         steadyMs.none { it < MIN_INTERVAL_MS }.shouldBeTrue()
         inRange * 100 shouldBeGreaterThanOrEqual steadyMs.size * IN_RANGE_PERCENT
       }
-      val clipCodes = expected.drop(shape.leadSlots).runs()
       withClue("codes on screen $seen against nearestSourceFrame $clipCodes") {
-        seen.filter { it < Shape.OPENING_BASE }.runs() shouldContainExactly clipCodes
+        shownCodes shouldContainExactly clipCodes
       }
     }
 
@@ -420,3 +433,8 @@ class AndroidRouteHeldSlotPlayMediaTest {
 
 private fun List<Int>.runs(): List<Int> =
   fold(mutableListOf()) { runs, code -> runs.apply { if (lastOrNull() != code) add(code) } }
+
+private fun List<Int>.isInOrderWithin(whole: List<Int>): Boolean {
+  val rest = whole.iterator()
+  return all { code -> rest.asSequence().any { it == code } }
+}

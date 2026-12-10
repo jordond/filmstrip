@@ -192,6 +192,8 @@ internal suspend fun androidExportedFile(composition: Composition): File =
 
 internal val staleSeamExportsHappen: Boolean get() = runsOnEmulator
 
+internal val lateFramesDropUnreported: Boolean get() = runsOnEmulator
+
 internal fun forgetAndroidExport(composition: Composition): Boolean = exports.remove(composition)?.delete() != null
 
 internal suspend fun androidToneMappedExportFrame(

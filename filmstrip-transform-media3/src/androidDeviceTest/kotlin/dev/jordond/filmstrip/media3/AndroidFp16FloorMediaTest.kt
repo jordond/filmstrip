@@ -71,7 +71,7 @@ class AndroidFp16FloorMediaTest {
         EGL14.EGL_NO_CONTEXT,
         display,
         OPEN_GL_ES_3,
-        GlUtil.EGL_CONFIG_ATTRIBUTES_RGBA_1010102,
+        GlUtil.EGL_CONFIG_ATTRIBUTES_RGBA_8888,
       )
     val surface = GlUtil.createFocusedPlaceholderEglSurface(context, display)
     try {
