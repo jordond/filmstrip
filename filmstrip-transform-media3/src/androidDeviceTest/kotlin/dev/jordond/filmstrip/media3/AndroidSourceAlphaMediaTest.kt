@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.still.decodeStill
 import dev.jordond.filmstrip.test.AlphaStills
 import dev.jordond.filmstrip.test.WebmAlphaClips
 import dev.jordond.filmstrip.test.writeAtomically
@@ -53,14 +54,25 @@ class AndroidSourceAlphaMediaTest {
     }
 
   @Test
-  fun aHeicFromHeifEncQ95OfAHalfAlphaPngOverASolidFillDrawsOpaqueBecauseTheDecoderDropsItsAlpha() =
+  fun aHeicFromHeifEncQ95OfAHalfAlphaPngOverASolidFillDrawsTheAlphaItsDecoderKeeps() =
     runTest(timeout = TIMEOUT) {
       assumeTrue(Build.VERSION.SDK_INT >= HEIC_MIN_API)
 
-      val still = MediaSource.Image(ImageSource.ofPath(stillOf(AlphaStills.HEIC_HALF, "heic").path), LENGTH)
+      val file = stillOf(AlphaStills.HEIC_HALF, "heic")
+      val decoded = decodeStill(file.readBytes())
+      val keptAlpha = Color.alpha(decoded.getPixel(decoded.width / 4, decoded.height / 2))
+      val still = MediaSource.Image(ImageSource.ofPath(file.path), LENGTH)
       val written = probe.written(composition(still, Fill.Solid(SLATE)))
 
-      assertWithin(written.rgbAt(LEFT_AT, MID_ROW), written.rgbAt(RIGHT_AT, MID_ROW), "left half of a HEIC")
+      val left = written.rgbAt(LEFT_AT, MID_ROW)
+      val right = written.rgbAt(RIGHT_AT, MID_ROW)
+      val overBlack =
+        Triple(
+          blendOverFill(right.first, keptAlpha, 0),
+          blendOverFill(right.second, keptAlpha, 0),
+          blendOverFill(right.third, keptAlpha, 0),
+        )
+      assertWithin(left, overBlack, "left half of a HEIC whose decoder kept alpha $keptAlpha, drawn over black")
     }
 
   @Test

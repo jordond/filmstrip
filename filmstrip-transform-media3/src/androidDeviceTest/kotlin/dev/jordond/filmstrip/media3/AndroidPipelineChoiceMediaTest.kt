@@ -41,6 +41,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.AssumptionViolatedException
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
@@ -52,7 +53,10 @@ class AndroidPipelineChoiceMediaTest {
   private val readback = RouteReadback(1, Int.MAX_VALUE)
   private val frameProcessor = VideoPipeline.MultiInput
   private val fixtures = Media3ExportProbe()
+  private val readbackSingle = RouteReadback(1, Int.MAX_VALUE)
   private val drawing = Media3ExportProbe(pipeline = frameProcessor) { addEffectResolver(readback.resolver) }
+  private val drawingSingle =
+    Media3ExportProbe(pipeline = VideoPipeline.SingleInput) { addEffectResolver(readbackSingle.resolver) }
   private val cutOnFrameProcessor = Media3ExportProbe(pipeline = frameProcessor)
   private val cutOnSingleInput = Media3ExportProbe(pipeline = VideoPipeline.SingleInput)
 
@@ -102,15 +106,37 @@ class AndroidPipelineChoiceMediaTest {
   fun aPlainCutReadsTheSameOnBothPipelinesWithinTheEncoderMean() =
     runTest(timeout = TIMEOUT) {
       needsTwoLanes()
-      val edit = cut(read = false)
+      val edit = cut()
+      readback.clear()
+      readbackSingle.clear()
 
-      val single = cutOnSingleInput.frame(cutOnSingleInput.export(edit, SPEC), SECOND_CLIP_MIDDLE)
-      val processed = cutOnFrameProcessor.frame(cutOnFrameProcessor.export(edit, SPEC), SECOND_CLIP_MIDDLE)
+      val single = drawingSingle.export(edit, SPEC)
+      val processed = drawing.export(edit, SPEC)
 
-      val mean = meanCodesApart(single, processed)
-      withClue("the pipelines sit a mean of $mean codes apart") {
-        mean shouldBeLessThanOrEqual
-          DEVICE_ENCODER_ROUTE_MEAN_CODES
+      val fedSingle = readbackSingle.read().pictures
+      val fedProcessed = readback.read().pictures
+      withClue("the pipelines drew the same slots") {
+        fedSingle.keys shouldBe fedProcessed.keys
+        fedSingle.isEmpty() shouldBe false
+      }
+      fedSingle.forEach { (time, picture) ->
+        withClue("the pictures fed to the encoder at $time") {
+          picture.differences(fedProcessed.getValue(time)).worst shouldBe 0
+        }
+      }
+
+      val singleFrame = drawingSingle.frame(single, SECOND_CLIP_MIDDLE)
+      val processedFrame = drawing.frame(processed, SECOND_CLIP_MIDDLE)
+      val apart = meanCodesApart(singleFrame, processedFrame)
+      val encoderMean =
+        min(
+          meanCodesFrom(fedSingle.getValue(SECOND_CLIP_MIDDLE.inWholeMicroseconds), singleFrame),
+          meanCodesFrom(fedProcessed.getValue(SECOND_CLIP_MIDDLE.inWholeMicroseconds), processedFrame),
+        )
+      withClue(
+        "the encoded pipelines sit a mean of $apart codes apart, an encoder strays $encoderMean from its input",
+      ) {
+        apart shouldBeLessThanOrEqual encoderMean
       }
     }
 
@@ -182,6 +208,28 @@ class AndroidPipelineChoiceMediaTest {
         clip(source)
       }
     }
+  }
+
+  private fun meanCodesFrom(
+    fed: ReadPicture,
+    encoded: Bitmap,
+  ): Double {
+    val pixels =
+      IntArray(encoded.width * encoded.height).also {
+        encoded.getPixels(it, 0, encoded.width, 0, 0, encoded.width, encoded.height)
+      }
+    withClue("the frames differ in size") {
+      fed.width shouldBe encoded.width
+      fed.height shouldBe encoded.height
+    }
+    var total = 0L
+    for (i in pixels.indices) {
+      val fedPixel = (encoded.height - 1 - i / encoded.width) * encoded.width + i % encoded.width
+      for ((channel, shift) in SHIFTS.withIndex()) {
+        total += abs(((pixels[i] shr shift) and 0xFF) - fed.codeAt(fedPixel, channel))
+      }
+    }
+    return total.toDouble() / (pixels.size * SHIFTS.size)
   }
 
   private fun meanCodesApart(

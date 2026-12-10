@@ -35,6 +35,7 @@ import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.layerWeightOf
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldStartWith
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -63,7 +64,16 @@ class LayerCompositorSettingsTest {
     plan.laneCompositorSettings().shouldNotBeNull().roles shouldBe
       listOf(SequenceRole(0, FIRST_LANE), SequenceRole(0, SECOND_LANE), SequenceRole(2, FIRST_LANE))
     composition.sequences.map { C.TRACK_TYPE_VIDEO in it.trackTypes } shouldBe listOf(true, true, true, false)
-    composition.sequences[2].editedMediaItems.map { it.isGap } shouldBe listOf(true, false)
+    composition.sequences[2].editedMediaItems.map { it.isGap } shouldStartWith listOf(true, false)
+  }
+
+  @Test
+  fun `a layer ending before the primary is held to the primary's end`() {
+    val plan = planOf(clips(TransitionKind.Dissolve), layers = listOf(layerTrack(1f)))
+    val video = plan.lowered().sequences.filter { C.TRACK_TYPE_VIDEO in it.trackTypes }
+    val layer = video.last().editedMediaItems.sumOf { it.durationUs }
+
+    layer shouldBe outputSlotTime(THIRD.last + 1, RATE).inWholeMicroseconds
   }
 
   @Test
@@ -77,7 +87,7 @@ class LayerCompositorSettingsTest {
     video shouldHaveSize 2
     video[0].editedMediaItems.all { it.isGap } shouldBe true
     video[0].editedMediaItems.sumOf { it.durationUs } shouldBe outputSlotTime(THIRD.last + 1, RATE).inWholeMicroseconds
-    video[1].editedMediaItems.map { it.isGap } shouldBe listOf(true, false)
+    video[1].editedMediaItems.map { it.isGap } shouldStartWith listOf(true, false)
   }
 
   @Test

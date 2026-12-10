@@ -65,12 +65,17 @@ internal class Lowering(
       if (role.trackIndex == 0) {
         laneSequence(primary, role.lane, end, held)
       } else {
-        checkNotNull(gridSequence(plan.tracks[role.trackIndex])) { "Layer track ${role.trackIndex} lays no sequence." }
+        checkNotNull(
+          gridSequence(plan.tracks[role.trackIndex], end),
+        ) { "Layer track ${role.trackIndex} lays no sequence." }
       }
     }
   }
 
-  private fun gridSequence(track: ResolvedTrack): EditedMediaItemSequence? {
+  private fun gridSequence(
+    track: ResolvedTrack,
+    end: Long? = null,
+  ): EditedMediaItemSequence? {
     val rate = plan.output.frameRate
     val layered = track.layer != null
     val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
@@ -82,10 +87,12 @@ internal class Lowering(
     var at = if (lead > Duration.ZERO) lead.laidBy() else lead
 
     var laid = false
+    val holding = track.clips.lastOrNull { !outputSlotsOf(it.span, rate).isEmpty() }
     track.clips.forEach { clip ->
       val slots = outputSlotsOf(clip.span, rate)
       if (slots.isEmpty()) return@forEach
-      at = builder.lay(clip, slots, at, layered = layered)
+      val tail = if (clip === holding && layered && end != null) slots.last + 1 until end else LongRange.EMPTY
+      at = builder.lay(clip, slots, at, tail, layered = layered)
       laid = true
     }
     return if (laid) builder.build() else null
