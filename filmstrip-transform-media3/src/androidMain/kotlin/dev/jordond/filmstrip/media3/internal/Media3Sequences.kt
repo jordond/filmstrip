@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3.internal
 
 import android.net.Uri
+import android.os.Build
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
@@ -26,6 +27,7 @@ import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.bounds.PictureGrade
 import dev.jordond.filmstrip.media3.internal.fill.SolidPaint
 import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.layersSecond
 import dev.jordond.filmstrip.media3.internal.route.primaryHeldTail
@@ -34,12 +36,13 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.videoSlots
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
 internal class Lowering(
-  private val plan: ResolvedComposition,
-  private val wrapper: EffectWrapper,
-  private val bounds: Media3ClipReads,
+  internal val plan: ResolvedComposition,
+  internal val wrapper: EffectWrapper,
+  internal val bounds: Media3ClipReads,
   private val ownsAudioSpeed: Boolean,
   private val exactLengths: Boolean,
   private val liveGain: Boolean,
@@ -48,8 +51,17 @@ internal class Lowering(
   private val drawsFrames: Boolean = false,
   private val route: Media3Route = Media3Route.Single,
   private val lanes: LaneCompositorSettings? = null,
+  private val sdkInt: Int = Build.VERSION.SDK_INT,
 ) {
-  private fun tail(layer: Int?): List<Effect> = plan.itemVideoTail(route, layer).map(wrapper::wrap)
+  internal fun tail(layer: Int?): List<Effect> = plan.itemVideoTail(route, layer).map(wrapper::wrap)
+
+  val holdsSlots: Boolean =
+    route == Media3Route.TwoInput &&
+      sdkInt >= MEDIA3_TWO_LANE_MIN_SDK &&
+      writesEverySlot &&
+      exactLengths &&
+      slotPin == null &&
+      plan.path != ExportPath.Copy
 
   fun videoSequences(): List<EditedMediaItemSequence> {
     if (lanes == null) {
@@ -102,7 +114,7 @@ internal class Lowering(
       val slots = outputSlotsOf(clip.span, rate)
       if (slots.isEmpty()) return@forEach
       val tail = if (clip === holding && layer != null && end != null) slots.last + 1 until end else LongRange.EMPTY
-      at = builder.lay(clip, slots, at, tail, layer = layer)
+      at = builder.lay(clip, slots, at, tail, layer = layer, endsSequence = clip === holding)
       laid = true
     }
     return if (laid) builder.build() else null
@@ -125,7 +137,13 @@ internal class Lowering(
       if (slot <= next) return
       val length = outputSlotTime(slot, rate) - outputSlotTime(next, rate)
       builder.addItem(
-        gapItem(length, rate, PictureSlots(at.inWholeMicroseconds, next, (slot - next).toInt(), rate), layer),
+        gapItem(
+          length,
+          rate,
+          PictureSlots(at.inWholeMicroseconds, next, (slot - next).toInt(), rate),
+          layer,
+          endsSequence = slot >= end,
+        ),
       )
       at += length.laidBy()
       next = slot
@@ -136,8 +154,9 @@ internal class Lowering(
       if (slots.isEmpty()) return@forEach
       gapUntil(slots.first)
       val tail = if (clip === holding) held else LongRange.EMPTY
-      at = builder.lay(clip, slots, at, tail, layer)
-      next = if (tail.isEmpty()) slots.last + 1 else tail.last + 1
+      val laidTo = if (tail.isEmpty()) slots.last + 1 else tail.last + 1
+      at = builder.lay(clip, slots, at, tail, layer, endsSequence = laidTo >= end)
+      next = laidTo
     }
     gapUntil(end)
     return builder.build()
@@ -149,6 +168,7 @@ internal class Lowering(
     at: Duration,
     held: LongRange = LongRange.EMPTY,
     layer: Int? = null,
+    endsSequence: Boolean = false,
   ): Duration {
     val rate = plan.output.frameRate
     val laidTo = if (held.isEmpty()) slots.last + 1 else held.last + 1
@@ -157,16 +177,33 @@ internal class Lowering(
     val placed = PictureSlots(at.inWholeMicroseconds, slots.first, (laidTo - slots.first).toInt(), rate)
     return when {
       picture != null -> {
-        addItem(clip.pictureItem(picture, length, removeAudio = true, removeVideo = false, placed, layer))
+        addItem(
+          clip.pictureItem(picture, length, removeAudio = true, removeVideo = false, placed, layer, endsSequence),
+        )
         at + length.laidBy()
       }
       clip.info.video == null -> {
-        addItem(gapItem(length, rate, placed, layer))
+        addItem(gapItem(length, rate, placed, layer, endsSequence))
         at + length.laidBy()
       }
       else -> {
-        val shown = bounds[clip]?.let { ShownFrames.of(clip, it, rate, held) }
-        if (shown == null && !held.isEmpty()) {
+        val shown =
+          bounds[clip]
+            ?.let { ShownFrames.of(clip, it, rate, held, if (holdsSlots) LANE_SKIP_AFTER_US else 1L) }
+            ?.leading(if (holdsSlots) LANE_LEAD_US else 0L)
+        val holdsFrom =
+          shown?.let {
+            outputSlotOf(outputSlotTime(slots.first, rate) + it.lastShownUs.microseconds, rate) +
+              1
+          }
+        if (holdsSlots && endsSequence && shown != null && holdsFrom != null && holdsFrom < laidTo) {
+          val own = outputSlotTime(holdsFrom, rate) - outputSlotTime(slots.first, rate)
+          val holder = HeldFrame()
+          addItem(clip.gridItem(shown.endingAt(own.inWholeMicroseconds), own, rate, at, layer, holder))
+          val heldLength = length - own
+          addItem(heldTailItem(clip, heldLength, rate, at + own, layer, holder))
+          at + own + heldLength
+        } else if (shown == null && !held.isEmpty()) {
           val own = outputSlotTime(slots.last + 1, rate) - outputSlotTime(slots.first, rate)
           addItem(clip.gridItem(null, own, rate, at, layer))
           val heldLength = length - own
@@ -177,6 +214,7 @@ internal class Lowering(
               rate,
               PictureSlots(gapAt.inWholeMicroseconds, held.first, (held.last + 1 - held.first).toInt(), rate),
               layer,
+              endsSequence,
             ),
           )
           gapAt + heldLength.laidBy()
@@ -226,33 +264,7 @@ internal class Lowering(
       }
   }
 
-  private fun gapItem(
-    length: Duration,
-    rate: FrameRate,
-    placed: PictureSlots,
-    layer: Int?,
-  ): EditedMediaItem {
-    val mediaItem =
-      MediaItem
-        .Builder()
-        .setMediaId(GAP_MEDIA_ID)
-        .setUri(GAP_FRAME_URI)
-        .setMimeType(GAP_FRAME_MIME)
-        .setImageDurationMs(length.heldMilliseconds())
-        .build()
-
-    return EditedMediaItem
-      .Builder(mediaItem)
-      .setRemoveAudio(true)
-      .setDurationUs(length.inWholeMicroseconds)
-      .setFrameRate(rate.wholeRateAtOrAbove)
-      .setEffects(Effects(emptyList(), listOf(wrapper.wrap(placed), wrapper.wrap(gapPlacement)) + tail(layer)))
-      .build()
-  }
-
-  private val gapPlacement = PlacedFrame(NormalizedRect.Full, plan.output.size)
-
-  private fun fillUnder(layer: Int?): Fill = if (layer != null) LAYER_SURROUND else plan.fill
+  internal fun fillUnder(layer: Int?): Fill = if (layer != null) LAYER_SURROUND else plan.fill
 
   private fun ResolvedClip.gridItem(
     shown: ShownFrames?,
@@ -260,6 +272,7 @@ internal class Lowering(
     rate: FrameRate,
     startsAt: Duration,
     layer: Int?,
+    handsOn: HeldFrame? = null,
   ): EditedMediaItem {
     val played = speed.sourceOffsetAt(length)
     val opens = shown?.opens ?: start
@@ -280,8 +293,21 @@ internal class Lowering(
               opens,
             )?.let(wrapper::wrap),
             shown
+              ?.takeIf { holdsSlots && (it.repeatsUs.isNotEmpty() || handsOn != null) }
+              ?.let {
+                wrapper.wrap(
+                  SlotHold(
+                    startsAt.inWholeMicroseconds,
+                    it.shown.map { (written, _) -> written },
+                    slotRepeatToleranceUs(rate),
+                    handsOn ?: HeldFrame(),
+                    handsOn != null,
+                  ),
+                )
+              },
+            shown
               ?.takeIf {
-                writesEverySlot && it.repeatsUs.isNotEmpty()
+                !holdsSlots && writesEverySlot && it.repeatsUs.isNotEmpty()
               }?.let {
                 wrapper.wrap(
                   SlotRepeat(it.repeatsUs, startsAt.inWholeMicroseconds, slotRepeatToleranceUs(rate), slotPin),
@@ -417,6 +443,7 @@ internal class Lowering(
     removeVideo: Boolean,
     placed: PictureSlots? = null,
     layer: Int? = null,
+    endsSequence: Boolean = false,
   ): EditedMediaItem {
     val rate = plan.output.frameRate
 
@@ -434,14 +461,14 @@ internal class Lowering(
       .setRemoveAudio(removeAudio)
       .setRemoveVideo(removeVideo)
       .setDurationUs(length.inWholeMicroseconds)
-      .setFrameRate(rate.wholeRateAtOrAbove)
+      .setFrameRate(imageRate(rate, endsSequence))
       .setEffects(
         Effects(
           emptyList(),
           if (removeVideo) {
             emptyList()
           } else {
-            listOfNotNull(placed?.let(wrapper::wrap)) +
+            listOfNotNull(placedUnlessHeld(placed)) +
               clipVideoEffects(
                 fillUnder(layer),
                 plan.output.size,
@@ -455,9 +482,6 @@ internal class Lowering(
   }
 }
 
-private fun Duration.heldMilliseconds(): Long =
-  ((inWholeMicroseconds + MICROS_PER_MILLISECOND / 2) / MICROS_PER_MILLISECOND).coerceAtLeast(1)
-
 private val ResolvedClip.stillFormat: String?
   get() =
     info.video
@@ -466,26 +490,11 @@ private val ResolvedClip.stillFormat: String?
       ?.lowercase()
       ?.takeIf { it.isNotBlank() }
 
-internal const val GAP_MEDIA_ID = "filmstrip:gap"
-
-internal val EditedMediaItem.isGap: Boolean
-  get() = mediaItem.localConfiguration == null || mediaItem.mediaId == GAP_MEDIA_ID
-
-private const val GAP_FRAME_URI =
-  "data:image/png;base64," +
-    "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAEklEQVR42mNgGAWjYBSMAggAAAQQAAGvRYgsAAAAAElFTkSuQmCC"
-
-private const val IMAGE_MIME_PREFIX = "image/"
-
-private const val GAP_FRAME_MIME = "${IMAGE_MIME_PREFIX}png"
-
 private const val PNG_MIME = GAP_FRAME_MIME
 
 private class HeldPicture(
   val uri: Uri,
   val mimeType: String?,
 )
-
-private const val MICROS_PER_MILLISECOND = 1000L
 
 private val LAYER_SURROUND: Fill = Fill.Solid(ArgbColor.Transparent)

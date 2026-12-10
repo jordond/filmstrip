@@ -34,6 +34,7 @@ import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
 import dev.jordond.filmstrip.media3.internal.route.HlgSignalPass
 import dev.jordond.filmstrip.media3.internal.route.MEDIA3_ONE_VIDEO_INPUT
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.exportRouteOf
@@ -197,11 +198,9 @@ class ThroughFillLoweringTest {
     val twoInput = Media3RoutePicker.TwoInputOnly.exportRouteOf(plan)
     val single = Media3RoutePicker.SingleInput.exportRouteOf(plan)
 
-    plan
-      .toMedia3(Media3ClipReads.None, twoInput)
-      .effects.videoEffects
-      .first()
-      .shouldBeInstanceOf<ThroughFillPass>()
+    val routed = plan.toMedia3(Media3ClipReads.None, twoInput, MEDIA3_TWO_LANE_MIN_SDK).effects.videoEffects
+    routed[0].shouldBeInstanceOf<SlotTimes>()
+    routed[1].shouldBeInstanceOf<ThroughFillPass>()
 
     plan
       .toMedia3(Media3ClipReads.None, single)

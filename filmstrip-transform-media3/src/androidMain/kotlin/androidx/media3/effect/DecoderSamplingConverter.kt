@@ -21,13 +21,33 @@ import java.util.function.Consumer
 internal fun decoderSampledFrameProcessors(
   context: Context,
   workingColorSpace: ColorInfo?,
+): FrameProcessor.Factory = processorsCompositingWith(context, workingColorSpace, laneCompositors)
+
+@OptIn(markerClass = [ExperimentalApi::class])
+internal fun itemDrainedFrameProcessors(
+  context: Context,
+  workingColorSpace: ColorInfo?,
+): FrameProcessor.Factory =
+  FrameProcessor.Factory { output, listenerExecutor, listener ->
+    val drain = ItemSwitchDrain(listenerExecutor, listener)
+    drain.gate(
+      processorsCompositingWith(context, workingColorSpace, drain.compositors(laneCompositors))
+        .create(output, listenerExecutor, listener),
+    )
+  }
+
+@OptIn(markerClass = [ExperimentalApi::class])
+private fun processorsCompositingWith(
+  context: Context,
+  workingColorSpace: ColorInfo?,
+  compositors: GlTextureFrameCompositor.Factory,
 ): FrameProcessor.Factory =
   DefaultGlFrameProcessor.Factory
     .Builder(context)
     .apply { workingColorSpace?.let(::setWorkingColorSpace) }
     .setFrameToGlTextureConverterFactory { working, errors ->
       DecoderSamplingConverter(context.applicationContext, working, errors)
-    }.setGlTextureFrameCompositorFactory(laneCompositors)
+    }.setGlTextureFrameCompositorFactory(compositors)
     .build()
 
 @OptIn(markerClass = [ExperimentalApi::class])

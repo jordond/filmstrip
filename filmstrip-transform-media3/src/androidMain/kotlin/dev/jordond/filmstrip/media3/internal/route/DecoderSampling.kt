@@ -13,6 +13,7 @@ import androidx.media3.effect.DefaultVideoFrameProcessor
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import androidx.media3.effect.decoderSampledFrameProcessors
+import androidx.media3.effect.itemDrainedFrameProcessors
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -51,6 +52,12 @@ public fun decoderSampledProcessors(
   context: Context,
   grade: RouteGrade,
 ): FrameProcessor.Factory = decoderSampledFrameProcessors(context, workingColorSpaceOf(grade))
+
+@OptIn(markerClass = [ExperimentalApi::class])
+internal fun exportProcessors(
+  context: Context,
+  grade: RouteGrade,
+): FrameProcessor.Factory = itemDrainedFrameProcessors(context, workingColorSpaceOf(grade))
 
 @OptIn(markerClass = [ExperimentalApi::class])
 internal fun workingColorSpaceOf(grade: RouteGrade): ColorInfo? =
