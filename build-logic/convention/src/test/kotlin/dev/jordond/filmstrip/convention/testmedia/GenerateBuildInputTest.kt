@@ -19,7 +19,7 @@ class GenerateBuildInputTest {
     project.resolve("build.gradle").writeText(
       """
       plugins { id 'filmstrip.root' apply false }
-      dev.jordond.filmstrip.convention.testmedia.TestMediaKt.testMedia(project, 'stub', [])
+      dev.jordond.filmstrip.convention.testmedia.TestMediaKt.testMedia(project, 'stub', [], [])
       """.trimIndent(),
     )
   }
