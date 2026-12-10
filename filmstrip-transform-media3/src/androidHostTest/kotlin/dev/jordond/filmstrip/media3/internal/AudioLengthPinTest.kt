@@ -38,6 +38,35 @@ class AudioLengthPinTest {
   }
 
   @Test
+  fun `a pin that does not pad leaves a stream falling short short and ends`() {
+    val pin = configured(pads = false)
+
+    val written = pin.pass(FRAMES - EXTRA_FRAMES)
+
+    written shouldBe (FRAMES - EXTRA_FRAMES).toLong()
+    pin.isEnded shouldBe true
+  }
+
+  @Test
+  fun `a pin that does not pad still cuts a stream running past the length`() {
+    val pin = configured(pads = false)
+
+    pin.pass(FRAMES + EXTRA_FRAMES) shouldBe FRAMES.toLong()
+    pin.isEnded shouldBe true
+  }
+
+  @Test
+  fun `a pin that does not pad ends on an end of stream that leaves it short of the length`() {
+    val pin = configured(pads = false)
+    pin.queue(FRAMES / 100)
+    pin.queueEndOfStream()
+
+    pin.drain()
+
+    pin.isEnded shouldBe true
+  }
+
+  @Test
   fun `a stream landing on the length passes through`() {
     val pin = configured()
 
@@ -112,7 +141,7 @@ class AudioLengthPinTest {
   fun `silence above two channels pads in whole frames up to the length`() {
     val surround = AudioProcessor.AudioFormat(RATE, SURROUND_CHANNELS, C.ENCODING_PCM_16BIT)
     val pin =
-      AudioLengthPin(LENGTH, reportsLength = true).apply {
+      AudioLengthPin(LENGTH, reportsLength = true, pads = true).apply {
         configure(surround)
         flush(AudioProcessor.StreamMetadata.DEFAULT)
       }
@@ -142,22 +171,26 @@ class AudioLengthPinTest {
 
   @Test
   fun `a pin that reports its length hands media3 that length`() {
-    AudioLengthPin(LENGTH, reportsLength = true).getDurationAfterProcessorApplied(INPUT_US) shouldBe
+    AudioLengthPin(LENGTH, reportsLength = true, pads = true).getDurationAfterProcessorApplied(INPUT_US) shouldBe
       LENGTH.inWholeMicroseconds
   }
 
   @Test
   fun `a pin that reports its length leaves the start of the item where it is`() {
-    AudioLengthPin(LENGTH, reportsLength = true).getDurationAfterProcessorApplied(0L) shouldBe 0L
+    AudioLengthPin(LENGTH, reportsLength = true, pads = true).getDurationAfterProcessorApplied(0L) shouldBe 0L
   }
 
   @Test
   fun `a pin on an item media3 changes the speed of reports the length it is given`() {
-    AudioLengthPin(LENGTH, reportsLength = false).getDurationAfterProcessorApplied(INPUT_US) shouldBe INPUT_US
+    AudioLengthPin(LENGTH, reportsLength = false, pads = true).getDurationAfterProcessorApplied(INPUT_US) shouldBe
+      INPUT_US
   }
 
-  private fun configured(length: Duration = LENGTH): AudioLengthPin =
-    AudioLengthPin(length, reportsLength = true).apply {
+  private fun configured(
+    length: Duration = LENGTH,
+    pads: Boolean = true,
+  ): AudioLengthPin =
+    AudioLengthPin(length, reportsLength = true, pads = pads).apply {
       configure(format)
       flush(AudioProcessor.StreamMetadata.DEFAULT)
     }

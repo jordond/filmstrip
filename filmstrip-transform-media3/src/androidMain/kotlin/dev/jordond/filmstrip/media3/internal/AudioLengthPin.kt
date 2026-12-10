@@ -11,6 +11,7 @@ import kotlin.time.Duration.Companion.microseconds
 internal class AudioLengthPin(
   private val length: Duration,
   private val reportsLength: Boolean,
+  val pads: Boolean,
 ) : BaseAudioProcessor() {
   private var bytesLeft = 0L
   private var started = false
@@ -39,7 +40,7 @@ internal class AudioLengthPin(
   }
 
   override fun getOutput(): ByteBuffer {
-    if (pads() && ended && !hasPendingOutput()) {
+    if (owesSilence() && ended && !hasPendingOutput()) {
       val frameBytes = inputAudioFormat.bytesPerFrame
       val size = minOf(bytesLeft, PADDING_BLOCK_BYTES - PADDING_BLOCK_BYTES % frameBytes).toInt()
       val output = replaceOutputBuffer(size)
@@ -53,9 +54,9 @@ internal class AudioLengthPin(
   override fun getDurationAfterProcessorApplied(durationUs: Long): Long =
     if (reportsLength && durationUs != 0L) length.inWholeMicroseconds else durationUs
 
-  override fun isEnded(): Boolean = super.isEnded() && !pads()
+  override fun isEnded(): Boolean = super.isEnded() && !owesSilence()
 
-  private fun pads(): Boolean = started && bytesLeft > 0
+  private fun owesSilence(): Boolean = pads && started && bytesLeft > 0
 
   override fun onQueueEndOfStream() {
     ended = true

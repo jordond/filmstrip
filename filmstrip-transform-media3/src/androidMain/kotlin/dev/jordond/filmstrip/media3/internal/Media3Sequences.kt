@@ -309,7 +309,8 @@ internal class Lowering(
             emptyList()
           } else {
             listOfNotNull(
-              AudioLengthPin(outputDuration, reportsLength = false).takeIf { speed.constantFactor != 1.0 },
+              AudioLengthPin(outputDuration, reportsLength = false, pads = exactLengths)
+                .takeIf { speed.constantFactor != 1.0 },
             ) +
               clipAudioProcessors(mixesAudio, liveGain)
           },

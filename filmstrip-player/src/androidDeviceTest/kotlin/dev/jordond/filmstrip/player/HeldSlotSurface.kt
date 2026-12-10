@@ -6,6 +6,7 @@ import androidx.media3.transformer.CompositionPlayer
 import androidx.test.core.app.ActivityScenario
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
@@ -73,6 +74,7 @@ internal enum class Case(
   fun edit(
     source: MediaSource,
     effects: List<Brightness> = emptyList(),
+    audio: AudioLevel = AudioLevel.Inherit,
   ): Composition {
     val clip =
       Clip(
@@ -80,6 +82,7 @@ internal enum class Case(
         TimeRange.of(Duration.ZERO, CLIP_LENGTH),
         effects = listOf(FIXTURE_PAN),
         speed = ClipSpeed.Constant(speed),
+        audio = audio,
       )
     val opening = Clip(androidFixtureClip(), TimeRange.of(Duration.ZERO, lead))
     return Composition(

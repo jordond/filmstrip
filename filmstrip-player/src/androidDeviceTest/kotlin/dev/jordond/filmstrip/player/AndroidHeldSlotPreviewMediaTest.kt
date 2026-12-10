@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.player
 
 import android.view.SurfaceView
+import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
@@ -185,6 +186,16 @@ class AndroidHeldSlotPreviewMediaTest {
         repeats.isEmpty() shouldBe false
         missed.shouldBeEmpty()
       }
+    }
+
+  @Test
+  fun aSlowedClipWithItsAudioMutedPlaysToItsEnd() =
+    onHeldSurfaceOf(Case.Half, { source, effects -> Case.Half.edit(source, effects, AudioLevel.Mute) }) { rig ->
+      rig.ready()
+
+      rig.player.play()
+
+      awaitOrFail("the muted slowed clip to play to its end") { rig.player.state.value.status == PlaybackStatus.Ended }
     }
 
   @Test
