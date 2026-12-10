@@ -144,8 +144,9 @@ Apple that is read from the track's format, not from whether the device can deco
   version can fail to decode its alpha layer, and the source is refused as undecodable with that limit named.
 - A still's alpha comes from its own container on Android, ffmpeg and the browser, and from ImageIO on Apple, for every
   format the backend opens as a still. A GIF counts as alpha when its first frame has a transparent index or does not
-  cover the whole logical screen, since the rest of the screen stays transparent. Android's decoder drops the alpha plane
-  of a HEIC or HEIF still, so those read as opaque there.
+  cover the whole logical screen, since the rest of the screen stays transparent. On Android a HEIC or HEIF still reads as
+  alpha only when the device's own decoder keeps the alpha plane, which a Samsung phone does and the stock decoder
+  does not.
 - A source with alpha never copies, since a copy would not draw the fill under it. It transcodes as `SourceHasAlpha`.
 - On Apple, a ProRes 4444 clip or an HEVC clip with an alpha layer draws through the compositor, which asks for BGRA
   frames so the alpha arrives. A graded HDR export blends in Core Image's own space, not on stored codes.

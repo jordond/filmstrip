@@ -64,15 +64,16 @@ class AndroidSourceAlphaMediaTest {
       val still = MediaSource.Image(ImageSource.ofPath(file.path), LENGTH)
       val written = probe.written(composition(still, Fill.Solid(SLATE)))
 
+      val clear = probe.written(composition(picture(0), Fill.Solid(SLATE))).rgbAt(LEFT_AT, MID_ROW)
       val left = written.rgbAt(LEFT_AT, MID_ROW)
       val right = written.rgbAt(RIGHT_AT, MID_ROW)
-      val overBlack =
+      val expected =
         Triple(
-          blendOverFill(right.first, keptAlpha, 0),
-          blendOverFill(right.second, keptAlpha, 0),
-          blendOverFill(right.third, keptAlpha, 0),
+          blendOverFill(right.first, keptAlpha, clear.first),
+          blendOverFill(right.second, keptAlpha, clear.second),
+          blendOverFill(right.third, keptAlpha, clear.third),
         )
-      assertWithin(left, overBlack, "left half of a HEIC whose decoder kept alpha $keptAlpha, drawn over black")
+      assertWithin(left, expected, "left half of a HEIC whose decoder kept alpha $keptAlpha, over the fill")
     }
 
   @Test
