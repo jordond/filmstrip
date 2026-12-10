@@ -390,7 +390,7 @@ class BrowserStillLayerMediaTest {
   @Test
   fun aStillLayerClosesEveryStillItOpened() =
     runTest {
-      val clips = List(LAYER_STILLS) { Clip(flat(WIDE, hold = STILL_SLOT)) }
+      val clips = List(LAYER_STILLS) { Clip(flat(WIDE, argb = OVER_ARGB + it, hold = STILL_SLOT)) }
       val render = renderOf(layered(primary(), LayerPlacement(WIDE), *clips.toTypedArray()), SPEC)
       val stills = StillSamples(render.textureSide)
       val sources = SourceCache()
@@ -414,6 +414,49 @@ class BrowserStillLayerMediaTest {
       stills.held shouldBe 0
       stills.peakHeld shouldBe 1
       (stills.decodes <= LAYER_STILLS) shouldBe true
+      compositor.shouldNotBeNull().peakStillTextures shouldBe 1
+    }
+
+  @Test
+  fun aLoopingLayerOfAStillAndAClipDrawsEachPassAndHoldsOneStillTexture() =
+    runTest {
+      val video = MediaSource.ofBytes(makeClip(SIDE, SIDE, LOOP_SPAN, RATE) { _, _ -> TOP })
+      val layer =
+        Track(
+          listOf(Clip(flat(WIDE, hold = LOOP_STILL_HOLD)), Clip(video)),
+          looping = true,
+          placement = LayerPlacement(WIDE),
+        )
+      val composition =
+        Composition(tracks = listOf(Track(listOf(Clip(primary()))), layer), audio = AudioSpec.Remove)
+
+      val frames = framesOf(composition)
+      listOf(1 to OVER, 5 to TOP, 9 to OVER, 13 to TOP, 17 to OVER).forEach { (slot, colour) ->
+        withClue("pass slot $slot") { frames[slot].pixel(CENTRE, CENTRE).isNear(colour, ENCODE) shouldBe true }
+      }
+
+      val render = renderOf(composition, SPEC)
+      render.layers
+        .first()
+        .clips
+        .count { it.source is MediaSource.Image } shouldBe LOOP_PASSES
+      val stills = StillSamples(render.textureSide)
+      val sources = SourceCache()
+      var compositor: BrowserCompositor? = null
+      val pipeline =
+        BrowserPipeline(render, sources, stills, compositorOf = {
+          BrowserCompositor
+            .create(render.width, render.height, render.fill, render.hdrTransfer)
+            .also { compositor = it }
+        })
+      try {
+        pipeline.run { _, _ -> }
+      } finally {
+        sources.close()
+      }
+
+      stills.held shouldBe 0
+      (stills.decodes <= LOOP_PASSES).shouldBe(true)
       compositor.shouldNotBeNull().peakStillTextures shouldBe 1
     }
 
@@ -462,6 +505,9 @@ class BrowserStillLayerMediaTest {
     const val PRIMARY_FRAMES = 20
     const val HELD_FRAMES = 25
     const val LAYER_STILLS = 20
+    const val LOOP_SPAN = 4
+    const val LOOP_PASSES = 3
+    val LOOP_STILL_HOLD = 160.milliseconds
     const val MIDDLE_SLOT = 10
     const val CENTRE = 32
     const val FRINGE = 1

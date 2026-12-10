@@ -30,7 +30,6 @@ import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
 import dev.jordond.filmstrip.transform.internal.copy.withFallbackCopyPackets
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
-import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -56,7 +55,7 @@ internal class BrowserPlanner(
       supportsCopy = true,
       canToneMap = true,
       transitionLimit = ::browserTransitionLimit,
-      layerLimit = ::layerLimit,
+      layerLimit = { null },
       hdrLadder = listOf(VideoCodec.Vp9),
       containers = BROWSER_CONTAINERS,
     )

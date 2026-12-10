@@ -323,7 +323,9 @@ public class BrowserPreview internal constructor(
     return render.layerSlotsAt(written).map { (layer, slot) ->
       val frame = take(slot) ?: return null
       taken += frame
-      LayerSide(layer, frame.clip, frame.sample)
+      val behind = slot.partner?.let { take(it) ?: return null }
+      behind?.let { taken += it }
+      LayerSide(layer, frame.clip, frame.sample, behind?.let { TransitionSide(it.clip, it.sample) })
     }
   }
 

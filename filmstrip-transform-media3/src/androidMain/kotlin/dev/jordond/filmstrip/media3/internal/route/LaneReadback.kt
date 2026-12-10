@@ -14,6 +14,7 @@ import androidx.media3.effect.GlShaderProgram
 import androidx.media3.effect.LaneMixDrawer
 import androidx.media3.effect.LayerMixDrawer
 import androidx.media3.effect.PassthroughShaderProgram
+import dev.jordond.filmstrip.media.HdrTransfer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -58,8 +59,7 @@ internal class LaneCapture(
 
 internal class LaneMix(
   private val picture: LanePicture,
-  private val lanes: LaneCompositorSettings,
-  private val slot: Long,
+  private val drawAt: (width: Int, height: Int) -> LaneDraw,
 ) : GlEffect {
   override fun toGlShaderProgram(
     context: Context,
@@ -87,7 +87,7 @@ internal class LaneMix(
         drawer.draw(
           inputTexId,
           lower.textureOf(partner),
-          lanes.drawAt(slot, partner.width, partner.height),
+          drawAt(partner.width, partner.height),
           partner.width,
           partner.height,
         )
@@ -107,6 +107,7 @@ internal class LaneMix(
 internal class LayerMix(
   private val picture: LanePicture,
   val draw: LayerDraw,
+  val transfer: HdrTransfer? = null,
 ) : GlEffect {
   override fun toGlShaderProgram(
     context: Context,
@@ -116,7 +117,7 @@ internal class LayerMix(
   private inner class MixProgram(
     private val hdr: Boolean,
   ) : BaseGlShaderProgram(hdr, 1) {
-    private val drawer = LayerMixDrawer()
+    private val drawer = LayerMixDrawer(hdr)
     private val layer = UploadedPicture()
 
     override fun configure(
@@ -131,7 +132,14 @@ internal class LayerMix(
       val captured = picture.captured ?: throw VideoFrameProcessingException(NO_LAYER)
       if (captured.hdr != hdr) throw VideoFrameProcessingException(LAYER_RANGE)
       try {
-        drawer.draw(inputTexId, layer.textureOf(captured), draw, captured.width, captured.height)
+        drawer.draw(
+          inputTexId,
+          layer.textureOf(captured),
+          draw,
+          captured.width,
+          captured.height,
+          transfer = transfer.takeIf { hdr },
+        )
       } catch (failure: GlUtil.GlException) {
         throw VideoFrameProcessingException.from(failure)
       }

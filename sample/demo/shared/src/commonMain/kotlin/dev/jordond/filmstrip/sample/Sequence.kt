@@ -22,7 +22,6 @@ import dev.jordond.filmstrip.edit.Transition
 import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.effectsOf
-import dev.jordond.filmstrip.edit.transitionLeadOf
 import dev.jordond.filmstrip.effect.canonicalOrder
 import dev.jordond.filmstrip.effects.geometry.kenBurns
 import dev.jordond.filmstrip.geometry.NormalizedRect
@@ -360,8 +359,7 @@ public class Sequence {
   ): Clip =
     edit
       .clip(trimmed = trimmed, open = open, panned = panned)
-      .withTransitionIn(edit.transition)
-      .withTransitionOut(edit.transitionOut.takeIf { edit === playable.lastOrNull() })
+      .withEdgesOf(edit, last = edit === playable.lastOrNull())
 
   fun clipStarts(): List<Duration> {
     val measured = items.filter { it.failure == null && it.duration != null }
@@ -378,23 +376,9 @@ public class Sequence {
     }
   }
 
-  fun transitionRoom(id: ClipId): Duration {
-    val clips = playable
-    val index = clips.indexOfFirst { it.id == id }
-    val length = clips.getOrNull(index)?.duration ?: return Duration.ZERO
-    val following = clips.getOrNull(index + 1)
-    val tail = transitionLeadOf(if (following == null) clips[index].transitionOut else following.transition)
-    val before = clips.getOrNull(index - 1)
-    val beforeRoom =
-      before?.let { (it.duration ?: Duration.ZERO) - transitionLeadOf(it.transition) } ?: length
-    return minOf(length - tail, beforeRoom).coerceAtLeast(Duration.ZERO)
-  }
+  fun transitionRoom(id: ClipId): Duration = transitionRoomOf(playable, id)
 
-  fun transitionOutRoom(id: ClipId): Duration {
-    val clip = playable.firstOrNull { it.id == id } ?: return Duration.ZERO
-    val length = clip.duration ?: return Duration.ZERO
-    return (length - transitionLeadOf(clip.transition)).coerceAtLeast(Duration.ZERO)
-  }
+  fun transitionOutRoom(id: ClipId): Duration = transitionOutRoomOf(playable, id)
 
   fun startOf(id: ClipId): Duration? = items.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { clipStarts()[it] }
 

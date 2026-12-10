@@ -46,8 +46,6 @@ import dev.jordond.filmstrip.test.OrientedPictures
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
-import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_LOOPING_PENDING
-import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_TRANSITIONS_PENDING
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedBetween
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import io.kotest.assertions.withClue
@@ -320,23 +318,26 @@ class PlannerTest : PlannerCase() {
   }
 
   @Test
-  fun `refuses a looping layer of stills and a transition on one`() {
+  fun `plans a looping layer of stills and a transition on one`() {
     val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 1_000.milliseconds)
     val stillInfo = imageMediaInfoOf(Size(1920, 1080), EXIF_ORIENTATION_NORMAL, "png", 1_000.milliseconds)
     val dissolved = Clip(still).withTransitionIn(Transition(TransitionKind.Dissolve, 200.milliseconds))
     val looping = Composition(listOf(Track(listOf(Clip(landscape))), Track(listOf(Clip(still)), looping = true)))
     val transitioned = Composition(listOf(Track(listOf(Clip(landscape))), Track(listOf(Clip(still), dissolved))))
 
-    listOf(looping to LAYER_LOOPING_PENDING, transitioned to LAYER_TRANSITIONS_PENDING).forEach { (composition, why) ->
+    listOf(looping, transitioned).forEach { composition ->
       val ask = Ask(ExportSpec(), device(), infos + (still to stillInfo), undecodable = emptyMap())
 
-      planner(toolchain(CATALOGUE_FILTERS + setOf("loop", "sidedata")))
-        .lower(composition, ask)
+      val planner = planner(toolchain(CATALOGUE_FILTERS + setOf("loop", "sidedata", "blend")))
+      val stills =
+        planner.stillAsksOf(composition, ask).associateWith {
+          ReadStill(ImageSource.ofPath("/photos/one.png"), Size(1920, 1080), PictureOrientation.Normal)
+        }
+
+      planner
+        .lower(composition, ask, stills = stills)
         .verdict
-        .shouldBeInstanceOf<Verdict.Incapable>()
-        .reasons
-        .single()
-        .message shouldBe why
+        .shouldBeInstanceOf<Verdict.Capable>()
     }
   }
 

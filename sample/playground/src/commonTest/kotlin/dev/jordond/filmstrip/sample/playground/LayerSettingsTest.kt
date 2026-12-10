@@ -1,11 +1,14 @@
-@file:OptIn(InternalFilmstripApi::class)
+@file:OptIn(InternalFilmstripApi::class, ExperimentalFilmstripApi::class)
 
 package dev.jordond.filmstrip.sample.playground
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.TransitionEdge
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -13,6 +16,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class LayerSettingsTest {
@@ -60,5 +64,50 @@ class LayerSettingsTest {
     code shouldNotContain "start("
     code shouldNotContain "opacity"
     code shouldContain "placement(NormalizedRect(0f, 0f, 1f, 1f))"
+  }
+
+  @Test
+  fun `the edit puts the chosen transitions on the layer's clip and none on the primary`() {
+    val settings =
+      LayerSettings(
+        transitionIn = TransitionSettings(TransitionChoice.Wipe, TransitionEdge.Top),
+        transitionOut = TransitionSettings(TransitionChoice.Dissolve, duration = 500.milliseconds),
+      )
+
+    val edit = layersEdit(primary, layer, settings)
+
+    val clip = edit.tracks[1].clips.single()
+    clip.transitionIn?.kind shouldBe TransitionKind.Wipe(TransitionEdge.Top)
+    clip.transitionOut?.kind shouldBe TransitionKind.Dissolve
+    clip.transitionOut?.duration shouldBe 500.milliseconds
+    edit.tracks[0]
+      .clips
+      .single()
+      .transitionIn shouldBe null
+  }
+
+  @Test
+  fun `the code names a layer's edges through the transition code`() {
+    val code =
+      codeText(
+        layersCode(
+          LayerSettings(
+            transitionIn = TransitionSettings(TransitionChoice.Slide, TransitionEdge.End),
+            transitionOut = TransitionSettings(TransitionChoice.FadeThrough, duration = 500.milliseconds),
+          ),
+        ),
+      )
+
+    code shouldContain "transitionIn(TransitionKind.Slide(TransitionEdge.End), 1.seconds)"
+    code shouldContain "transitionOut(TransitionKind.FadeThrough(ArgbColor.Black), 500.milliseconds)"
+    code shouldContain "Needs @OptIn"
+  }
+
+  @Test
+  fun `the code names no edge for a layer without transitions`() {
+    val code = codeText(layersCode(LayerSettings()))
+
+    code shouldNotContain "transitionIn"
+    code shouldNotContain "transitionOut"
   }
 }

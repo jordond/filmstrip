@@ -29,7 +29,18 @@ internal fun BrowserRender.layerSlotsAt(written: Long): List<Pair<RenderedLayer,
   layers.withIndex().mapNotNull { (index, layer) ->
     if (!layer.draws) return@mapNotNull null
     val clip = layer.clipAt(written) ?: return@mapNotNull null
-    layer to PreviewSlot(this, ClipKey(index + 1, layer.clips.indexOf(clip)), clip, written - clip.firstSlot)
+    val edge = clip.transitionIn?.takeIf { written in it.slots }
+    val other = (edge?.partner as? TransitionPartner.Clip)?.let { layer.clipOfTrackIndex(it.index) }
+    val outgoing =
+      other?.let { PreviewSlot(this, ClipKey(index + 1, layer.clips.indexOf(it)), it, written - it.firstSlot) }
+    layer to
+      PreviewSlot(
+        this,
+        ClipKey(index + 1, layer.clips.indexOf(clip)),
+        clip,
+        written - clip.firstSlot,
+        partner = outgoing,
+      )
   }
 
 internal fun BrowserRender.writtenSlotOf(position: Duration): Long =

@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.GraphLowering
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedKey
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedAsks
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedReadOf
@@ -124,19 +125,20 @@ abstract class GraphLoweringCase {
     negotiated: ResolvedComposition,
     read: PassRead = WHOLE_PASS,
     soundRead: PassRead = read,
-  ): Map<Int, LoopedSource> =
+  ): Map<LoopedKey, LoopedSource> =
     negotiated.loopedAsks().associate { ask ->
       val laid = loopedReadOf(LOOPED_PATH, ask.laysPicture, ask.sourceLength, read)
       val sound =
         ask.sound?.let {
           loopedReadOf(LOOPED_PATH, it.readsSound, ask.sourceLength, soundRead, PassStream.Sound(it.ordinal + 1))
         }
-      ask.sourceIndex to LoopedSource(laid, sound)
+      ask.key to LoopedSource(laid, sound)
     }
 
   internal fun loopingTrack(
     codec: String = "avc1",
     alpha: Boolean = false,
+    content: TrackContent = TrackContent.AudioAndVideo,
   ): ResolvedTrack {
     val clips =
       passesCovering(listOf(A_LENGTH, B_LENGTH), RUN).map { pass ->
@@ -150,7 +152,7 @@ abstract class GraphLoweringCase {
         )
       }
     return ResolvedTrack(
-      content = TrackContent.AudioAndVideo,
+      content = content,
       looping = true,
       start = Duration.ZERO,
       clips = clips,

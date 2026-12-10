@@ -62,7 +62,7 @@ class PassPacketReadTest {
   fun `a looping clip whose path holds a line break is refused`() =
     runTest {
       val source = MediaSource.ofPath("clip.mp4")
-      val ask = LoopedAsk(source, 0, null, listOf(true, true), 4.seconds, OPENING, END)
+      val ask = LoopedAsk(0, source, 0, null, listOf(true, true), 4.seconds, OPENING, END)
 
       val reads = runtime.loopedReadsOf(toolchain("exit 1"), listOf(ask)) { "/media/two\nlines.mp4" }
 

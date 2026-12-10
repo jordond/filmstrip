@@ -30,6 +30,11 @@ internal class UnderFillStage private constructor(
     height: Int,
   ): JsAny = frames.read(width, height).framebuffer
 
+  fun picture(
+    width: Int,
+    height: Int,
+  ): JsAny = frames.read(width, height).texture
+
   fun run(
     shaderPass: ShaderPass,
     passes: List<WebGlPass>,

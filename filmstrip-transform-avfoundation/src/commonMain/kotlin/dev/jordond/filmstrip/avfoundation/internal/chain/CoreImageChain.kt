@@ -17,8 +17,12 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.transform.internal.LayerEdgeSense
+import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.geometry.derivesFromFrame
+import dev.jordond.filmstrip.transform.internal.geometry.inWholePixelsOf
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
+import dev.jordond.filmstrip.transform.internal.layerEdgeWeightOf
 import dev.jordond.filmstrip.transform.internal.layerWeightOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
@@ -264,10 +268,61 @@ internal class CoreImageChain(
   ): CIImage =
     state
       .layersAt(time)
-      .fold(fadedAt(state, spans, slot)) { running, layer -> running.withLayer(state, layer, sourceOf(layer), time) }
+      .groupBy { it.track }
+      .values
+      .fold(fadedAt(state, spans, slot)) { running, group -> running.withLayer(state, group, sourceOf, time) }
       .stepped(state.resolved.effectsOverFill, frame)
 
   private fun CIImage.withLayer(
+    state: ChainSnapshot,
+    group: List<ClipSpan>,
+    sourceOf: (ClipSpan?) -> CIImage,
+    time: Duration,
+  ): CIImage {
+    val layer = checkNotNull(group.first().layer)
+    val size = state.output.size
+    val scissor = layer.pixelRectIn(size)
+    val slot = outputSlotOf(time, state.output.frameRate)
+    val pair = group.dissolvingPair()
+    var image =
+      if (pair == null) {
+        group.map { layerSide(state, it, sourceOf(it), time) }.reduce { under, over ->
+          over.imageByCompositingOverImage(under)
+        }
+      } else {
+        val (outgoing, incoming) = pair
+        val edge = checkNotNull(incoming.transitionIn)
+        val progress = transitionProgressAt(slot.coerceInto(edge.slots), edge.slots, edge.easing)
+        val to = layerSide(state, incoming, sourceOf(incoming), time)
+        if (progress >= 1.0) {
+          to
+        } else {
+          layerSide(state, outgoing, sourceOf(outgoing), time).mixedInRect(to, edge, progress, scissor, state)
+        }
+      }
+    group.firstNotNullOfOrNull { span -> span.colourEdgeAt(slot)?.let { span to it } }?.let { (span, edge) ->
+      image = image.throughColour(span, edge, slot, scissor, state)
+    }
+    var weight = layerWeightOf(layer.opacity)
+    group.firstNotNullOfOrNull { span -> span.beneathEdgeAt(slot)?.let { span to it } }?.let { (span, edge) ->
+      val progress = transitionProgressAt(slot, edge.slots, edge.easing)
+      val sense = if (edge === span.transitionIn) LayerEdgeSense.In else LayerEdgeSense.Out
+      if (edge.kind == TransitionKind.Dissolve) {
+        weight = layerEdgeWeightOf(layer.opacity.toDouble(), edge.kind, sense, progress)
+      } else {
+        image = image.cutToEdge(edge.kind, sense, progress, scissor, size)
+      }
+    }
+    val transfer = state.encodedTransfer
+    if (transfer != null) return layeredInLight(image, weight, scissor.inCoreImage(size), transfer)
+    return blendedInCodes(image) { over ->
+      over
+        .imageByApplyingFilter("CIColorMatrix", mapOf("inputAVector" to CIVector.vectorWithX(0.0, 0.0, 0.0, weight)))
+        .imageByCompositingOverImage(this)
+    }
+  }
+
+  private fun layerSide(
     state: ChainSnapshot,
     span: ClipSpan,
     source: CIImage,
@@ -276,29 +331,31 @@ internal class CoreImageChain(
     val layer = checkNotNull(span.layer)
     val size = state.output.size
     val image = picture(state, span, source).throughChain(span, FrameInfo(span.attributes, time), Fill.Black)
-    val scissor = layer.pixelRectIn(size)
-    val laid =
-      image
-        .laidAt(size, span.drawnRect)
-        .imageByCroppingToRect(
-          CGRectMake(
-            scissor.left.toDouble(),
-            (size.height - scissor.bottom).toDouble(),
-            scissor.width.toDouble(),
-            scissor.height.toDouble(),
-          ),
-        )
-    val graded =
-      laid.stepped(
-        state.resolved.effectsUnderFill,
-        FrameInfo(state.compositionAttributes, time),
-        layout = CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
-      )
-    val weight = layerWeightOf(layer.opacity)
-    return blendedInCodes(graded) { over ->
-      over
-        .imageByApplyingFilter("CIColorMatrix", mapOf("inputAVector" to CIVector.vectorWithX(0.0, 0.0, 0.0, weight)))
-        .imageByCompositingOverImage(this)
+    val drawn = span.drawnRect.inWholePixelsOf(size).normalizedIn(size)
+    val laid = image.laidAt(size, drawn).imageByCroppingToRect(layer.pixelRectIn(size).inCoreImage(size))
+    return laid.stepped(
+      state.resolved.effectsUnderFill,
+      FrameInfo(state.compositionAttributes, time),
+      layout = CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
+    )
+  }
+
+  private fun CIImage.throughColour(
+    span: ClipSpan,
+    edge: ResolvedTransition,
+    slot: Long,
+    scissor: PixelRect,
+    state: ChainSnapshot,
+  ): CIImage {
+    val colour = (edge.partner as TransitionPartner.Colour).color
+    val target =
+      CIImage(color = fillCIColor(colour, state.encodedTransfer))
+        .imageByCroppingToRect(scissor.inCoreImage(state.output.size))
+    val progress = transitionProgressAt(slot, edge.slots, edge.easing)
+    return if (edge === span.transitionIn) {
+      target.mixedInRect(this, edge, progress, scissor, state)
+    } else {
+      mixedInRect(target, edge, progress, scissor, state)
     }
   }
 
@@ -381,7 +438,7 @@ private fun ClipSpan.colourEdgeAt(slot: Long): ResolvedTransition? =
   listOfNotNull(transitionIn, transitionOut).firstOrNull { slot in it.slots && it.partner is TransitionPartner.Colour }
 
 @OptIn(ExperimentalForeignApi::class, ExperimentalFilmstripApi::class)
-private fun CIImage.mixedInto(
+internal fun CIImage.mixedInto(
   later: CIImage,
   edge: ResolvedTransition,
   progress: Double,
@@ -406,8 +463,10 @@ private fun CIImage.mixedInto(
     }
   }
 
-private fun ChainSnapshot.dissolvingAt(time: Duration): Pair<ClipSpan, ClipSpan>? {
-  val covering = spansAt(time)
+private fun ChainSnapshot.dissolvingAt(time: Duration): Pair<ClipSpan, ClipSpan>? = spansAt(time).dissolvingPair()
+
+private fun List<ClipSpan>.dissolvingPair(): Pair<ClipSpan, ClipSpan>? {
+  val covering = this
   covering.forEach { incoming ->
     val edge = incoming.transitionIn?.takeIf { it.partner is TransitionPartner.Clip } ?: return@forEach
     val outgoing = covering.firstOrNull { it !== incoming && it.transitionOut.mixesClipOver(edge.slots) }

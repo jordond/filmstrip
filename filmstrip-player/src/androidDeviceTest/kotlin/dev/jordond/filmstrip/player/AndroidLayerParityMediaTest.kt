@@ -8,6 +8,7 @@ import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
@@ -24,6 +25,7 @@ import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
+import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -202,13 +204,24 @@ class AndroidLayerParityMediaTest : LayerParityContractTest(AndroidLayerParity) 
 }
 
 private object AndroidLayerParity : ClipParityBackend by AndroidClipParity {
+  private val keyFrameSlot: Long get() = keyFrameIntervalOf(ExportSpec(), AndroidClipParity.frameRate).toLong()
+
   override fun minSsimAt(slot: Long): Double =
-    if (slot == PLAIN_CLIP_DIP_SLOT) {
-      minOf(AndroidClipParity.minSsimAt(slot), PLAIN_CLIP_DIP_MIN_SSIM)
-    } else {
-      AndroidClipParity.minSsimAt(slot)
+    when (slot) {
+      PLAIN_CLIP_DIP_SLOT -> {
+        minOf(AndroidClipParity.minSsimAt(slot), PLAIN_CLIP_DIP_MIN_SSIM)
+      }
+      in keyFrameSlot - SLOTS_BEFORE_KEY_FRAME..keyFrameSlot + SLOTS_AFTER_KEY_FRAME -> {
+        minOf(AndroidClipParity.minSsimAt(slot), ENCODER_KEY_FRAME_MIN_SSIM)
+      }
+      else -> {
+        AndroidClipParity.minSsimAt(slot)
+      }
     }
 }
 
 private const val PLAIN_CLIP_DIP_SLOT = 15L
 private const val PLAIN_CLIP_DIP_MIN_SSIM = 0.97
+private const val SLOTS_BEFORE_KEY_FRAME = 1L
+private const val SLOTS_AFTER_KEY_FRAME = 4L
+private const val ENCODER_KEY_FRAME_MIN_SSIM = 0.96

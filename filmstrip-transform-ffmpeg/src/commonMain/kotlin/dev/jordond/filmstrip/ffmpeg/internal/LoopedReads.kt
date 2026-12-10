@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg.internal
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedAsk
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedKey
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.isListable
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.listablePath
@@ -16,7 +17,7 @@ import dev.jordond.filmstrip.media.describe
 
 internal sealed interface LoopedReads {
   class Read(
-    val bySourceIndex: Map<Int, LoopedSource>,
+    val byKey: Map<LoopedKey, LoopedSource>,
   ) : LoopedReads
 
   class Refused(
@@ -29,7 +30,7 @@ internal suspend fun FfmpegRuntime.loopedReadsOf(
   asks: List<LoopedAsk>,
   pathOf: suspend (MediaSource) -> String?,
 ): LoopedReads {
-  val reads = mutableMapOf<Int, LoopedSource>()
+  val reads = mutableMapOf<LoopedKey, LoopedSource>()
   for (ask in asks) {
     val path = pathOf(ask.source) ?: continue
     if (!isListable(listablePath(path))) {
@@ -80,7 +81,7 @@ internal suspend fun FfmpegRuntime.loopedReadsOf(
           }
         }
       }
-    reads[ask.sourceIndex] =
+    reads[ask.key] =
       LoopedSource(
         read = loopedReadOf(listablePath(path), ask.laysPicture, ask.sourceLength, pass),
         sound = sound,

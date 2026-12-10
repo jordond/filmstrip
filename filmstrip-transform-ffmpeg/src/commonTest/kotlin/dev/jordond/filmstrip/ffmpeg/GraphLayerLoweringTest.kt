@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg
 import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.color.Brightness
@@ -17,12 +18,15 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.solidMediaInfoOf
+import dev.jordond.filmstrip.test.everyTransitionKind
 import dev.jordond.filmstrip.transform.internal.layerWeightOf
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.layerSlotsOf
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeSortedWith
 import io.kotest.matchers.comparables.shouldBeLessThan
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -31,6 +35,7 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.test.fail
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -264,6 +269,157 @@ class GraphLayerLoweringTest : PlannerCase() {
       .reasons
       .single()
       .message shouldContain "blend"
+  }
+
+  @Test
+  fun `a layer and the primary each with a dissolve share one graph with unique labels`() {
+    val read =
+      lowered(
+        compositionOf {
+          clip(landscape)
+          clip(landscape) { transitionIn(TransitionKind.Dissolve, 500.milliseconds) }
+          track {
+            placement(RECT)
+            clip(portrait)
+            clip(portrait) { transitionIn(TransitionKind.Dissolve, 500.milliseconds) }
+          }
+        },
+      )
+
+    val labels = Regex("\\[([a-z0-9]+)\\]").findAll(read.graph).map { it.groupValues[1] }.toList()
+    val produced = Regex("\\[([a-z0-9]+)\\](?=[;\\n]|$)").findAll(read.graph).map { it.groupValues[1] }.toList()
+    produced.size shouldBe produced.toSet().size
+    labels.any { it.startsWith("l1") } shouldBe true
+    read.graph shouldContain "[l1mix]"
+  }
+
+  @Test
+  fun `a layer clip with a dissolve in names its own lane labels`() {
+    val read =
+      lowered(
+        compositionOf {
+          clip(landscape)
+          track {
+            placement(RECT)
+            clip(portrait)
+            clip(portrait) { transitionIn(TransitionKind.Dissolve, 500.milliseconds) }
+          }
+        },
+      )
+
+    read.graph shouldContain "[l1d"
+    read.graph shouldNotContain "[vd"
+  }
+
+  @Test
+  fun `a layer that starts late dissolves after the lead`() {
+    val read =
+      lowered(
+        compositionOf {
+          clip(landscape)
+          track {
+            start(1.seconds)
+            placement(RECT)
+            clip(portrait)
+            clip(portrait) { transitionIn(TransitionKind.Dissolve, 500.milliseconds) }
+          }
+        },
+      )
+
+    read.written("l1dismain") shouldBeGreaterThan read.written("l1lead")
+  }
+
+  @Test
+  fun `a layer that starts late mixes its colour edge after the lead`() {
+    val read =
+      lowered(
+        compositionOf {
+          clip(landscape)
+          track {
+            start(1.seconds)
+            placement(RECT)
+            clip(portrait) { transitionIn(TransitionKind.FadeThrough(ArgbColor(0xFF000000)), 500.milliseconds) }
+          }
+        },
+      )
+
+    read.written("vmixin") shouldBeGreaterThan read.written("l1lead")
+  }
+
+  @Test
+  fun `a layer edge lowers to one chain however long it runs`() {
+    fun chainsOf(edge: Duration): Int =
+      lowered(
+        compositionOf {
+          clip(landscape)
+          track {
+            placement(RECT)
+            clip(portrait) { transitionIn(TransitionKind.Slide(TransitionEdge.Start), edge) }
+          }
+        },
+      ).graph.split(';').size
+
+    chainsOf(1.seconds) shouldBe chainsOf(500.milliseconds)
+  }
+
+  @Test
+  fun `every transition kind lowers at a layer's first and last edge`() {
+    everyTransitionKind.forEach { kind ->
+      listOf(true, false).forEach { opening ->
+        val composition =
+          compositionOf {
+            clip(landscape)
+            track {
+              placement(RECT)
+              clip(portrait) {
+                if (opening) transitionIn(kind, 500.milliseconds) else transitionOut(kind, 500.milliseconds)
+              }
+            }
+          }
+
+        withClue("$kind ${if (opening) "in" else "out"}") { lowered(composition).graph shouldContain "[l1mix]" }
+      }
+    }
+  }
+
+  @Test
+  fun `a beneath wipe cuts the layer with one geq over the edge and no colour input`() {
+    val read =
+      lowered(
+        compositionOf {
+          clip(landscape)
+          track {
+            placement(RECT)
+            clip(portrait) { transitionIn(TransitionKind.Wipe(TransitionEdge.Start), 500.milliseconds) }
+          }
+        },
+      )
+
+    read.graph shouldContain "geq="
+    read.graph shouldNotContain "crop="
+    read.graph shouldContain "[l1edged]"
+  }
+
+  @Test
+  fun `a beneath dissolve weighs only its own slots and the rest of the layer keeps its steady weight`() {
+    val read =
+      lowered(
+        compositionOf {
+          clip(landscape)
+          track {
+            placement(RECT)
+            clip(landscape) { transitionIn(TransitionKind.Dissolve, 500.milliseconds) }
+          }
+        },
+      )
+
+    val blends = read.graph.split(';').filter { it.contains("blend=all_expr=") }
+    blends.size shouldBe 2
+    val (steady, edge) = blends
+    steady shouldContain "not("
+    steady shouldNotContain "lerp"
+    edge shouldNotContain "not("
+    edge shouldContain "between("
   }
 
   private companion object {

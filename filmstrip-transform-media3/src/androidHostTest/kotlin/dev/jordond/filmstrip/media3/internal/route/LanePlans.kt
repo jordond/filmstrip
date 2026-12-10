@@ -110,18 +110,25 @@ internal object LanePlans {
     slots: LongRange,
     partner: Int = 0,
     colour: Boolean = false,
+    beneath: Boolean = false,
   ) = ResolvedTransition(
     kind = kind,
     window = TimeRange.of(outputSlotTime(slots.first, RATE), outputSlotTime(slots.last + 1, RATE)),
     slots = slots,
     easing = EASING,
-    partner = if (colour) TransitionPartner.Colour(ArgbColor.Black) else TransitionPartner.Clip(partner),
+    partner =
+      when {
+        beneath -> TransitionPartner.Beneath
+        colour -> TransitionPartner.Colour(ArgbColor.Black)
+        else -> TransitionPartner.Clip(partner)
+      },
   )
 
   fun clip(
     slots: LongRange,
     lane: Int,
     transitionIn: ResolvedTransition? = null,
+    transitionOut: ResolvedTransition? = null,
     display: Size = FRAME,
     placement: ClipPlacement = ClipPlacement.Filling,
     still: Boolean = false,
@@ -172,6 +179,7 @@ internal object LanePlans {
       sourceIndex = 0,
       lane = lane,
       transitionIn = transitionIn,
+      transitionOut = transitionOut,
       placement = placement,
     )
   }
@@ -186,6 +194,19 @@ internal object LanePlans {
       looping = false,
       start = outputSlotTime(slots.first, RATE),
       clips = listOf(clip(slots, lane = 0, still = still)),
+      layer = ResolvedLayer(NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f), opacity),
+    )
+
+  fun edgedLayerTrack(
+    opacity: Float,
+    clips: List<ResolvedClip>,
+    looping: Boolean = false,
+  ): ResolvedTrack =
+    ResolvedTrack(
+      content = TrackContent.Video,
+      looping = looping,
+      start = clips.first().span.start,
+      clips = clips,
       layer = ResolvedLayer(NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f), opacity),
     )
 

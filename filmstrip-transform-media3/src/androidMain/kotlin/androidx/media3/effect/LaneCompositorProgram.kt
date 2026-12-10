@@ -36,8 +36,8 @@ internal class LaneCompositorProgram(
   private val objects: GlObjectsProvider,
 ) : GlTextureFrameCompositor.CompositorGlProgram {
   private val drawer = LaneMixDrawer(highPrecision)
-  private val layerDrawer = LayerMixDrawer()
-  private val runs = arrayOfNulls<GlTextureInfo>(2)
+  private val layerDrawer = LayerMixDrawer(highPrecision)
+  private val runs = arrayOfNulls<GlTextureInfo>(RUN_COUNT)
 
   override fun drawFrame(
     framesToComposite: List<GlTextureFrame>,
@@ -52,21 +52,41 @@ internal class LaneCompositorProgram(
     val width = outputTexture.width
     val height = outputTexture.height
     val draw = settings.laneDrawAt(reference.presentationTimeUs, width, height)
+    val transfer = (settings as? LaneCompositorSettings)?.transfer.takeIf { highPrecision }
     val layers =
       (settings as? LaneCompositorSettings)
         ?.layerDrawsAt(reference.presentationTimeUs)
-        ?.mapNotNull { layer -> sequences[layer.sequence]?.let { layer to it.glTextureInfo } }
-        .orEmpty()
+        ?.mapNotNull { layer ->
+          val lanes =
+            sequences[layer.sequence]?.glTextureInfo to layer.secondSequence?.let { sequences[it]?.glTextureInfo }
+          if (lanes.first == null && lanes.second == null) null else layer to lanes
+        }.orEmpty()
 
     var target = if (layers.isEmpty()) outputTexture else run(0, width, height)
     focus(target)
     drawer.draw(first.texId, second.texId, draw, width, height)
-    layers.forEachIndexed { index, (layer, texture) ->
+    layers.forEachIndexed { index, (layer, lanes) ->
       val below = target
-      target = if (index == layers.lastIndex) outputTexture else run((index + 1) % runs.size, width, height)
+      val picture = layerPicture(layer, lanes.first, lanes.second, width, height)
+      target = if (index == layers.lastIndex) outputTexture else run((index + 1) % LAYER_TARGETS, width, height)
       focus(target)
-      layerDrawer.draw(below.texId, texture.texId, layer, width, height, index)
+      layerDrawer.draw(below.texId, picture, layer, width, height, index, transfer)
     }
+  }
+
+  private fun layerPicture(
+    layer: LayerDraw,
+    first: GlTextureInfo?,
+    second: GlTextureInfo?,
+    width: Int,
+    height: Int,
+  ): Int {
+    val lanes = layer.lanes
+    if (first == null || second == null || lanes == null) return checkNotNull(first ?: second).texId
+    if (lanes.mode == LaneDrawMode.Show) return if (lanes.shownLane == FIRST_LANE) first.texId else second.texId
+    focus(run(LAYER_RUN, width, height))
+    drawer.draw(first.texId, second.texId, lanes, width, height)
+    return run(LAYER_RUN, width, height).texId
   }
 
   override fun release() {
@@ -105,8 +125,10 @@ internal class LaneCompositorProgram(
   }
 }
 
-internal class LayerMixDrawer {
-  private var program: GlProgram? = null
+internal class LayerMixDrawer(
+  private val highPrecision: Boolean = false,
+) {
+  private val programs = HashMap<HdrTransfer?, GlProgram>()
   private val tables = ArrayList<StepsTable>()
 
   fun draw(
@@ -116,13 +138,25 @@ internal class LayerMixDrawer {
     width: Int,
     height: Int,
     index: Int = 0,
+    transfer: HdrTransfer? = null,
   ) {
-    val program = program ?: layerProgram().also { program = it }
+    val program = programs.getOrPut(transfer) { layerProgram(transfer) }
     GLES20.glDisable(GLES20.GL_BLEND)
     program.use()
     program.setSamplerTexIdUniform("uBelow", below, BELOW_UNIT)
     program.setSamplerTexIdUniform("uLayer", layer, LAYER_UNIT)
-    program.setSamplerTexIdUniform("uSteps", stepsTexture(index, draw.opacity), STEPS_UNIT)
+    program.setSamplerTexIdUniform(
+      "uSteps",
+      if (highPrecision) below else stepsTexture(index, draw.opacity),
+      STEPS_UNIT,
+    )
+    program.setFloatUniform("uByCodes", if (highPrecision) 0f else 1f)
+    program.setFloatUniform("uWeight", draw.opacity)
+    program.setFloatUniform("uEdgeMode", draw.edge?.mode?.let { it.ordinal + 1f } ?: 0f)
+    program.setFloatUniform("uVertical", if (draw.edge?.vertical == true) 1f else 0f)
+    program.setFloatUniform("uSpanStart", (draw.edge?.span?.start ?: 0).toFloat())
+    program.setFloatUniform("uSpanLength", (draw.edge?.span?.length ?: 0).toFloat())
+    program.setFloatUniform("uShift", (draw.edge?.span?.shift ?: 0).toFloat())
     program.setFloatsUniform("uSize", floatArrayOf(width.toFloat(), height.toFloat()))
     program.setFloatsUniform(
       "uScissor",
@@ -140,16 +174,16 @@ internal class LayerMixDrawer {
 
   fun release() {
     try {
-      program?.delete()
+      programs.values.forEach(GlProgram::delete)
       tables.forEach { GlUtil.deleteTexture(it.texture) }
     } finally {
-      program = null
+      programs.clear()
       tables.clear()
     }
   }
 
-  private fun layerProgram(): GlProgram =
-    GlProgram(FRAME_VERTEX_SHADER, LAYER_MIX_SHADER).apply {
+  private fun layerProgram(transfer: HdrTransfer?): GlProgram =
+    GlProgram(FRAME_VERTEX_SHADER, layerMixShader(laneLightMixGlsl(transfer))).apply {
       setInternalTexturesRequireNearestSampling(true)
       setBufferAttribute(
         "aFramePosition",
@@ -202,7 +236,13 @@ internal class LayerMixDrawer {
   }
 }
 
-internal val LAYER_MIX_SHADER: String =
+private const val LAYER_TARGETS = 2
+
+private const val LAYER_RUN = 2
+
+private const val RUN_COUNT = 3
+
+internal fun layerMixShader(lightMix: String): String =
   """
   #version 100
   precision highp float;
@@ -211,7 +251,15 @@ internal val LAYER_MIX_SHADER: String =
   uniform sampler2D uSteps;
   uniform vec2 uSize;
   uniform vec4 uScissor;
+  uniform float uByCodes;
+  uniform float uWeight;
+  uniform float uEdgeMode;
+  uniform float uVertical;
+  uniform float uSpanStart;
+  uniform float uSpanLength;
+  uniform float uShift;
   varying vec2 vTexSamplingCoord;
+  $lightMix
   vec4 texel(sampler2D frame, vec2 pixel) {
     return texture2D(frame, (pixel + 0.5) / uSize);
   }
@@ -231,12 +279,30 @@ internal val LAYER_MIX_SHADER: String =
       gl_FragColor = below;
       return;
     }
-    vec4 layer = texel(uLayer, pixel);
-    vec3 from = vec3(code(below.r), code(below.g), code(below.b));
-    vec3 to = vec3(code(layer.r), code(layer.g), code(layer.b));
-    float alpha = code(layer.a);
-    vec3 mixed = from + vec3(stepOf(from.r, to.r, alpha), stepOf(from.g, to.g, alpha), stepOf(from.b, to.b, alpha));
-    gl_FragColor = vec4(mixed / 255.0, 1.0);
+    vec2 at = pixel;
+    if (uEdgeMode > 0.5) {
+      float along = uVertical > 0.5 ? row : pixel.x;
+      float start = uVertical > 0.5 ? uScissor.y : uScissor.x;
+      float d = along - start;
+      if (d < uSpanStart || d >= uSpanStart + uSpanLength) {
+        gl_FragColor = below;
+        return;
+      }
+      if (uEdgeMode > 1.5) {
+        float source = along - uShift;
+        at = uVertical > 0.5 ? vec2(pixel.x, uSize.y - 1.0 - source) : vec2(source, pixel.y);
+      }
+    }
+    vec4 layer = texel(uLayer, at);
+    if (uByCodes > 0.5) {
+      vec3 from = vec3(code(below.r), code(below.g), code(below.b));
+      vec3 to = vec3(code(layer.r), code(layer.g), code(layer.b));
+      float alpha = code(layer.a);
+      vec3 mixed = from + vec3(stepOf(from.r, to.r, alpha), stepOf(from.g, to.g, alpha), stepOf(from.b, to.b, alpha));
+      gl_FragColor = vec4(mixed / 255.0, 1.0);
+    } else {
+      gl_FragColor = vec4(mixInLight(below.rgb, layer.rgb, uWeight * layer.a), 1.0);
+    }
   }
   """.trimIndent()
 
@@ -334,6 +400,8 @@ internal class LaneMixDrawer(
     setFloatUniform("uReversed", if (geometry?.reversed == true) 1f else 0f)
     setFloatUniform("uExtent", (geometry?.extentPx ?: width).toFloat())
     setFloatUniform("uEdge", (geometry?.edgePx ?: 0).toFloat())
+    setFloatUniform("uOrigin", (geometry?.originPx ?: 0).toFloat())
+    setFloatUniform("uKeepsAlpha", if (draw.keepsAlpha) 1f else 0f)
   }
 
   private companion object {
@@ -361,6 +429,8 @@ internal fun laneMixShader(lightMix: String): String =
   uniform float uReversed;
   uniform float uExtent;
   uniform float uEdge;
+  uniform float uOrigin;
+  uniform float uKeepsAlpha;
   varying vec2 vTexSamplingCoord;
   $lightMix
   vec4 texel(sampler2D lane, vec2 pixel) {
@@ -377,7 +447,7 @@ internal fun laneMixShader(lightMix: String): String =
     return texture2D(uCodes, at).r;
   }
   vec2 pixelAt(float d, vec2 pixel) {
-    float along = clamp(uReversed > 0.5 ? uExtent - 1.0 - d : d, 0.0, uExtent - 1.0);
+    float along = clamp(uReversed > 0.5 ? uExtent - 1.0 - d : d, 0.0, uExtent - 1.0) + uOrigin;
     return uVertical > 0.5 ? vec2(pixel.x, uSize.y - 1.0 - along) : vec2(along, pixel.y);
   }
   void main() {
@@ -389,15 +459,19 @@ internal fun laneMixShader(lightMix: String): String =
     if (uMode < 1.5) {
       vec4 from = outgoingAt(pixel);
       vec4 to = incomingAt(pixel);
+      float alpha = uKeepsAlpha > 0.5 ? from.a + (to.a - from.a) * uProgress : 1.0;
+      vec3 shownFrom = uKeepsAlpha > 0.5 && from.a <= 0.0 ? to.rgb : from.rgb;
+      vec3 shownTo = uKeepsAlpha > 0.5 && to.a <= 0.0 ? from.rgb : to.rgb;
       if (uByCodes > 0.5) {
-        gl_FragColor = vec4(codeOf(from.r, to.r), codeOf(from.g, to.g), codeOf(from.b, to.b), 1.0);
+        gl_FragColor =
+          vec4(codeOf(shownFrom.r, shownTo.r), codeOf(shownFrom.g, shownTo.g), codeOf(shownFrom.b, shownTo.b), alpha);
       } else {
-        gl_FragColor = vec4(mixInLight(from.rgb, to.rgb, uProgress), 1.0);
+        gl_FragColor = vec4(mixInLight(shownFrom, shownTo, uProgress), alpha);
       }
       return;
     }
     float row = uSize.y - 1.0 - pixel.y;
-    float along = uVertical > 0.5 ? row : pixel.x;
+    float along = (uVertical > 0.5 ? row : pixel.x) - uOrigin;
     float d = uReversed > 0.5 ? uExtent - 1.0 - along : along;
     if (d < uEdge) {
       float shift = uMode > 2.5 ? uExtent - uEdge : 0.0;

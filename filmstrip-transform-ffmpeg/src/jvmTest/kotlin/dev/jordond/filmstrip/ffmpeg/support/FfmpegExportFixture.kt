@@ -140,7 +140,7 @@ internal class FfmpegExportFixture {
       runtime
         .loopedReadsOf(toolchain, planner.loopedAsksOf(composition, settled)) { readablePath(it) }
         .shouldBeInstanceOf<LoopedReads.Read>()
-        .bySourceIndex
+        .byKey
     val stills =
       stillPicturesOf(toolchain, planner.stillAsksOf(composition, settled))
         .shouldBeInstanceOf<StillReads.Read>()

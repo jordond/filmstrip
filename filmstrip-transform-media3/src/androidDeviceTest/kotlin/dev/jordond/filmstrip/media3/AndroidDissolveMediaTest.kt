@@ -349,9 +349,6 @@ class AndroidDissolveMediaTest {
   private companion object {
     const val TAG = "DissolveMix"
 
-    val MEDIA3_RGB_FRAME_LIGHT_MIX_CODES = 1
-    val MEDIA3_RGB_FRAME_LIGHT_MIX_SHARE = 0.001
-
     const val CLIPS = 3
     const val WIDTH = 320
     const val HEIGHT = 180

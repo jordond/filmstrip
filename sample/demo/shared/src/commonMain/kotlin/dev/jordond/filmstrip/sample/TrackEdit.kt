@@ -65,6 +65,10 @@ public class TrackEdit internal constructor(
   val level: AudioLevel
     get() = if (gain == 1f) AudioLevel.Inherit else AudioLevel.Volume(gain)
 
+  fun transitionRoom(id: ClipId): Duration = transitionRoomOf(playable, id)
+
+  fun transitionOutRoom(id: ClipId): Duration = transitionOutRoomOf(playable, id)
+
   internal fun add(clip: ClipEdit) {
     items += clip
   }
@@ -82,7 +86,7 @@ public class TrackEdit internal constructor(
     val layer = placement
     return trackOf(if (layer == null) TrackContent.Audio else TrackContent.AudioAndVideo) {
       layer?.let { placement(it) }
-      playing.forEach { clip(it.clip(open = open)) }
+      playing.forEach { clip(it.clip(open = open).withEdgesOf(it, last = it === playing.last())) }
       start(startSeconds.asSeconds())
       looping(looping)
       fadeIn(fadeInSeconds.asSeconds())

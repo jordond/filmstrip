@@ -59,6 +59,12 @@ public enum class TransitionShape {
    */
   @InternalFilmstripApi
   BetweenVideos,
+
+  /**
+   * Whatever is drawn beneath a layer, which the layer's edge mixes with.
+   */
+  @InternalFilmstripApi
+  OverBeneath,
 }
 
 /**
@@ -114,6 +120,9 @@ internal fun transitionAsksOf(
         is TransitionPartner.Colour -> {
           add(edge, false, TransitionShape.WithColour, clip)
         }
+        TransitionPartner.Beneath -> {
+          add(edge, false, TransitionShape.OverBeneath, clip)
+        }
         is TransitionPartner.Clip -> {
           val other = laid.clips[partner.index]
           val videos = draws && clip.decodesVideo() && other.decodesVideo()
@@ -124,7 +133,7 @@ internal fun transitionAsksOf(
     }
     laid.clips.forEach { clip -> clip.transitionIn?.let { place(clip, it) } }
     laid.clips.forEach { clip ->
-      clip.transitionOut?.takeIf { it.partner is TransitionPartner.Colour }?.let { place(clip, it) }
+      clip.transitionOut?.takeIf { it.partner !is TransitionPartner.Clip }?.let { place(clip, it) }
     }
   }
   return placed.values.toList()

@@ -63,6 +63,11 @@ touching.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="push" />
 
+A layer's first clip can open with these over what is beneath the layer, and its last clip can end with them. The edge
+runs inside the layer's rect and never moves the picture under it. A `Wipe` or a `Slide` on `transitionOut` reads
+`from` the same way a primary clip's does, so what is beneath enters from `from` and the layer is covered or carried
+away from it. [Layers](/guides/layers/#transitions-on-a-layer) has the full list.
+
 On a last clip's `transitionOut` the colour a gap shows is the later side. A wipe reveals the colour from `from`, a slide
 moves the colour in over the clip, and a push moves the clip out ahead of it. `easing` paces the edge or the offset, and
 `audio` sets the sound as for any other kind.

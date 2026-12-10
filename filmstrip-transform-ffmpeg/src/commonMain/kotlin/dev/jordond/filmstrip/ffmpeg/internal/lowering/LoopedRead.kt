@@ -88,7 +88,13 @@ internal fun soundRelInOf(
   opening: Duration,
 ): Duration? = relInOf(opening).takeIf { audio.countsEverySample }
 
+internal data class LoopedKey(
+  val trackIndex: Int,
+  val sourceIndex: Int,
+)
+
 internal class LoopedAsk(
+  val trackIndex: Int,
   val source: MediaSource,
   val sourceIndex: Int,
   val sound: SoundAsk?,
@@ -98,6 +104,7 @@ internal class LoopedAsk(
   val end: Duration,
 ) {
   val audioOrdinal: Int? get() = sound?.ordinal
+  val key: LoopedKey get() = LoopedKey(trackIndex, sourceIndex)
 }
 
 internal class SoundAsk(
@@ -113,16 +120,28 @@ internal class LoopedSource(
 )
 
 internal fun ResolvedComposition.loopedAsks(): List<LoopedAsk> {
-  val primary = tracks.firstOrNull() ?: return emptyList()
   if (path == ExportPath.Copy || audio == AudioSpec.AudioOnly) return emptyList()
   val frameRate = output.frameRate
-  val readsAudio = output.audioFormat != null && primary.content != TrackContent.Video
-  return primary.clips.groupBy { it.sourceIndex }.mapNotNull { (sourceIndex, passes) ->
+  return tracks.flatMapIndexed { trackIndex, track ->
+    if (trackIndex != 0 && track.layer == null) return@flatMapIndexed emptyList()
+    val readsAudio = trackIndex == 0 && output.audioFormat != null && track.content != TrackContent.Video
+    loopedAsksOf(trackIndex, track.clips, readsAudio, frameRate)
+  }
+}
+
+private fun loopedAsksOf(
+  trackIndex: Int,
+  clips: List<ResolvedClip>,
+  readsAudio: Boolean,
+  frameRate: FrameRate,
+): List<LoopedAsk> =
+  clips.groupBy { it.sourceIndex }.mapNotNull { (sourceIndex, passes) ->
     val clip = passes.first()
     val windows = passes.filter { it.pictureSlots(frameRate) > 0 }.map { it.readWindow(frameRate) }
     if (clip.source.heldFor != null || windows.size < 2) return@mapNotNull null
     val sounding = passes.filter { it.hasAudio }
     LoopedAsk(
+      trackIndex = trackIndex,
       source = clip.source,
       sourceIndex = sourceIndex,
       sound =
@@ -135,7 +154,6 @@ internal fun ResolvedComposition.loopedAsks(): List<LoopedAsk> {
       end = windows.maxOf { it.end },
     )
   }
-}
 
 internal fun ResolvedClip.pictureSlots(frameRate: FrameRate): Long =
   outputSlotsOf(span, frameRate).let { if (it.isEmpty()) 0 else it.last - it.first + 1 }

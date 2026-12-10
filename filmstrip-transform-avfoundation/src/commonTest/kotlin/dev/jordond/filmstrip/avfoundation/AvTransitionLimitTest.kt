@@ -50,6 +50,11 @@ class AvTransitionLimitTest {
     ) shouldBe
       LIGHT_MIX
     driver.transitionLimit(ask(TransitionKind.Dissolve, TransitionShape.BetweenVideos)).shouldBeNull()
+    driver.transitionLimit(ask(TransitionKind.Dissolve, TransitionShape.OverBeneath)).shouldBeNull()
+    driver.transitionLimit(
+      ask(TransitionKind.Dissolve, TransitionShape.OverBeneath, hdrTransfer = HdrTransfer.Pq),
+    ) shouldBe
+      LIGHT_MIX
   }
 
   private companion object {

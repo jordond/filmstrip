@@ -8,15 +8,13 @@ import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media3.internal.Media3Driver
 import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
-import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 @OptIn(ExperimentalFilmstripApi::class)
 class LayerLimitTest {
-  private val sdr = LayerAsk(hdrTransfer = null, transitions = false, looping = false)
+  private val sdr = LayerAsk(hdrTransfer = null)
 
   private val routeLimits =
     listOf(
@@ -39,13 +37,12 @@ class LayerLimitTest {
       )
 
     driver.layerLimit(sdr) shouldBe MEDIA3_ONE_VIDEO_INPUT
-    media3LayerLimit(sdr, sdr.exportRouteLimit(DEVICE, API_27, SURFACELESS), API_27) shouldBe
-      MEDIA3_ONE_VIDEO_INPUT
+    limitOf(sdr, DEVICE, API_27) shouldBe MEDIA3_ONE_VIDEO_INPUT
   }
 
   @Test
   fun `a layer on the single input picker is refused for the level's own reason`() {
-    fun limit(level: Int) = media3LayerLimit(sdr, sdr.exportRouteLimit(SINGLE, level, SURFACELESS), level)
+    fun limit(level: Int) = limitOf(sdr, SINGLE, level)
 
     limit(API_27) shouldBe MEDIA3_ONE_VIDEO_INPUT
     limit(MEDIA3_TWO_LANE_MIN_SDK - 1) shouldBe MEDIA3_API_28_LANE_MATCH
@@ -53,42 +50,28 @@ class LayerLimitTest {
   }
 
   @Test
-  fun `an HDR, looping or transitioned layer is told its own reason on the single input picker`() {
-    listOf(sdr.copy(hdrTransfer = HdrTransfer.Hlg), sdr.copy(looping = true), sdr.copy(transitions = true))
-      .forEach { ask ->
-        val own = layerLimit(ask).shouldNotBeNull()
-        media3LayerLimit(ask, ask.exportRouteLimit(SINGLE, LATEST, SURFACELESS), LATEST) shouldBe own
-        media3LayerLimit(ask, ask.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST) shouldBe own
-      }
+  fun `a layer and a kept HLG layer are drawn on the frame processor route`() {
+    listOf(sdr, sdr.copy(hdrTransfer = HdrTransfer.Hlg)).forEach { ask -> limitOf(ask, DEVICE, LATEST).shouldBeNull() }
   }
 
   @Test
   fun `a layer on API 28 is refused for media3s lane match`() {
     val level = MEDIA3_TWO_LANE_MIN_SDK - 1
 
-    media3LayerLimit(sdr, sdr.exportRouteLimit(DEVICE, level, SURFACELESS), level) shouldBe MEDIA3_API_28_LANE_MATCH
+    limitOf(sdr, DEVICE, level) shouldBe MEDIA3_API_28_LANE_MATCH
   }
 
   @Test
-  fun `a layer on a kept PQ grade takes the shared HDR limit before the route's`() {
+  fun `a layer on a kept PQ grade takes the route's PQ limit`() {
     val pq = sdr.copy(hdrTransfer = HdrTransfer.Pq)
 
     pq.exportRouteLimit(DEVICE, LATEST, SURFACELESS) shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
-    media3LayerLimit(pq, pq.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST) shouldBe layerLimit(pq)
+    limitOf(pq, DEVICE, LATEST) shouldBe MEDIA3_PQ_ONE_VIDEO_INPUT
   }
 
   @Test
   fun `a layer off the frame processor route takes the route's limit`() {
-    routeLimits.forEach { limit -> media3LayerLimit(sdr, limit, LATEST) shouldBe limit }
-  }
-
-  @Test
-  fun `an SDR layer on the frame processor route is drawn and the rest take the shared limit`() {
-    listOf(sdr, sdr.copy(hdrTransfer = HdrTransfer.Hlg), sdr.copy(transitions = true), sdr.copy(looping = true))
-      .forEach { ask ->
-        media3LayerLimit(ask, null, LATEST) shouldBe layerLimit(ask)
-      }
-    media3LayerLimit(sdr, sdr.exportRouteLimit(DEVICE, LATEST, SURFACELESS), LATEST).shouldBeNull()
+    routeLimits.forEach { limit -> media3LayerLimit(limit, LATEST) shouldBe limit }
   }
 
   @Test
@@ -97,11 +80,16 @@ class LayerLimitTest {
     val opted = FilmstripBuilder().videoPipeline(VideoPipeline.MultiInput).media3Routes().value
 
     listOf(MEDIA3_TWO_LANE_MIN_SDK, MEDIA3_TWO_LANE_MIN_SDK + 1, LATEST).forEach { level ->
-      media3LayerLimit(sdr, sdr.exportRouteLimit(none, level, SURFACELESS), level) shouldBe
-        MEDIA3_SINGLE_INPUT_PIPELINE
-      media3LayerLimit(sdr, sdr.exportRouteLimit(opted, level, SURFACELESS), level).shouldBeNull()
+      limitOf(sdr, none, level) shouldBe MEDIA3_SINGLE_INPUT_PIPELINE
+      limitOf(sdr, opted, level).shouldBeNull()
     }
   }
+
+  private fun limitOf(
+    ask: LayerAsk,
+    routes: Media3RoutePicker,
+    level: Int,
+  ): String? = media3LayerLimit(ask.exportRouteLimit(routes, level, SURFACELESS), level)
 
   private companion object {
     const val API_27 = 27

@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
 import dev.jordond.filmstrip.webcodecs.internal.render.LayerSide
 import dev.jordond.filmstrip.webcodecs.internal.render.TransitionSide
+import dev.jordond.filmstrip.webcodecs.internal.render.snapshot
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 

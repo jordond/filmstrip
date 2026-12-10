@@ -211,6 +211,42 @@ class AndroidStillLayerMediaTest {
       }
     }
 
+  @Test
+  fun aLoopingLayerOfAStillAndAClipShowsEachPassAndTheStillStaysUprightOnEveryLap() =
+    runTest(timeout = TIMEOUT) {
+      val tagged = OrientedPictures.taggedPng(OrientedPictures.png(), ROTATED_EXIF)
+      val read =
+        exported(
+          compositionOf {
+            primary()
+            track {
+              placement(RECT, 1f)
+              looping()
+              clip(Clip(MediaSource.Image(ImageSource.ofBytes(tagged), PASS)))
+              solid(TOP, PASS)
+            }
+          },
+        )
+      val pixels = pixelsOf(RECT)
+      val atNear = pixels.left + (NEAR * pixels.width).toInt()
+      val atFar = pixels.left + (FAR * pixels.width).toInt()
+      val atTop = pixels.top + (NEAR * pixels.height).toInt()
+      val atBottom = pixels.top + (FAR * pixels.height).toInt()
+
+      listOf(1, 3).forEach { pass ->
+        assertNear(read.code(PASS_SLOTS * pass + PASS_SLOTS / 2, atNear, atTop), TOP_CODE, "the solid on pass $pass")
+      }
+      listOf(atNear to atTop, atFar to atTop, atNear to atBottom, atFar to atBottom).forEach { (x, y) ->
+        val first = read.pixel(PASS_SLOTS / 2, x, y)
+        val second = read.pixel(PASS_SLOTS * 2 + PASS_SLOTS / 2, x, y)
+        withClue("second lap at $x, $y read ${Integer.toHexString(second)} not ${Integer.toHexString(first)}") {
+          abs(Color.red(first) - Color.red(second)) shouldBeLessThanOrEqual COLOUR_TOLERANCE
+          abs(Color.green(first) - Color.green(second)) shouldBeLessThanOrEqual COLOUR_TOLERANCE
+          abs(Color.blue(first) - Color.blue(second)) shouldBeLessThanOrEqual COLOUR_TOLERANCE
+        }
+      }
+    }
+
   private suspend fun layerSlots(composition: Composition): LongRange =
     media3ExportEngine(
       ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
@@ -390,6 +426,9 @@ class AndroidStillLayerMediaTest {
     val PRIMARY_LENGTH = 1000.milliseconds
     val LAYER_START = 400.milliseconds
     const val MIDDLE_SLOT = 12
+    const val PASS_SLOTS = 5
+    const val ROTATED_EXIF = 6
+    val PASS = 200.milliseconds
     const val PRIMARY_SLOTS = 25
     const val HALF = 0.5f
     const val ALPHA_SHIFT = 24

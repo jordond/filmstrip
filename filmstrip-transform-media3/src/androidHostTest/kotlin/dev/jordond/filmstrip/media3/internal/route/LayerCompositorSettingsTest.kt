@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.C
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
@@ -14,6 +15,7 @@ import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.compositionVideoEffects
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
 import dev.jordond.filmstrip.media3.internal.isGap
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.EASING
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.FIRST
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.FRAME
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.HEIGHT
@@ -25,15 +27,21 @@ import dev.jordond.filmstrip.media3.internal.route.LanePlans.audioTrack
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.clip
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.clips
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.edge
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.edgedLayerTrack
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.layerTrack
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.lowered
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.planOf
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.videoEffects
 import dev.jordond.filmstrip.media3.internal.transition.ThroughFillPass
+import dev.jordond.filmstrip.transform.internal.LayerEdgeSense
 import dev.jordond.filmstrip.transform.internal.dissolvedCode
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import dev.jordond.filmstrip.transform.internal.heldTail
+import dev.jordond.filmstrip.transform.internal.layerEdgeSpanOf
+import dev.jordond.filmstrip.transform.internal.layerEdgeWeightOf
 import dev.jordond.filmstrip.transform.internal.layerWeightOf
+import dev.jordond.filmstrip.transform.internal.transitionProgressAt
+import dev.jordond.filmstrip.transform.internal.wipeEdgePx
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldStartWith
 import io.kotest.matchers.nulls.shouldBeNull
@@ -74,6 +82,25 @@ class LayerCompositorSettingsTest {
     val layer = video.last().editedMediaItems.sumOf { it.durationUs }
 
     layer shouldBe outputSlotTime(THIRD.last + 1, RATE).inWholeMicroseconds
+  }
+
+  @Test
+  fun `a layer with two lanes ending before the primary holds both lanes to the primary's end`() {
+    val pair =
+      edgedLayerTrack(
+        1f,
+        listOf(
+          clip(SECOND, lane = 0),
+          clip(THIRD, lane = 1, transitionIn = edge(TransitionKind.Dissolve, THIRD.first..SECOND.last, 0)),
+        ),
+      )
+    val primaryEnd = 90L
+    val plan = planOf(listOf(clip(FIRST.first until primaryEnd, lane = 0)), layers = listOf(pair))
+    val video = plan.lowered().sequences.filter { C.TRACK_TYPE_VIDEO in it.trackTypes }
+
+    video shouldHaveSize 3
+    video.map { sequence -> sequence.editedMediaItems.sumOf { it.durationUs } } shouldBe
+      List(3) { outputSlotTime(primaryEnd, RATE).inWholeMicroseconds }
   }
 
   @Test
@@ -245,5 +272,245 @@ class LayerCompositorSettingsTest {
 
   private companion object {
     const val HALF = 0.5f
+  }
+
+  @Test
+  fun `a layer with two lanes gets a second role and its sequences sit before the audio ones`() {
+    val pair =
+      edgedLayerTrack(
+        1f,
+        listOf(
+          clip(SECOND, lane = 0),
+          clip(THIRD, lane = 1, transitionIn = edge(TransitionKind.Dissolve, THIRD.first..SECOND.last, 0)),
+        ),
+      )
+    val plan =
+      planOf(clips(TransitionKind.Dissolve), layers = listOf(audioTrack(), pair, layerTrack(1f)), audio = true)
+    val composition = plan.lowered()
+
+    plan.laneCompositorSettings().shouldNotBeNull().roles shouldBe
+      listOf(
+        SequenceRole(0, FIRST_LANE),
+        SequenceRole(0, SECOND_LANE),
+        SequenceRole(2, FIRST_LANE),
+        SequenceRole(2, SECOND_LANE),
+        SequenceRole(3, FIRST_LANE),
+      )
+    composition.sequences.map { C.TRACK_TYPE_VIDEO in it.trackTypes } shouldBe
+      listOf(true, true, true, true, true, false)
+  }
+
+  @Test
+  fun `a layer's clip transition mixes its two lanes inside the rect and shows one lane outside it`() {
+    val window = THIRD.first..SECOND.last
+    val pair =
+      edgedLayerTrack(
+        1f,
+        listOf(
+          clip(SECOND, lane = 0),
+          clip(THIRD, lane = 1, transitionIn = edge(TransitionKind.Dissolve, window, 0)),
+        ),
+      )
+    val settings =
+      planOf(
+        listOf(clip(FIRST, lane = 0)),
+        layers = listOf(pair),
+      ).laneCompositorSettings().shouldNotBeNull()
+    val layer = settings.layers.single()
+    val middle = window.first + (window.last - window.first) / 2
+
+    layer.secondSequence shouldBe settings.sequenceOf(1, SECOND_LANE)
+    settings.drawAt(middle, WIDTH, HEIGHT).mode shouldBe LaneDrawMode.Show
+    val mixed =
+      settings.layers
+        .drawsAt(middle)
+        .single()
+        .lanes
+        .shouldNotBeNull()
+    mixed.mode shouldBe LaneDrawMode.Dissolve
+    mixed.incomingLane shouldBe SECOND_LANE
+    mixed.progress shouldBe transitionProgressAt(middle, window, EASING)
+    mixed.keepsAlpha shouldBe true
+    settings.layers
+      .drawsAt(window.first - 1)
+      .single()
+      .lanes
+      .shouldNotBeNull()
+      .mode shouldBe LaneDrawMode.Show
+    settings.layers
+      .drawsAt(window.last + 1)
+      .single()
+      .lanes
+      .shouldNotBeNull()
+      .shownLane shouldBe SECOND_LANE
+  }
+
+  @Test
+  fun `a wipe between a layer's clips measures from the rect's own edge`() {
+    val window = THIRD.first..SECOND.last
+    val kind = TransitionKind.Wipe(TransitionEdge.Bottom)
+    val pair =
+      edgedLayerTrack(
+        1f,
+        listOf(clip(SECOND, lane = 0), clip(THIRD, lane = 1, transitionIn = edge(kind, window, 0))),
+      )
+    val settings =
+      planOf(
+        listOf(clip(FIRST, lane = 0)),
+        layers = listOf(pair),
+      ).laneCompositorSettings().shouldNotBeNull()
+    val scissor = settings.layers.single().scissor
+    val middle = window.first + (window.last - window.first) / 2
+    val geometry =
+      settings.layers
+        .drawsAt(middle)
+        .single()
+        .lanes
+        .shouldNotBeNull()
+        .geometry
+        .shouldNotBeNull()
+
+    geometry.extentPx shouldBe scissor.bottom - scissor.top
+    geometry.originPx shouldBe scissor.top
+    geometry.vertical shouldBe true
+    geometry.reversed shouldBe true
+    geometry.edgePx shouldBe wipeEdgePx(transitionProgressAt(middle, window, EASING), scissor.bottom - scissor.top)
+  }
+
+  @Test
+  fun `a layer dissolving in and out of what is beneath weighs the layer by layerEdgeWeightOf`() {
+    val inSlots = SECOND.first..SECOND.first + 9
+    val outSlots = SECOND.last - 9..SECOND.last
+    val layer =
+      edgedLayerTrack(
+        HALF,
+        listOf(
+          clip(
+            SECOND,
+            lane = 0,
+            transitionIn = edge(TransitionKind.Dissolve, inSlots, beneath = true),
+            transitionOut = edge(TransitionKind.Dissolve, outSlots, beneath = true),
+          ),
+        ),
+      )
+    val layers =
+      planOf(
+        listOf(clip(FIRST, lane = 0)),
+        layers = listOf(layer),
+      ).laneCompositorSettings().shouldNotBeNull().layers
+    val inMiddle = inSlots.first + 4
+    val outMiddle = outSlots.first + 4
+
+    layers.drawsAt(inMiddle).single().opacity shouldBe
+      layerEdgeWeightOf(
+        HALF.toDouble(),
+        TransitionKind.Dissolve,
+        LayerEdgeSense.In,
+        transitionProgressAt(inMiddle, inSlots, EASING),
+      ).toFloat()
+    layers.drawsAt(outMiddle).single().opacity shouldBe
+      layerEdgeWeightOf(
+        HALF.toDouble(),
+        TransitionKind.Dissolve,
+        LayerEdgeSense.Out,
+        transitionProgressAt(outMiddle, outSlots, EASING),
+      ).toFloat()
+    layers.drawsAt(SECOND.first + 15).single().opacity shouldBe HALF
+    layers
+      .drawsAt(inMiddle)
+      .single()
+      .edge
+      .shouldBeNull()
+  }
+
+  @Test
+  fun `a wipe, a slide and a push from beneath take their span from layerEdgeSpanOf`() {
+    val slots = SECOND.first..SECOND.first + 9
+    val middle = slots.first + 4
+    listOf(
+      TransitionKind.Wipe(TransitionEdge.Start) to LayerEdgeMode.Wipe,
+      TransitionKind.Slide(TransitionEdge.Top) to LayerEdgeMode.Slide,
+      TransitionKind.Push(TransitionEdge.End) to LayerEdgeMode.Slide,
+    ).forEach { (kind, mode) ->
+      val layer = edgedLayerTrack(1f, listOf(clip(SECOND, lane = 0, transitionIn = edge(kind, slots, beneath = true))))
+      val settings =
+        planOf(
+          listOf(clip(FIRST, lane = 0)),
+          layers = listOf(layer),
+        ).laneCompositorSettings().shouldNotBeNull()
+      val scissor = settings.layers.single().scissor
+      val from =
+        if (kind is TransitionKind.Wipe) {
+          kind.from
+        } else if (kind is TransitionKind.Slide) {
+          kind.from
+        } else {
+          (kind as TransitionKind.Push).from
+        }
+      val vertical = from == TransitionEdge.Top || from == TransitionEdge.Bottom
+      val extent = if (vertical) scissor.bottom - scissor.top else scissor.right - scissor.left
+      val draw = settings.layers.drawsAt(middle).single()
+
+      draw.opacity shouldBe 1f
+      draw.edge shouldBe
+        LayerEdgeDraw(
+          mode,
+          vertical,
+          layerEdgeSpanOf(kind, from, LayerEdgeSense.In, transitionProgressAt(middle, slots, EASING), extent),
+        )
+    }
+  }
+
+  @Test
+  fun `a wipe and a slide out to beneath take their span from layerEdgeSpanOf for the out sense`() {
+    val slots = SECOND.last - 9..SECOND.last
+    val middle = slots.first + 3
+    listOf(
+      TransitionKind.Wipe(TransitionEdge.Start) to LayerEdgeMode.Wipe,
+      TransitionKind.Slide(TransitionEdge.Bottom) to LayerEdgeMode.Slide,
+    ).forEach { (kind, mode) ->
+      val layer = edgedLayerTrack(1f, listOf(clip(SECOND, lane = 0, transitionOut = edge(kind, slots, beneath = true))))
+      val settings =
+        planOf(
+          listOf(clip(FIRST, lane = 0)),
+          layers = listOf(layer),
+        ).laneCompositorSettings().shouldNotBeNull()
+      val scissor = settings.layers.single().scissor
+      val from = if (kind is TransitionKind.Wipe) kind.from else (kind as TransitionKind.Slide).from
+      val vertical = from == TransitionEdge.Top || from == TransitionEdge.Bottom
+      val extent = if (vertical) scissor.bottom - scissor.top else scissor.right - scissor.left
+      val progress = transitionProgressAt(middle, slots, EASING)
+      val draw = settings.layers.drawsAt(middle).single()
+
+      draw.edge shouldBe
+        LayerEdgeDraw(mode, vertical, layerEdgeSpanOf(kind, from, LayerEdgeSense.Out, progress, extent))
+      draw.edge shouldNotBe
+        LayerEdgeDraw(mode, vertical, layerEdgeSpanOf(kind, from, LayerEdgeSense.In, progress, extent))
+    }
+  }
+
+  @Test
+  fun `a primary's windows and a layer's windows keep their own tracks`() {
+    val window = THIRD.first..SECOND.last
+    val pair =
+      edgedLayerTrack(
+        1f,
+        listOf(
+          clip(SECOND, lane = 0),
+          clip(THIRD, lane = 1, transitionIn = edge(TransitionKind.Dissolve, window, 0)),
+        ),
+      )
+    val settings =
+      planOf(
+        clips(TransitionKind.Dissolve),
+        layers = listOf(pair),
+      ).laneCompositorSettings().shouldNotBeNull()
+
+    val own =
+      settings.layers
+        .single()
+        .windows
+        .single()
+    settings.windows.size shouldBe 2
   }
 }

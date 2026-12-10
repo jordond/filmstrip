@@ -1,0 +1,182 @@
+package dev.jordond.filmstrip.media3
+
+import android.os.Build
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.color.tenBitCodesFromSignal
+import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HLG_CLIP
+import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
+import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
+import dev.jordond.filmstrip.test.PREVIEW_PARITY_EXPORT_BITRATE
+import dev.jordond.filmstrip.test.assumeDecodesTenBitHevc
+import dev.jordond.filmstrip.test.assumeEncodesHdr
+import dev.jordond.filmstrip.transform.internal.dissolvedHdrCodes
+import dev.jordond.filmstrip.transform.internal.layerWeightOf
+import io.kotest.assertions.withClue
+import io.kotest.matchers.doubles.shouldBeLessThanOrEqual
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import kotlinx.coroutines.test.runTest
+import org.junit.AssumptionViolatedException
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.seconds
+
+class AndroidLayerHdrMediaTest {
+  private val readback = RouteReadback(1, Int.MAX_VALUE)
+  private val probe = Media3ExportProbe(Media3RoutePicker.Device) { addEffectResolver(readback.resolver) }
+
+  @BeforeTest
+  fun needsTheRoute() {
+    if (Build.VERSION.SDK_INT < MEDIA3_TWO_LANE_MIN_SDK) {
+      throw AssumptionViolatedException("a layer mixes on its own lane from API $MEDIA3_TWO_LANE_MIN_SDK")
+    }
+    assumeDecodesTenBitHevc()
+  }
+
+  @Test
+  fun aHalfOpaqueLayerOnAKeptHlgGradeMixesInLightLikeTheSharedCodes() =
+    runTest(timeout = TIMEOUT) {
+      val under = slotsOf(layered(video = true, opacity = null))
+      val over = slotsOf(layered(video = true, opacity = 1f))
+      val mixed = slotsOf(layered(video = true, opacity = HALF))
+
+      assertMixedInLight(under, over, mixed, layerWeightOf(HALF), "a half opaque HLG layer")
+    }
+
+  @Test
+  fun aTranslucentSolidLayerOnAKeptHlgGradeMixesByItsAlphaInLight() =
+    runTest(timeout = TIMEOUT) {
+      val under = slotsOf(layered(video = false, opacity = null))
+      val over = slotsOf(layered(video = false, opacity = 1f))
+      val mixed = slotsOf(layered(video = false, opacity = 1f, color = TRANSLUCENT))
+
+      assertMixedInLight(
+        under,
+        over,
+        mixed,
+        layerWeightOf(1f, (TRANSLUCENT.argb ushr ALPHA_SHIFT) / BYTE_MAX),
+        "a half transparent solid layer",
+      )
+    }
+
+  private fun assertMixedInLight(
+    under: Map<Long, ReadPicture>,
+    over: Map<Long, ReadPicture>,
+    mixed: Map<Long, ReadPicture>,
+    weight: Double,
+    name: String,
+  ) {
+    listOf(SLOT_EARLY, SLOT_MIDDLE).forEach { slot ->
+      val apart = lightApart(mixed.getValue(slot), under.getValue(slot), over.getValue(slot), weight)
+      withClue("$name slot $slot: the mix sits ${apart.worst} codes from the shared one") {
+        apart.worst shouldBeLessThanOrEqual MEDIA3_RGB_FRAME_LIGHT_MIX_CODES
+      }
+      withClue("$name slot $slot: ${apart.share} of the pixels miss the shared codes") {
+        apart.share shouldBeLessThanOrEqual MEDIA3_RGB_FRAME_LIGHT_MIX_SHARE
+      }
+    }
+  }
+
+  private fun lightApart(
+    read: ReadPicture,
+    under: ReadPicture,
+    over: ReadPicture,
+    weight: Double,
+  ): PictureDifference {
+    var worst = 0
+    var differing = 0
+    var counted = 0
+    val rect = rectIn(read)
+    for (y in rect.top + INSET until rect.bottom - INSET) {
+      for (x in rect.left + INSET until rect.right - INSET) {
+        val pixel = y * read.width + x
+        val expected = dissolvedHdrCodes(under.planeCodesAt(pixel), over.planeCodesAt(pixel), weight, HdrTransfer.Hlg)
+        val got = read.planeCodesAt(pixel)
+        var apart = 0
+        for (channel in 0 until ReadPicture.CHANNELS) apart = max(apart, abs(got[channel] - expected[channel]))
+        worst = max(worst, apart)
+        if (apart > 0) differing++
+        counted++
+      }
+    }
+    return PictureDifference(worst, differing.toDouble() / counted)
+  }
+
+  private fun rectIn(read: ReadPicture): Inside =
+    Inside(
+      (RECT.left * read.width).toInt(),
+      (RECT.top * read.height).toInt(),
+      (RECT.right * read.width).toInt(),
+      (RECT.bottom * read.height).toInt(),
+    )
+
+  private fun ReadPicture.planeCodesAt(pixel: Int): IntArray =
+    tenBitCodesFromSignal(FloatArray(ReadPicture.CHANNELS) { codeAt(pixel, it) / TEN_BIT_MAX })
+
+  private suspend fun slotsOf(composition: Composition): Map<Long, ReadPicture> {
+    probe.filmstrip.assumeEncodesHdr()
+    readback.clear()
+    val verdict = probe.filmstrip.plan(composition, KEPT)
+    if (verdict is Verdict.Incapable) {
+      throw AssumptionViolatedException("this device refuses a kept HLG layer: ${verdict.reasons.map { it.message }}")
+    }
+    probe.export(composition, KEPT)
+    return readback.read().pictures.mapKeys { (time, _) -> outputSlotOf(time.microseconds, RATE) }
+  }
+
+  private fun layered(
+    video: Boolean,
+    opacity: Float?,
+    color: ArgbColor = SOLID,
+  ): Composition =
+    compositionOf {
+      clip(probe.fixture(HLG_CLIP)) { trim(0.seconds, LENGTH) }
+      if (opacity != null) {
+        track {
+          placement(RECT, opacity)
+          if (video) clip(probe.fixture(HLG_CLIP)) { trim(LAYER_FROM, LAYER_FROM + LENGTH) } else solid(color, LENGTH)
+        }
+      }
+      effects(listOf(readback.spec))
+    }
+
+  private class Inside(
+    val left: Int,
+    val top: Int,
+    val right: Int,
+    val bottom: Int,
+  )
+
+  private companion object {
+    val RATE = FrameRate.of(30)
+    val LENGTH = 1.seconds
+    val LAYER_FROM = 1.seconds
+    val RECT = NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f)
+    val SOLID = ArgbColor(0xFF3070A0.toInt())
+    val TRANSLUCENT = ArgbColor(0x803070A0.toInt())
+    const val HALF = 0.5f
+    const val ALPHA_SHIFT = 24
+    const val BYTE_MAX = 255.0
+    const val TEN_BIT_MAX = 1023f
+    const val HEIGHT = 180
+    const val INSET = 6
+    const val SLOT_EARLY = 8L
+    const val SLOT_MIDDLE = 15L
+    val KEPT =
+      ExportSpec(heightPx = HEIGHT, frameRate = RATE, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
+        .withHdr(HdrMode.KeepHdr)
+  }
+}

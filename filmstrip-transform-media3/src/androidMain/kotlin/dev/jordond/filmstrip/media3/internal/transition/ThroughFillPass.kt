@@ -98,6 +98,7 @@ internal data class ThroughFillPass(
   val edges: List<ThroughFillEdge>,
   val frameRate: FrameRate,
   val transfer: HdrTransfer?,
+  val keepsAlpha: Boolean = false,
 ) : GlEffect {
   fun mixAt(presentationTimeUs: Long): ThroughFillMix? {
     val slot = outputSlotOf(presentationTimeUs.microseconds, frameRate)
@@ -112,8 +113,13 @@ internal data class ThroughFillPass(
 
   fun fragmentShader(useHdr: Boolean): String =
     when (val held = transfer.takeIf { useHdr }) {
-      null -> CODE_MIX_SHADER
-      else -> lightMixShader(media3BlendLightGlsl(held))
+      null -> {
+        if (keepsAlpha) layeredThroughFillShader("", "", "") else CODE_MIX_SHADER
+      }
+      else -> {
+        val light = media3BlendLightGlsl(held)
+        if (keepsAlpha) layeredThroughFillShader(light, "toBlendLight", "fromBlendLight") else lightMixShader(light)
+      }
     }
 
   override fun toGlShaderProgram(
@@ -129,8 +135,11 @@ internal data class ThroughFillPass(
   }
 }
 
-internal fun ResolvedComposition.throughFillPass(route: Media3Route): ThroughFillPass? {
-  val track = tracks.firstOrNull { it.content != TrackContent.Audio } ?: return null
+internal fun ResolvedComposition.throughFillPass(
+  route: Media3Route,
+  trackIndex: Int? = null,
+): ThroughFillPass? {
+  val track = trackIndex?.let { tracks[it] } ?: tracks.firstOrNull { it.content != TrackContent.Audio } ?: return null
   val edges =
     track.clips
       .flatMap { clip ->
@@ -144,13 +153,17 @@ internal fun ResolvedComposition.throughFillPass(route: Media3Route): ThroughFil
           is TransitionPartner.Colour -> {
             ThroughFillEdge(edge.slots, edge.easing, partner.color, colourIsLater, edge.kind)
           }
+          TransitionPartner.Beneath -> {
+            check(track.layer != null) { "A layer edge is not drawn by a through fill pass." }
+            null
+          }
           is TransitionPartner.Clip -> {
             check(route == Media3Route.TwoInput) { CLIP_PARTNER_ON_ONE_INPUT }
             null
           }
         }
       }
-  return if (edges.isEmpty()) null else ThroughFillPass(edges, output.frameRate, hdrTransfer)
+  return if (edges.isEmpty()) null else ThroughFillPass(edges, output.frameRate, hdrTransfer, track.layer != null)
 }
 
 private fun GlProgram.write(
@@ -238,6 +251,69 @@ ${mixLines.joinToString("\n")}
     gl_FragColor = vec4(picked, 1.0);
   }
   """.trimIndent()
+
+private fun layeredThroughFillShader(
+  blendLight: String,
+  toLight: String,
+  fromLight: String,
+): String {
+  val into = if (toLight.isEmpty()) "colour" else "$toLight(colour)"
+  val back = if (fromLight.isEmpty()) "colour" else "$fromLight(colour)"
+  return """
+    #version 100
+    precision highp float;
+    uniform sampler2D uTexSampler;
+    uniform vec3 uColour;
+    uniform float uProgress;
+    uniform float uColourIsLater;
+    uniform vec2 uSize;
+    uniform float uMode;
+    uniform float uVertical;
+    uniform float uReversed;
+    uniform float uExtent;
+    uniform float uEdge;
+    varying vec2 vTexSamplingCoord;
+    $blendLight
+    vec3 inLight(vec3 colour) {
+      return $into;
+    }
+    vec3 outOfLight(vec3 colour) {
+      return $back;
+    }
+    vec4 frameAt(float along, vec2 pixel) {
+      float a = uReversed > 0.5 ? uExtent - 1.0 - along : along;
+      vec2 at = uVertical > 0.5 ? vec2(pixel.x, uSize.y - 1.0 - a) : vec2(a, pixel.y);
+      return texture2D(uTexSampler, (at + 0.5) / uSize);
+    }
+    void main() {
+      if (uMode < 0.5) {
+        vec4 frame = texture2D(uTexSampler, vTexSamplingCoord);
+        float fromAlpha = mix(1.0, frame.a, uColourIsLater);
+        float toAlpha = mix(frame.a, 1.0, uColourIsLater);
+        vec3 frameLight = inLight(frame.rgb);
+        vec3 colour = inLight(uColour);
+        vec3 from = mix(colour, frameLight, uColourIsLater);
+        vec3 to = mix(frameLight, colour, uColourIsLater);
+        vec3 shownFrom = fromAlpha > 0.0 ? from : to;
+        vec3 shownTo = toAlpha > 0.0 ? to : from;
+        gl_FragColor =
+          vec4(outOfLight(shownFrom + (shownTo - shownFrom) * uProgress), fromAlpha + (toAlpha - fromAlpha) * uProgress);
+        return;
+      }
+      vec2 pixel = floor(vTexSamplingCoord * uSize);
+      float row = uSize.y - 1.0 - pixel.y;
+      float along = uVertical > 0.5 ? row : pixel.x;
+      float d = uReversed > 0.5 ? uExtent - 1.0 - along : along;
+      bool laterSide = d < uEdge;
+      float shift = uMode > 1.5 ? uExtent - uEdge : 0.0;
+      float away = uMode > 2.5 ? uEdge : 0.0;
+      float sourceD = laterSide ? d + shift : d - away;
+      bool colourHere = laterSide ? uColourIsLater > 0.5 : uColourIsLater < 0.5;
+      vec4 picked = colourHere ? vec4(uColour, 1.0) : frameAt(sourceD, pixel);
+      gl_FragColor = picked;
+    }
+    """.trimIndent()
+}
 
 private const val CLIP_PARTNER_ON_ONE_INPUT =
   "A transition between two clips reached the one video input route, which its route limit refuses."

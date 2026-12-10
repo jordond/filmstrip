@@ -30,7 +30,6 @@ import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
 import dev.jordond.filmstrip.media3.internal.route.LaneDrawMode
 import dev.jordond.filmstrip.media3.internal.route.LaneMix
 import dev.jordond.filmstrip.media3.internal.route.LanePicture
-import dev.jordond.filmstrip.media3.internal.route.LayerMix
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.SECOND_LANE
 import dev.jordond.filmstrip.media3.internal.route.drawsAt
@@ -300,17 +299,10 @@ public class Media3Preview internal constructor(
       val upper = onSequence(first)
       val lower = onSequence(second)
       val layers =
-        lanes?.layers?.drawsAt(slot).orEmpty().mapNotNull { layer ->
-          onSequence(layer.sequence)?.let { span ->
-            val picture = LanePicture()
-            Media3Readback(
-              span,
-              span.readbackChain(listOf(LaneCapture(picture)), span.restampOf(position, rate)),
-              emptyList(),
-            ) to LayerMix(picture, layer)
-          }
+        lanes?.layers?.drawsAt(slot, lanes.transfer).orEmpty().mapNotNull { layer ->
+          layerReadbackOf(layer, lanes?.transfer, position, rate, ::onSequence)
         }
-      val layerMixes = layers.map { it.second }
+      val layerMixes = layers.map { it.mix }
       if (lanes != null && draw?.mode != LaneDrawMode.Show && upper != null && lower != null) {
         val picture = LanePicture()
         val partner =
@@ -319,11 +311,13 @@ public class Media3Preview internal constructor(
             lower.readbackChain(listOf(LaneCapture(picture)), lower.restampOf(position, rate)),
             emptyList(),
           )
-        val mixed = listOf(LaneMix(picture, lanes, slot)) + layerMixes + compositionEffects
+        val mixed =
+          listOf(LaneMix(picture) { width, height -> lanes.drawAt(slot, width, height) }) + layerMixes +
+            compositionEffects
         Media3Readback(
           upper,
           upper.readbackChain(mixed, upper.restampOf(position, rate)),
-          listOf(partner) + layers.map { it.first },
+          listOf(partner) + layers.flatMap { it.pictures },
         )
       } else {
         val span =
@@ -334,7 +328,7 @@ public class Media3Preview internal constructor(
         Media3Readback(
           span,
           span.readbackChain(layerMixes + compositionEffects, span.restampOf(position, rate)),
-          layers.map { it.first },
+          layers.flatMap { it.pictures },
         )
       }
     }

@@ -11,6 +11,8 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.Uint8Array
 import dev.jordond.filmstrip.webcodecs.internal.interop.await
 import dev.jordond.filmstrip.webcodecs.internal.interop.toByteArray
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
+import dev.jordond.filmstrip.webcodecs.internal.render.present
+import dev.jordond.filmstrip.webcodecs.internal.render.tenBitCodes
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds

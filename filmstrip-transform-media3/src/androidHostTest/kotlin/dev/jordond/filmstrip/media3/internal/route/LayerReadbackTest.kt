@@ -4,6 +4,7 @@ import android.net.Uri
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
@@ -13,10 +14,16 @@ import dev.jordond.filmstrip.media3.internal.route.LanePlans.SECOND
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.THIRD
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.clip
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.clips
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.edge
+import dev.jordond.filmstrip.media3.internal.route.LanePlans.edgedLayerTrack
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.layerTrack
 import dev.jordond.filmstrip.media3.internal.route.LanePlans.planOf
+import dev.jordond.filmstrip.transform.internal.LayerEdgeSense
+import dev.jordond.filmstrip.transform.internal.layerEdgeWeightOf
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.transitionProgressAt
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -83,6 +90,143 @@ class LayerReadbackTest {
   }
 
   @Test
+  fun `a readback inside a layer's clip transition mixes the layer's two lanes before the layer is drawn`() {
+    val plan = pairLayered()
+    val layer =
+      plan
+        .laneCompositorSettings()
+        .shouldNotBeNull()
+        .layers
+        .single()
+
+    val readback = plan.preview().readbackAt(outputSlotTime(PAIR_MIDDLE, RATE), revision = 1).shouldNotBeNull()
+
+    readback.mixedIn.map { it.span.lane } shouldBe listOf(layer.secondSequence, layer.sequence)
+    val partner = readback.mixedIn.first()
+    val upper = readback.mixedIn.last()
+    partner.effects.count { it is LaneCapture } shouldBe 1
+    partner.effects.none { it is LaneMix } shouldBe true
+    upper.effects.filterIsInstance<LaneMix>().size shouldBe 1
+    upper.effects.indexOfFirst { it is LaneMix } shouldBeLessThan upper.effects.indexOfFirst { it is LaneCapture }
+    readback.effects
+      .filterIsInstance<LayerMix>()
+      .single()
+      .draw.lanes
+      .shouldNotBeNull()
+      .mode shouldBe LaneDrawMode.Dissolve
+  }
+
+  @Test
+  fun `a readback past a layer's clip transition reads the layer's second lane alone`() {
+    val plan = pairLayered()
+    val layer =
+      plan
+        .laneCompositorSettings()
+        .shouldNotBeNull()
+        .layers
+        .single()
+
+    val readback = plan.preview().readbackAt(outputSlotTime(SECOND.last + 4, RATE), revision = 1).shouldNotBeNull()
+
+    readback.mixedIn.map { it.span.lane } shouldBe listOf(layer.secondSequence)
+    readback.mixedIn
+      .single()
+      .effects
+      .none { it is LaneMix } shouldBe true
+  }
+
+  @Test
+  fun `a readback inside a layer dissolving in from beneath draws the layer at the shared edge weight`() {
+    val slots = SECOND.first..SECOND.first + 9
+    val layer =
+      edgedLayerTrack(
+        HALF,
+        listOf(clip(SECOND, lane = 0, transitionIn = edge(TransitionKind.Dissolve, slots, beneath = true))),
+      )
+    val plan = planOf(listOf(clip(FIRST.first..THIRD.last, lane = 0)), layers = listOf(layer))
+    val slot = slots.first + 4
+
+    val readback = plan.preview().readbackAt(outputSlotTime(slot, RATE), revision = 1).shouldNotBeNull()
+
+    readback.effects
+      .filterIsInstance<LayerMix>()
+      .single()
+      .draw.opacity shouldBe
+      layerEdgeWeightOf(
+        HALF.toDouble(),
+        TransitionKind.Dissolve,
+        LayerEdgeSense.In,
+        transitionProgressAt(slot, slots, LanePlans.EASING),
+      ).toFloat()
+  }
+
+  @Test
+  fun `a readback of a layer on a kept HLG grade carries the transfer its mix is drawn in`() {
+    val plan = planOf(listOf(clip(FIRST.first..THIRD.last, lane = 0)), HdrTransfer.Hlg, listOf(layerTrack(HALF)))
+
+    val readback = plan.preview().readbackAt(outputSlotTime(INSIDE, RATE), revision = 1).shouldNotBeNull()
+
+    readback.effects
+      .filterIsInstance<LayerMix>()
+      .single()
+      .transfer shouldBe HdrTransfer.Hlg
+  }
+
+  @Test
+  fun `a readback inside a layer dissolving in on a kept HLG grade draws in the transfer at the shared edge weight`() {
+    val slots = SECOND.first..SECOND.first + 9
+    val layer =
+      edgedLayerTrack(
+        HALF,
+        listOf(clip(SECOND, lane = 0, transitionIn = edge(TransitionKind.Dissolve, slots, beneath = true))),
+      )
+    val plan = planOf(listOf(clip(FIRST.first..THIRD.last, lane = 0)), HdrTransfer.Hlg, listOf(layer))
+    val slot = slots.first + 4
+
+    val mix =
+      plan
+        .preview()
+        .readbackAt(outputSlotTime(slot, RATE), revision = 1)
+        .shouldNotBeNull()
+        .effects
+        .filterIsInstance<LayerMix>()
+        .single()
+
+    mix.transfer shouldBe HdrTransfer.Hlg
+    mix.draw.opacity shouldBe
+      layerEdgeWeightOf(
+        HALF.toDouble(),
+        TransitionKind.Dissolve,
+        LayerEdgeSense.In,
+        transitionProgressAt(slot, slots, LanePlans.EASING),
+      ).toFloat()
+  }
+
+  @Test
+  fun `a readback at the wrap of a looping layer mixes the two passes before the layer is drawn`() {
+    val plan = pairLayered(looping = true)
+    val layer =
+      plan
+        .laneCompositorSettings()
+        .shouldNotBeNull()
+        .layers
+        .single()
+
+    val inside = plan.preview().readbackAt(outputSlotTime(PAIR_MIDDLE, RATE), revision = 1).shouldNotBeNull()
+    val past = plan.preview().readbackAt(outputSlotTime(SECOND.last + 4, RATE), revision = 1).shouldNotBeNull()
+
+    plan.tracks.last().looping shouldBe true
+    inside.mixedIn.map { it.span.lane } shouldBe listOf(layer.secondSequence, layer.sequence)
+    inside.effects
+      .filterIsInstance<LayerMix>()
+      .single()
+      .draw.lanes
+      .shouldNotBeNull()
+      .progress shouldBe transitionProgressAt(PAIR_MIDDLE, PAIR_WINDOW, LanePlans.EASING)
+    past.mixedIn.map { it.span.lane } shouldBe listOf(layer.secondSequence)
+  }
+
+  @Test
   fun `an opacity change swaps into the standing compositor through zero and back`() {
     val preview = layered(HALF).preview()
     val standing = preview.composition.videoCompositorSettings.shouldBeInstanceOf<LaneCompositorSettings>()
@@ -114,6 +258,22 @@ class LayerReadbackTest {
       .slots shouldBe listOf(SECOND)
   }
 
+  private fun pairLayered(looping: Boolean = false): ResolvedComposition =
+    planOf(
+      listOf(clip(FIRST.first..THIRD.last, lane = 0)),
+      layers =
+        listOf(
+          edgedLayerTrack(
+            HALF,
+            listOf(
+              clip(SECOND, lane = 0),
+              clip(THIRD, lane = 1, transitionIn = edge(TransitionKind.Dissolve, PAIR_WINDOW, 0)),
+            ),
+            looping,
+          ),
+        ),
+    )
+
   private fun layered(opacity: Float): ResolvedComposition =
     planOf(listOf(clip(FIRST.first..THIRD.last, lane = 0)), layers = listOf(layerTrack(opacity)))
 
@@ -124,5 +284,7 @@ class LayerReadbackTest {
     const val THIRD_OPACITY = 0.3f
     val BEFORE = FIRST.first + 5
     val INSIDE = SECOND.first + 10
+    val PAIR_WINDOW = THIRD.first..SECOND.last
+    val PAIR_MIDDLE = PAIR_WINDOW.first + 5
   }
 }

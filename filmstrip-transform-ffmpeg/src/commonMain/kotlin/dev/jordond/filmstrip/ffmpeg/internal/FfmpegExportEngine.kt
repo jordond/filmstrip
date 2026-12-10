@@ -258,7 +258,7 @@ public class FfmpegExportEngine internal constructor(
             runtime.loopedReadsOf(toolchain, interruptibly { planner.loopedAsksOf(composition, ask) }, ::sourcePath)
         ) {
           is LoopedReads.Refused -> return refusedLowering(result.error)
-          is LoopedReads.Read -> result.bySourceIndex
+          is LoopedReads.Read -> result.byKey
         }
       val stillAsks = interruptibly { planner.stillAsksOf(composition, ask) }
       stills =

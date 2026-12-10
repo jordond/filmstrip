@@ -29,6 +29,8 @@ internal data class LayerSettings(
   val spot: LayerSpot = LayerSpot.TopRight,
   val opacity: Float = 1f,
   val start: Duration = 1.seconds,
+  val transitionIn: TransitionSettings? = null,
+  val transitionOut: TransitionSettings? = null,
 )
 
 private val PRIMARY_END = 6.seconds
@@ -45,13 +47,17 @@ internal fun layersEdit(
     track(TrackContent.Video) {
       start(settings.start)
       placement(settings.spot.rect, settings.opacity)
-      clip(layer) { trim(LAYER_TRIM_START..<LAYER_TRIM_END) }
+      clip(layer) {
+        trim(LAYER_TRIM_START..<LAYER_TRIM_END)
+        settings.transitionIn?.let { transitionIn(transitionOf(it)) }
+        settings.transitionOut?.let { transitionOut(transitionOf(it)) }
+      }
     }
   }
 
 internal fun layersCode(settings: LayerSettings): List<List<CodePart>> {
   val rect = settings.spot.rect
-  val edges = listOf(rect.left, rect.top, rect.right, rect.bottom).joinToString(", ") { floatLiteral(it) }
+  val corners = listOf(rect.left, rect.top, rect.right, rect.bottom).joinToString(", ") { floatLiteral(it) }
 
   fun trim(
     indent: String,
@@ -63,7 +69,11 @@ internal fun layersCode(settings: LayerSettings): List<List<CodePart>> {
     CodePart(")", CodeKind.Call),
   )
 
+  val transitions = listOfNotNull(settings.transitionIn, settings.transitionOut)
   return buildList {
+    if (transitions.any { it.choice != TransitionChoice.FadeThrough }) {
+      add(listOf(CodePart("// Needs @OptIn(ExperimentalFilmstripApi::class)", CodeKind.Comment)))
+    }
     add(listOf(CodePart("clip(beach) {", CodeKind.Frame)))
     add(trim("  ", Duration.ZERO, PRIMARY_END))
     add(listOf(CodePart("}", CodeKind.Frame)))
@@ -80,7 +90,7 @@ internal fun layersCode(settings: LayerSettings): List<List<CodePart>> {
     add(
       buildList {
         add(CodePart("  placement(", CodeKind.Call))
-        add(CodePart("NormalizedRect($edges)", CodeKind.Value))
+        add(CodePart("NormalizedRect($corners)", CodeKind.Value))
         if (settings.opacity != 1f) {
           add(CodePart(", opacity = ", CodeKind.Call))
           add(CodePart(floatLiteral(settings.opacity), CodeKind.Value))
@@ -90,6 +100,8 @@ internal fun layersCode(settings: LayerSettings): List<List<CodePart>> {
     )
     add(listOf(CodePart("  clip(bridge) {", CodeKind.Frame)))
     add(trim("    ", LAYER_TRIM_START, LAYER_TRIM_END))
+    settings.transitionIn?.let { add(transitionCallCode("    ", "transitionIn", it)) }
+    settings.transitionOut?.let { add(transitionCallCode("    ", "transitionOut", it)) }
     add(listOf(CodePart("  }", CodeKind.Frame)))
     add(listOf(CodePart("}", CodeKind.Frame)))
   }

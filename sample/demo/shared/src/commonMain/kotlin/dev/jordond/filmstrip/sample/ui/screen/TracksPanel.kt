@@ -111,7 +111,10 @@ private fun TrackSection(
   onAddClip: () -> Unit,
 ) {
   ToolSection(track.label) {
-    track.clips.forEach { clip -> Note(clip.line()) }
+    track.clips.forEach { clip ->
+      Note(clip.line())
+      if (track.kind == TrackKind.VideoLayer && clip.failure == null) TransitionSection(state, clip, track)
+    }
 
     SliderRow(
       label = "Starts at",

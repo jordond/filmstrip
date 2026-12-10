@@ -41,7 +41,7 @@ internal class GraphLowering(
   private val liveForm: Invocation? = null,
   private val liveFallback: String? = null,
   private val copyVideoPackets: Int? = null,
-  private val loopedReads: Map<Int, LoopedSource> = emptyMap(),
+  private val loopedReads: Map<LoopedKey, LoopedSource> = emptyMap(),
   private val stills: Map<StillAsk, ReadStill> = emptyMap(),
   private val previewAt: Duration = Duration.ZERO,
 ) {
@@ -95,6 +95,8 @@ internal class GraphLowering(
       underFill = { read, lane ->
         compositionEffects(effectsUnderFill, read, firstIndex = 0, lane = lane, format = layerPixelFormat(pixelFormat))
       },
+      colourEdges = { read, trackIndex -> mixColourEdges(read, trackIndex) },
+      sidecars = sidecars,
     )
 
   private val windowedClip: ResolvedClip? =
@@ -295,10 +297,12 @@ internal class GraphLowering(
     return graph.flattenOntoFill(graded, negotiated, frameRate, pixelFormat, sidecars, lane)
   }
 
-  private fun mixColourEdges(read: String): String {
+  private fun mixColourEdges(
+    read: String,
+    trackIndex: Int = 0,
+  ): String {
     val edges =
-      tracks
-        .first()
+      tracks[trackIndex]
         .clips
         .filter { slotsOf(it) > 0 }
         .flatMap { clip ->

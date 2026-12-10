@@ -6,8 +6,6 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.Transition
-import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.export.ExportStatus
@@ -27,7 +25,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.seconds
 
 class LayerPlanTest {
   private val fixture = PlannerFixture()
@@ -102,7 +99,7 @@ class LayerPlanTest {
       null
     })
 
-    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null, transitions = false, looping = false))
+    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null))
   }
 
   @Test
@@ -121,37 +118,7 @@ class LayerPlanTest {
       null
     })
 
-    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = HdrTransfer.Pq, transitions = false, looping = false))
-  }
-
-  @Test
-  fun aTransitionOnEitherSideOfALayerClipAsksWithTransitions() {
-    val dissolve = Transition(TransitionKind.Dissolve, 1.seconds)
-    listOf(
-      listOf(fixture.clip(), fixture.clip().withTransitionIn(dissolve)),
-      listOf(fixture.clip().withTransitionOut(dissolve)),
-    ).forEach { clips ->
-      val asked = mutableListOf<LayerAsk>()
-
-      fixture.plan(layered(Track(clips)), layerLimit = {
-        asked += it
-        null
-      })
-
-      asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null, transitions = true, looping = false))
-    }
-  }
-
-  @Test
-  fun aLoopingLayerAsksWithLooping() {
-    val asked = mutableListOf<LayerAsk>()
-
-    fixture.plan(layered(Track(listOf(fixture.clip(duration = 2.seconds)), looping = true)), layerLimit = {
-      asked += it
-      null
-    })
-
-    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null, transitions = false, looping = true))
+    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = HdrTransfer.Pq))
   }
 
   @Test
@@ -167,15 +134,7 @@ class LayerPlanTest {
       null
     })
 
-    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null, transitions = false, looping = false))
-  }
-
-  @Test
-  fun eachPendingAskIsRefusedWithItsOwnMessage() {
-    layerLimit(LayerAsk(hdrTransfer = null, transitions = false, looping = false)) shouldBe null
-    layerLimit(LayerAsk(hdrTransfer = HdrTransfer.Pq, transitions = false, looping = false)) shouldBe LAYER_HDR_PENDING
-    layerLimit(LayerAsk(hdrTransfer = null, transitions = true, looping = false)) shouldBe LAYER_TRANSITIONS_PENDING
-    layerLimit(LayerAsk(hdrTransfer = null, transitions = false, looping = true)) shouldBe LAYER_LOOPING_PENDING
+    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null))
   }
 
   private fun layered(layer: Track): Composition = Composition(listOf(Track(listOf(fixture.clip())), layer))

@@ -59,6 +59,7 @@ internal class TransitionEdger(
   private val frameRate: FrameRate,
   private val gap: ArgbColor,
   private val plain: List<Boolean>,
+  private val layer: Boolean = false,
 ) {
   private val joins: List<Join?> = passes.indices.map(::joinAfter)
 
@@ -103,7 +104,7 @@ internal class TransitionEdger(
       incoming?.takeIf { into?.folded != Folded.Incoming }?.let {
         val partner =
           when {
-            into == null -> colourOf(it, gap)
+            into == null -> edgeOf(it, gap)
             into.folded == Folded.Outgoing -> colourOf(it, plainColour(position - 1))
             else -> clipPartnerOf(it, position - 1)
           }
@@ -113,7 +114,7 @@ internal class TransitionEdger(
       outgoing?.takeIf { out?.folded != Folded.Outgoing }?.let {
         val partner =
           when {
-            out == null -> colourOf(it, gap)
+            out == null -> edgeOf(it, gap)
             out.folded == Folded.Incoming -> colourOf(it, plainColour(position + 1))
             else -> clipPartnerOf(it, position + 1)
           }
@@ -148,6 +149,16 @@ internal class TransitionEdger(
 
   private fun plainColour(position: Int): ArgbColor =
     (track.clips[passes[position].index].source as MediaSource.Solid).color
+
+  private fun edgeOf(
+    transition: Transition,
+    gapColour: ArgbColor,
+  ): TransitionPartner =
+    if (layer && transition.kind !is TransitionKind.FadeThrough) {
+      TransitionPartner.Beneath
+    } else {
+      colourOf(transition, gapColour)
+    }
 
   private fun colourOf(
     transition: Transition,

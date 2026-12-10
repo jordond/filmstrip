@@ -17,6 +17,7 @@ internal class DissolveLane(
   private val pixelFormat: String,
   private val light: LightMix?,
   private val windowSlot: Long = 0L,
+  private val prefix: String = "v",
 ) {
   private val format = FilterNode("format", "pix_fmts" to pixelFormat)
 
@@ -26,6 +27,9 @@ internal class DissolveLane(
     val window: ResolvedTransition,
     val opensAt: Long,
   )
+
+  private val clipTag = if (prefix == "v") "v" else "${prefix}v"
+  private val labels = Labels(prefix)
 
   private val heads = mutableListOf<Head>()
 
@@ -50,11 +54,11 @@ internal class DissolveLane(
       heads += Head(whole, frames, window, opensAt)
       return null
     }
-    val head = "v${index}head"
-    val body = "v${index}body"
-    graph.split(whole, listOf("v${index}h", "v${index}b"))
-    graph.chain(listOf("v${index}h"), listOf(FilterNode("trim", "end_frame" to "$frames"), RESTART_PTS), head)
-    graph.chain(listOf("v${index}b"), listOf(FilterNode("trim", "start_frame" to "$frames"), RESTART_PTS), body)
+    val head = "$clipTag${index}head"
+    val body = "$clipTag${index}body"
+    graph.split(whole, listOf("$clipTag${index}h", "$clipTag${index}b"))
+    graph.chain(listOf("$clipTag${index}h"), listOf(FilterNode("trim", "end_frame" to "$frames"), RESTART_PTS), head)
+    graph.chain(listOf("$clipTag${index}b"), listOf(FilterNode("trim", "start_frame" to "$frames"), RESTART_PTS), body)
     heads += Head(head, frames, window, opensAt)
     return body
   }
@@ -71,15 +75,15 @@ internal class DissolveLane(
         FilterNode("settb", "expr" to frameRate.periodText),
         FilterNode("setpts", "expr" to FrameRuns(runs).on("N")),
       )
-    return SIDE.also { graph.chain(heads.map { it.label }, joined + stamp, it) }
+    return labels.side.also { graph.chain(heads.map { it.label }, joined + stamp, it) }
   }
 
   fun blend(
     main: String,
     side: String,
   ): String {
-    graph.chain(listOf(main), listOf(format), PINNED_MAIN)
-    graph.chain(listOf(side), listOf(format), PINNED_SIDE)
+    graph.chain(listOf(main), listOf(format), labels.pinnedMain)
+    graph.chain(listOf(side), listOf(format), labels.pinnedSide)
     val windows = heads.map { it.window }
     val stages =
       MixShape.entries.mapNotNull { shape ->
@@ -87,17 +91,17 @@ internal class DissolveLane(
       }
     val sides =
       if (stages.size == 1) {
-        listOf(PINNED_SIDE)
+        listOf(labels.pinnedSide)
       } else {
-        stages.map { SIDE_COPY.getValue(it.first) }.also { graph.split(PINNED_SIDE, it) }
+        stages.map { labels.sideCopy.getValue(it.first) }.also { graph.split(labels.pinnedSide, it) }
       }
-    var current = PINNED_MAIN
+    var current = labels.pinnedMain
     stages.forEachIndexed { index, (shape, shaped) ->
-      val label = if (index == stages.size - 1) DISSOLVED else STAGED.getValue(shape)
+      val label = if (index == stages.size - 1) labels.dissolved else labels.staged.getValue(shape)
       stage(shape, current, sides[index], shaped, label)
       current = label
     }
-    return DISSOLVED
+    return labels.dissolved
   }
 
   private fun stage(
@@ -125,13 +129,24 @@ internal class DissolveLane(
 
   private fun joinNode() = FilterNode("concat", "n" to heads.size.toString(), "v" to "1", "a" to "0")
 
-  private companion object {
-    const val SIDE = "vside"
-    const val PINNED_MAIN = "vdismain"
-    const val PINNED_SIDE = "vdisside"
-    const val DISSOLVED = "vdissolve"
-    val STAGED = mapOf(MixShape.Blend to "vdismixed", MixShape.Wipe to "vdiswiped", MixShape.Move to "vdismoved")
-    val SIDE_COPY =
-      mapOf(MixShape.Blend to "vdissidemix", MixShape.Wipe to "vdissidewipe", MixShape.Move to "vdissidemove")
+  private class Labels(
+    prefix: String,
+  ) {
+    val side = "${prefix}side"
+    val pinnedMain = "${prefix}dismain"
+    val pinnedSide = "${prefix}disside"
+    val dissolved = "${prefix}dissolve"
+    val staged =
+      mapOf(
+        MixShape.Blend to "${prefix}dismixed",
+        MixShape.Wipe to "${prefix}diswiped",
+        MixShape.Move to "${prefix}dismoved",
+      )
+    val sideCopy =
+      mapOf(
+        MixShape.Blend to "${prefix}dissidemix",
+        MixShape.Wipe to "${prefix}dissidewipe",
+        MixShape.Move to "${prefix}dissidemove",
+      )
   }
 }

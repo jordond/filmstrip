@@ -22,6 +22,7 @@ internal class TransitionMix(
   val progress: Double,
   val color: ArgbColor?,
   val partnerIsLater: Boolean,
+  val beneath: Boolean = false,
 )
 
 internal enum class EdgeMotion { Wipe, Slide, Push }
@@ -34,6 +35,7 @@ internal class EdgeGeometry(
   val reversed: Boolean,
   val extentPx: Int,
   val px: Int,
+  val originPx: Int = 0,
 )
 
 @OptIn(ExperimentalFilmstripApi::class)
@@ -42,6 +44,8 @@ internal fun edgeGeometryOf(
   progress: Double,
   width: Int,
   height: Int,
+  originX: Int = 0,
+  originY: Int = 0,
 ): EdgeGeometry? {
   val (motion, from) =
     when (kind) {
@@ -55,7 +59,7 @@ internal fun edgeGeometryOf(
   val extentPx = if (across) width else height
   val px = if (motion == EdgeMotion.Wipe) wipeEdgePx(progress, extentPx) else slideOffsetPx(progress, extentPx)
   val reversed = from == TransitionEdge.End || from == TransitionEdge.Top
-  return EdgeGeometry(motion, across, reversed, extentPx, px)
+  return EdgeGeometry(motion, across, reversed, extentPx, px, if (across) originX else originY)
 }
 
 internal fun RenderedClip.transitionMixAt(compositionUs: Double): TransitionMix? {
@@ -68,6 +72,7 @@ internal fun RenderedClip.transitionMixAt(compositionUs: Double): TransitionMix?
     transitionProgressAt(slot, edge.slots, edge.easing),
     (edge.partner as? TransitionPartner.Colour)?.color,
     partnerIsLater = arriving == null,
+    beneath = edge.partner is TransitionPartner.Beneath,
   )
 }
 

@@ -13,17 +13,27 @@ import dev.jordond.filmstrip.color.PQ_C3
 import dev.jordond.filmstrip.color.PQ_M1
 import dev.jordond.filmstrip.color.PQ_M2
 import dev.jordond.filmstrip.media.HdrTransfer
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreGraphics.CGColorSpaceCreateWithName
 import platform.CoreGraphics.CGColorSpaceRelease
+import platform.CoreGraphics.CGRect
 import platform.CoreImage.CIColorKernel
 import platform.CoreImage.CIImage
 import platform.CoreImage.CIKernel
 import platform.Foundation.NSNumber
 
-private val PQ_MIX_KERNEL: CIColorKernel? by lazy { compiledLightMixKernel(HdrTransfer.Pq) }
+private val PQ_KERNELS: Map<String, CIColorKernel>? by lazy { compiledLightKernels(HdrTransfer.Pq) }
 
-private val HLG_MIX_KERNEL: CIColorKernel? by lazy { compiledLightMixKernel(HdrTransfer.Hlg) }
+private val HLG_KERNELS: Map<String, CIColorKernel>? by lazy { compiledLightKernels(HdrTransfer.Hlg) }
+
+private val PQ_MIX_KERNEL: CIColorKernel? get() = PQ_KERNELS?.get(LIGHT_MIX_KERNEL)
+
+private val HLG_MIX_KERNEL: CIColorKernel? get() = HLG_KERNELS?.get(LIGHT_MIX_KERNEL)
+
+private val PQ_LAYER_KERNEL: CIColorKernel? get() = PQ_KERNELS?.get(LAYER_MIX_KERNEL)
+
+private val HLG_LAYER_KERNEL: CIColorKernel? get() = HLG_KERNELS?.get(LAYER_MIX_KERNEL)
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.dissolvedInLight(
@@ -52,9 +62,39 @@ internal fun CIImage.dissolvedInLight(
   }
 }
 
+@OptIn(ExperimentalForeignApi::class)
+internal fun CIImage.layeredInLight(
+  over: CIImage,
+  weight: Double,
+  scissor: CValue<CGRect>,
+  transfer: HdrTransfer,
+): CIImage {
+  if (weight <= 0.0) return this
+  val kernel =
+    when (transfer) {
+      HdrTransfer.Pq -> PQ_LAYER_KERNEL
+      HdrTransfer.Hlg -> HLG_LAYER_KERNEL
+    } ?: error(LIGHT_MIX_KERNEL_LIMIT)
+  val space = CGColorSpaceCreateWithName(transfer.colorSpaceName()) ?: error(NO_HDR_SPACE)
+
+  try {
+    val beneath = imageByColorMatchingWorkingSpaceToColorSpace(space) ?: error(NO_HDR_SPACE)
+    val above = over.imageByColorMatchingWorkingSpaceToColorSpace(space) ?: error(NO_HDR_SPACE)
+    val mixed =
+      kernel.applyWithExtent(scissor, arguments = listOf(beneath, above, NSNumber(double = weight)))
+        ?: error(LIGHT_MIX_KERNEL_LIMIT)
+    val drawn = mixed.imageByCompositingOverImage(beneath)
+    return drawn.imageByColorMatchingColorSpaceToWorkingSpace(space) ?: error(NO_HDR_SPACE)
+  } finally {
+    CGColorSpaceRelease(space)
+  }
+}
+
 internal fun lightMixKernelLimit(
   kernelsExist: Boolean = metalKernelsExist(),
-  compiles: () -> Boolean = { PQ_MIX_KERNEL != null && HLG_MIX_KERNEL != null },
+  compiles: () -> Boolean = {
+    PQ_MIX_KERNEL != null && HLG_MIX_KERNEL != null && PQ_LAYER_KERNEL != null && HLG_LAYER_KERNEL != null
+  },
 ): String? = LIGHT_MIX_KERNEL_LIMIT.takeUnless { kernelsExist && compiles() }
 
 internal fun lightMixMetal(transfer: HdrTransfer): String =
@@ -69,6 +109,14 @@ internal fun lightMixMetal(transfer: HdrTransfer): String =
       float3 later = displayLight(clamp(to.rgb, 0.0f, 1.0f));
       float3 mixed = later * progress + earlier * (1.0f - progress);
       return float4(clamp(signalOf(mixed), 0.0f, 1.0f), mix(from.a, to.a, progress));
+    }
+    [[stitchable]] float4 $LAYER_MIX_KERNEL(sample_t under, sample_t over, float weight) {
+      if (over.a <= 0.0f || weight <= 0.0f) return under;
+      float share = clamp(weight * over.a, 0.0f, 1.0f);
+      float3 above = displayLight(clamp(over.rgb / over.a, 0.0f, 1.0f));
+      float3 beneath = displayLight(clamp(under.rgb, 0.0f, 1.0f));
+      float3 mixed = above * share + beneath * (1.0f - share);
+      return float4(clamp(signalOf(mixed), 0.0f, 1.0f), under.a);
     }
   }}
   """.trimIndent()
@@ -117,17 +165,20 @@ private val HLG_LIGHT_METAL =
   """.trimIndent()
 
 internal const val LIGHT_MIX_KERNEL_LIMIT: String =
-  "A transition on a kept HDR grade on Apple runs $METAL_KERNEL_NEED Tone map the export with HdrMode.ToneMapToSdr."
+  "A transition or a layer on a kept HDR grade on Apple runs $METAL_KERNEL_NEED " +
+    "Tone map the export with HdrMode.ToneMapToSdr."
 
 private const val LIGHT_MIX_KERNEL = "dissolvedInLight"
+
+private const val LAYER_MIX_KERNEL = "layeredInLight"
 
 private const val NO_HDR_SPACE = "Core Image has no BT.2100 color space to mix a kept HDR grade in."
 
 @OptIn(ExperimentalForeignApi::class)
-private fun compiledLightMixKernel(transfer: HdrTransfer): CIColorKernel? {
+private fun compiledLightKernels(transfer: HdrTransfer): Map<String, CIColorKernel>? {
   if (!metalKernelsExist()) return null
   return CIKernel
     .kernelsWithMetalString(lightMixMetal(transfer), error = null)
     ?.filterIsInstance<CIColorKernel>()
-    ?.firstOrNull { it.name == LIGHT_MIX_KERNEL }
+    ?.associateBy { it.name }
 }

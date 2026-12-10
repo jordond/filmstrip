@@ -11,11 +11,10 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.imageMediaInfoOf
-import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_LOOPING_PENDING
-import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_TRANSITIONS_PENDING
 import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
@@ -134,13 +133,17 @@ class AvLayerCompositionTest : AvOverlapCase() {
     }
 
   @Test
-  fun `a looping or transitioned layer is refused with the shared reason`() {
-    val driver = AvDriver(chainedProber(ComponentRegistry.Builder().build()), ComponentRegistry.Builder().build())
+  fun `a looping or transitioned layer and a kept hdr grade are drawn once the light kernel compiles`() {
+    val driver =
+      AvDriver(
+        chainedProber(ComponentRegistry.Builder().build()),
+        ComponentRegistry.Builder().build(),
+        lightMixLimit = { null },
+      )
 
-    driver.layerLimit(LayerAsk(hdrTransfer = null, transitions = false, looping = true)) shouldBe LAYER_LOOPING_PENDING
-    driver.layerLimit(LayerAsk(hdrTransfer = null, transitions = true, looping = false)) shouldBe
-      LAYER_TRANSITIONS_PENDING
-    driver.layerLimit(LayerAsk(hdrTransfer = null, transitions = false, looping = false)) shouldBe null
+    driver.layerLimit(LayerAsk(hdrTransfer = null)) shouldBe null
+    driver.layerLimit(LayerAsk(hdrTransfer = null)) shouldBe null
+    driver.layerLimit(LayerAsk(hdrTransfer = HdrTransfer.Pq)) shouldBe null
   }
 
   private fun ResolvedClip.withoutPicture(at: Int): ResolvedClip =

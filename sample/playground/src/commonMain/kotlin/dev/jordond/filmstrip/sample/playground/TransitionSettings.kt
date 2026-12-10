@@ -62,14 +62,27 @@ internal fun transitionsEdit(
     }
   }
 
-internal fun transitionsCode(settings: TransitionSettings): List<List<CodePart>> {
+internal fun transitionCallCode(
+  indent: String,
+  name: String,
+  settings: TransitionSettings,
+): List<CodePart> {
   val kind =
     when (settings.choice) {
       TransitionChoice.FadeThrough -> "TransitionKind.FadeThrough(ArgbColor.Black)"
       TransitionChoice.Dissolve -> "TransitionKind.Dissolve"
       else -> "TransitionKind.${settings.choice.name}(TransitionEdge.${settings.edge.name})"
     }
+  return listOf(
+    CodePart("$indent$name(", CodeKind.Call),
+    CodePart(kind, CodeKind.Value),
+    CodePart(", ", CodeKind.Call),
+    CodePart(durationCode(settings.duration), CodeKind.Value),
+    CodePart(")", CodeKind.Call),
+  )
+}
 
+internal fun transitionsCode(settings: TransitionSettings): List<List<CodePart>> {
   fun trim(
     start: Duration,
     end: Duration,
@@ -88,15 +101,7 @@ internal fun transitionsCode(settings: TransitionSettings): List<List<CodePart>>
     add(listOf(CodePart("}", CodeKind.Frame)))
     add(listOf(CodePart("clip(bridge) {", CodeKind.Frame)))
     add(trim(SECOND_START, SECOND_END))
-    add(
-      listOf(
-        CodePart("  transitionIn(", CodeKind.Call),
-        CodePart(kind, CodeKind.Value),
-        CodePart(", ", CodeKind.Call),
-        CodePart(durationCode(settings.duration), CodeKind.Value),
-        CodePart(")", CodeKind.Call),
-      ),
-    )
+    add(transitionCallCode("  ", "transitionIn", settings))
     add(listOf(CodePart("}", CodeKind.Frame)))
   }
 }

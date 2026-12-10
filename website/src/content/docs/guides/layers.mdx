@@ -54,7 +54,7 @@ the output stores, and every backend takes the same share.
 
 ## In time
 
-A layer starts at its track's `start` and plays its clips once. Before it starts and after its last clip ends it
+A layer starts at its track's `start` and plays its clips once, unless its track loops. Before it starts and after its last clip ends it
 isn't drawn at all. It never holds its last frame. Over a clip with no picture, like a music file between two videos,
 the layer isn't drawn either, and the clip's sound still plays.
 
@@ -86,16 +86,50 @@ way and rebuilds for a new rect. ffmpeg rebuilds, as it does for every change.
 An opacity of 0 draws nothing, and the plan lists it as an inert `placement`. The layer stays laid out, so a slider
 dragged through 0 doesn't rebuild the preview.
 
+## Transitions on a layer
+
+A layer's clips take `transitionIn` and `transitionOut` like the primary's. A transition between two of the layer's
+clips mixes inside the layer's rect, before the layer is weighted and laid over what is beneath.
+
+A layer's first clip can open with a `Dissolve`, `Wipe`, `Slide` or `Push`, and its last clip can end with one. That
+edge mixes with what is beneath the layer, not with the fill colour, and it never moves or fades the picture under the
+layer.
+
+- A `Dissolve` scales the layer's weight, so the layer fades in or out over what is beneath.
+- A `Wipe` sweeps from its `from` side across the layer's rect. On `transitionIn` the layer shows behind the edge.
+  On `transitionOut` what is beneath shows behind it, so the layer is covered from `from` and keeps the far side.
+- A `Slide` moves the layer across its rect, and the rect's edge cuts it. On `transitionIn` the layer comes in from
+  `from`. On `transitionOut` it leaves away from `from`, the way a clip leaves when the next one comes in from there.
+- A `Push` draws as a `Slide`, since what is beneath belongs to another track and doesn't move.
+- A `FadeThrough` goes through its colour, which fills the layer's rect at the layer's weight.
+
+An out edge reads `from` as a primary clip's `transitionOut` does: it names the side the later side comes from. The
+edge's length and easing work as they do on the primary. A wipe or slide measures its travel across the layer's own
+rect.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="layer-edges" />
+
+## Looping
+
+A track's `looping()` repeats its clips until the edit ends and adds nothing to the edit's length, for a layer as for an
+audio bed. A looping layer is drawn at every pass and absent nowhere inside its run. A pass cut by the end of the edit
+keeps its window. The first pass can open with an edge over what is beneath, and a looping layer has no out edge.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="layer-loop" />
+
+A layer of photos loops the same way.
+
+## HDR
+
+On a grade the export keeps, PQ or HLG, a layer mixes over the picture beneath in display light, by the same weight an
+SDR layer mixes by. Where the primary is HDR and a layer is SDR, the plan is refused unless you tone map the export
+with `HdrMode.ToneMapToSdr`. [Limits](/reference/limits/#video-layers) names where a backend keeps less.
+
 ## What works today
 
-A layer draws on every backend, in SDR and with HDR tone mapped to SDR, in an export, a preview, a readback and a
-thumbnail. There's no cap on how many layers an edit has.
-
-Three shapes are refused for now, as `CompositionProblem.BackendLimit` with a message that says what to change:
-
-- A layer on a kept HDR grade. Export with `HdrMode.ToneMapToSdr`.
-- A transition on a layer's clip. Cut between the layer's clips.
-- A looping layer. Lay its clips out as many times as it needs.
+A layer draws on every backend, in SDR and on a kept HDR grade, with transitions and looping, in an export, a preview, a
+readback and a thumbnail. There's no cap on how many layers an edit has. [Limits](/reference/limits/#video-layers) has what
+decoding several at once cost where it was measured.
 
 Android draws a video layer from API 29, through the frame processor pipeline it mixes two clips on, which you opt in
 to with [`VideoPipeline.MultiInput`](/guides/setup/#video-pipeline). By default, below API 29, and in a preview drawn into a

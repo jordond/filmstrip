@@ -71,7 +71,6 @@ internal class Media3Driver(
 
   override fun layerLimit(ask: LayerAsk): String? =
     media3LayerLimit(
-      ask,
       ask.exportRouteLimit(routes, Build.VERSION.SDK_INT, ::deviceGlIsSurfaceless),
       Build.VERSION.SDK_INT,
     )

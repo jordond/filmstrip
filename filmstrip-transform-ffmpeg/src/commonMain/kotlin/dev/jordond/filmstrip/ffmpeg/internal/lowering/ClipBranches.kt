@@ -17,7 +17,7 @@ internal class ClipBranches(
   private val graph: FilterGraphBuilder,
   private val inputs: MutableList<InputSpec>,
   private val bytesRoot: BytesRoot,
-  loopedReads: Map<Int, LoopedSource>,
+  loopedReads: Map<LoopedKey, LoopedSource>,
   private val decoderThreads: Int?,
   private val stills: Map<StillAsk, ReadStill> = emptyMap(),
   private val pixelFormat: String = "yuv420p",
@@ -30,10 +30,10 @@ internal class ClipBranches(
   private val stillInput = mutableMapOf<Pair<Int, StillAsk>, Int>()
   private val stillPads = mutableMapOf<Pair<Int, StillAsk>, ArrayDeque<String>>()
 
-  private val loopedAsks: Map<Int, LoopedAsk> = negotiated.loopedAsks().associateBy { it.sourceIndex }
-  private val looped: Map<Int, LoopedSource> =
-    loopedAsks.mapValues { (sourceIndex, _) -> checkNotNull(loopedReads[sourceIndex]) { UNPROVEN_LOOP } }
-  private val loopedAudioInput = mutableMapOf<Int, Int>()
+  private val loopedAsks: Map<LoopedKey, LoopedAsk> = negotiated.loopedAsks().associateBy { it.key }
+  private val looped: Map<LoopedKey, LoopedSource> =
+    loopedAsks.mapValues { (key, _) -> checkNotNull(loopedReads[key]) { UNPROVEN_LOOP } }
+  private val loopedAudioInput = mutableMapOf<LoopedKey, Int>()
 
   private val branches = mutableMapOf<String, ArrayDeque<String>>()
 
@@ -52,11 +52,11 @@ internal class ClipBranches(
           return@forEachIndexed
         }
         indices.getOrPut(clip.sourceIndex) {
-          val passes = looped[clip.sourceIndex].takeIf { trackIndex == 0 }
+          val passes = looped[LoopedKey(trackIndex, clip.sourceIndex)]
           inputs.size.also {
             inputs += inputOf(clip, passes?.read)
             passes?.sound?.let { sound ->
-              loopedAudioInput[clip.sourceIndex] = inputs.size
+              loopedAudioInput[LoopedKey(trackIndex, clip.sourceIndex)] = inputs.size
               inputs += inputOf(clip, sound)
             }
           }
@@ -79,11 +79,11 @@ internal class ClipBranches(
     val clips = tracks[trackIndex].clips
     if (!audio) clips[index].stillAsk(negotiated)?.let { return stillPad(trackIndex, it) }
     val sourceIndex = clips[index].sourceIndex
-    val passes = looped[sourceIndex].takeIf { trackIndex == 0 }
+    val passes = looped[LoopedKey(trackIndex, sourceIndex)]
     val read = if (audio) passes?.sound else passes?.read
     val input =
       if (audio && passes != null) {
-        checkNotNull(loopedAudioInput[sourceIndex]) { UNPROVEN_SOUND }
+        checkNotNull(loopedAudioInput[LoopedKey(trackIndex, sourceIndex)]) { UNPROVEN_SOUND }
       } else {
         clipInput[trackIndex].getValue(sourceIndex)
       }

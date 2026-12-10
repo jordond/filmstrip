@@ -9,14 +9,9 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.PictureOrientation
-import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
-import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
 import dev.jordond.filmstrip.webcodecs.internal.ClipPassStage
-import dev.jordond.filmstrip.webcodecs.internal.MICROS_PER_SECOND
 import dev.jordond.filmstrip.webcodecs.internal.RenderedClip
 import dev.jordond.filmstrip.webcodecs.internal.RenderedLayer
-import dev.jordond.filmstrip.webcodecs.internal.TEN_BIT_FORMAT
-import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
 import dev.jordond.filmstrip.webcodecs.internal.interop.OffscreenCanvas
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
 import dev.jordond.filmstrip.webcodecs.internal.interop.WebGl2
@@ -36,42 +31,45 @@ internal class LayerSide(
   val layer: RenderedLayer,
   val clip: RenderedClip,
   val frame: VideoSample,
+  val partner: TransitionSide? = null,
 )
 
 internal class BrowserCompositor(
-  private val canvas: OffscreenCanvas,
-  private val gl: WebGl2,
-  private val width: Int,
-  private val height: Int,
-  private val program: JsAny,
+  internal val canvas: OffscreenCanvas,
+  internal val gl: WebGl2,
+  internal val width: Int,
+  internal val height: Int,
+  internal val program: JsAny,
   private val buffer: JsAny,
   private val texture: JsAny?,
   private val texMatrix: JsAny?,
   private val quadScale: JsAny?,
   private val quadOffset: JsAny?,
-  private val opacity: JsAny?,
+  internal val opacity: JsAny?,
   private val colorMatrix: JsAny?,
   private val compositionColorMatrix: JsAny?,
   private val levelUniforms: ClipLevelUniforms,
   private val blur: BlurPass?,
-  private val hdr: HdrPass?,
-  private val hdrTransfer: HdrTransfer?,
-  private val clearColor: FloatArray,
+  internal val hdr: HdrPass?,
+  internal val hdrTransfer: HdrTransfer?,
+  internal val clearColor: FloatArray,
 ) {
-  private var current: RenderedClip? = null
+  internal var current: RenderedClip? = null
+    private set
   private var overlayPass: BrowserOverlayPass? = null
   private var toneMapPass: ToneMapPass? = null
-  private val shaderPass = ShaderPass(gl, buffer, width, height, hdrTransfer != null)
+  internal val shaderPass = ShaderPass(gl, buffer, width, height, hdrTransfer != null)
   private val clipFrames = PassFrames(gl, hdrTransfer != null, FrameAlpha.Straight)
   private val compositionFrames = PassFrames(gl, hdrTransfer != null, FrameAlpha.Straight)
   private var underFillStage: UnderFillStage? = null
+  private var secondStage: UnderFillStage? = null
+  private var layerEdgePass: LayerEdgePass? = null
   private var transitionPass: TransitionPass? = null
   private var sdPrimariesPass: SdPrimariesPass? = null
   private var uprightPass: UprightPass? = null
-  private val stillTextures = LinkedHashMap<RenderedClip, JsAny>()
+  private val stills = StillTextures(gl)
 
-  var peakStillTextures: Int = 0
-    private set
+  val peakStillTextures: Int get() = stills.peak
 
   var compositionUs: Double = 0.0
     private set
@@ -81,7 +79,7 @@ internal class BrowserCompositor(
     uploadClip(clip)
   }
 
-  private fun uploadClip(clip: RenderedClip) {
+  internal fun uploadClip(clip: RenderedClip) {
     gl.useProgram(program)
     if (!clip.matrix.varies) gl.uniformMatrix3fv(texMatrix, false, clip.matrix.at(Duration.ZERO).toFloat32Array())
     gl.uniform2f(quadScale, clip.quadHalfW, clip.quadHalfH)
@@ -136,49 +134,7 @@ internal class BrowserCompositor(
     drawOverFill(clip, pictureOf(clip, frame, compositionUs), target, compositionUs)
   }
 
-  private suspend fun layLayers(
-    layers: List<LayerSide>,
-    compositionUs: Double,
-    target: JsAny?,
-  ) {
-    if (layers.isEmpty()) return
-    for (side in layers) {
-      val clip = side.clip
-      uploadClip(clip)
-      val source = pictureOf(clip, side.frame, compositionUs)
-      val scissor = side.layer.scissor
-      if (clip.passesUnderFill.isEmpty()) {
-        gl.bindFramebuffer(GL_FRAMEBUFFER, target)
-        gl.useProgram(program)
-        gl.uniform1f(opacity, side.layer.weight)
-        scissored(scissor) { drawPicture(clip, source, compositionUs) }
-        gl.uniform1f(opacity, 1f)
-      } else {
-        val stage = underFill()
-        stage.open(width, height, clearColor)
-        scissored(scissor) { drawPicture(clip, source, compositionUs) }
-        val picture = stage.run(shaderPass, clip.passesUnderFill, width, height, compositionUs.microseconds)
-        gl.bindFramebuffer(GL_FRAMEBUFFER, target)
-        stage.lay(picture, side.layer.weight)
-      }
-    }
-    current?.let(::uploadClip)
-  }
-
-  private fun scissored(
-    rect: PixelRect,
-    draw: () -> Unit,
-  ) {
-    gl.enable(GL_SCISSOR_TEST)
-    gl.scissor(rect.left, height - rect.bottom, rect.width, rect.height)
-    try {
-      draw()
-    } finally {
-      gl.disable(GL_SCISSOR_TEST)
-    }
-  }
-
-  private suspend fun pictureOf(
+  internal suspend fun pictureOf(
     clip: RenderedClip,
     frame: VideoSample,
     compositionUs: Double,
@@ -187,11 +143,23 @@ internal class BrowserCompositor(
     val solid = clip.source as? MediaSource.Solid
     val decoded =
       when {
-        hdr != null && solid != null -> hdr.solid(gl, solid, program, clearColor)
-        hdr != null -> hdr.unpack(gl, frame, program)
-        toneMapFrom != null -> toneMap().toneMap(gl, frame, toneMapFrom, program)
-        solid == null && clip.source is MediaSource.Image -> stillTexture(clip, frame)
-        else -> uploadImage(frame)
+        hdr != null && solid != null -> {
+          hdr.solid(gl, solid, program, clearColor)
+        }
+        hdr != null -> {
+          hdr.unpack(gl, frame, program)
+        }
+        toneMapFrom != null -> {
+          toneMap().toneMap(gl, frame, toneMapFrom, program)
+        }
+        solid == null && clip.source is MediaSource.Image -> {
+          stills.textureOf(
+            clip,
+          ) { target -> uploadInto(target, frame) }
+        }
+        else -> {
+          uploadImage(frame)
+        }
       }
     val upright = uprightOf(clip.orientation, frame, decoded)
     val source = clip.passStage?.let { drawClipStage(clip, it, upright, compositionUs) } ?: upright
@@ -246,7 +214,7 @@ internal class BrowserCompositor(
     }
   }
 
-  private fun drawPicture(
+  internal fun drawPicture(
     clip: RenderedClip,
     source: JsAny,
     compositionUs: Double,
@@ -348,11 +316,11 @@ internal class BrowserCompositor(
   val tableTextures: List<JsAny> get() = shaderPass.tableTextures
 
   fun forgetStill(clip: RenderedClip) {
-    stillTextures.remove(clip)?.let { gl.deleteTexture(it) }
+    stills.forget(clip)
   }
 
   fun forgetUploads() {
-    forgetStills()
+    stills.forgetAll()
     overlayPass?.forget()
     shaderPass.forgetTables()
   }
@@ -385,38 +353,20 @@ internal class BrowserCompositor(
   private fun overlays(): BrowserOverlayPass =
     overlayPass ?: BrowserOverlayPass.create(gl, buffer, hdrTransfer).also { overlayPass = it }
 
-  private fun underFill(): UnderFillStage =
+  internal fun underFill(): UnderFillStage =
     underFillStage ?: UnderFillStage.create(gl, buffer, hdrTransfer != null).also { underFillStage = it }
+
+  internal fun secondUnderFill(): UnderFillStage =
+    secondStage ?: UnderFillStage.create(gl, buffer, hdrTransfer != null).also { secondStage = it }
+
+  internal fun layerEdges(): LayerEdgePass =
+    layerEdgePass ?: LayerEdgePass.create(gl, buffer, hdrTransfer != null).also { layerEdgePass = it }
 
   private fun transition(): TransitionPass =
     transitionPass ?: TransitionPass.create(gl, buffer, hdrTransfer != null).also { transitionPass = it }
 
   private fun toneMap(): ToneMapPass =
     toneMapPass ?: buildToneMapPass(gl, width, height, buffer).also { toneMapPass = it }
-
-  private fun forgetStills() {
-    stillTextures.values.forEach { gl.deleteTexture(it) }
-    stillTextures.clear()
-  }
-
-  private fun stillTexture(
-    clip: RenderedClip,
-    frame: VideoSample,
-  ): JsAny {
-    stillTextures.remove(clip)?.let {
-      stillTextures[clip] = it
-      return it
-    }
-    val target = createTexture(gl, GL_LINEAR)
-    uploadInto(target, frame)
-    stillTextures[clip] = target
-    peakStillTextures = maxOf(peakStillTextures, stillTextures.size)
-    if (stillTextures.size > STILL_TEXTURES) {
-      val oldest = stillTextures.keys.first()
-      stillTextures.remove(oldest)?.let { gl.deleteTexture(it) }
-    }
-    return target
-  }
 
   private fun uploadImage(frame: VideoSample): JsAny {
     val target = checkNotNull(texture) { "an SDR compositor always has an upload texture" }
@@ -480,47 +430,6 @@ internal class BrowserCompositor(
     blur.blurCoverOnto(gl, target, width, height)
   }
 
-  fun snapshot(
-    timestampUs: Double,
-    durationUs: Double,
-  ): VideoSample {
-    val pass = hdr ?: return canvasSample(timestampUs, durationUs)
-    return VideoSample(
-      pass.pack(gl, program),
-      JsOptions()
-        .put("format", TEN_BIT_FORMAT)
-        .put("codedWidth", width)
-        .put("codedHeight", height)
-        .put("layout", pass.layout)
-        .put("colorSpace", pass.colorSpace)
-        .put("timestamp", timestampUs / MICROS_PER_SECOND)
-        .put("duration", durationUs / MICROS_PER_SECOND)
-        .build(),
-    )
-  }
-
-  fun tenBitCodes(): ShortArray? = hdr?.codes(gl, program)
-
-  fun present(
-    timestampUs: Double,
-    durationUs: Double,
-  ): VideoSample {
-    hdr?.present(gl, program)
-    return canvasSample(timestampUs, durationUs)
-  }
-
-  private fun canvasSample(
-    timestampUs: Double,
-    durationUs: Double,
-  ): VideoSample =
-    VideoSample(
-      canvas,
-      JsOptions()
-        .put("timestamp", timestampUs / MICROS_PER_SECOND)
-        .put("duration", durationUs / MICROS_PER_SECOND)
-        .build(),
-    )
-
   fun release() {
     overlayPass?.release()
     toneMapPass?.release(gl)
@@ -528,10 +437,12 @@ internal class BrowserCompositor(
     clipFrames.release()
     compositionFrames.release()
     underFillStage?.release()
+    secondStage?.release()
+    layerEdgePass?.release()
     transitionPass?.release()
     sdPrimariesPass?.release(gl)
     uprightPass?.release()
-    forgetStills()
+    stills.forgetAll()
     hdr?.release(gl)
     blur?.release(gl)
     gl.deleteTexture(texture)
@@ -553,5 +464,4 @@ internal class BrowserCompositor(
 private val IDENTITY_3 = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
 private val IDENTITY_4 = floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f)
 
-private const val STILL_TEXTURES = 8
 private const val LOSE_CONTEXT = "WEBGL_lose_context"

@@ -26,6 +26,9 @@ class EveryTransitionKindTest {
   fun everyKindHasAnEdgeMotion() {
     for (kind in everyTransitionKind) {
       withClue("$kind") { shouldNotThrowAny { edgeGeometryOf(kind, progress = 0.5, width = 320, height = 180) } }
+      withClue("$kind on a layer") {
+        shouldNotThrowAny { edgeGeometryOf(kind, progress = 0.5, width = 120, height = 80, originX = 40, originY = 50) }
+      }
     }
   }
 }

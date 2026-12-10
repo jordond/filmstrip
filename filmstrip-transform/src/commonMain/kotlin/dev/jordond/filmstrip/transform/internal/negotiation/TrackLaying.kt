@@ -90,7 +90,15 @@ internal class TrackLayer(
 
     val framing = compositionGeometry.takeIf { layer == null }
     val edger =
-      TransitionEdger(track, lengths, passes, target.frameRate, gapColour, track.clips.map { isPlain(track, it) })
+      TransitionEdger(
+        track,
+        lengths,
+        passes,
+        target.frameRate,
+        gapColour,
+        track.clips.map { isPlain(track, it) },
+        layer != null,
+      )
     var previous: ResolvedClip? = null
     var lane = 0
     val clips =

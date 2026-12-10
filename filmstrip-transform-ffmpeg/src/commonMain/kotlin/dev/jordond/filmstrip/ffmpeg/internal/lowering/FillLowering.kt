@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
+import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.effect.fullChromaFormat
@@ -75,6 +76,11 @@ internal fun FilterGraphBuilder.lightOver(
   chain(listOf(color), merge.over, overLight)
   chain(listOf(alpha), merge.mask, mask)
   chain(listOf(underLight, overLight, mask), listOf(merge.merge) + merge.merged, label)
+}
+
+internal fun lightOverFilterNames(transfer: HdrTransfer): Set<String> {
+  val merge = hdrLightOver(transfer)
+  return FilterFragment(chain = merge.under + merge.over + merge.mask + merge.merge + merge.merged).filterNames()
 }
 
 internal fun FilterGraphBuilder.overBlack(

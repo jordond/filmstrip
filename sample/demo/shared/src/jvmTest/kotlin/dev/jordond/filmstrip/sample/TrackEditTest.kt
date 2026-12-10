@@ -1,7 +1,8 @@
-@file:OptIn(InternalFilmstripApi::class)
+@file:OptIn(InternalFilmstripApi::class, ExperimentalFilmstripApi::class)
 
 package dev.jordond.filmstrip.sample
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -9,6 +10,8 @@ import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.geometry.NormalizedRect
@@ -78,6 +81,65 @@ class TrackEditTest {
           clip(MUSIC)
         }
       }.tracks
+  }
+
+  @Test
+  fun `a layer's clips carry their transitions and only the last carries an out edge`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 10.seconds)
+    val layer = sequence.addTrack("layer", TrackKind.VideoLayer)
+    val one =
+      sequence
+        .addTo(
+          layer,
+          ClipContent.Video(MUSIC),
+          "one",
+        ).apply { probed(ProbeResult.Success(audio(6.seconds))) }
+    val two =
+      sequence
+        .addTo(
+          layer,
+          ClipContent.Video(MUSIC),
+          "two",
+        ).apply { probed(ProbeResult.Success(audio(4.seconds))) }
+    one.transition = Transition(TransitionKind.Dissolve, 1.seconds)
+    one.transitionOut = Transition(TransitionKind.Dissolve, 1.seconds)
+    two.transition = Transition(TransitionKind.Dissolve, 2.seconds)
+    two.transitionOut = Transition(TransitionKind.Dissolve, 500.milliseconds)
+
+    val clips = EditState().composition(sequence).tracks[1].clips
+
+    clips[0].transitionIn shouldBe one.transition
+    clips[0].transitionOut shouldBe null
+    clips[1].transitionIn shouldBe two.transition
+    clips[1].transitionOut shouldBe two.transitionOut
+  }
+
+  @Test
+  fun `a layer's room for a transition leaves what its neighbours use and is its own to the primary's`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 3.seconds)
+    val layer = sequence.addTrack("layer", TrackKind.VideoLayer)
+    val one =
+      sequence
+        .addTo(
+          layer,
+          ClipContent.Video(MUSIC),
+          "one",
+        ).apply { probed(ProbeResult.Success(audio(6.seconds))) }
+    val two =
+      sequence
+        .addTo(
+          layer,
+          ClipContent.Video(MUSIC),
+          "two",
+        ).apply { probed(ProbeResult.Success(audio(4.seconds))) }
+    two.transition = Transition(TransitionKind.Dissolve, 1.seconds)
+
+    layer.transitionRoom(one.id) shouldBe 5.seconds
+    layer.transitionRoom(two.id) shouldBe 4.seconds
+    layer.transitionOutRoom(two.id) shouldBe 3.seconds
+    sequence.transitionRoom(one.id) shouldBe Duration.ZERO
   }
 
   @Test

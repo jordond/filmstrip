@@ -235,6 +235,31 @@ class CompositionReportTest {
   }
 
   @Test
+  fun `a layer's first clip reports the edge it opens with and its last clip the edge it ends with`() {
+    edit()
+    val layer = state.sequence.addTrack("layer", TrackKind.VideoLayer)
+    state.sequence
+      .addTo(layer, ClipContent.Video(SECOND), "layer")
+      .probed(ProbeResult.Success(MediaInfo(6.seconds, null, emptyList(), true)))
+    layer.clips.single().apply {
+      transition = Transition(TransitionKind.Wipe(TransitionEdge.Top), 1.seconds)
+      transitionOut = Transition(TransitionKind.Dissolve, 2.seconds)
+    }
+
+    val clip =
+      reported()
+        .array("tracks")[2]
+        .jsonObject
+        .array("clips")[0]
+        .jsonObject
+
+    clip.getValue("transitionIn").jsonObject.text("kind") shouldBe "Wipe"
+    clip.getValue("transitionIn").jsonObject.text("edge") shouldBe "Top"
+    clip.getValue("transitionOut").jsonObject.text("kind") shouldBe "Dissolve"
+    state.diagnosticsReport().markdown shouldContain "Wipe from Top in 1s"
+  }
+
+  @Test
   fun `an edit with nothing to play reports no composition`() {
     Json.parseToJsonElement(state.diagnosticsReport().json).jsonObject["composition"] shouldBe JsonNull
   }

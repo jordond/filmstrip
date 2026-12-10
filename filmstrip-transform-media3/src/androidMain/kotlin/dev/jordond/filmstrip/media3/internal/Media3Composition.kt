@@ -233,11 +233,11 @@ private fun ResolvedComposition.laneSettingsOn(
 
 internal fun ResolvedComposition.itemVideoTail(
   route: Media3Route,
-  layered: Boolean,
+  layer: Int?,
 ): List<Effect> =
   when {
     route == Media3Route.Single -> emptyList()
-    layered -> effectsUnderFill.toMedia3Effects()
+    layer != null -> effectsUnderFill.toMedia3Effects() + listOfNotNull(throughFillPass(route, layer))
     layerIndices.isEmpty() -> underFillAndFill()
     else -> underFillAndFill() + listOfNotNull(throughFillPass(route))
   }

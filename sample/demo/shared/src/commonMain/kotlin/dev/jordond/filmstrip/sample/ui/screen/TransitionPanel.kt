@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.edit.transitionLeadOf
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.sample.ClipEdit
 import dev.jordond.filmstrip.sample.SampleAppState
+import dev.jordond.filmstrip.sample.TrackEdit
 import dev.jordond.filmstrip.sample.asSeconds
 import dev.jordond.filmstrip.sample.edge
 import dev.jordond.filmstrip.sample.ui.ChipGroup
@@ -26,25 +27,40 @@ import kotlin.time.Duration.Companion.seconds
 internal fun TransitionSection(
   state: SampleAppState,
   clip: ClipEdit,
+  track: TrackEdit? = null,
 ) {
-  val sequence = state.sequence
-  val last = sequence.playable.lastOrNull()?.id == clip.id
+  val playable = track?.playable ?: state.sequence.playable
+  val last = playable.lastOrNull()?.id == clip.id
 
   ToolSection("Transition") {
-    Note("How this clip opens. A dissolve overlaps the clip before it, so the timeline gets shorter")
+    Note(
+      if (track == null) {
+        "How this clip opens. A dissolve overlaps the clip before it, so the timeline gets shorter"
+      } else {
+        "How this clip opens. On the layer's first clip it mixes with what is beneath the layer"
+      },
+    )
     TransitionControls(
       transition = clip.transition,
-      room = sequence.transitionRoom(clip.id),
+      room = track?.transitionRoom(clip.id) ?: state.sequence.transitionRoom(clip.id),
       onChange = {
         clip.transition = it
         state.onEditChanged()
       },
     )
     if (last) {
-      Note("How the last clip ends, into a colour")
+      Note(
+        if (track ==
+          null
+        ) {
+          "How the last clip ends, into a colour"
+        } else {
+          "How the layer's last clip ends, over what is beneath"
+        },
+      )
       TransitionControls(
         transition = clip.transitionOut,
-        room = sequence.transitionOutRoom(clip.id),
+        room = track?.transitionOutRoom(clip.id) ?: state.sequence.transitionOutRoom(clip.id),
         onChange = {
           clip.transitionOut = it
           state.onEditChanged()

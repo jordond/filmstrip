@@ -2,6 +2,8 @@ package dev.jordond.filmstrip.player.contract
 
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionDiff
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.diff
 import dev.jordond.filmstrip.edit.outputSlotOf
@@ -9,6 +11,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.PlayerEngine
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
@@ -44,6 +47,28 @@ abstract class LayerParityContractTest(
         assertMatchesExport(edit, before)
         assertMatchesExport(edit, inside)
         assertFramesDiffer(before.asTestFrame(), inside.asTestFrame(), message = "the layer drew nothing")
+      }
+    }
+
+  @Test
+  fun aReadInsideALayerDissolvingInAndOutToBeneathEqualsTheExport() =
+    contractTest { scope ->
+      val edit = layerEdgeDissolve()
+      val engine = createEngine(scope)
+      withEngine(engine) { recorder ->
+        engine.setQualityPolicy(PreviewQualityPolicy.Full)
+        engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the dissolving layer edit to be presentable") { recorder.lastState.hasComposition }
+
+        val before = engine.readback.awaitFrame(BEFORE_LAYER)
+        val inEdge = engine.readback.awaitFrame(IN_EDGE_MIDDLE)
+        val steady = engine.readback.awaitFrame(INSIDE_LAYER)
+        val outEdge = engine.readback.awaitFrame(OUT_EDGE_MIDDLE)
+        assertMatchesExport(edit, inEdge)
+        assertMatchesExport(edit, outEdge)
+        assertFramesDiffer(before.asTestFrame(), inEdge.asTestFrame(), message = "the in edge drew no layer")
+        assertFramesDiffer(steady.asTestFrame(), inEdge.asTestFrame(), message = "the in edge drew the whole layer")
+        assertFramesDiffer(steady.asTestFrame(), outEdge.asTestFrame(), message = "the out edge drew the whole layer")
       }
     }
 
@@ -135,6 +160,20 @@ abstract class LayerParityContractTest(
       }
     }
 
+  protected fun layerEdgeDissolve(): Composition =
+    compositionOf {
+      clip(fixtureClip) { trim(Duration.ZERO, PRIMARY_LENGTH) }
+      track {
+        start(LAYER_START)
+        placement(RECT)
+        clip(fixtureClip) {
+          trim(Duration.ZERO, LAYER_LENGTH)
+          transitionIn(Transition(TransitionKind.Dissolve, LAYER_EDGE, Easing.EaseInOut))
+          transitionOut(Transition(TransitionKind.Dissolve, LAYER_EDGE, Easing.EaseInOut))
+        }
+      }
+    }
+
   protected fun layered(opacity: Float): Composition =
     compositionOf {
       clip(fixtureClip) { trim(Duration.ZERO, PRIMARY_LENGTH) }
@@ -172,6 +211,9 @@ abstract class LayerParityContractTest(
     val LAYER_LENGTH = 500.milliseconds
     val BEFORE_LAYER = 500.milliseconds
     val INSIDE_LAYER = 1_250.milliseconds
+    val LAYER_EDGE = 200.milliseconds
+    val IN_EDGE_MIDDLE = 1_100.milliseconds
+    val OUT_EDGE_MIDDLE = 1_400.milliseconds
 
     val RECT = NormalizedRect(0.55f, 0.1f, 0.95f, 0.4f)
 

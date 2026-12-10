@@ -139,6 +139,16 @@ class GraphSlotLoweringTest : GraphLoweringCase() {
   }
 
   @Test
+  fun `a looping audio bed asks for no read and lowers beside a looping primary`() {
+    val bed = loopingTrack(content = TrackContent.Audio)
+    val negotiated = loopingCompositionFor(listOf(loopingTrack(), bed))
+
+    negotiated.loopedAsks().map { it.trackIndex }.distinct() shouldBe listOf(0)
+    val invocation = loopingInvocationFor(loopingTrack(), bed)
+    invocation.filterGraph shouldContain "concat=n="
+  }
+
+  @Test
   fun `a looping clip lowered with no read of its passes is refused`() {
     val negotiated = loopingCompositionFor(listOf(loopingTrack()))
 

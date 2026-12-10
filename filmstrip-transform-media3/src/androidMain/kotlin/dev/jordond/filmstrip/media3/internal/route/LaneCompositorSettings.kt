@@ -14,7 +14,9 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.motion.Easing
+import dev.jordond.filmstrip.transform.internal.LayerEdgeSense
 import dev.jordond.filmstrip.transform.internal.dissolvedCode
+import dev.jordond.filmstrip.transform.internal.geometry.PixelRect
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
@@ -58,6 +60,7 @@ internal data class LaneGeometry(
   val reversed: Boolean,
   val extentPx: Int,
   val edgePx: Int,
+  val originPx: Int = 0,
 )
 
 internal data class LaneDraw(
@@ -67,6 +70,7 @@ internal data class LaneDraw(
   val progress: Double = 0.0,
   val geometry: LaneGeometry? = null,
   val transfer: HdrTransfer? = null,
+  val keepsAlpha: Boolean = false,
 )
 
 internal class LaneCompositorSettings(
@@ -85,7 +89,7 @@ internal class LaneCompositorSettings(
     if (next == null || next.roles != roles || next.windows != windows || next.transfer != transfer) return null
     if (next.lowerLaneSlots != lowerLaneSlots || next.frameRate != frameRate) return null
     val incoming = next.layers
-    if (incoming.map { it.sequence to it.slots } != layers.map { it.sequence to it.slots }) return null
+    if (incoming.map { it.laidAs() } != layers.map { it.laidAs() }) return null
     return { layers = incoming }
   }
 
@@ -96,7 +100,7 @@ internal class LaneCompositorSettings(
 
   fun slotOf(presentationTimeUs: Long): Long = outputSlotOf(presentationTimeUs.microseconds, frameRate)
 
-  fun layerDrawsAt(presentationTimeUs: Long): List<LayerDraw> = layers.drawsAt(slotOf(presentationTimeUs))
+  fun layerDrawsAt(presentationTimeUs: Long): List<LayerDraw> = layers.drawsAt(slotOf(presentationTimeUs), transfer)
 
   fun drawAt(
     slot: Long,
@@ -107,22 +111,7 @@ internal class LaneCompositorSettings(
     if (window == null) {
       return LaneDraw(LaneDrawMode.Show, shownLane = if (lowerLaneSlots.any { slot in it }) SECOND_LANE else FIRST_LANE)
     }
-    val progress = transitionProgressAt(slot, window.slots, window.easing)
-    val mode =
-      when (window.kind) {
-        TransitionKind.Dissolve, is TransitionKind.FadeThrough -> LaneDrawMode.Dissolve
-        is TransitionKind.Wipe -> LaneDrawMode.Wipe
-        is TransitionKind.Slide -> LaneDrawMode.Slide
-        is TransitionKind.Push -> LaneDrawMode.Push
-        else -> error("No lane draw mode for transition kind ${window.kind}.")
-      }
-    return LaneDraw(
-      mode = mode,
-      incomingLane = window.incomingLane,
-      progress = progress,
-      geometry = window.kind.geometryIn(progress, width, height),
-      transfer = transfer,
-    )
+    return window.drawAt(slot, width, height, transfer)
   }
 
   override fun getOutputSize(inputSizes: List<Size>): Size = inputSizes[PRIMARY_SEQUENCE]
@@ -154,16 +143,46 @@ internal fun dissolvedCodes(progress: Double): ByteArray =
     dissolvedCode(it / EIGHT_BIT_CODES, it % EIGHT_BIT_CODES, progress).toByte()
   }
 
+internal fun LaneWindow.drawAt(
+  slot: Long,
+  width: Int,
+  height: Int,
+  transfer: HdrTransfer?,
+  within: PixelRect? = null,
+  keepsAlpha: Boolean = false,
+): LaneDraw {
+  val progress = transitionProgressAt(slot, slots, easing)
+  val mode =
+    when (kind) {
+      TransitionKind.Dissolve, is TransitionKind.FadeThrough -> LaneDrawMode.Dissolve
+      is TransitionKind.Wipe -> LaneDrawMode.Wipe
+      is TransitionKind.Slide -> LaneDrawMode.Slide
+      is TransitionKind.Push -> LaneDrawMode.Push
+      else -> error("No lane draw mode for transition kind $kind.")
+    }
+  return LaneDraw(
+    mode = mode,
+    incomingLane = incomingLane,
+    progress = progress,
+    geometry = kind.geometryIn(progress, width, height, within),
+    transfer = transfer,
+    keepsAlpha = keepsAlpha,
+  )
+}
+
+private fun LaneLayer.laidAs() = listOf(sequence, secondSequence, slots, secondSlots, windows, edges)
+
 private fun TransitionKind.geometryIn(
   progress: Double,
   width: Int,
   height: Int,
+  within: PixelRect?,
 ): LaneGeometry? =
   when (this) {
     TransitionKind.Dissolve, is TransitionKind.FadeThrough -> null
-    is TransitionKind.Wipe -> edged(from, width, height) { wipeEdgePx(progress, it) }
-    is TransitionKind.Slide -> edged(from, width, height) { slideOffsetPx(progress, it) }
-    is TransitionKind.Push -> edged(from, width, height) { slideOffsetPx(progress, it) }
+    is TransitionKind.Wipe -> edged(from, width, height, within) { wipeEdgePx(progress, it) }
+    is TransitionKind.Slide -> edged(from, width, height, within) { slideOffsetPx(progress, it) }
+    is TransitionKind.Push -> edged(from, width, height, within) { slideOffsetPx(progress, it) }
     else -> error("No lane geometry for transition kind $this.")
   }
 
@@ -171,12 +190,14 @@ private inline fun edged(
   from: TransitionEdge,
   width: Int,
   height: Int,
+  within: PixelRect?,
   edgeAt: (extent: Int) -> Int,
 ): LaneGeometry {
   val vertical = from == TransitionEdge.Top || from == TransitionEdge.Bottom
   val reversed = from == TransitionEdge.End || from == TransitionEdge.Bottom
   val extent = if (vertical) height else width
-  return LaneGeometry(vertical, reversed, extent, edgeAt(extent))
+  val origin = if (vertical) within?.top else within?.left
+  return LaneGeometry(vertical, reversed, extent, edgeAt(extent), origin ?: 0)
 }
 
 /**
@@ -203,28 +224,24 @@ internal fun ResolvedComposition.laneCompositorSettings(): LaneCompositorSetting
   val layers = layerIndices
   val laysSecond = laid.any { it.lane == SECOND_LANE }
   if (!laysSecond && layers.isEmpty()) return null
-  val windows =
-    track.clips.mapNotNull { clip ->
-      val edge = clip.transitionIn ?: return@mapNotNull null
-      val partner = edge.partner as? TransitionPartner.Clip ?: return@mapNotNull null
-      val own = outputSlotsOf(clip.span, rate)
-      val other = outputSlotsOf(track.clips[partner.index].span, rate)
-      LaneWindow(
-        edge.slots,
-        maxOf(own.first, other.first)..minOf(own.last, other.last),
-        edge.easing,
-        edge.kind,
-        clip.lane,
-      )
-    }
+  val windows = windowsOf(0)
   val held = primaryHeldTail
   val second =
     laid.filter { it.lane == SECOND_LANE }.map { outputSlotsOf(it.span, rate) } +
       listOfNotNull(held.takeIf { !it.isEmpty() && track.clips.last().lane == SECOND_LANE })
+  val laysLayerSecond = layers.filter { layersSecond(it) }
   val roles =
     listOf(SequenceRole(0, FIRST_LANE)) +
       listOfNotNull(SequenceRole(0, SECOND_LANE).takeIf { laysSecond }) +
-      layers.map { SequenceRole(it, FIRST_LANE) }
+      layers.flatMap { index ->
+        listOfNotNull(
+          SequenceRole(index, FIRST_LANE),
+          SequenceRole(index, SECOND_LANE).takeIf {
+            index in
+              laysLayerSecond
+          },
+        )
+      }
   val laneLayers =
     layers.map { index ->
       val layer = checkNotNull(tracks[index].layer)
@@ -233,7 +250,48 @@ internal fun ResolvedComposition.laneCompositorSettings(): LaneCompositorSetting
         slots = tracks[index].layerSlotsOf(rate),
         scissor = layer.pixelRectIn(output.size),
         opacity = layer.opacity,
+        secondSequence = roles.indexOf(SequenceRole(index, SECOND_LANE)).takeIf { it >= 0 },
+        secondSlots =
+          tracks[index]
+            .clips
+            .filter { it.lane == SECOND_LANE }
+            .map { outputSlotsOf(it.span, rate) }
+            .filter { !it.isEmpty() },
+        windows = windowsOf(index),
+        edges = layerEdgesOf(index),
       )
     }
   return LaneCompositorSettings(roles, windows, laneLayers, second, rate, hdrTransfer)
 }
+
+internal fun ResolvedComposition.layersSecond(trackIndex: Int): Boolean =
+  tracks[trackIndex].clips.any { it.lane == SECOND_LANE && !outputSlotsOf(it.span, output.frameRate).isEmpty() }
+
+private fun ResolvedComposition.windowsOf(trackIndex: Int): List<LaneWindow> {
+  val track = tracks[trackIndex]
+  val rate = output.frameRate
+  return track.clips.mapNotNull { clip ->
+    val edge = clip.transitionIn ?: return@mapNotNull null
+    val partner = edge.partner as? TransitionPartner.Clip ?: return@mapNotNull null
+    val own = outputSlotsOf(clip.span, rate)
+    val other = outputSlotsOf(track.clips[partner.index].span, rate)
+    LaneWindow(
+      edge.slots,
+      maxOf(own.first, other.first)..minOf(own.last, other.last),
+      edge.easing,
+      edge.kind,
+      clip.lane,
+    )
+  }
+}
+
+private fun ResolvedComposition.layerEdgesOf(trackIndex: Int): List<LayerEdge> =
+  tracks[trackIndex]
+    .clips
+    .flatMap { clip ->
+      listOfNotNull(
+        clip.transitionIn?.let { it to LayerEdgeSense.In },
+        clip.transitionOut?.let { it to LayerEdgeSense.Out },
+      )
+    }.filter { (edge, _) -> edge.partner == TransitionPartner.Beneath && !edge.slots.isEmpty() }
+    .map { (edge, sense) -> LayerEdge(edge.slots, edge.easing, edge.kind, sense) }

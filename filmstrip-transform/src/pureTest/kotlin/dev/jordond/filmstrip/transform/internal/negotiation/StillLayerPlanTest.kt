@@ -6,8 +6,6 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.Transition
-import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.stillHold
 import dev.jordond.filmstrip.export.ExportSpec
@@ -44,7 +42,7 @@ class StillLayerPlanTest {
       })
       .shouldBeInstanceOf<Verdict.Capable>()
 
-    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null, transitions = false, looping = false))
+    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null))
     fixture
       .resolve(edit)
       .tracks[1]
@@ -118,36 +116,7 @@ class StillLayerPlanTest {
     val edit = pqPrimaryWith(fixture.imageClip())
 
     fixture.resolve(edit).hdr shouldBe ResolvedHdr.ToneMap
-    fixture.plan(edit, layerLimit = ::layerLimit).shouldBeInstanceOf<Verdict.Degraded>()
-  }
-
-  @Test
-  fun aLoopingStillLayerAsksWithLoopingAndIsRefused() {
-    val asked = mutableListOf<LayerAsk>()
-    val edit = overPrimary(Track(listOf(fixture.imageClip(duration = 1.seconds)), looping = true))
-
-    fixture.plan(edit, layerLimit = {
-      asked += it
-      null
-    })
-
-    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null, transitions = false, looping = true))
-    layerLimit(asked.single()) shouldBe LAYER_LOOPING_PENDING
-  }
-
-  @Test
-  fun aTransitionOnAStillLayerClipAsksWithTransitions() {
-    val dissolve = Transition(TransitionKind.Dissolve, 500.milliseconds)
-    val asked = mutableListOf<LayerAsk>()
-    val edit = overPrimary(Track(listOf(fixture.imageClip(), fixture.imageClip().withTransitionIn(dissolve))))
-
-    fixture.plan(edit, layerLimit = {
-      asked += it
-      null
-    })
-
-    asked shouldContainExactly listOf(LayerAsk(hdrTransfer = null, transitions = true, looping = false))
-    layerLimit(asked.single()) shouldBe LAYER_TRANSITIONS_PENDING
+    fixture.plan(edit).shouldBeInstanceOf<Verdict.Degraded>()
   }
 
   private fun overPrimary(layer: Track): Composition = Composition(listOf(Track(listOf(fixture.clip())), layer))

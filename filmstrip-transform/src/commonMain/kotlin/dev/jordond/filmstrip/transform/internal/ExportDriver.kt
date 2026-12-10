@@ -105,7 +105,7 @@ public interface ExportDriver {
    * Why this device cannot draw the layer [ask] describes, or null when it can.
    *
    * Read once per distinct ask of a plan. A plan carrying a layer this refuses is refused with it as its message. The
-   * default refuses every layer, so a backend opts in, answering [layerLimit] for the kinds no backend draws yet.
+   * default refuses every layer, so a backend opts in.
    */
   public fun layerLimit(ask: LayerAsk): String? = LAYER_UNSUPPORTED
 

@@ -62,7 +62,6 @@ import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.tracksWithMediaType
 import kotlin.time.Duration
-import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit as sharedLayerLimit
 
 internal class AvDriver(
   private val prober: MediaProber,
@@ -96,7 +95,7 @@ internal class AvDriver(
       else -> error("No Apple limit for transition kind ${ask.kind}.")
     }
 
-  override fun layerLimit(ask: LayerAsk): String? = sharedLayerLimit(ask)
+  override fun layerLimit(ask: LayerAsk): String? = if (ask.hdr) lightMixLimit() else null
 
   override fun fillLimit(fill: Fill): String? = if (fill is Fill.Blurred) blurLimit() else null
 

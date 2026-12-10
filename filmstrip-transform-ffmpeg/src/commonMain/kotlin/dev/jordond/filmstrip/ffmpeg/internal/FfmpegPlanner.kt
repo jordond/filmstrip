@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LIVE_PROTOCOL
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedAsk
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedKey
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.ReadStill
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.STILL_FILTERS
@@ -31,6 +32,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.drawsAuthoredFill
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.filterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.hdrPixelFormatFor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.lightMixFilterNames
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.lightOverFilterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.liveFilterNames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.loopedAsks
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.noLiveProtocol
@@ -62,7 +64,6 @@ import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.effectsThatRequireSdr
-import dev.jordond.filmstrip.transform.internal.negotiation.layerLimit
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -94,7 +95,7 @@ internal class FfmpegPlanner(
       noteOf = FfmpegParity::noteFor,
       supportsCopy = true,
       transitionLimit = ::ffmpegTransitionLimit,
-      layerLimit = ::layerLimit,
+      layerLimit = { null },
       canToneMap = canToneMap,
       containers = FFMPEG_CONTAINERS,
     )
@@ -192,7 +193,7 @@ internal class FfmpegPlanner(
     bt709Sources: Set<MediaSource> = emptySet(),
     untaggedSources: Set<MediaSource> = emptySet(),
     tailFormatSources: Set<MediaSource> = emptySet(),
-    loopedReads: Map<Int, LoopedSource> = emptyMap(),
+    loopedReads: Map<LoopedKey, LoopedSource> = emptyMap(),
     stills: Map<StillAsk, ReadStill> = emptyMap(),
     previewAt: Duration = Duration.ZERO,
   ): LoweredExport<Invocation> =
@@ -221,7 +222,7 @@ internal class FfmpegPlanner(
     bt709Sources: Set<MediaSource>,
     untaggedSources: Set<MediaSource>,
     tailFormatSources: Set<MediaSource>,
-    loopedReads: Map<Int, LoopedSource>,
+    loopedReads: Map<LoopedKey, LoopedSource>,
     stills: Map<StillAsk, ReadStill>,
     previewAt: Duration,
   ): LoweredExport<Invocation> {
@@ -260,7 +261,8 @@ internal class FfmpegPlanner(
       }
     }
     if (negotiated.tracks.any { it.layer != null }) {
-      LAYER_FILTERS.firstOrNull { !toolchain.hasFilter(it) }?.let { filter ->
+      val lightFilters = negotiated.hdrTransfer?.let(::lightOverFilterNames).orEmpty()
+      (LAYER_FILTERS + lightFilters).firstOrNull { !toolchain.hasFilter(it) }?.let { filter ->
         return refusedLowering(toolchainLacks(missingFilter(filter, "a layer")))
       }
     }
@@ -386,7 +388,7 @@ private val FFMPEG_CONTAINERS =
   )
 
 @OptIn(ExperimentalFilmstripApi::class)
-private val LAYER_FILTERS = listOf("blend", "overlay", "lutyuv")
+private val LAYER_FILTERS = listOf("blend", "overlay", "lutyuv", "geq")
 
 internal fun ffmpegTransitionLimit(ask: TransitionAsk): String? =
   when (ask.kind) {

@@ -47,6 +47,12 @@ public sealed interface TransitionPartner {
   ) : TransitionPartner
 
   /**
+   * What is drawn beneath the clip's track, the layers below it and the primary track.
+   */
+  @InternalFilmstripApi
+  public data object Beneath : TransitionPartner
+
+  /**
    * Another clip of the same track.
    *
    * @property index The partner's place in [ResolvedTrack.clips].

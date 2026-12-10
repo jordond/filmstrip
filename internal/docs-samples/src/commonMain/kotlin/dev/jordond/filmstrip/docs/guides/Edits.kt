@@ -148,6 +148,43 @@ internal fun layerSplit(): Composition {
   return composition
 }
 
+@OptIn(ExperimentalFilmstripApi::class)
+internal fun layerEdges(): Composition {
+  // region layer-edges
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/game.mp4"))
+      track(TrackContent.Video) {
+        start(2.seconds)
+        placement(NormalizedRect(0.62f, 0.05f, 0.95f, 0.38f))
+        clip(MediaSource.ofPath("/path/to/face.mp4")) {
+          transitionIn(Transition(TransitionKind.Dissolve, 500.milliseconds))
+        }
+        clip(MediaSource.ofPath("/path/to/reaction.mp4")) {
+          transitionIn(Transition(TransitionKind.Wipe(TransitionEdge.Start), 500.milliseconds))
+          transitionOut(Transition(TransitionKind.Dissolve, 500.milliseconds))
+        }
+      }
+    }
+  // endregion
+  return composition
+}
+
+internal fun layerLoop(): Composition {
+  // region layer-loop
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/game.mp4"))
+      track(TrackContent.Video) {
+        placement(NormalizedRect(0.05f, 0.62f, 0.3f, 0.95f))
+        looping()
+        clip(MediaSource.ofPath("/path/to/bug.mp4"))
+      }
+    }
+  // endregion
+  return composition
+}
+
 internal fun removeAudio(): Composition {
   // region remove-audio
   val composition =

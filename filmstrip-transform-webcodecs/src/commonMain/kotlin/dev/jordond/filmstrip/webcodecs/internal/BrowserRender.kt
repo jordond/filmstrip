@@ -179,13 +179,16 @@ internal class RenderedLayer(
   val slots: List<LongRange>,
   val scissor: PixelRect,
   val weight: Float,
+  val trackIndexes: List<Int> = clips.indices.toList(),
 ) {
   val draws: Boolean get() = weight > 0f
 
   fun clipAt(slot: Long): RenderedClip? {
     if (slots.none { slot in it }) return null
-    return clips.firstOrNull { slot >= it.firstSlot && slot < it.firstSlot + it.frames }
+    return clips.lastOrNull { slot >= it.firstSlot && slot < it.firstSlot + it.frames }
   }
+
+  fun clipOfTrackIndex(index: Int): RenderedClip? = trackIndexes.indexOf(index).takeIf { it >= 0 }?.let(clips::get)
 }
 
 private fun layersOf(
@@ -199,10 +202,12 @@ private fun layersOf(
     val slots = resolved.layerSlotsOf(frameRate)
     val weight = layerWeightOf(layer.opacity)
     if (slots.isEmpty()) return@mapNotNull null
+    val drawn = resolved.clips.withIndex().filter { (_, clip) -> clip.source.hasPicture(clip.info) }
     RenderedLayer(
+      trackIndexes = drawn.map { it.index },
       clips =
-        resolved.clips
-          .filter { it.source.hasPicture(it.info) }
+        drawn
+          .map { it.value }
           .map { clip ->
             renderedClip(
               resolved = clip,

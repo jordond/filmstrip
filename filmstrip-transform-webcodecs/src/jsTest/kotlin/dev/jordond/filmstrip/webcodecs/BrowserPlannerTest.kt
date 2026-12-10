@@ -65,8 +65,6 @@ import dev.jordond.filmstrip.test.TimelineBursts
 import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import dev.jordond.filmstrip.transform.internal.geometry.frameAfter
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
-import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_LOOPING_PENDING
-import dev.jordond.filmstrip.transform.internal.negotiation.LAYER_TRANSITIONS_PENDING
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_OPUS_ENCODER
 import dev.jordond.filmstrip.webcodecs.internal.BrowserExportEngine
 import dev.jordond.filmstrip.webcodecs.internal.BrowserPlanner
@@ -433,7 +431,7 @@ class BrowserPlannerTest : BrowserPlannerCase() {
   }
 
   @Test
-  fun aLoopingLayerOfStillsIsRefusedForLooping() {
+  fun aLoopingLayerOfStillsIsPlanned() {
     val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 1_000.milliseconds)
     val composition =
       Composition(
@@ -446,16 +444,11 @@ class BrowserPlannerTest : BrowserPlannerCase() {
         still to imageMediaInfoOf(Size(640, 480), EXIF_ORIENTATION_NORMAL, "png", 1_000.milliseconds),
       )
 
-    lower(composition, infos = infos)
-      .verdict
-      .shouldBeInstanceOf<Verdict.Incapable>()
-      .reasons
-      .single()
-      .message shouldBe LAYER_LOOPING_PENDING
+    lower(composition, infos = infos).verdict.shouldBeInstanceOf<Verdict.Capable>()
   }
 
   @Test
-  fun aTransitionOnAStillLayerClipIsRefusedForTransitions() {
+  fun aTransitionOnAStillLayerClipIsPlanned() {
     val still = MediaSource.Image(ImageSource.ofPath("/photos/one.png"), 1_000.milliseconds)
     val dissolved = Clip(still).withTransitionIn(Transition(TransitionKind.Dissolve, 200.milliseconds))
     val composition =
@@ -469,12 +462,7 @@ class BrowserPlannerTest : BrowserPlannerCase() {
         still to imageMediaInfoOf(Size(640, 480), EXIF_ORIENTATION_NORMAL, "png", 1_000.milliseconds),
       )
 
-    lower(composition, infos = infos)
-      .verdict
-      .shouldBeInstanceOf<Verdict.Incapable>()
-      .reasons
-      .single()
-      .message shouldBe LAYER_TRANSITIONS_PENDING
+    lower(composition, infos = infos).verdict.shouldBeInstanceOf<Verdict.Capable>()
   }
 
   @Test
