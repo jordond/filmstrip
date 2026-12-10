@@ -26,6 +26,7 @@ internal class ShownFrames(
       bounds: FrameBounds,
       frameRate: FrameRate,
       held: LongRange = LongRange.EMPTY,
+      skipAfterUs: Long = 1L,
     ): ShownFrames? {
       val slots = outputSlotsOf(clip.span, frameRate)
       if (slots.isEmpty()) return null
@@ -56,9 +57,13 @@ internal class ShownFrames(
         outputs += written
         shown += written to position
         val skipped = (indices.getOrNull(order + 1) ?: return@forEachIndexed) - index - 1
-        if (skipped > 0) {
+        if (skipped > 0 && skipAfterUs > 1L) {
+          inputs += (samples[index + 1] - opens).inWholeMicroseconds
+          outputs += written + skipAfterUs
+        }
+        if (skipped > 1 || (skipped > 0 && skipAfterUs <= 1L)) {
           inputs += (samples[index + skipped] - opens).inWholeMicroseconds
-          outputs += written + skipped
+          outputs += written + skipAfterUs + skipped - 1
         }
       }
 
@@ -76,4 +81,24 @@ internal class ShownFrames(
       )
     }
   }
+
+  val lastShownUs: Long get() = shown.last().first
+
+  fun leading(leadUs: Long): ShownFrames {
+    if (leadUs == 0L) return this
+
+    fun later(us: Long) = if (us == 0L) us else us + leadUs
+    return ShownFrames(
+      opens,
+      closes,
+      inputsUs,
+      outputsUs.map(::later),
+      lengthUs,
+      shown.map { (written, position) -> later(written) to position },
+      repeatsUs.entries.associate { (written, held) -> later(written) to held.map(::later) },
+    )
+  }
+
+  fun endingAt(cutUs: Long): ShownFrames =
+    ShownFrames(opens, closes, inputsUs, outputsUs, cutUs, shown, repeatsUs - lastShownUs)
 }

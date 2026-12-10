@@ -1,11 +1,14 @@
 package dev.jordond.filmstrip.media3.internal
 
+import android.os.Build
+import android.util.Rational
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MimeTypes
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import androidx.media3.transformer.VideoFrameAggregationParameters
 import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -16,6 +19,7 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
@@ -67,6 +71,7 @@ import kotlin.time.Duration
 public fun ResolvedComposition.toMedia3(
   bounds: Media3ClipReads,
   route: Media3Route,
+  sdkInt: Int = Build.VERSION.SDK_INT,
 ): Composition =
   toMedia3(
     UnwrappedEffects,
@@ -75,6 +80,7 @@ public fun ResolvedComposition.toMedia3(
     exactLengths = true,
     writesEverySlot = true,
     route = route,
+    sdkInt = sdkInt,
   )
 
 internal fun ResolvedComposition.toMedia3(
@@ -87,6 +93,7 @@ internal fun ResolvedComposition.toMedia3(
   slotPin: SlotPin? = null,
   drawsFrames: Boolean = false,
   route: Media3Route,
+  sdkInt: Int = Build.VERSION.SDK_INT,
 ): Composition {
   val keepAudio = output.audioCodec != AudioCodec.None
   val keepVideo = audio != AudioSpec.AudioOnly
@@ -104,6 +111,7 @@ internal fun ResolvedComposition.toMedia3(
       drawsFrames,
       route,
       lanes,
+      sdkInt,
     )
   val laid = tracks.filter { it.clips.isNotEmpty() }
   val sequences =
@@ -141,6 +149,7 @@ internal fun ResolvedComposition.toMedia3(
   return Composition
     .Builder(sequences + listOfNotNull(silence))
     .apply { lanes?.let { setVideoCompositorSettings(it) } }
+    .apply { if (lowering.holdsSlots) setVideoFrameAggregationParameters(output.frameRate.aggregationParameters()) }
     .setTransmuxVideo(transmuxes)
     .setTransmuxAudio(transmuxes)
     .setEffects(
@@ -150,7 +159,12 @@ internal fun ResolvedComposition.toMedia3(
         } else {
           emptyList()
         },
-        if (keepVideo) compositionVideoEffects(wrapper, route) else emptyList(),
+        if (keepVideo) {
+          listOfNotNull(SlotTimes(output.frameRate).takeIf { lowering.holdsSlots }) +
+            compositionVideoEffects(wrapper, route)
+        } else {
+          emptyList()
+        },
       ),
     ).setHdrMode(
       when (hdr) {
@@ -262,3 +276,9 @@ private fun ResolvedTrack.trackTypes(
   }
 
 private const val NOTHING_CONTRIBUTES = "Nothing in this composition contributes a track to encode."
+
+private fun FrameRate.aggregationParameters(): VideoFrameAggregationParameters =
+  VideoFrameAggregationParameters
+    .Builder()
+    .setFrameRate(Rational(numerator.toInt(), denominator.toInt()))
+    .build()

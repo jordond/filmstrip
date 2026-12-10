@@ -67,6 +67,7 @@ internal object LanePlans {
       exactLengths = true,
       writesEverySlot = true,
       route = Media3Route.TwoInput,
+      sdkInt = MEDIA3_TWO_LANE_MIN_SDK,
     )
 
   fun EditedMediaItem.videoEffects(): List<Effect> = effects.videoEffects

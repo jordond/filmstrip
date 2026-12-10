@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameResult
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -53,33 +54,59 @@ class AndroidDissolveReadbackMediaTest {
 
   @Test
   fun aReadbackAcrossADissolveEqualsTheExportedFrameAndAPausedSeekLandsOnIt() =
+    assertSeeksAcross(edit(), cut(OUTGOING_LENGTH))
+
+  @Test
+  fun aSlowerSourceAcrossADissolveLandsEachPausedSeekOnTheExportedFrame() =
+    assertSeeksAcross(slowerEdit(), cut(OUTGOING_LENGTH, androidFixture(INCOMING_NAME), INCOMING_START))
+
+  @Test
+  fun aSlowerSourceAcrossADissolvePlaysToTheEnd() =
     contractTest { scope ->
-      val edit = edit()
       val engine = AndroidClipParity.createEngine(scope)
       withEngine(engine) { recorder ->
-        engine.setQualityPolicy(PreviewQualityPolicy.Full)
-        engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
+        engine.awaitComposition(slowerEdit()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the dissolve to be presentable") { recorder.lastState.hasComposition }
 
-        positions.forEach { (share, at) ->
-          val mark = recorder.events.size
-          engine.seekTo(at, SeekAccuracy.Exact)
-          awaitContract("the seek to $share of the window to land") {
-            recorder.events.drop(mark).any { it is PlaybackEvent.SeekCompleted }
-          }
-          recorder.events
-            .drop(mark)
-            .first { it is PlaybackEvent.SeekCompleted }
-            .shouldBeInstanceOf<PlaybackEvent.SeekCompleted>()
-            .position shouldBe at
-
-          val read = engine.readback.awaitFrame(at)
-          read.presentationTime shouldBe at
-
-          assertMixed(exportFrame(edit, at), read.asTestFrame(), at, "the readback at $share of the window")
-        }
+        engine.play()
+        awaitContract("playback to reach the end") { recorder.events.any { it is PlaybackEvent.Ended } }
       }
     }
+
+  private fun assertSeeksAcross(
+    edit: Composition,
+    outgoing: Composition,
+  ) = contractTest { scope ->
+    val engine = AndroidClipParity.createEngine(scope)
+    withEngine(engine) { recorder ->
+      engine.setQualityPolicy(PreviewQualityPolicy.Full)
+      engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
+      awaitContract("the dissolve to be presentable") { recorder.lastState.hasComposition }
+
+      positions.forEach { (share, at) ->
+        val mark = recorder.events.size
+        engine.seekTo(at, SeekAccuracy.Exact)
+        awaitContract("the seek to $share of the window to land") {
+          recorder.events.drop(mark).any { it is PlaybackEvent.SeekCompleted }
+        }
+        recorder.events
+          .drop(mark)
+          .first { it is PlaybackEvent.SeekCompleted }
+          .shouldBeInstanceOf<PlaybackEvent.SeekCompleted>()
+          .position shouldBe at
+
+        val read = engine.readback.awaitFrame(at)
+        read.presentationTime shouldBe at
+
+        assertMixed(
+          exportFrame(edit, at),
+          read.asTestFrame(),
+          exportFrame(outgoing, at),
+          "the readback at $share of the window",
+        )
+      }
+    }
+  }
 
   @Test
   fun aThumbnailAcrossADissolveEqualsTheExportedFrame() =
@@ -98,20 +125,24 @@ class AndroidDissolveReadbackMediaTest {
           thumbnail.presentationTime shouldBe at
           val shown = TestFrame(thumbnail.image.toRgba8888(), Size(thumbnail.image.widthPx, thumbnail.image.heightPx))
 
-          assertMixed(exportFrame(edit, at), shown, at, "the thumbnail at $share of the window")
+          assertMixed(
+            exportFrame(edit, at),
+            shown,
+            exportFrame(cut(OUTGOING_LENGTH), at),
+            "the thumbnail at $share of the window",
+          )
         } finally {
           thumbnail.image.close()
         }
       }
     }
 
-  private suspend fun assertMixed(
+  private fun assertMixed(
     exported: TestFrame,
     shown: TestFrame,
-    at: Duration,
+    outgoing: TestFrame,
     what: String,
   ) {
-    val outgoing = exportFrame(cut(OUTGOING_LENGTH), at)
     withClue("$what: the export must not be the outgoing clip alone") {
       meanDistance(exported, outgoing) shouldBeGreaterThan APART
     }
@@ -146,19 +177,31 @@ class AndroidDissolveReadbackMediaTest {
         name to outputSlotTime(window.first + window.count() * quarters / QUARTERS, rate)
       }
 
-  private fun edit(): Composition =
+  private fun slowerEdit(): Composition =
+    edit(androidFixture(INCOMING_NAME), INCOMING_START, androidFixture(SLOWER_NAME), Duration.ZERO)
+
+  private fun edit(
+    outgoing: MediaSource = androidFixtureClip(),
+    outgoingStart: Duration = Duration.ZERO,
+    incoming: MediaSource = androidFixture(INCOMING_NAME),
+    start: Duration = INCOMING_START,
+  ): Composition =
     compositionOf {
-      clip(androidFixtureClip()) { trim(Duration.ZERO, OUTGOING_LENGTH) }
-      clip(androidFixture(INCOMING_NAME)) {
-        trim(INCOMING_START, INCOMING_START + OUTGOING_LENGTH)
+      clip(outgoing) { trim(outgoingStart, outgoingStart + OUTGOING_LENGTH) }
+      clip(incoming) {
+        trim(start, start + OUTGOING_LENGTH)
         transitionIn(Transition(TransitionKind.Dissolve, TRANSITION, Easing.Linear))
       }
       frame(OutputFrame.Fixed(FRAME))
     }
 
-  private fun cut(length: Duration): Composition =
+  private fun cut(
+    length: Duration,
+    source: MediaSource = androidFixtureClip(),
+    start: Duration = Duration.ZERO,
+  ): Composition =
     compositionOf {
-      clip(androidFixtureClip()) { trim(Duration.ZERO, length) }
+      clip(source) { trim(start, start + length) }
       frame(OutputFrame.Fixed(FRAME))
     }
 
@@ -197,6 +240,7 @@ class AndroidDissolveReadbackMediaTest {
     val TRANSITION = 400.milliseconds
     val INCOMING_START = 3.seconds
     const val INCOMING_NAME = "apple_export_long.mp4"
+    const val SLOWER_NAME = "android_export_24fps.mp4"
     val SHARES = listOf("a quarter" to 1, "a half" to 2, "three quarters" to 3)
     const val QUARTERS = 4
     const val MEAN_TOLERANCE = 3.0

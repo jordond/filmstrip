@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3.internal
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -46,8 +47,10 @@ import dev.jordond.filmstrip.media3.internal.encoder.keyFrameSecondsOf
 import dev.jordond.filmstrip.media3.internal.encoder.pinnedEncoderFactory
 import dev.jordond.filmstrip.media3.internal.encoder.retagReport
 import dev.jordond.filmstrip.media3.internal.encoder.usesConstantBitrate
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
+import dev.jordond.filmstrip.media3.internal.route.exportProcessors
 import dev.jordond.filmstrip.media3.internal.route.routeGrade
 import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.transform.internal.probe.readSources
@@ -183,8 +186,18 @@ internal class TransformerRun(
           ),
         ).apply {
           when (route) {
-            Media3Route.Single -> setVideoFrameProcessorFactory(SrgbPictureProcessors())
-            Media3Route.TwoInput -> setFrameProcessorFactory(decoderSampledProcessors(context, resolved.routeGrade))
+            Media3Route.Single -> {
+              setVideoFrameProcessorFactory(SrgbPictureProcessors())
+            }
+            Media3Route.TwoInput -> {
+              setFrameProcessorFactory(
+                if (Build.VERSION.SDK_INT >= MEDIA3_TWO_LANE_MIN_SDK) {
+                  exportProcessors(context, resolved.routeGrade)
+                } else {
+                  decoderSampledProcessors(context, resolved.routeGrade)
+                },
+              )
+            }
           }
         }.setLooper(looper)
         .addListener(

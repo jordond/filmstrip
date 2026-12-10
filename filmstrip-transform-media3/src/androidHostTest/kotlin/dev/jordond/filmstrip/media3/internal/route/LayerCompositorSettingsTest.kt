@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media3.internal.LANE_LEAD_US
+import dev.jordond.filmstrip.media3.internal.SlotHold
 import dev.jordond.filmstrip.media3.internal.SlotRepeat
 import dev.jordond.filmstrip.media3.internal.bounds.ClipWindow
 import dev.jordond.filmstrip.media3.internal.bounds.FrameBounds
@@ -34,6 +36,7 @@ import dev.jordond.filmstrip.transform.internal.dissolvedCode
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.layerWeightOf
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldStartWith
 import io.kotest.matchers.nulls.shouldBeNull
@@ -46,6 +49,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.time.Duration
 
 @OptIn(ExperimentalFilmstripApi::class)
 class LayerCompositorSettingsTest {
@@ -149,18 +153,16 @@ class LayerCompositorSettingsTest {
     val video = plan.lowered(reads).sequences
 
     plan.heldTail shouldBe FIRST.last + 1..THIRD.last
-    val repeat =
-      video[0]
-        .editedMediaItems
-        .single()
-        .videoEffects()
-        .filterIsInstance<SlotRepeat>()
-        .single()
-    repeat.repeatsUs shouldBe
-      mapOf(
-        outputSlotTime(FIRST.last, RATE).inWholeMicroseconds to
-          plan.heldTail.map { outputSlotTime(it, RATE).inWholeMicroseconds },
-      )
+    val items = video[0].editedMediaItems
+    items.map { it.isGap } shouldBe listOf(false, true)
+    val kept = items[0].videoEffects().filterIsInstance<SlotHold>().single()
+    val tail = items[1].videoEffects().filterIsInstance<SlotHold>().single()
+    kept.firstsUs shouldBe samples.map { if (it == Duration.ZERO) 0L else it.inWholeMicroseconds + LANE_LEAD_US }
+    tail.firstsUs.shouldBeEmpty()
+    (tail.held === kept.held) shouldBe true
+    items[1].durationUs shouldBe
+      (outputSlotTime(THIRD.last + 1, RATE) - outputSlotTime(FIRST.last + 1, RATE)).inWholeMicroseconds
+    items.flatMap { it.videoEffects() }.filterIsInstance<SlotRepeat>().shouldBeEmpty()
   }
 
   @Test
