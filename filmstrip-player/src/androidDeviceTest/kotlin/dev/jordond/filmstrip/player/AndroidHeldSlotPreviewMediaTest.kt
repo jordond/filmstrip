@@ -177,14 +177,21 @@ class AndroidHeldSlotPreviewMediaTest {
   @Test
   fun aSlowedClipPresentsTheRepeatsOfEachHeldSample() =
     onHeldSurface(Case.Half) { rig ->
-      val handed = rig.slotsHandedPlayingToTheEnd().filter { it < rig.frames.size }.toSet()
+      val log = rig.framesHandedPlayingToTheEnd()
+      val inClip = log.frames.filter { rig.slotOf(it) < rig.frames.size }
+      val handed = inClip.map { rig.slotOf(it) }.toSet()
       val repeats = rig.frames.indices.filter { it > 0 && rig.frames[it] == rig.frames[it - 1] }
-      val missed = repeats.filter { handed.isNotEmpty() && it in handed.min()..handed.max() && it !in handed }
+      val missing = (1 until rig.frames.size).filter { it !in handed }
+      val offGrid = inClip.filter { it.presentationTimeUs != rig.slotTime(rig.slotOf(it)).inWholeMicroseconds }
 
-      withClue("the slowed clip handed slots ${handed.sorted()} and missed the repeats $missed") {
+      withClue(
+        "media3 dropped ${log.dropped}, slots missing $missing, off the slot grid ${offGrid.size}, of ${rig.frames.size} slots, handed $handed",
+      ) {
         handed.isEmpty() shouldBe false
         repeats.isEmpty() shouldBe false
-        missed.shouldBeEmpty()
+        offGrid.shouldBeEmpty()
+        inClip.size shouldBe handed.size
+        missing.size shouldBe log.dropped
       }
     }
 
