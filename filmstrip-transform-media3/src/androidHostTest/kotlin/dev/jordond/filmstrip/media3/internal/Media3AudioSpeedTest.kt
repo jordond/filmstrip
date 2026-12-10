@@ -86,6 +86,28 @@ class Media3AudioSpeedTest {
   }
 
   @Test
+  fun `a previewed slowed clip pins its length without padding it`() {
+    val clip = clip(SLOW)
+
+    val item = composition(clip).toMedia3PreviewOnDeviceRoute(reads(clip)).composition.audioItem()
+
+    item.effects.audioProcessors
+      .filterIsInstance<AudioLengthPin>()
+      .map { it.pads } shouldContainExactly listOf(false)
+  }
+
+  @Test
+  fun `an exported slowed clip pins its length and pads it`() {
+    val clip = clip(SLOW)
+
+    val item = composition(clip).toMedia3OnDeviceRoute(reads(clip)).audioItem()
+
+    item.effects.audioProcessors
+      .filterIsInstance<AudioLengthPin>()
+      .map { it.pads } shouldContainExactly listOf(true)
+  }
+
+  @Test
   fun `an exported clip opened on the source's start drops only its lead`() {
     val clip = clip(SLOW, start = 10.milliseconds)
 

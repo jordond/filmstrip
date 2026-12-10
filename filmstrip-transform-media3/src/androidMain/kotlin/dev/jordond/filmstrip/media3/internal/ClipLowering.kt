@@ -86,7 +86,9 @@ internal fun clipAudioSpeed(
   length: Duration,
   then: List<AudioProcessor> = emptyList(),
 ): List<AudioProcessor> =
-  listOfNotNull(AudioStartDrop(lead), stretchOf(speed, length)) + AudioLengthPin(length, reportsLength = true) + then
+  listOfNotNull(AudioStartDrop(lead), stretchOf(speed, length)) +
+    AudioLengthPin(length, reportsLength = true, pads = true) +
+    then
 
 private fun stretchOf(
   speed: SpeedSteps,
