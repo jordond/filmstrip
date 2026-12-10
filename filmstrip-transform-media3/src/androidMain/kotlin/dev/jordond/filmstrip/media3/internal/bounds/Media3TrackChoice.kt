@@ -45,7 +45,7 @@ internal class ChosenTrackAssetLoaderFactory(
   private val limits: StillLimits = StillLimits(),
 ) : AssetLoader.Factory {
   private val context = context.applicationContext
-  private val decoders = DefaultDecoderFactory.Builder(this.context).build()
+  private val decoders = DefaultDecoderFactory.Builder(this.context).setEnableDecoderFallback(true).build()
   private val fallback = DefaultAssetLoaderFactory(this.context, decoders, Clock.DEFAULT, null)
   private val pictures by lazy {
     ImageAssetLoader.Factory(this.context, PremultipliedLoader(StillBitmapLoader(this.context, limits)))
