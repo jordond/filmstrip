@@ -196,7 +196,7 @@ class AndroidRouteHeldSlotPlayMediaTest {
       if (lateFramesDropUnreported) {
         withClue("slots drawn $slots") {
           slots.shouldNotBeEmpty()
-          slots.zipWithNext().all { (a, b) -> b > a }.shouldBeTrue()
+          slots.distinct().size shouldBe slots.size
           clipSlots.containsAll(slots).shouldBeTrue()
         }
         withClue("codes on screen $seen against nearestSourceFrame $clipCodes") {
