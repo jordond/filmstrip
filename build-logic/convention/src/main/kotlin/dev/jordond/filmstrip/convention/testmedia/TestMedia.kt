@@ -14,6 +14,7 @@ class TestMedia(
 fun Project.testMedia(
   name: String,
   specs: List<FixtureSpec>,
+  kept: List<String> = emptyList(),
 ): TestMedia {
   val directory =
     layout.buildDirectory
@@ -58,6 +59,7 @@ fun Project.testMedia(
       description = "Publishes the $name fixtures and writes the manifest that pins them."
       dependsOn(generate, check)
       this.specs.set(specs)
+      this.kept.set(kept)
       fixtures.set(directory)
       manifest.set(manifestFile)
       generated.set(generate.flatMap { it.manifest })

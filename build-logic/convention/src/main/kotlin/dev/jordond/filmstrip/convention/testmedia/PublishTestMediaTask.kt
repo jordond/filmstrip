@@ -27,6 +27,9 @@ abstract class PublishTestMediaTask
     @get:Input
     abstract val specs: ListProperty<FixtureSpec>
 
+    @get:Input
+    abstract val kept: ListProperty<String>
+
     @get:InputDirectory
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val fixtures: DirectoryProperty
@@ -54,7 +57,7 @@ abstract class PublishTestMediaTask
     fun publish() {
       val upload = !noUpload.getOrElse(false)
       val directory = fixtures.get().asFile
-      val declared = specs.get().map { it.fileName }.toSet()
+      val declared = specs.get().map { it.fileName }.toSet() + kept.get()
       val generatedName = generated.orNull?.asFile?.name
       directory
         .listFiles { file -> file.isFile && file.name !in declared && file.name != generatedName }
@@ -69,6 +72,7 @@ abstract class PublishTestMediaTask
           generated = generated.orNull?.asFile,
           repin = repin.getOrElse(false),
           upload = if (upload) ::put else null,
+          kept = kept.get(),
         )
 
       if (!upload) {
@@ -110,6 +114,7 @@ internal fun publishFixtures(
   generated: File?,
   repin: Boolean,
   upload: ((TestMediaEntry, File) -> Unit)?,
+  kept: List<String> = emptyList(),
 ): List<TestMediaEntry> {
   requireEveryFixture(specs, directory)
   requireVerifiedFixtures(specs, directory, manifest, generated)
@@ -117,14 +122,44 @@ internal fun publishFixtures(
   val files = specs.map { it.fileName }.sorted().map(directory::resolve)
   if (files.isEmpty()) throw GradleException("no fixtures declared for $directory, nothing to publish")
 
+  val keptEntries = keptEntries(kept, directory, manifest)
   val entries =
     files.map { TestMediaEntry(fileName = it.name, sha256 = TestMediaManifest.digestOf(it), bytes = it.length()) }
   val build = generated?.let(TestMediaManifest::readBuild)
   requireSameBuild(manifest, build, entries, repin)
 
   upload?.let { put -> entries.forEach { put(it, directory.resolve(it.fileName)) } }
-  TestMediaManifest.write(manifest, entries, build)
+  TestMediaManifest.write(manifest, entries + keptEntries, build)
   return entries
+}
+
+internal fun keptEntries(
+  kept: List<String>,
+  directory: File,
+  pinned: File,
+): List<TestMediaEntry> {
+  if (kept.isEmpty()) return emptyList()
+  val pins = if (pinned.isFile) TestMediaManifest.read(pinned).associateBy { it.fileName } else emptyMap()
+
+  val missing = kept.filter { it !in pins }
+  if (missing.isNotEmpty()) {
+    throw GradleException(
+      "not publishing, ${missing.joinToString(", ")} is kept by hand but ${pinned.name} has no row for it. " +
+        "Upload the clip and pin its row first.",
+    )
+  }
+
+  val changed =
+    kept.filter { name ->
+      val file = directory.resolve(name)
+      file.isFile && TestMediaManifest.digestOf(file) != pins.getValue(name).sha256
+    }
+  if (changed.isNotEmpty()) {
+    throw GradleException(
+      "not publishing, ${changed.joinToString(", ")} in $directory no longer hashes to its pin in ${pinned.name}.",
+    )
+  }
+  return kept.map { pins.getValue(it) }
 }
 
 internal fun requireSameBuild(

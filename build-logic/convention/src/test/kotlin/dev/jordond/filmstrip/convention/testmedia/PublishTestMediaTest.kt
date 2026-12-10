@@ -250,6 +250,67 @@ class PublishTestMediaTest {
     requireOnPath("wrangler", "/nonexistent${File.pathSeparator}${bin.absolutePath}")
   }
 
+  @Test
+  fun `a kept fixture keeps its row and is not uploaded`() {
+    val keptRow = TestMediaEntry("kept.mp4", "ab".repeat(32), 12)
+    val pinned = directory.pin(pinnedEntries + keptRow, PINNED)
+    val uploaded = mutableListOf<String>()
+
+    publishFixtures(
+      specs,
+      directory,
+      pinned,
+      directory.generatedList(pinnedEntries, PINNED),
+      false,
+      { entry, _ -> uploaded += entry.fileName },
+      listOf("kept.mp4"),
+    )
+
+    TestMediaManifest.read(pinned) shouldBe (pinnedEntries + keptRow).sortedBy { it.fileName }
+    uploaded.shouldNotContain("kept.mp4")
+  }
+
+  @Test
+  fun `a kept fixture with no pinned row fails`() {
+    val pinned = directory.pin(pinnedEntries, PINNED)
+
+    val error =
+      assertFailsWith<GradleException> {
+        publishFixtures(
+          specs,
+          directory,
+          pinned,
+          directory.generatedList(pinnedEntries, PINNED),
+          false,
+          null,
+          listOf("kept.mp4"),
+        )
+      }
+
+    error.message shouldContain "kept.mp4"
+  }
+
+  @Test
+  fun `a kept fixture that no longer hashes to its pin fails`() {
+    directory.resolve("kept.mp4").writeText("other")
+    val pinned = directory.pin(pinnedEntries + TestMediaEntry("kept.mp4", "ab".repeat(32), 12), PINNED)
+
+    val error =
+      assertFailsWith<GradleException> {
+        publishFixtures(
+          specs,
+          directory,
+          pinned,
+          directory.generatedList(pinnedEntries, PINNED),
+          false,
+          null,
+          listOf("kept.mp4"),
+        )
+      }
+
+    error.message shouldContain "no longer hashes"
+  }
+
   private fun changeSecond(): List<TestMediaEntry> =
     pinnedEntries.toMutableList().also { it[1] = directory.writeFixture(specs[1], "re-encoded") }
 
