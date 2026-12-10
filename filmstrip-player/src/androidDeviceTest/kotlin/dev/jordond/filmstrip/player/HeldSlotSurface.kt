@@ -22,6 +22,8 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.internal.bounds.syncNeighbours
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.player.contract.awaitComposition
+import dev.jordond.filmstrip.player.internal.HandedFrame
+import dev.jordond.filmstrip.player.internal.HandedFrames
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
@@ -440,16 +442,18 @@ internal class HeldRig(
     return "The surface still did not show it $LATE_DRAW_WINDOW later."
   }
 
-  suspend fun slotsHandedPlayingToTheEnd(): List<Int> {
+  suspend fun framesHandedPlayingToTheEnd(): HandedFrames {
     ready()
     val log = engine.frameLog
     log.start()
     player.play()
     awaitOrFail("the preview to run to its end") { player.state.value.status == PlaybackStatus.Ended }
     delay(SETTLE)
-    val rate = FrameRate.of(FIXTURE_FRAME_RATE)
-    return log.stop().frames.map { outputSlotOf(it.presentationTimeUs.microseconds, rate).toInt() }
+    return log.stop()
   }
+
+  fun slotOf(frame: HandedFrame): Int =
+    outputSlotOf(frame.presentationTimeUs.microseconds, FrameRate.of(FIXTURE_FRAME_RATE)).toInt()
 }
 
 internal val TIMEOUT: Duration = 8.minutes
