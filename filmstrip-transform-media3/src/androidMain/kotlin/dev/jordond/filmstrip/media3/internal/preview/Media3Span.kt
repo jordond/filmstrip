@@ -59,6 +59,11 @@ public class Media3Span(
     return head.frames.seekReferenceOf(index)?.let { start + shown[it].first }
   }
 
+  internal fun framesFedIn(rangeUs: LongRange): Int {
+    val head = shutter ?: return shown.count { (at, _) -> (start + at).inWholeMicroseconds in rangeUs }
+    return head.frames.fedUs.count { head.frames.startUs + it in rangeUs }
+  }
+
   private fun indexAt(time: Duration): Int {
     val found = shown.binarySearch { (written, _) -> written.compareTo(time - start) }
     return if (found >= 0) found else (-found - 2).coerceAtLeast(0)

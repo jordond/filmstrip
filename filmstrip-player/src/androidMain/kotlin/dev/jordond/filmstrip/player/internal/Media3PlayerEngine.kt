@@ -165,7 +165,7 @@ internal class Media3PlayerEngine(
       onRedirected = ::movePlayhead,
       firstSlotOf = { preview?.firstSlotOf(it) ?: it },
       shutterReferencesOf = { preview?.shutterReferencesOf(it).orEmpty() },
-      hideFrames = { from, until -> preview?.hideFrames(from, until) == true },
+      hideFrames = { from, until, reseek -> preview?.hideFrames(from, until, reseek) == true },
       showFrames = { preview?.showFrames() },
       restsThroughReplay = { host.route == Media3Route.TwoInput },
       holdsLaterSlots = { slot ->

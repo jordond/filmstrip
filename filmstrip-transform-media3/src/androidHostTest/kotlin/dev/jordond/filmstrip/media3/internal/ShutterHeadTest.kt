@@ -110,7 +110,21 @@ class ShutterHeadTest {
     single.spans.single().shutterReferenceOf(slot(10)) shouldBe slot(8)
     single.shutterReferencesOf(slot(10)) shouldContainExactly listOf(slot(9))
     several.shutterReferencesOf(slot(10)) shouldContainExactly listOf(slot(8))
-    single.hideFrames(slot(9), slot(10)) shouldBe true
+    single.hideFrames(slot(9), slot(10)) {} shouldBe false
+  }
+
+  @Test
+  fun `a single input seek of sped up footage seeks on to its slot once the frame before it is kept`() {
+    val single = previewOf(Media3Route.Single, speed = 1.75, rate = 30)
+    val reference = single.shutterReferencesOf(slot(5)).single()
+    var reseeks = 0
+
+    single.hideFrames(reference, slot(5)) { reseeks++ } shouldBe true
+    reseeks shouldBe 0
+    single.hidden.kept()
+    single.hidden.kept()
+
+    reseeks shouldBe 1
   }
 
   @Test

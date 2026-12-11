@@ -31,7 +31,7 @@ internal class Media3SeekCoordinator(
   private val firstSlotOf: (Duration) -> Duration = { it },
   private val holdsLaterSlots: (Duration) -> Boolean = { false },
   private val shutterReferencesOf: (Duration) -> List<Duration> = { emptyList() },
-  private val hideFrames: (from: Duration, until: Duration) -> Boolean = { _, _ -> false },
+  private val hideFrames: (from: Duration, until: Duration, reseek: () -> Unit) -> Boolean = { _, _, _ -> false },
   private val showFrames: () -> Unit = {},
   private val restsThroughReplay: () -> Boolean = { false },
   private val pin: Media3HeldPin = Media3HeldPin(player, { resolved()?.frameRate }, firstSlotOf),
@@ -95,7 +95,14 @@ internal class Media3SeekCoordinator(
     val mediaMs = media.toMediaMs()
     if (plays) return mediaMs
     val gate = gate()
-    val referencesMs = referencesOf(slot, media, gate).map { it.toMediaMs() }
+    val referencesMs =
+      referencesOf(slot, media, gate) {
+        handler.post {
+          if (serial != rested) return@post
+          readsFrom(media, rested)
+          standing.seekTo(mediaMs)
+        }
+      }.map { it.toMediaMs() }
     val opensMs = referencesMs.firstOrNull() ?: return mediaMs
     hiddenLead = HiddenLead(opensMs, mediaMs)
     nudge.through(referencesMs)
@@ -470,7 +477,18 @@ internal class Media3SeekCoordinator(
     val rests = !fresh && !moved && restsOnSeek && !leads
     val skipped = rests && standing.skipsSeekTo(positionMs, shownMsOf(standing))
     if (!skipped) showFrames()
-    val references = if (leads) referencesOf(target, media, gate) else emptyList()
+    val references =
+      if (leads) {
+        referencesOf(target, media, gate) {
+          handler.post {
+            if (playerSerial != issued) return@post
+            readsFrom(mediaAt, issued)
+            standing.seekTo(positionMs)
+          }
+        }
+      } else {
+        emptyList()
+      }
     val hiddenMs = references.firstOrNull()?.takeIf { gate == null }?.toMediaMs()
     val seekMs = hiddenMs ?: positionMs
     if (!skipped) hiddenLead = hiddenMs?.let { HiddenLead(it, positionMs) }
@@ -512,10 +530,11 @@ internal class Media3SeekCoordinator(
     target: Duration,
     media: Duration,
     gate: RouteSeekGate?,
+    reseek: () -> Unit,
   ): List<Duration> {
     val references = shutterReferencesOf(target)
-    if (gate != null || references.isEmpty()) return references
-    return if (hideFrames(references.first(), media)) references else emptyList()
+    if (gate == null && references.isNotEmpty()) hideFrames(references.first(), media, reseek)
+    return references
   }
 
   private fun shownMsOf(standing: Player): Long {

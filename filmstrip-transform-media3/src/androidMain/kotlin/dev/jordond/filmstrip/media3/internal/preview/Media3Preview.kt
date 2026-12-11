@@ -121,24 +121,24 @@ public class Media3Preview internal constructor(
       .sorted()
 
   /**
-   * Keeps the frame written at [from] off the screen while the graph still draws it, up to the one written at [until].
-   * A seek to [from] shows the frame at [until] first.
+   * Keeps the frames the graph is fed from [from] up to the one written at [until] off the screen. A seek to [from]
+   * shows the frame at [until] first.
    *
-   * @return false, hiding nothing, where more than one frame is written from [from] up to [until].
+   * The graph lets one such frame through before it stalls. Where more are fed, as on a clip sped up past one frame a
+   * slot, [reseek] is called once the frame at [from] is kept, and seeking to [until] from there draws it.
+   *
+   * @return whether more than one frame is fed, so the seek to [from] waits on [reseek].
    */
   public fun hideFrames(
     from: Duration,
     until: Duration,
+    reseek: () -> Unit,
   ): Boolean {
     val toleranceUs = slotRepeatToleranceUs(resolved.output.frameRate)
     val rangeUs = from.inWholeMicroseconds - toleranceUs..<until.inWholeMicroseconds - toleranceUs
-    val written =
-      spans.sumOf { span ->
-        span.shown.count { (at, _) -> (span.start + at).inWholeMicroseconds in rangeUs }
-      }
-    val hides = written <= SINGLE_INPUT_HIDDEN_FRAMES
-    if (hides) hidden.hide(rangeUs) else showFrames()
-    return hides
+    val splits = spans.sumOf { it.framesFedIn(rangeUs) } > SINGLE_INPUT_HIDDEN_FRAMES
+    hidden.hide(rangeUs, reseek.takeIf { splits })
+    return splits
   }
 
   /**

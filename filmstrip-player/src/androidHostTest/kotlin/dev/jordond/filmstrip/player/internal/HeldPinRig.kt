@@ -23,7 +23,7 @@ internal class HeldPinRig(
   holdsLater: Boolean = false,
   restsThroughReplay: Boolean = false,
   gate: RouteSeekGate? = null,
-  hidesFrames: Boolean = true,
+  splitsLeads: Boolean = false,
   real: ResolvedComposition? = null,
   private val rate: FrameRate = FrameRate.of(RATE),
   private val heldFirstSlot: (Duration) -> Duration = { firstSlotOf(it) },
@@ -31,6 +31,7 @@ internal class HeldPinRig(
   val pins = mutableListOf<Duration?>()
   var references: (Duration) -> List<Duration> = { emptyList() }
   var hidden: ClosedRange<Duration>? = null
+  var reseek: (() -> Unit)? = null
   val keyReach = KeySeekReach()
   val reachAtSeek = mutableListOf<Long>()
   var showsFrames = true
@@ -115,9 +116,10 @@ internal class HeldPinRig(
       onRedirected = { },
       firstSlotOf = heldFirstSlot,
       shutterReferencesOf = { references(it) },
-      hideFrames = { from, until ->
-        if (hidesFrames) hidden = from..until
-        hidesFrames
+      hideFrames = { from, until, reseek ->
+        hidden = from..until
+        this.reseek = reseek.takeIf { splitsLeads }
+        splitsLeads
       },
       showFrames = { hidden = null },
       restsThroughReplay = { restsThroughReplay },

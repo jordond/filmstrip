@@ -56,6 +56,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.junit.Assume.assumeFalse
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.resume
@@ -121,6 +122,7 @@ class AndroidShutterPreviewMediaTest {
   fun aScrubThatSnapsToAKeyFrameEndsBlurred() =
     onSmearedSurface { rig, sharp ->
       rig.ready()
+      assumeFalse("$OMX_ENCODER writes no sync sample at slot $KEY", exportVideoEncoder == OMX_ENCODER)
       withClue("slot $SNAPPED snaps to a key frame past the first one") { rig.nearestSlotOf(SNAPPED) shouldBe KEY }
       val seeks = rig.seeksCompleted
       rig.player.beginScrub()

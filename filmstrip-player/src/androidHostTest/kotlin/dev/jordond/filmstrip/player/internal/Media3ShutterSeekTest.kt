@@ -31,10 +31,10 @@ class Media3ShutterSeekTest {
     gate: RouteSeekGate? = null,
     playing: Boolean = false,
     scrubbing: Boolean = false,
-    hidesFrames: Boolean = true,
+    splitsLeads: Boolean = false,
     references: List<Duration> = listOf(EARLIER_AT, BEFORE_AT),
   ): HeldPinRig =
-    HeldPinRig(this, playing = playing, scrubbing = scrubbing, gate = gate, hidesFrames = hidesFrames).also { rig ->
+    HeldPinRig(this, playing = playing, scrubbing = scrubbing, gate = gate, splitsLeads = splitsLeads).also { rig ->
       rig.references = { references }
       every { rig.player.currentPosition } answers { positionMs }
       every { rig.player.seekTo(any<Long>()) } answers {
@@ -144,13 +144,16 @@ class Media3ShutterSeekTest {
     }
 
   @Test
-  fun `a seek whose reference can not be hidden draws the slot without it`() =
+  fun `a seek feeding more hidden frames than the graph holds seeks on to the slot once the reference is kept`() =
     runTest {
-      val rig = rig(hidesFrames = false, references = listOf(BEFORE_AT))
+      val rig = rig(splitsLeads = true, references = listOf(BEFORE_AT))
 
       seek(rig, FIRST_AT)
+      handed shouldBe listOf(BEFORE_AT.ms)
 
-      handed shouldBe listOf(seekNudgeMs(FIRST_AT.ms), FIRST_AT.ms)
+      checkNotNull(rig.reseek).invoke()
+
+      handed shouldBe listOf(BEFORE_AT.ms, FIRST_AT.ms)
     }
 
   @Test

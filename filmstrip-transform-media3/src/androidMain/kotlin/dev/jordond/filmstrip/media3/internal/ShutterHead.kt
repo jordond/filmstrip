@@ -54,6 +54,7 @@ internal data class Media3HandedFrames(
   val clipStart: Duration,
   val toleranceUs: Long,
   val singleInputHiddenFrames: Int? = null,
+  val fedUs: List<Long> = writtenUs,
 ) {
   fun indexAt(compositionUs: Long): Int? {
     val into = compositionUs - startUs
@@ -112,6 +113,7 @@ internal fun ResolvedClip.shutterHead(
       clipStart = start,
       toleranceUs = toleranceUs,
       singleInputHiddenFrames = SINGLE_INPUT_HIDDEN_FRAMES.takeIf { hidden != null },
+      fedUs = shown.outputsUs,
     )
   return ShutterHead(frames, alpha, shutter, hidden, drawsSkipped)
 }
@@ -154,6 +156,7 @@ private class ShutterHeadProgram(
     try {
       indexOf(presentationTimeUs)?.let {
         keep(it, inputTexture.texId, FrameSize(inputTexture.width, inputTexture.height))
+        head.hidden.kept()
       }
       inputListener.onInputFrameProcessed(inputTexture)
       inputListener.onReadyToAcceptInputFrame()

@@ -34,7 +34,7 @@ class HiddenFramesTest {
   fun `the frame ahead of a slot is hidden and the one on it is not`() {
     val preview = slowedPreview()
 
-    preview.hideFrames(slot(2), slot(4)) shouldBe true
+    preview.hideFrames(slot(2), slot(4)) {} shouldBe false
 
     preview.hides(2) shouldBe true
     preview.hides(0) shouldBe false
@@ -45,27 +45,29 @@ class HiddenFramesTest {
   fun `a frame a microsecond off its slot is hidden with it`() {
     val preview = slowedPreview()
 
-    preview.hideFrames(slot(2), slot(4))
+    preview.hideFrames(slot(2), slot(4)) {}
 
     preview.hidden.hides(slot(2).inWholeMicroseconds - 1) shouldBe true
     preview.hidden.hides(slot(4).inWholeMicroseconds - 1) shouldBe false
   }
 
   @Test
-  fun `more frames than the replay cache has room for are all shown`() {
+  fun `more frames than the replay cache has room for are hidden and wait on a reseek`() {
     val preview = slowedPreview()
-    preview.hideFrames(slot(2), slot(4))
+    var reseeks = 0
 
-    preview.hideFrames(slot(0), slot(4)) shouldBe false
+    preview.hideFrames(slot(0), slot(4)) { reseeks++ } shouldBe true
 
-    preview.hides(0) shouldBe false
-    preview.hides(2) shouldBe false
+    preview.hides(0) shouldBe true
+    preview.hides(2) shouldBe true
+    preview.hidden.kept()
+    reseeks shouldBe 1
   }
 
   @Test
   fun `letting go of the pinned slot shows every frame`() {
     val preview = slowedPreview()
-    preview.hideFrames(slot(2), slot(4))
+    preview.hideFrames(slot(2), slot(4)) {}
 
     preview.pinSlot(slot(4))
     preview.hides(2) shouldBe true
