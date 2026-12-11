@@ -23,6 +23,7 @@ public abstract class TapeLookBuilder internal constructor(
   internal var tracking: Tracking = Tracking.Events()
   internal var clock: TapeClock = TapeClock.Composition
   internal var settle: TapeSettle? = null
+  internal var motionBlur: Float = 1f
 
   /**
    * Sets how strong the look is, from `0f` which leaves the frame alone to `1f`.
@@ -48,6 +49,11 @@ public abstract class TapeLookBuilder internal constructor(
    * Sets how the look eases to its intensity from another strength, or null to start at it.
    */
   public fun settle(settle: TapeSettle?): TapeLookBuilder = apply { this.settle = settle }
+
+  /**
+   * Sets how far moving footage smears along its motion, from `0f` which keeps every frame sharp to `1f`.
+   */
+  public fun motionBlur(motionBlur: Float): TapeLookBuilder = apply { this.motionBlur = motionBlur }
 
   internal var camcorder: Camcorder? = null
     private set

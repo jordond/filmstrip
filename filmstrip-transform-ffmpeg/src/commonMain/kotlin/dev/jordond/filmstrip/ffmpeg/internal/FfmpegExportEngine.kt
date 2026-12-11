@@ -46,6 +46,9 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.classifyExit
 import dev.jordond.filmstrip.ffmpeg.internal.process.interruptibly
 import dev.jordond.filmstrip.ffmpeg.internal.process.liveFeedFailure
 import dev.jordond.filmstrip.ffmpeg.internal.process.missingSource
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionFailure
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionFeeds
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionRuns
 import dev.jordond.filmstrip.ffmpeg.internal.process.readablePath
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import dev.jordond.filmstrip.ffmpeg.internal.process.scratchFailure
@@ -278,6 +281,8 @@ public class FfmpegExportEngine internal constructor(
             loopedReads = looped,
             stills = stills,
             previewAt = previewAt,
+            decodes = colors.decodes,
+            starts = colors.starts,
           )
         }
       val revision = reading?.revision ?: break
@@ -413,10 +418,18 @@ public class FfmpegExportEngine internal constructor(
       }
     val chosen = chooseForm(planned, Duration.ZERO, runtime.bindFeeds)
     val invocation = chosen.invocation
+    val motion =
+      try {
+        invocation.motionFeeds(scratch) { count -> runtime.bindMotion(toolchain, count) }
+      } catch (failure: IOException) {
+        chosen.feeds?.close()
+        scratch.delete()
+        return send(ExportStatus.Failure(scratchFailure(failure)))
+      }
     try {
       val inputs =
         try {
-          invocation.inputs.map { scratch.resolve(it.source, chosen.feeds) }
+          invocation.inputs.map { scratch.resolve(it.source, chosen.feeds, motion) }
         } catch (failure: IOException) {
           return send(ExportStatus.Failure(scratchFailure(failure)))
         }
@@ -426,11 +439,12 @@ public class FfmpegExportEngine internal constructor(
         )
       }
 
-      val (command, spawned) =
+      val (command, spawned, moving) =
         try {
           val resolvedSidecars = invocation.sidecars.map { scratch.write(it) }
           val command = invocation.arguments(toolchain, config, inputs.map { it.path }, resolvedSidecars, outputPath)
-          command to command.readingGraphFrom(scratch)
+          val moving = motion?.let { invocation.motionRuns(toolchain, scratch, inputs, previewAt = null) }.orEmpty()
+          Triple(command, command.readingGraphFrom(scratch), moving)
         } catch (failure: IOException) {
           return send(ExportStatus.Failure(scratchFailure(failure)))
         }
@@ -442,15 +456,22 @@ public class FfmpegExportEngine internal constructor(
       components.report(BACKEND, DiagnosticEvent.INVOCATION, invocationDetails(command, chosen.fallback))
 
       chosen.feeds?.start()
+      motion?.start(moving, Duration.ZERO)
       val exitCode =
         runtime.stream(
           command = spawned,
-          onStdout = { line -> progress.accept(line)?.let { trySend(it) } },
+          onStdout = { line ->
+            progress.accept(line)?.let {
+              trySend(it)
+              it.position?.let { reached -> motion?.reached(reached) }
+            }
+          },
           onStderr = stderr::accept,
+          secret = motion?.secret,
         )
 
-      chosen.feeds?.failure()?.let {
-        val error = classifyExit(LIVE_FEED_FAILED, liveFeedFailure(it), outputPath)
+      (chosen.feeds?.failure()?.let(::liveFeedFailure) ?: motion?.failure()?.let(::motionFailure))?.let {
+        val error = classifyExit(LIVE_FEED_FAILED, it, outputPath)
         components.attachFailure(error, ffmpegExitFailure(LIVE_FEED_FAILED))
         return send(ExportStatus.Failure(error))
       }
@@ -493,6 +514,7 @@ public class FfmpegExportEngine internal constructor(
       )
     } finally {
       chosen.feeds?.close()
+      motion?.close()
       scratch.delete()
     }
   }

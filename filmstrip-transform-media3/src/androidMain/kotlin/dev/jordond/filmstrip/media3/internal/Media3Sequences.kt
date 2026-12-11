@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.media3.internal
 
-import android.net.Uri
 import android.os.Build
 import androidx.media3.common.C
 import androidx.media3.common.Effect
@@ -16,12 +15,9 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Fill
-import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media3.internal.alpha.alphaJoinHead
-import dev.jordond.filmstrip.media3.internal.bounds.AudioPreroll
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.bounds.PictureGrade
@@ -48,6 +44,7 @@ internal class Lowering(
   private val liveGain: Boolean,
   private val writesEverySlot: Boolean = false,
   private val slotPin: SlotPin? = null,
+  private val hidden: HiddenFrames? = null,
   private val drawsFrames: Boolean = false,
   private val route: Media3Route = Media3Route.Single,
   private val lanes: LaneCompositorSettings? = null,
@@ -292,6 +289,13 @@ internal class Lowering(
               CompositionClock(startsAt, speed, (pace as? SlotPace)?.shown.orEmpty()),
               opens,
             )?.let(wrapper::wrap),
+            shutterHead(
+              shown = shown,
+              startsAt = startsAt,
+              toleranceUs = slotRepeatToleranceUs(rate),
+              hidden = hidden.takeIf { route == Media3Route.Single },
+              drawsSkipped = hidden != null,
+            )?.let(wrapper::wrap),
             shown
               ?.takeIf { holdsSlots && (it.repeatsUs.isNotEmpty() || handsOn != null) }
               ?.let {
@@ -423,19 +427,6 @@ internal class Lowering(
     }
   }
 
-  private fun ResolvedClip.picture(): HeldPicture? =
-    when (val source = source) {
-      is MediaSource.Image -> {
-        HeldPicture(source.image.toAndroidUri(stillFormat), stillFormat?.let { "$IMAGE_MIME_PREFIX$it" })
-      }
-      is MediaSource.Solid -> {
-        HeldPicture(solidPngUri(source.color.argb, checkNotNull(info.video).displaySize), PNG_MIME)
-      }
-      is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
-        null
-      }
-    }
-
   private fun ResolvedClip.pictureItem(
     picture: HeldPicture,
     length: Duration,
@@ -481,20 +472,5 @@ internal class Lowering(
       ).build()
   }
 }
-
-private val ResolvedClip.stillFormat: String?
-  get() =
-    info.video
-      ?.codec
-      ?.name
-      ?.lowercase()
-      ?.takeIf { it.isNotBlank() }
-
-private const val PNG_MIME = GAP_FRAME_MIME
-
-private class HeldPicture(
-  val uri: Uri,
-  val mimeType: String?,
-)
 
 private val LAYER_SURROUND: Fill = Fill.Solid(ArgbColor.Transparent)

@@ -117,6 +117,8 @@ abstract interface dev.jordond.filmstrip.effects.filters.tape/TapeLook : dev.jor
         abstract fun <get-clock>(): dev.jordond.filmstrip.effects.filters.vhs/TapeClock // dev.jordond.filmstrip.effects.filters.tape/TapeLook.clock.<get-clock>|<get-clock>(){}[0]
     abstract val intensity // dev.jordond.filmstrip.effects.filters.tape/TapeLook.intensity|{}intensity[0]
         abstract fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/TapeLook.intensity.<get-intensity>|<get-intensity>(){}[0]
+    abstract val motionBlur // dev.jordond.filmstrip.effects.filters.tape/TapeLook.motionBlur|{}motionBlur[0]
+        abstract fun <get-motionBlur>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.tape/TapeLook.motionBlur.<get-motionBlur>|<get-motionBlur>(){}[0]
     abstract val seed // dev.jordond.filmstrip.effects.filters.tape/TapeLook.seed|{}seed[0]
         abstract fun <get-seed>(): kotlin/Int // dev.jordond.filmstrip.effects.filters.tape/TapeLook.seed.<get-seed>|<get-seed>(){}[0]
     abstract val settle // dev.jordond.filmstrip.effects.filters.tape/TapeLook.settle|{}settle[0]
@@ -321,6 +323,7 @@ abstract class dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder { // d
     final fun clock(dev.jordond.filmstrip.effects.filters.vhs/TapeClock): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.clock|clock(dev.jordond.filmstrip.effects.filters.vhs.TapeClock){}[0]
     final fun events(kotlin/Float = ..., kotlin/Function1<dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.events|events(kotlin.Float;kotlin.Function1<dev.jordond.filmstrip.effects.filters.vhs.TrackingBuilder,kotlin.Unit>){}[0]
     final fun intensity(kotlin/Float): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.intensity|intensity(kotlin.Float){}[0]
+    final fun motionBlur(kotlin/Float): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.motionBlur|motionBlur(kotlin.Float){}[0]
     final fun rolling(kotlin.time/Duration = ..., kotlin.time/Duration = ..., dev.jordond.filmstrip.effects.filters.vhs/TrackingSettle? = ..., kotlin/Function1<dev.jordond.filmstrip.effects.filters.vhs/TrackingBuilder, kotlin/Unit> = ...): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.rolling|rolling(kotlin.time.Duration;kotlin.time.Duration;dev.jordond.filmstrip.effects.filters.vhs.TrackingSettle?;kotlin.Function1<dev.jordond.filmstrip.effects.filters.vhs.TrackingBuilder,kotlin.Unit>){}[0]
     final fun seed(kotlin/Int): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.seed|seed(kotlin.Int){}[0]
     final fun settle(dev.jordond.filmstrip.effects.filters.tape/TapeSettle?): dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder // dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder.settle|settle(dev.jordond.filmstrip.effects.filters.tape.TapeSettle?){}[0]
@@ -329,7 +332,7 @@ abstract class dev.jordond.filmstrip.effects.filters.tape/TapeLookBuilder { // d
 }
 
 final class dev.jordond.filmstrip.effects.filters.betamax/Betamax : dev.jordond.filmstrip.effects.filters.tape/TapeLook { // dev.jordond.filmstrip.effects.filters.betamax/Betamax|null[0]
-    constructor <init>(kotlin/Float = ..., dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed = ..., kotlin/Int = ..., dev.jordond.filmstrip.effects.filters.vhs/Tracking = ..., dev.jordond.filmstrip.effects.filters.vhs/TapeClock = ..., dev.jordond.filmstrip.effects.filters.tape/TapeSettle? = ...) // dev.jordond.filmstrip.effects.filters.betamax/Betamax.<init>|<init>(kotlin.Float;dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed;kotlin.Int;dev.jordond.filmstrip.effects.filters.vhs.Tracking;dev.jordond.filmstrip.effects.filters.vhs.TapeClock;dev.jordond.filmstrip.effects.filters.tape.TapeSettle?){}[0]
+    constructor <init>(kotlin/Float = ..., dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed = ..., kotlin/Int = ..., dev.jordond.filmstrip.effects.filters.vhs/Tracking = ..., dev.jordond.filmstrip.effects.filters.vhs/TapeClock = ..., dev.jordond.filmstrip.effects.filters.tape/TapeSettle? = ..., kotlin/Float = ...) // dev.jordond.filmstrip.effects.filters.betamax/Betamax.<init>|<init>(kotlin.Float;dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed;kotlin.Int;dev.jordond.filmstrip.effects.filters.vhs.Tracking;dev.jordond.filmstrip.effects.filters.vhs.TapeClock;dev.jordond.filmstrip.effects.filters.tape.TapeSettle?;kotlin.Float){}[0]
 
     final val beneathOverlays // dev.jordond.filmstrip.effects.filters.betamax/Betamax.beneathOverlays|{}beneathOverlays[0]
         final fun <get-beneathOverlays>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.betamax/Betamax.beneathOverlays.<get-beneathOverlays>|<get-beneathOverlays>(){}[0]
@@ -341,6 +344,8 @@ final class dev.jordond.filmstrip.effects.filters.betamax/Betamax : dev.jordond.
         final fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.betamax/Betamax.intensity.<get-intensity>|<get-intensity>(){}[0]
     final val isInert // dev.jordond.filmstrip.effects.filters.betamax/Betamax.isInert|{}isInert[0]
         final fun <get-isInert>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.betamax/Betamax.isInert.<get-isInert>|<get-isInert>(){}[0]
+    final val motionBlur // dev.jordond.filmstrip.effects.filters.betamax/Betamax.motionBlur|{}motionBlur[0]
+        final fun <get-motionBlur>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.betamax/Betamax.motionBlur.<get-motionBlur>|<get-motionBlur>(){}[0]
     final val redrawsWhileHeld // dev.jordond.filmstrip.effects.filters.betamax/Betamax.redrawsWhileHeld|{}redrawsWhileHeld[0]
         final fun <get-redrawsWhileHeld>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.betamax/Betamax.redrawsWhileHeld.<get-redrawsWhileHeld>|<get-redrawsWhileHeld>(){}[0]
     final val requiresSdr // dev.jordond.filmstrip.effects.filters.betamax/Betamax.requiresSdr|{}requiresSdr[0]
@@ -629,7 +634,7 @@ final class dev.jordond.filmstrip.effects.filters.glitch/Glitch : dev.jordond.fi
 }
 
 final class dev.jordond.filmstrip.effects.filters.hi8/Hi8 : dev.jordond.filmstrip.effects.filters.tape/TapeLook { // dev.jordond.filmstrip.effects.filters.hi8/Hi8|null[0]
-    constructor <init>(kotlin/Float = ..., dev.jordond.filmstrip.effects.filters.hi8/Hi8Speed = ..., kotlin/Int = ..., dev.jordond.filmstrip.effects.filters.vhs/Tracking = ..., dev.jordond.filmstrip.effects.filters.vhs/TapeClock = ..., dev.jordond.filmstrip.effects.filters.tape/TapeSettle? = ...) // dev.jordond.filmstrip.effects.filters.hi8/Hi8.<init>|<init>(kotlin.Float;dev.jordond.filmstrip.effects.filters.hi8.Hi8Speed;kotlin.Int;dev.jordond.filmstrip.effects.filters.vhs.Tracking;dev.jordond.filmstrip.effects.filters.vhs.TapeClock;dev.jordond.filmstrip.effects.filters.tape.TapeSettle?){}[0]
+    constructor <init>(kotlin/Float = ..., dev.jordond.filmstrip.effects.filters.hi8/Hi8Speed = ..., kotlin/Int = ..., dev.jordond.filmstrip.effects.filters.vhs/Tracking = ..., dev.jordond.filmstrip.effects.filters.vhs/TapeClock = ..., dev.jordond.filmstrip.effects.filters.tape/TapeSettle? = ..., kotlin/Float = ...) // dev.jordond.filmstrip.effects.filters.hi8/Hi8.<init>|<init>(kotlin.Float;dev.jordond.filmstrip.effects.filters.hi8.Hi8Speed;kotlin.Int;dev.jordond.filmstrip.effects.filters.vhs.Tracking;dev.jordond.filmstrip.effects.filters.vhs.TapeClock;dev.jordond.filmstrip.effects.filters.tape.TapeSettle?;kotlin.Float){}[0]
 
     final val beneathOverlays // dev.jordond.filmstrip.effects.filters.hi8/Hi8.beneathOverlays|{}beneathOverlays[0]
         final fun <get-beneathOverlays>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.hi8/Hi8.beneathOverlays.<get-beneathOverlays>|<get-beneathOverlays>(){}[0]
@@ -641,6 +646,8 @@ final class dev.jordond.filmstrip.effects.filters.hi8/Hi8 : dev.jordond.filmstri
         final fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.hi8/Hi8.intensity.<get-intensity>|<get-intensity>(){}[0]
     final val isInert // dev.jordond.filmstrip.effects.filters.hi8/Hi8.isInert|{}isInert[0]
         final fun <get-isInert>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.hi8/Hi8.isInert.<get-isInert>|<get-isInert>(){}[0]
+    final val motionBlur // dev.jordond.filmstrip.effects.filters.hi8/Hi8.motionBlur|{}motionBlur[0]
+        final fun <get-motionBlur>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.hi8/Hi8.motionBlur.<get-motionBlur>|<get-motionBlur>(){}[0]
     final val redrawsWhileHeld // dev.jordond.filmstrip.effects.filters.hi8/Hi8.redrawsWhileHeld|{}redrawsWhileHeld[0]
         final fun <get-redrawsWhileHeld>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.hi8/Hi8.redrawsWhileHeld.<get-redrawsWhileHeld>|<get-redrawsWhileHeld>(){}[0]
     final val requiresSdr // dev.jordond.filmstrip.effects.filters.hi8/Hi8.requiresSdr|{}requiresSdr[0]
@@ -914,7 +921,7 @@ final class dev.jordond.filmstrip.effects.filters.vhs/TrackingSettle { // dev.jo
 }
 
 final class dev.jordond.filmstrip.effects.filters.vhs/Vhs : dev.jordond.filmstrip.effects.filters.tape/TapeLook { // dev.jordond.filmstrip.effects.filters.vhs/Vhs|null[0]
-    constructor <init>(kotlin/Float = ..., dev.jordond.filmstrip.effects.filters.vhs/TapeSpeed = ..., kotlin/Int = ..., dev.jordond.filmstrip.effects.filters.vhs/Tracking = ..., dev.jordond.filmstrip.effects.filters.vhs/TapeClock = ..., dev.jordond.filmstrip.effects.filters.tape/TapeSettle? = ..., kotlin/Float = ...) // dev.jordond.filmstrip.effects.filters.vhs/Vhs.<init>|<init>(kotlin.Float;dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed;kotlin.Int;dev.jordond.filmstrip.effects.filters.vhs.Tracking;dev.jordond.filmstrip.effects.filters.vhs.TapeClock;dev.jordond.filmstrip.effects.filters.tape.TapeSettle?;kotlin.Float){}[0]
+    constructor <init>(kotlin/Float = ..., dev.jordond.filmstrip.effects.filters.vhs/TapeSpeed = ..., kotlin/Int = ..., dev.jordond.filmstrip.effects.filters.vhs/Tracking = ..., dev.jordond.filmstrip.effects.filters.vhs/TapeClock = ..., dev.jordond.filmstrip.effects.filters.tape/TapeSettle? = ..., kotlin/Float = ..., kotlin/Float = ...) // dev.jordond.filmstrip.effects.filters.vhs/Vhs.<init>|<init>(kotlin.Float;dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed;kotlin.Int;dev.jordond.filmstrip.effects.filters.vhs.Tracking;dev.jordond.filmstrip.effects.filters.vhs.TapeClock;dev.jordond.filmstrip.effects.filters.tape.TapeSettle?;kotlin.Float;kotlin.Float){}[0]
 
     final val beneathOverlays // dev.jordond.filmstrip.effects.filters.vhs/Vhs.beneathOverlays|{}beneathOverlays[0]
         final fun <get-beneathOverlays>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.vhs/Vhs.beneathOverlays.<get-beneathOverlays>|<get-beneathOverlays>(){}[0]
@@ -926,6 +933,8 @@ final class dev.jordond.filmstrip.effects.filters.vhs/Vhs : dev.jordond.filmstri
         final fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/Vhs.intensity.<get-intensity>|<get-intensity>(){}[0]
     final val isInert // dev.jordond.filmstrip.effects.filters.vhs/Vhs.isInert|{}isInert[0]
         final fun <get-isInert>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.vhs/Vhs.isInert.<get-isInert>|<get-isInert>(){}[0]
+    final val motionBlur // dev.jordond.filmstrip.effects.filters.vhs/Vhs.motionBlur|{}motionBlur[0]
+        final fun <get-motionBlur>(): kotlin/Float // dev.jordond.filmstrip.effects.filters.vhs/Vhs.motionBlur.<get-motionBlur>|<get-motionBlur>(){}[0]
     final val redrawsWhileHeld // dev.jordond.filmstrip.effects.filters.vhs/Vhs.redrawsWhileHeld|{}redrawsWhileHeld[0]
         final fun <get-redrawsWhileHeld>(): kotlin/Boolean // dev.jordond.filmstrip.effects.filters.vhs/Vhs.redrawsWhileHeld.<get-redrawsWhileHeld>|<get-redrawsWhileHeld>(){}[0]
     final val requiresSdr // dev.jordond.filmstrip.effects.filters.vhs/Vhs.requiresSdr|{}requiresSdr[0]

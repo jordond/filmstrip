@@ -45,21 +45,25 @@ internal actual class ProcessRunner actual constructor(
     timeout: Duration,
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
+    secret: ProcessSecret?,
   ): Int =
     withContext(Dispatchers.IO) {
       try {
-        drain(command, timeout, onStdout, onStderr)
+        drain(command, timeout, onStdout, { onStderr(secret.hiddenIn(it)) }, secret)
       } catch (e: IOException) {
         onStderr(e.toString())
         SPAWN_FAILED
       }
     }
 
-  actual suspend fun frames(command: List<String>): FrameStream {
+  actual suspend fun frames(
+    command: List<String>,
+    secret: ProcessSecret?,
+  ): FrameStream {
     var opened: FrameStream? = null
     try {
       return withContext(Dispatchers.IO) {
-        JvmFrameStream(ProcessBuilder(command).start()).also { opened = it }
+        JvmFrameStream(ProcessBuilder(command).holding(secret).start(), secret).also { opened = it }
       }
     } catch (cancelled: CancellationException) {
       opened?.close()
@@ -72,10 +76,11 @@ internal actual class ProcessRunner actual constructor(
     timeout: Duration,
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
+    secret: ProcessSecret? = null,
   ): Int {
     val process =
       withContext(Dispatchers.IO) {
-        ProcessBuilder(command).start()
+        ProcessBuilder(command).holding(secret).start()
       }
 
     val stopped = AtomicBoolean(false)
@@ -83,7 +88,14 @@ internal actual class ProcessRunner actual constructor(
       return coroutineScope {
         val out = launch { runInterruptible { readLines(process.inputReader(), stopped, onStdout) } }
         val err = launch { runInterruptible { readLines(process.errorReader(), stopped, onStderr) } }
-        val exited = runInterruptible { awaitDeadline(process, timeout) }
+        val exited =
+          try {
+            runInterruptible { awaitDeadline(process, timeout) }
+          } catch (cancelled: CancellationException) {
+            stopped.set(true)
+            stopTree(process)
+            throw cancelled
+          }
         if (!exited) {
           stopped.set(true)
           stopTree(process)
@@ -163,6 +175,11 @@ internal actual class ProcessRunner actual constructor(
     runCatching { process.waitFor(stopGrace.inWholeMilliseconds, TimeUnit.MILLISECONDS) }.getOrDefault(false)
 }
 
+private fun ProcessBuilder.holding(secret: ProcessSecret?): ProcessBuilder =
+  apply { secret?.let { environment()[it.variable] = it.value } }
+
+private fun ProcessSecret?.hiddenIn(text: String): String = this?.hiddenIn(text) ?: text
+
 private val exclusion = Any()
 
 internal actual fun <T> exclusively(block: () -> T): T = synchronized(exclusion, block)
@@ -199,6 +216,7 @@ internal actual fun fileStampOf(path: String): FileStamp? =
 
 private class JvmFrameStream(
   private val process: Process,
+  private val secret: ProcessSecret?,
 ) : FrameStream {
   private val stderr = StderrTail()
   private val closed = AtomicBoolean(false)
@@ -208,7 +226,7 @@ private class JvmFrameStream(
     Thread {
       runCatching {
         process.errorReader().forEachLine { line ->
-          synchronized(stderr) { stderr.accept(line) }
+          synchronized(stderr) { stderr.accept(secret.hiddenIn(line)) }
         }
       }
     }.apply {

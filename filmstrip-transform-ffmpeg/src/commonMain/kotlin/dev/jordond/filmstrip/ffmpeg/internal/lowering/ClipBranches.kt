@@ -2,6 +2,8 @@ package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.StillRepeat
+import dev.jordond.filmstrip.ffmpeg.internal.motion.RawFormat
+import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.probe.libvpxAlphaDecoder
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.readablePath
@@ -9,6 +11,8 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import kotlin.time.Duration
 
 internal const val LOOK_DECODER_THREADS: Int = 1
 
@@ -21,6 +25,8 @@ internal class ClipBranches(
   private val decoderThreads: Int?,
   private val stills: Map<StillAsk, ReadStill> = emptyMap(),
   private val pixelFormat: String = "yuv420p",
+  private val decodes: Map<MediaSource, DecodedFrame> = emptyMap(),
+  private val starts: Map<MediaSource, SourceStart> = emptyMap(),
   private val skips: (trackIndex: Int, clipIndex: Int) -> Boolean = { _, _ -> false },
 ) {
   private val tracks = negotiated.tracks
@@ -36,6 +42,12 @@ internal class ClipBranches(
   private val loopedAudioInput = mutableMapOf<LoopedKey, Int>()
 
   private val branches = mutableMapOf<String, ArrayDeque<String>>()
+
+  private val movingPads = mutableMapOf<Int, String>()
+
+  private val movingStarts = mutableMapOf<Int, SourceStart>()
+
+  private val heardTracks = mutableMapOf<Int, Int>()
 
   fun declare() {
     tracks.forEachIndexed { trackIndex, track ->
@@ -87,8 +99,17 @@ internal class ClipBranches(
       } else {
         clipInput[trackIndex].getValue(sourceIndex)
       }
-    val pad = if (audio) "$input:a:${checkNotNull(clips[index].audioTrack).ordinal}" else "$input:v"
     val laid = clips.filter { it.sourceIndex == sourceIndex }
+    val pad =
+      if (audio) {
+        val ordinal = checkNotNull(clips[index].audioTrack).ordinal
+        heardTracks[input] = ordinal
+        "$input:a:$ordinal"
+      } else if (clips[index].shutter != null) {
+        movingPad(input, laid, read)
+      } else {
+        "$input:v"
+      }
     val count = laid.count { audio || it.pictureSlots(frameRate) > 0 }
     if (count == 1) return pad
 
@@ -106,6 +127,62 @@ internal class ClipBranches(
         )
       }.removeFirst()
   }
+
+  fun settleMotion() {
+    inputs.toList().forEachIndexed { index, spec ->
+      val feed = (spec.source as? InputSource.Moving)?.feed ?: return@forEachIndexed
+      val heard = heardTracks[feed.input] ?: return@forEachIndexed
+      val start = movingStarts[feed.input] ?: return@forEachIndexed
+      val delay = start.effectiveStart(readsVideo = false, heard) - start.effectiveStart(readsVideo = true, heard)
+      inputs[index] = InputSpec(source = InputSource.Moving(feed.hearing(heard)))
+      inputs[feed.input] = inputs[feed.input].delayedBy(delay)
+    }
+  }
+
+  private fun movingPad(
+    input: Int,
+    runs: List<ResolvedClip>,
+    read: LoopedRead?,
+  ): String =
+    movingPads.getOrPut(input) {
+      val laid = runs.filter { it.pictureSlots(frameRate) > 0 }
+      val clip = laid.first()
+      starts[clip.source]?.takeIf { it.isDiscontinuous }?.let { movingStarts[input] = it }
+      val decoded = decodes[clip.source] ?: DecodedFrame()
+      val video = clip.info.video
+      val toneMap =
+        video?.hdrTransfer?.takeIf { negotiated.hdr == ResolvedHdr.ToneMap }?.let { toneMapFragment(it) }
+      val format =
+        if (toneMap == null) RawFormat.of(decoded.pixelFormat, video?.hasAlpha == true) else RawFormat.TONE_MAPPED
+      val passes =
+        if (read == null) {
+          laid.map { it.motionPass(frameRate) }
+        } else {
+          runs.mapIndexedNotNull { pass, run ->
+            read.passWindow(pass)?.let { run.motionPass(frameRate, it.start, it.shift) }
+          }
+        }
+      val isFullRange = toneMap == null && (decoded.range == FULL_RANGE || format.isFullRange)
+      val feed =
+        MotionFeed(
+          input = input,
+          shutter = checkNotNull(clip.shutter),
+          format = format,
+          matrix = decoded.matrix.takeIf { toneMap == null },
+          isFullRange = isFullRange,
+          passes = passes,
+          end = if (read == null) laid.maxOf { it.readWindow(frameRate).end } else null,
+          prepares = toneMap?.chain.orEmpty(),
+          sidecars = toneMap?.sidecars.orEmpty(),
+          opens = if (read == null) laid.minOf { it.readWindow(frameRate).opens } else null,
+          shownFrom = laid.minOf { it.span.start },
+          shownUntil = laid.maxOf { it.span.endExclusive ?: Duration.INFINITE },
+        )
+      val index = inputs.size
+      inputs += InputSpec(source = InputSource.Moving(feed))
+      val tags = if (toneMap == null) decoded.tags(isFullRange) else listOf(bt709Tags())
+      "m$index".also { graph.chain(listOf("$index:v"), motionFeedNodes(tags, index), it) }
+    }
 
   private fun stillPad(
     trackIndex: Int,
@@ -158,6 +235,7 @@ internal class ClipBranches(
   }
 
   private companion object {
+    const val FULL_RANGE = "pc"
     const val UNPROVEN_LOOP = "A looping clip was lowered before its passes were read."
     const val UNREAD_STILL = "A still was lowered before its picture was read."
     const val UNPROVEN_SOUND = "A looping clip's sound was lowered before its passes were read."

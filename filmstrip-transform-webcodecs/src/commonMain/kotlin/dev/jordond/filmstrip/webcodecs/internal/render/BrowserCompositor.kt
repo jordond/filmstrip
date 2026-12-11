@@ -11,7 +11,6 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.PictureOrientation
 import dev.jordond.filmstrip.webcodecs.internal.ClipPassStage
 import dev.jordond.filmstrip.webcodecs.internal.RenderedClip
-import dev.jordond.filmstrip.webcodecs.internal.RenderedLayer
 import dev.jordond.filmstrip.webcodecs.internal.interop.OffscreenCanvas
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
 import dev.jordond.filmstrip.webcodecs.internal.interop.WebGl2
@@ -21,18 +20,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
-
-internal class TransitionSide(
-  val clip: RenderedClip,
-  val frame: VideoSample,
-)
-
-internal class LayerSide(
-  val layer: RenderedLayer,
-  val clip: RenderedClip,
-  val frame: VideoSample,
-  val partner: TransitionSide? = null,
-)
 
 internal class BrowserCompositor(
   internal val canvas: OffscreenCanvas,
@@ -67,6 +54,7 @@ internal class BrowserCompositor(
   private var transitionPass: TransitionPass? = null
   private var sdPrimariesPass: SdPrimariesPass? = null
   private var uprightPass: UprightPass? = null
+  private var shutterPass: ShutterPass? = null
   private val stills = StillTextures(gl)
 
   val peakStillTextures: Int get() = stills.peak
@@ -98,26 +86,28 @@ internal class BrowserCompositor(
     partner: TransitionSide? = null,
     layers: List<LayerSide> = emptyList(),
     layerUs: Double = compositionUs,
+    reference: VideoSample? = null,
   ) {
     this.compositionUs = compositionUs
     val clip = checkNotNull(current) { "clip() must run before draw()" }
     val mix = clip.transitionMixAt(compositionUs)
     val finished = targetFor(compositionPasses, compositionPassesOverOverlays)
     if (mix == null) {
-      layClip(clip, frame, compositionUs, finished)
+      layClip(clip, frame, reference, compositionUs, finished)
     } else {
       val pass = transition()
       if (mix.color != null) {
-        layClip(clip, frame, compositionUs, pass.frame(width, height))
+        layClip(clip, frame, reference, compositionUs, pass.frame(width, height))
         pass.mix(mix, finished, width, height)
       } else {
         val other = checkNotNull(partner) { "A transition between two clips needs the other side's frame." }
         val firstFrame = pass.frame(width, height)
         val secondFrame = pass.secondFrame(width, height)
         uploadClip(other.clip)
-        layClip(other.clip, other.frame, compositionUs, if (mix.partnerIsLater) secondFrame else firstFrame)
+        val otherTarget = if (mix.partnerIsLater) secondFrame else firstFrame
+        layClip(other.clip, other.frame, other.reference, compositionUs, otherTarget)
         uploadClip(clip)
-        layClip(clip, frame, compositionUs, if (mix.partnerIsLater) firstFrame else secondFrame)
+        layClip(clip, frame, reference, compositionUs, if (mix.partnerIsLater) firstFrame else secondFrame)
         pass.mixSides(mix, finished, width, height)
       }
     }
@@ -128,16 +118,57 @@ internal class BrowserCompositor(
   private suspend fun layClip(
     clip: RenderedClip,
     frame: VideoSample,
+    reference: VideoSample?,
     compositionUs: Double,
     target: JsAny?,
   ) {
-    drawOverFill(clip, pictureOf(clip, frame, compositionUs), target, compositionUs)
+    drawOverFill(clip, pictureOf(clip, frame, reference, compositionUs), target, compositionUs)
   }
 
   internal suspend fun pictureOf(
     clip: RenderedClip,
     frame: VideoSample,
+    reference: VideoSample?,
     compositionUs: Double,
+  ): JsAny {
+    val upright = footageOf(clip, frame, reference)
+    val source = clip.passStage?.let { drawClipStage(clip, it, upright, compositionUs) } ?: upright
+    if (clip.matrix.varies) {
+      gl.useProgram(program)
+      gl.uniformMatrix3fv(texMatrix, false, clip.matrix.at(compositionUs.microseconds).toFloat32Array())
+    }
+    if (clip.levels.any { it.matrix.varies }) {
+      gl.useProgram(program)
+      levelUniforms.uploadAt(gl, clip.levels, compositionUs.microseconds)
+    }
+    return source
+  }
+
+  private suspend fun footageOf(
+    clip: RenderedClip,
+    frame: VideoSample,
+    reference: VideoSample?,
+  ): JsAny {
+    val shutter = clip.shutter ?: return uprightPictureOf(clip, frame)
+    check(hdr == null) { "An effect that blurs motion draws SDR frames only." }
+    val pass = shutterPass ?: ShutterPass(gl, buffer).also { shutterPass = it }
+    val size = clip.orientation.orientedSize(Size(frame.codedWidth, frame.codedHeight))
+    if (reference != null && !pass.keeps(clip.source, reference)) {
+      pass.keep(clip, reference, uprightPictureOf(clip, reference), size)
+    }
+    val picture = uprightPictureOf(clip, frame)
+    if (!pass.keeps(clip.source, frame)) pass.keep(clip, frame, picture, size)
+    val drawn =
+      if (reference == null) picture else pass.blurred(clip, picture, size, frame, reference, shutter)
+    gl.activeTexture(GL_TEXTURE0)
+    gl.viewport(0, 0, width, height)
+    gl.useProgram(program)
+    return drawn
+  }
+
+  private suspend fun uprightPictureOf(
+    clip: RenderedClip,
+    frame: VideoSample,
   ): JsAny {
     val toneMapFrom = clip.toneMapFrom
     val solid = clip.source as? MediaSource.Solid
@@ -161,17 +192,7 @@ internal class BrowserCompositor(
           uploadImage(frame)
         }
       }
-    val upright = uprightOf(clip.orientation, frame, decoded)
-    val source = clip.passStage?.let { drawClipStage(clip, it, upright, compositionUs) } ?: upright
-    if (clip.matrix.varies) {
-      gl.useProgram(program)
-      gl.uniformMatrix3fv(texMatrix, false, clip.matrix.at(compositionUs.microseconds).toFloat32Array())
-    }
-    if (clip.levels.any { it.matrix.varies }) {
-      gl.useProgram(program)
-      levelUniforms.uploadAt(gl, clip.levels, compositionUs.microseconds)
-    }
-    return source
+    return uprightOf(clip.orientation, frame, decoded)
   }
 
   private fun drawOverFill(
@@ -321,6 +342,7 @@ internal class BrowserCompositor(
 
   fun forgetUploads() {
     stills.forgetAll()
+    shutterPass?.forget()
     overlayPass?.forget()
     shaderPass.forgetTables()
   }
@@ -442,6 +464,7 @@ internal class BrowserCompositor(
     transitionPass?.release()
     sdPrimariesPass?.release(gl)
     uprightPass?.release()
+    shutterPass?.release()
     stills.forgetAll()
     hdr?.release(gl)
     blur?.release(gl)

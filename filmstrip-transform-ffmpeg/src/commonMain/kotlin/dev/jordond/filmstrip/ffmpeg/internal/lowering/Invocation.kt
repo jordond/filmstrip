@@ -31,7 +31,22 @@ internal class InputSpec(
   val rebasedFrom: Duration = Duration.ZERO,
   val decoderThreads: Int? = null,
   val videoDecoder: String? = null,
-)
+  val delay: Duration = Duration.ZERO,
+) {
+  fun delayedBy(delay: Duration): InputSpec =
+    InputSpec(
+      source,
+      durationSeconds,
+      startSeconds,
+      loopFrameRate,
+      repeat,
+      rebased,
+      rebasedFrom,
+      decoderThreads,
+      videoDecoder,
+      delay,
+    )
+}
 
 internal sealed interface InputSource {
   class OfPath(
@@ -56,6 +71,10 @@ internal sealed interface InputSource {
   class Live(
     val input: LiveInput,
     val origin: Duration,
+  ) : InputSource
+
+  class Moving(
+    val feed: MotionFeed,
   ) : InputSource
 }
 
@@ -99,12 +118,18 @@ internal fun Invocation.resolvedGraph(
     filterGraph
       .replace(WINDOW_CLOCK, formatSeconds(windowOpensAt.toDouble(DurationUnit.SECONDS)))
       .withLiveStarts(inputs, windowOpensAt)
-  if (sidecars.isEmpty()) return clocked
+  return withMotionOpenings(clocked, windowOpensAt).withSidecars(sidecars, resolvedSidecars)
+}
 
+internal fun String.withSidecars(
+  sidecars: List<Sidecar>,
+  resolvedSidecars: List<String>,
+): String {
+  if (sidecars.isEmpty()) return this
   val paths =
     sidecars.mapIndexed { index, sidecar -> sidecar.placeholder to escapeFilterValue(resolvedSidecars[index]) }.toMap()
 
-  return Regex(paths.keys.joinToString("|") { Regex.escape(it) }).replace(clocked) { paths.getValue(it.value) }
+  return Regex(paths.keys.joinToString("|") { Regex.escape(it) }).replace(this) { paths.getValue(it.value) }
 }
 
 internal fun Invocation.arguments(
@@ -137,6 +162,8 @@ internal fun Invocation.arguments(
       addAll(input.orientationArguments())
       addAll(input.decoderArguments())
       addAll(input.liveArguments())
+      addAll(input.motionArguments(resolvedInputs[index]))
+      addAll(input.delayArguments())
       input.startSeconds?.let {
         add("-ss")
         add(formatSeconds(it))
@@ -213,6 +240,9 @@ internal fun InputSpec.loopArguments(): List<String> =
 
 internal fun InputSpec.passArguments(): List<String> =
   if (source is InputSource.OfPasses) listOf("-seek_timestamp", "1", "-f", "concat", "-safe", "0") else emptyList()
+
+internal fun InputSpec.delayArguments(): List<String> =
+  if (delay == Duration.ZERO) emptyList() else listOf("-itsoffset", "${delay.seconds()}")
 
 internal fun InputSpec.orientationArguments(): List<String> =
   if (source is InputSource.OfImage) listOf("-noautorotate") else emptyList()

@@ -211,6 +211,9 @@ public class ResolvedTrack(
  * `sourceTimeOfSlot`, which lets the first slot of a clip ahead of its span read back from [start] as far as this.
  * @property transitionIn The mix this clip opens with, or null. Its window starts where [span] does.
  * @property transitionOut The mix this clip closes with, or null. Its window ends where the clip's whole length does.
+ * @property shutter How long the shutter stays open on this clip's frames, or null when they stay sharp. A backend
+ * blurs each frame along its motion from its `shutterReference`, by as much as the picture moves in this time and
+ * before any of [effects] runs.
  */
 @InternalFilmstripApi
 public class ResolvedClip(
@@ -232,6 +235,7 @@ public class ResolvedClip(
   public val runStart: Duration = start,
   public val transitionIn: ResolvedTransition? = null,
   public val transitionOut: ResolvedTransition? = null,
+  public val shutter: Duration? = null,
 ) {
   init {
     require(canvasEffectIndices.size == placement.canvases.size) {

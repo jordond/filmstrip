@@ -10,7 +10,10 @@ internal fun playheadOf(
   mediaLanding: Duration? = landing,
 ): Duration = landing?.takeIf { (mediaLanding ?: it).toMediaMs() == positionMs } ?: positionMs.milliseconds
 
-internal fun Player.skipsSeekTo(positionMs: Long): Boolean {
+internal fun Player.skipsSeekTo(
+  positionMs: Long,
+  restingMs: Long = currentPosition,
+): Boolean {
   val prepared = playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING
-  return prepared && !isPlaying && currentPosition == positionMs
+  return prepared && !isPlaying && restingMs == positionMs
 }

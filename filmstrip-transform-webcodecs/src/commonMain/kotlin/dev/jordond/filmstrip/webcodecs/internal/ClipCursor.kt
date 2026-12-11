@@ -13,30 +13,17 @@ import kotlin.js.ExperimentalWasmJsInterop
 internal class ClipCursor private constructor(
   val clip: RenderedClip,
   val origin: RenderedClip,
-  private val stream: FrameStream?,
-  private var ahead: VideoSample?,
+  private val run: FrameRun,
   private val release: (() -> Unit)? = null,
 ) {
-  private var current: VideoSample? = null
   private var closed = false
 
-  suspend fun sampleAt(sourceUs: Double): VideoSample? {
-    while (true) {
-      val next = ahead
-      if (next == null || next.microsecondTimestamp > sourceUs) break
-      current?.close()
-      current = next
-      ahead = stream?.next()
-    }
-    return nearerOf(current, ahead, sourceUs)
-  }
+  suspend fun frameAt(sourceUs: Double): ShownFrame? = run.frameAt(sourceUs)
 
   fun close() {
     if (closed) return
     closed = true
-    current?.close()
-    ahead?.close()
-    stream?.close()
+    run.close()
     release?.invoke()
   }
 
@@ -47,22 +34,17 @@ internal class ClipCursor private constructor(
       stills: StillSamples? = null,
     ): ClipCursor {
       val solid = clip.source as? MediaSource.Solid
-      if (solid != null) return ClipCursor(clip, clip, null, solidSample(solid))
+      if (solid != null) return ClipCursor(clip, clip, heldRun(solidSample(solid)))
       val still = clip.source as? MediaSource.Image
       if (still != null) {
         val opened = checkNotNull(stills) { "A still clip needs the still samples." }.open(clip, still.image)
-        return ClipCursor(clip.orientedAs(opened.orientation), clip, null, opened.sample, opened.release)
+        return ClipCursor(clip.orientedAs(opened.orientation), clip, heldRun(opened.sample), opened.release)
       }
       val stream = framesOf(clip) ?: throw BrowserExportFailure(unreadableMessage(clip.source))
-      val first =
-        try {
-          stream.next()
-        } catch (failure: Throwable) {
-          stream.close()
-          throw failure
-        }
-      return ClipCursor(clip, clip, stream, first)
+      return ClipCursor(clip, clip, FrameRun.open(stream, clip.readStartUs, clip.blursFrom))
     }
+
+    private fun heldRun(sample: VideoSample): FrameRun = FrameRun(null, sample, sample.microsecondTimestamp, null)
   }
 }
 
@@ -89,18 +71,19 @@ internal class LayerCursor(
     if (cursor?.origin !== clip) enter(clip, outgoing)
     val open = checkNotNull(cursor)
     val frame =
-      open.sampleAt(clip.sourceUsOf(slot - clip.firstSlot, frameRate))
+      open.frameAt(clip.sourceUsOf(slot - clip.firstSlot, frameRate))
         ?: throw BrowserExportFailure(unreadableMessage(clip.source))
     val held = partner
     if (held == null || outgoing == null) {
       releasePartner()
-      return LayerSide(layer, open.clip, frame)
+      return LayerSide(layer, open.clip, frame.sample, reference = frame.reference)
     }
     val other = held.clip
     val behind =
-      held.sampleAt(other.sourceUsOf(slot - other.firstSlot, frameRate))
+      held.frameAt(other.sourceUsOf(slot - other.firstSlot, frameRate))
         ?: throw BrowserExportFailure(unreadableMessage(other.source))
-    return LayerSide(layer, open.clip, frame, TransitionSide(other, behind))
+    val partnerSide = TransitionSide(other, behind.sample, behind.reference)
+    return LayerSide(layer, open.clip, frame.sample, partnerSide, frame.reference)
   }
 
   private suspend fun enter(

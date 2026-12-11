@@ -4,6 +4,7 @@ package dev.jordond.filmstrip.webcodecs.internal
 
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
 import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.time.Duration
 
 internal class FrameWindow(
   private val capacity: Int,
@@ -12,8 +13,13 @@ internal class FrameWindow(
   private var stream: FrameStream? = null
   private var drained = false
   private var generation = 0
+  private var knownFromUs = 0.0
+  private var playheadUs = 0.0
 
   var key: ClipKey? = null
+    private set
+
+  var blursFrom: Duration? = null
     private set
 
   var opened: Int = 0
@@ -31,18 +37,24 @@ internal class FrameWindow(
   fun seat(
     key: ClipKey,
     stream: FrameStream,
+    startUs: Double = 0.0,
+    blursFrom: Duration? = null,
   ) {
     clear()
     this.key = key
     this.stream = stream
+    this.blursFrom = blursFrom
+    knownFromUs = startUs
+    playheadUs = startUs
     drained = false
   }
 
   suspend fun advanceTo(sourceUs: Double) {
     dropBehind(sourceUs)
     while (!drained && (frames.isEmpty() || frames.last().microsecondTimestamp <= sourceUs)) {
-      if (frames.size >= capacity) break
+      if (ahead >= capacity) break
       if (!pull()) break
+      if (blursFrom != null) dropBehind(sourceUs)
     }
   }
 
@@ -50,7 +62,7 @@ internal class FrameWindow(
     drained || frames.lastOrNull()?.let { it.microsecondTimestamp > sourceUs } == true
 
   suspend fun fill() {
-    while (!drained && frames.size < capacity) {
+    while (!drained && ahead < capacity) {
       if (!pull()) break
     }
   }
@@ -68,12 +80,21 @@ internal class FrameWindow(
     return nearerOf(current, frames.getOrNull(index), sourceUs)
   }
 
+  fun shownAt(sourceUs: Double): ShownFrame? {
+    val shown = nearest(sourceUs) ?: return null
+    val from = blursFrom ?: return ShownFrame(shown)
+    val reference = referenceOf(frames, shown, from)
+    val known = reference != null || knownFromUs <= referenceReachOf(shown, from)
+    return if (known) ShownFrame(shown, reference) else null
+  }
+
   fun clear() {
     generation++
     stream?.close()
     stream = null
     drained = false
     key = null
+    blursFrom = null
     while (frames.isNotEmpty()) closeFront()
   }
 
@@ -98,8 +119,14 @@ internal class FrameWindow(
     return true
   }
 
+  private val ahead: Int
+    get() = if (blursFrom == null) frames.size else frames.size - frames.count { it.microsecondTimestamp < playheadUs }
+
   private fun dropBehind(sourceUs: Double) {
-    while (frames.size > 1 && frames[1].microsecondTimestamp <= sourceUs) closeFront()
+    playheadUs = sourceUs
+    val dropped = frames.dropSpent(sourceUs, blursFrom)
+    closed += dropped
+    if (dropped > 0) knownFromUs = frames.first().microsecondTimestamp
   }
 
   private fun closeFront() {

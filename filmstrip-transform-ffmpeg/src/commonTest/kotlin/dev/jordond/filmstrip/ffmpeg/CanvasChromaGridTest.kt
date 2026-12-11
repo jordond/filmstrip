@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.FfmpegPlanner
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.ChromaGrid
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.drawnAt
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
+import dev.jordond.filmstrip.ffmpeg.internal.process.LOOPBACK_PROTOCOLS
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
@@ -185,6 +186,7 @@ class CanvasChromaGridTest {
         version = FfmpegVersion("ffmpeg version 9.0.1", 9, 0),
         filters = CATALOGUE_FILTERS + VHS_FILTERS + VHS_EDGE_FILTERS + FILM_FILTERS + CRT_FILTERS,
         encoders = setOf("libx264", "aac"),
+        inputProtocols = LOOPBACK_PROTOCOLS,
       )
   }
 }

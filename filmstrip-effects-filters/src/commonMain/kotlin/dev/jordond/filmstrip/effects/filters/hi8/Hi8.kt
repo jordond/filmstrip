@@ -36,7 +36,9 @@ import kotlin.time.Duration
  * @property clock What the pattern moves with in a preview. An export draws the same tape for either.
  * @property settle How the look eases to its intensity from another strength, or null when it keeps one strength
  * throughout.
- * @throws IllegalArgumentException when [intensity] is outside `0f..1f`.
+ * @property motionBlur How far moving footage smears along its motion, from `0f` which keeps every frame sharp to `1f`
+ * for the shutter of a home video camera. Only video clips blur, and [intensity] scales it.
+ * @throws IllegalArgumentException when [intensity] or [motionBlur] is outside `0f..1f`.
  */
 @Immutable
 @Poko
@@ -47,9 +49,11 @@ public class Hi8(
   override val tracking: Tracking = Tracking.Events(),
   override val clock: TapeClock = TapeClock.Composition,
   override val settle: TapeSettle? = null,
+  override val motionBlur: Float = 1f,
 ) : TapeLook {
   init {
     require(intensity in 0f..1f) { "A Hi8 intensity has to be within 0 to 1, not $intensity." }
+    require(motionBlur in 0f..1f) { "A Hi8 motion blur has to be within 0 to 1, not $motionBlur." }
   }
 
   override val id: EffectId get() = ID

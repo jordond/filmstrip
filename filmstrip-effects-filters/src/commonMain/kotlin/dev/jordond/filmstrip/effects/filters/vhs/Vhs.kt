@@ -49,7 +49,9 @@ import kotlin.time.Duration
  * throughout.
  * @property snow How far the whole frame mixes toward snow at full strength, from `0f` which keeps the picture to `1f`.
  * A tracking band snows by the larger of this and its own [Tracking] snow.
- * @throws IllegalArgumentException when [intensity] or [snow] is outside `0f..1f`.
+ * @property motionBlur How far moving footage smears along its motion, from `0f` which keeps every frame sharp to `1f`
+ * for the shutter of a home video camera. Only video clips blur, and [intensity] scales it.
+ * @throws IllegalArgumentException when [intensity], [snow] or [motionBlur] is outside `0f..1f`.
  */
 @Immutable
 @Poko
@@ -61,9 +63,11 @@ public class Vhs(
   override val clock: TapeClock = TapeClock.Composition,
   override val settle: TapeSettle? = null,
   public val snow: Float = 0f,
+  override val motionBlur: Float = 1f,
 ) : TapeLook {
   init {
     require(intensity in 0f..1f) { "A VHS intensity has to be within 0 to 1, not $intensity." }
+    require(motionBlur in 0f..1f) { "A VHS motion blur has to be within 0 to 1, not $motionBlur." }
     require(snow in 0f..1f) { "A VHS snow has to be within 0 to 1, not $snow." }
   }
 

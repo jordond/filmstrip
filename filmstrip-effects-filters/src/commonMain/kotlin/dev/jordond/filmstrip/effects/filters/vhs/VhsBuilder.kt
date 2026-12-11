@@ -41,7 +41,7 @@ public class VhsBuilder internal constructor() : TapeLookBuilder("vhs") {
    */
   public fun snow(snow: Float): VhsBuilder = apply { this.snow = snow }
 
-  override fun build(): Vhs = Vhs(intensity, tape, seed, tracking, clock, settle, snow)
+  override fun build(): Vhs = Vhs(intensity, tape, seed, tracking, clock, settle, snow, motionBlur)
 }
 
 /**

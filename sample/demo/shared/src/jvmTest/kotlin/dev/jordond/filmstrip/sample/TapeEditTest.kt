@@ -63,6 +63,26 @@ class TapeEditTest {
   }
 
   @Test
+  fun `the motion blur reaches every tape format`() {
+    val edit =
+      EditState().apply {
+        tapeEnabled = true
+        tapeMotionBlur = 0.3f
+      }
+
+    effectsOf(edit) shouldContainExactly built { vhs { motionBlur(0.3f) } }
+
+    edit.selectTapeFormat(TapeFormat.Hi8)
+    effectsOf(edit) shouldContainExactly
+      built {
+        hi8 {
+          tape(Hi8Speed.SP)
+          motionBlur(0.3f)
+        }
+      }
+  }
+
+  @Test
   fun `the tape clock reaches the look`() {
     val other = TapeClock.entries.last()
     val edit =

@@ -33,5 +33,5 @@ public class Hi8Builder internal constructor() : TapeLookBuilder("hi8") {
    */
   public fun tape(tape: Hi8Speed): Hi8Builder = apply { this.tape = tape }
 
-  override fun build(): Hi8 = Hi8(intensity, tape, seed, tracking, clock, settle)
+  override fun build(): Hi8 = Hi8(intensity, tape, seed, tracking, clock, settle, motionBlur)
 }

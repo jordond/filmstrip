@@ -33,6 +33,7 @@ class RouteSurfaceHolderTest {
       }
     }
   private val surface = mockk<Surface>(relaxed = true)
+  private val output = RouteOutput()
   private val events = Events()
 
   @Test
@@ -99,6 +100,93 @@ class RouteSurfaceHolderTest {
     holder.surface shouldBeSameInstanceAs surface
   }
 
+  @Test
+  fun `a surface view holder hands out another output each time the route writer drops the one it wrote to`() {
+    val holder = SurfaceViewRouteHolder(view, queued, output)
+    val outputs = mutableListOf(output.replacements)
+
+    holder.addCallback(events)
+    outputs += output.replacements
+    registered.single().surfaceDestroyed(real)
+    outputs += output.replacements
+    holder.setFixedSize(1, 1)
+    registered.single().surfaceChanged(real, PixelFormat.RGBA_8888, FRAME.width, FRAME.height)
+    outputs += output.replacements
+    holder.removeCallback(events)
+    outputs += output.replacements
+
+    outputs.distinct() shouldContainExactly outputs
+  }
+
+  @Test
+  fun `a surface view holder keeps its output through a change the route writer asked nothing of`() {
+    val holder = SurfaceViewRouteHolder(view, queued, output)
+    holder.addCallback(events)
+    val standing = output.replacements
+
+    registered.single().surfaceChanged(real, PixelFormat.RGBA_8888, FRAME.width, FRAME.height)
+
+    output.replacements shouldBe standing
+  }
+
+  @Test
+  fun `a surface view holder keeps its output while the route writer asks for another size`() {
+    val holder = SurfaceViewRouteHolder(view, queued, output)
+    holder.addCallback(Resizing(holder))
+    val standing = output.replacements
+
+    registered.single().surfaceChanged(real, PixelFormat.RGBA_8888, CONSUMER.width, CONSUMER.height)
+    output.replacements shouldBe standing
+    registered.single().surfaceChanged(real, PixelFormat.RGBA_8888, FRAME.width, FRAME.height)
+
+    (output.replacements == standing) shouldBe false
+  }
+
+  @Test
+  fun `a surface view holder counts the change after the route writer asks for the size it already has`() {
+    val holder = SurfaceViewRouteHolder(view, queued, output)
+    holder.addCallback(events)
+    registered.single().surfaceChanged(real, PixelFormat.RGBA_8888, FRAME.width, FRAME.height)
+    val standing = output.replacements
+
+    holder.setFixedSize(FRAME.width, FRAME.height)
+    output.replacements shouldBe standing
+    registered.single().surfaceChanged(real, PixelFormat.RGBA_8888, FRAME.width, FRAME.height)
+
+    output.replacements shouldBe standing + 1
+  }
+
+  @Test
+  fun `a surface view holder counts a destroyed surface only once the route writer has let go of it`() {
+    val holder = SurfaceViewRouteHolder(view, queued, output)
+    val seen = mutableListOf<Int>()
+    holder.addCallback(
+      object : SurfaceHolder.Callback by events {
+        override fun surfaceDestroyed(holder: SurfaceHolder) {
+          seen += output.replacements
+        }
+      },
+    )
+    val standing = output.replacements
+
+    registered.single().surfaceDestroyed(real)
+
+    seen shouldContainExactly listOf(standing)
+    output.replacements shouldBe standing + 1
+  }
+
+  @Test
+  fun `a second surface view counts as another output only once the route writer takes it`() {
+    SurfaceViewRouteHolder(view, queued, output).addCallback(events)
+    val standing = output.replacements
+
+    val next = SurfaceViewRouteHolder(view, queued, output)
+    output.replacements shouldBe standing
+    next.addCallback(Resizing(next))
+
+    output.replacements shouldBe standing + 1
+  }
+
   private fun Size.text(): String = "${width}x$height"
 
   private fun inline(): Handler =
@@ -108,6 +196,23 @@ class RouteSurfaceHolderTest {
         true
       }
     }
+
+  private class Resizing(
+    private val asked: SurfaceHolder,
+  ) : SurfaceHolder.Callback {
+    override fun surfaceCreated(holder: SurfaceHolder): Unit = Unit
+
+    override fun surfaceChanged(
+      holder: SurfaceHolder,
+      format: Int,
+      width: Int,
+      height: Int,
+    ) {
+      if (width != FRAME.width) asked.setFixedSize(FRAME.width, FRAME.height)
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder): Unit = Unit
+  }
 
   private class Events : SurfaceHolder.Callback {
     val seen = mutableListOf<String>()

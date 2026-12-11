@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.DecodedFrame
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.GraphLowering
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.LoopedKey
@@ -168,6 +169,7 @@ abstract class GraphLoweringCase {
     source: MediaSource = this.source,
     codec: String = "avc1",
     alpha: Boolean = false,
+    shutter: Duration? = null,
   ): ResolvedClip =
     ResolvedClip(
       source = source,
@@ -203,6 +205,7 @@ abstract class GraphLoweringCase {
       sourceIndex = sourceIndex,
       lane = 0,
       placement = placementOf(NARROW, listOf(emptyList()), Size(1920, 1080)),
+      shutter = shutter,
     )
 
   internal fun loopingInvocationFor(vararg tracks: ResolvedTrack): Invocation =
@@ -325,6 +328,9 @@ abstract class GraphLoweringCase {
     sourceRate: FrameRate = FrameRate.of(30),
     sourceCodec: String = "avc1",
     sourceAlpha: Boolean = false,
+    shutter: Duration? = null,
+    decodes: Map<MediaSource, DecodedFrame> = emptyMap(),
+    toneMaps: Boolean = false,
   ): Invocation {
     val duration = 2.seconds
     val length = outputLengthOf(duration, speed)
@@ -342,7 +348,7 @@ abstract class GraphLoweringCase {
             codec = trackCodecOf(sourceCodec),
             bitDepth = 8,
             colorSpace = ColorSpace.Bt709,
-            hdrTransfer = null,
+            hdrTransfer = if (toneMaps) HdrTransfer.Pq else null,
             bitrate = null,
             hasAlpha = sourceAlpha,
           ),
@@ -365,6 +371,7 @@ abstract class GraphLoweringCase {
           lane = 0,
           placement = placement,
           speed = steadySpeedSteps(speed, clipEnd - clipStart),
+          shutter = shutter,
         )
       }
     val track =
@@ -388,7 +395,7 @@ abstract class GraphLoweringCase {
         layoutSize = output,
         fill = fill,
         duration = track.duration,
-        hdr = ResolvedHdr.Keep,
+        hdr = if (toneMaps) ResolvedHdr.ToneMap else ResolvedHdr.Keep,
         hdrTransfer = hdrTransfer,
         path = ExportPath.Transcode,
         audio = AudioSpec.Keep,
@@ -396,7 +403,7 @@ abstract class GraphLoweringCase {
         encoderName = encoderName,
       )
 
-    return GraphLowering(negotiated, hdrPixelFormat = hdrPixelFormat).build()
+    return GraphLowering(negotiated, hdrPixelFormat = hdrPixelFormat, decodes = decodes).build()
   }
 
   internal companion object {

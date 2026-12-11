@@ -483,6 +483,8 @@ one, it's refused by name.
   frame larger than the output.
 - **Android and browser** need OpenGL ES 3 for every filter, and a texture big enough for a `lut` table, 1170×520 for a
   65 point table and 3096×1419 for 129.
+- **Android** measures a tape look's motion smear from the last frame the edit showed, where the others read the frames
+  in between. A clip sped up past 3x in a 30 fps edit stays sharp there.
 - **ffmpeg** has no wall clock in a filter graph, so the JVM desktop preview draws a `vhs` set to `TapeClock.Wall` from
   composition time, and it holds still when paused. Android, Apple and the browser keep it moving.
 - **ffmpeg** blurs with the shared kernel, and rounds through RGB and back, so a hard edge can land a couple of codes
@@ -570,6 +572,7 @@ Filters are heavy on ffmpeg. Measured on a 12 thread x86 server with x264:
 | `kenBurns`                        | 17.9 fps | 4.7 fps  |                           |
 | `gaussianBlur` at 0.02            | 40.3 fps | 9.5 fps  |                           |
 
+- The motion smear a tape look draws on moving footage adds about 5% to a 1080p `vhs` export.
 - `Film.Super8`'s weave is a per-pixel expression on ffmpeg, since no built-in filter reproduces its sub-pixel read
   exactly. `glitch` is one too, for its per-row shift. `film`'s `breath` and `flicker` are one as well, since no
   built-in filter takes a gain that changes with the frame's time. A `fade` on its own is a lookup table and costs

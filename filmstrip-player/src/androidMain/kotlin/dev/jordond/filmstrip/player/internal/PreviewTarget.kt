@@ -47,6 +47,7 @@ internal interface PreviewTarget {
 @ExperimentalApi
 internal class SurfaceViewTarget(
   val view: SurfaceView,
+  private val output: RouteOutput = RouteOutput(),
 ) : PreviewTarget {
   override val key: Any get() = view
 
@@ -56,7 +57,7 @@ internal class SurfaceViewTarget(
 
   private var resizes: SurfaceHolder.Callback? = null
 
-  private val route by lazy { SurfaceViewRouteHolder(view, MAIN_HANDLER) }
+  private val route by lazy { SurfaceViewRouteHolder(view, MAIN_HANDLER, output) }
 
   override fun routeHolder(): SurfaceHolder = route
 

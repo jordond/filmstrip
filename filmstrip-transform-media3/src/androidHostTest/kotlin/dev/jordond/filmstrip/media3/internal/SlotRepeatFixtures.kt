@@ -42,6 +42,7 @@ internal fun resolvedClip(
   sourceLength: Duration = length + 1.seconds,
   codec: String = "avc1",
   hasAlpha: Boolean = false,
+  shutter: Duration? = null,
 ): ResolvedClip =
   ResolvedClip(
     source = MediaSource.ofPath(source),
@@ -74,6 +75,7 @@ internal fun resolvedClip(
     sourceIndex = 0,
     lane = 0,
     speed = steadySpeedSteps(speed, length),
+    shutter = shutter,
   )
 
 internal fun samplesAt(

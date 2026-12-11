@@ -2,7 +2,8 @@ package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.avfoundation.internal.composition.SdSourceColor
-import dev.jordond.filmstrip.avfoundation.internal.composition.sdrHead
+import dev.jordond.filmstrip.avfoundation.internal.composition.asBt709Codes
+import dev.jordond.filmstrip.avfoundation.internal.composition.sdrCodes
 import dev.jordond.filmstrip.avfoundation.internal.export.AvDriver
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.color.sdSourceDisplayed
@@ -83,7 +84,7 @@ class SdrSourceColorHardwareTest {
         writeTaggedBars(path, FRAMES, AVVideoColorPrimaries_SMPTE_C.orEmpty(), MATRIX_601)
       }
       val color = SdSourceColor(SMPTE_C_PRIMARIES, BT709, BT601)
-      val drawn = firstFrameOf(path) { frame -> frame.sdrHead(color).firstBar() }
+      val drawn = firstFrameOf(path) { frame -> frame.sdrCodes(color).asBt709Codes().firstBar() }
       val honest = codeFramesOf(path, 1).first().at(FIRST_BAR, MIDDLE)
       val shown = sdSourceDisplayed(doubleArrayOf(honest.r, honest.g, honest.b), SMPTE_C_PRIMARIES)
       assertCodes(drawn, Rgb(shown[0], shown[1], shown[2]), "the first bar", SD_FRAME_CODES)

@@ -170,17 +170,30 @@ internal class Media3FrameReadback(
           }
         }
         continuation.invokeOnCancellation { handler.post(::close) }
-        val future = extractor.getFrame(lowered.extractorPosition(position))
-        future.addListener(
-          {
-            val outcome = runCatching { read(future.get()) }
-            handler.post {
-              close()
-              continuation.resumeWith(outcome)
-            }
-          },
-          DIRECT,
-        )
+        val positionsMs = lowered.extractorPositionsMs(position)
+
+        fun settle(outcome: Result<T>) {
+          close()
+          continuation.resumeWith(outcome)
+        }
+
+        fun draw(at: Int) {
+          if (!open) return
+          val future = extractor.getFrame(positionsMs[at])
+          future.addListener(
+            {
+              if (at < positionsMs.lastIndex) {
+                val led = runCatching { future.get() }
+                handler.post { led.fold({ draw(at + 1) }, { settle(Result.failure(it)) }) }
+              } else {
+                val outcome = runCatching { read(future.get()) }
+                handler.post { settle(outcome) }
+              }
+            },
+            DIRECT,
+          )
+        }
+        draw(0)
       }
     }
 
@@ -199,8 +212,6 @@ internal class Media3FrameReadback(
 
   private fun Media3Preview.slotTimeOf(position: Duration): Duration =
     outputSlotTime(outputSlotOf(position, resolved.output.frameRate), resolved.output.frameRate)
-
-  private fun Media3Readback.extractorPosition(position: Duration): Long = span.positionIn(position).inWholeMilliseconds
 
   private fun hdrRefusal(message: String): HdrPreviewResult =
     HdrPreviewResult.Failure(PlaybackError.SourceUnreadable(message))
@@ -260,6 +271,9 @@ internal class Media3FrameReadback(
     val DIRECT = Executor { command -> command.run() }
   }
 }
+
+internal fun Media3Readback.extractorPositionsMs(position: Duration): List<Long> =
+  listOfNotNull(span.shutterReferenceOf(position), position).map { span.positionIn(it).inWholeMilliseconds }
 
 private fun FrameExtractor.Frame.toReadback(
   lowered: Media3Readback,

@@ -194,6 +194,22 @@ internal fun vhsLook(): Composition {
   return composition
 }
 
+internal fun sharpVhsLook(): Composition {
+  // region vhs-motion-blur
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/home-movie.mp4"))
+      effects {
+        vhs {
+          // Half the smear of a camcorder's shutter.
+          motionBlur(0.5f)
+        }
+      }
+    }
+  // endregion
+  return composition
+}
+
 internal fun settlingVhsLook(): Composition {
   // region vhs-settle
   val composition =

@@ -31,6 +31,11 @@ internal class RouteSeekGate(
 
   private var pendingMs: Long? = null
 
+  private val pendingReferences = ArrayDeque<Long>()
+
+  @Volatile
+  private var reference = NO_REFERENCE
+
   private var player: Player? = null
 
   private val afterHand = mutableListOf<() -> Unit>()
@@ -39,10 +44,12 @@ internal class RouteSeekGate(
 
   private var showing = 0
 
+  private var hiding = false
+
   private val inFlight = ArrayDeque<InFlightFrame>()
 
   fun queued(displayTimeNs: Long) {
-    synchronized(inFlight) { inFlight.addLast(InFlightFrame(displayTimeNs, showing)) }
+    synchronized(inFlight) { inFlight.addLast(InFlightFrame(displayTimeNs, showing, hiding)) }
   }
 
   fun refused(count: Int) {
@@ -57,27 +64,52 @@ internal class RouteSeekGate(
       inFlight.first().stream
     }
 
+  fun hides(displayTimeNs: Long): Boolean =
+    synchronized(inFlight) { inFlight.lastOrNull { it.displayTimeNs == displayTimeNs }?.hidden == true }
+
   fun wants(stream: Int?): Boolean = stream == wanted
 
   fun seekTo(
     player: Player,
     positionMs: Long,
+    referencesMs: List<Long> = emptyList(),
     onWanted: () -> Unit = {},
     then: () -> Unit = {},
   ) {
     this.player = player
     val asked = ++serial
-    val skipped = !waiting && player.skipsSeekTo(positionMs)
+    val skipped = !waiting && referencesMs.isEmpty() && player.skipsSeekTo(positionMs)
     wanted = if (skipped) handed else asked
+    reference = NO_REFERENCE
+    pendingReferences.clear()
     onWanted()
-    if (waiting) {
+    if (waiting || referencesMs.isNotEmpty()) {
       pendingSerial = asked
       pendingMs = positionMs
+      pendingReferences += referencesMs
       afterHand += then
+      if (!waiting) handPending(player)
       return
     }
     if (!skipped) hand(player, asked, positionMs)
     then()
+  }
+
+  fun openThrough(
+    player: Player,
+    referencesMs: List<Long>,
+    positionMs: Long,
+    then: () -> Unit,
+  ) {
+    reset()
+    this.player = player
+    reference = handed
+    waiting = true
+    pendingSerial = ++serial
+    wanted = pendingSerial
+    pendingMs = positionMs
+    pendingReferences += referencesMs.drop(1)
+    afterHand += then
   }
 
   fun admits(discontinuity: Int): Boolean {
@@ -87,12 +119,15 @@ internal class RouteSeekGate(
       showing = started
       post { streamStarted(started) }
     }
-    return showing == wanted
+    hiding = showing == reference
+    return hiding || showing == wanted
   }
 
   fun reset() {
     waiting = false
     pendingMs = null
+    pendingReferences.clear()
+    reference = NO_REFERENCE
     afterHand.clear()
     wanted = handed
   }
@@ -100,10 +135,19 @@ internal class RouteSeekGate(
   private fun streamStarted(started: Int) {
     if (!waiting || started != handed) return
     waiting = false
-    val standing = player ?: return
-    val positionMs = pendingMs ?: return
+    handPending(player ?: return)
+  }
+
+  private fun handPending(standing: Player) {
+    val targetMs = pendingMs ?: return
+    val positionMs = pendingReferences.firstOrNull() ?: targetMs
     if (standing.skipsSeekTo(positionMs)) {
       hand(standing, ++serial, seekNudgeMs(positionMs))
+      return
+    }
+    if (pendingReferences.removeFirstOrNull() != null) {
+      reference = ++serial
+      hand(standing, reference, positionMs)
       return
     }
     pendingMs = null
@@ -132,7 +176,10 @@ internal class RouteSeekGate(
 private class InFlightFrame(
   val displayTimeNs: Long,
   val stream: Int,
+  val hidden: Boolean,
 )
+
+private const val NO_REFERENCE = -1
 
 internal fun behindMedia3Release(
   onPlayback: (Runnable) -> Unit,

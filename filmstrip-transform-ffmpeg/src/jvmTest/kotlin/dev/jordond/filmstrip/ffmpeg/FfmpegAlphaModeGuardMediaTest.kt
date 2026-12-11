@@ -196,10 +196,10 @@ class FfmpegAlphaModeGuardMediaTest {
         Crt(),
         NightVision(),
         Glitch(),
-        Vhs(),
+        Vhs(motionBlur = 0f),
         Pixel(),
       )
 
-    val LIVE_LOOKS: List<EffectSpec> = listOf(Film(), NightVision(), Vhs())
+    val LIVE_LOOKS: List<EffectSpec> = listOf(Film(), NightVision(), Vhs(motionBlur = 0f))
   }
 }

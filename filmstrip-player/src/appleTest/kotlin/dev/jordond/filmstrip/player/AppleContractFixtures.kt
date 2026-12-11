@@ -95,8 +95,9 @@ internal fun appleFixtureBytesComposition(): Composition {
 internal suspend fun appleExportFrame(
   composition: Composition,
   position: Duration,
+  components: ComponentRegistry = CONTRACT_COMPONENTS,
 ): TestFrame {
-  val resolved = appleExportLowering(composition)
+  val resolved = appleExportLowering(composition, components = components)
   val av = resolved.toAvComposition()
   return av.composition.readFrame(av.videoComposition, resolved.duration, position)
 }
@@ -104,9 +105,9 @@ internal suspend fun appleExportFrame(
 internal suspend fun appleExportLowering(
   composition: Composition,
   spec: ExportSpec = ExportSpec(),
+  components: ComponentRegistry = CONTRACT_COMPONENTS,
 ): ResolvedComposition {
-  val engine =
-    avFoundationExportEngine(CONTRACT_COMPONENTS)
+  val engine = avFoundationExportEngine(components)
   markStep("the export to resolve the fixture")
   return when (val result = engine.resolve(composition, spec)) {
     is ResolveResult.Refused -> fail("the export refused the fixture: ${result.error.message}")

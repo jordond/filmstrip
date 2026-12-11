@@ -14,6 +14,7 @@ internal const val GL_FRAMEBUFFER: Int = 0x8D40
 internal const val GL_FRAMEBUFFER_COMPLETE: Int = 0x8CD5
 internal const val GL_HALF_FLOAT: Int = 0x140B
 internal const val GL_LINEAR: Int = 0x2601
+internal const val GL_LINEAR_MIPMAP_NEAREST: Int = 0x2701
 internal const val GL_LINK_STATUS: Int = 0x8B82
 internal const val GL_MAX_TEXTURE_SIZE: Int = 0x0D33
 internal const val GL_NEAREST: Int = 0x2600

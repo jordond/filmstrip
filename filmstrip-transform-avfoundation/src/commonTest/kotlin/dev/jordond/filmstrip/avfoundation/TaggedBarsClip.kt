@@ -119,6 +119,17 @@ internal fun writePatternClip(
   width: Int,
   height: Int,
   colourAt: (Int, Int) -> Triple<Int, Int, Int>,
+) = writeMovingClip(path, frames, width, height) { _, x, y -> colourAt(x, y) }
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun writeMovingClip(
+  path: String,
+  frames: Int,
+  width: Int,
+  height: Int,
+  frameRate: Int = CLIP_FRAME_RATE,
+  turned: Boolean = false,
+  colourAt: (Int, Int, Int) -> Triple<Int, Int, Int>,
 ) = writeFrames(
   path = path,
   frames = frames,
@@ -131,7 +142,9 @@ internal fun writePatternClip(
       AVVideoTransferFunctionKey to AVVideoTransferFunction_ITU_R_709_2,
       AVVideoYCbCrMatrixKey to AVVideoYCbCrMatrix_ITU_R_709_2,
     ),
+  turned = turned,
   compression = mapOf(AVVideoAverageBitRateKey to PATTERN_BITRATE),
+  frameRate = frameRate,
 )
 
 @OptIn(ExperimentalForeignApi::class)
@@ -152,7 +165,7 @@ private fun writeBars(
   colorProperties: Map<Any?, Any?>?,
   codec: String? = AVVideoCodecTypeH264,
   turned: Boolean = false,
-) = writeFrames(path, frames, width, height, { x, _ -> bars[x * bars.size / width] }, colorProperties, codec, turned)
+) = writeFrames(path, frames, width, height, { _, x, _ -> bars[x * bars.size / width] }, colorProperties, codec, turned)
 
 @OptIn(ExperimentalForeignApi::class)
 private fun writeFrames(
@@ -160,11 +173,12 @@ private fun writeFrames(
   frames: Int,
   width: Int,
   height: Int,
-  colourAt: (Int, Int) -> Triple<Int, Int, Int>,
+  colourAt: (Int, Int, Int) -> Triple<Int, Int, Int>,
   colorProperties: Map<Any?, Any?>?,
   codec: String? = AVVideoCodecTypeH264,
   turned: Boolean = false,
   compression: Map<Any?, Any?>? = null,
+  frameRate: Int = CLIP_FRAME_RATE,
 ) {
   NSFileManager.defaultManager.removeItemAtPath(path, error = null)
   val writer =
@@ -199,8 +213,8 @@ private fun writeFrames(
   writer.startSessionAtSourceTime(kCMTimeZero.readValue())
   repeat(frames) { index ->
     while (!input.readyForMoreMediaData) NSThread.sleepForTimeInterval(READY_POLL_SECONDS)
-    val buffer = framesBuffer(adaptor, width, height, colourAt)
-    check(adaptor.appendPixelBuffer(buffer, withPresentationTime = CMTimeMake(index.toLong(), CLIP_FRAME_RATE))) {
+    val buffer = framesBuffer(adaptor, width, height) { x, y -> colourAt(index, x, y) }
+    check(adaptor.appendPixelBuffer(buffer, withPresentationTime = CMTimeMake(index.toLong(), frameRate))) {
       "frame $index was refused: ${writer.error?.localizedDescription}"
     }
     CVPixelBufferRelease(buffer)

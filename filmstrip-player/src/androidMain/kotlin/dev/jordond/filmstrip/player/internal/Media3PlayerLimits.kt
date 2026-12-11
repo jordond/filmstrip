@@ -81,24 +81,18 @@ internal fun keySeekReach(
   if (keyRead > mediaAt) sourceSpan(mediaAt - KEY_REACH_SLACK, keyRead).takeIf { it > Duration.ZERO } else null
 
 internal class Media3SeekNudge {
-  private var nudgedMs = NO_NUDGE
+  private var passedMs: List<Long> = emptyList()
 
-  fun through(
-    nudged: Boolean,
-    positionMs: Long,
-  ): Long? {
-    nudgedMs = if (nudged) seekNudgeMs(positionMs) else NO_NUDGE
-    return nudgedMs.takeIf { nudged }
+  fun through(positionsMs: List<Long>) {
+    passedMs = positionsMs
   }
 
   fun landsOn(positionMs: Long): Boolean {
-    if (positionMs == nudgedMs) return false
-    nudgedMs = NO_NUDGE
+    if (positionMs in passedMs) return false
+    passedMs = emptyList()
     return true
   }
 }
-
-private const val NO_NUDGE = Long.MIN_VALUE
 
 internal fun seekGoesThroughNudge(
   fresh: Boolean,

@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.CODEC_LADDER
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.DecodedFrame
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.GraphLowering
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
@@ -39,10 +40,12 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.noLiveProtocol
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.stillAsks
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.tooManyLiveInputs
 import dev.jordond.filmstrip.ffmpeg.internal.picture.decodingOverlayPictures
+import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.DEFAULT_BYTES_ROOT
 import dev.jordond.filmstrip.ffmpeg.internal.process.READS_FILES
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
+import dev.jordond.filmstrip.ffmpeg.internal.process.carriesMotion
 import dev.jordond.filmstrip.ffmpeg.internal.process.readablePath
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
@@ -196,6 +199,8 @@ internal class FfmpegPlanner(
     loopedReads: Map<LoopedKey, LoopedSource> = emptyMap(),
     stills: Map<StillAsk, ReadStill> = emptyMap(),
     previewAt: Duration = Duration.ZERO,
+    decodes: Map<MediaSource, DecodedFrame> = emptyMap(),
+    starts: Map<MediaSource, SourceStart> = emptyMap(),
   ): LoweredExport<Invocation> =
     try {
       lowerReadable(
@@ -209,6 +214,8 @@ internal class FfmpegPlanner(
         loopedReads,
         stills,
         previewAt,
+        decodes,
+        starts,
       )
     } catch (failure: MediaBytesFileFailure) {
       refusedLowering(FilmstripError.SourceUnreadable(failure.source, failure.message))
@@ -225,6 +232,8 @@ internal class FfmpegPlanner(
     loopedReads: Map<LoopedKey, LoopedSource>,
     stills: Map<StillAsk, ReadStill>,
     previewAt: Duration,
+    decodes: Map<MediaSource, DecodedFrame>,
+    starts: Map<MediaSource, SourceStart>,
   ): LoweredExport<Invocation> {
     sourceRefusal(composition)?.let { return it }
 
@@ -238,6 +247,9 @@ internal class FfmpegPlanner(
       ) {
         return unsupportedBlur("colorchannelmixer")
       }
+    }
+    if (!toolchain.carriesMotion() && negotiated.tracks.any { track -> track.clips.any { it.shutter != null } }) {
+      return refusedLowering(toolchainLacks(NO_MOTION_CHANNEL))
     }
     val effects =
       negotiated.tracks.flatMap { track -> track.clips.flatMap { it.effects } } + negotiated.compositionEffects
@@ -292,6 +304,8 @@ internal class FfmpegPlanner(
         loopedReads = loopedReads,
         stills = stills,
         previewAt = previewAt,
+        decodes = decodes,
+        starts = starts,
       ).build()
     }
     val fragments = effects.map { it.effect.fragment }
@@ -348,6 +362,10 @@ private val ResolvedClip.hasEdge: Boolean
 private val BLUR_FILTERS = listOf("convolution", "pad", "fillborders", "transpose")
 
 private const val FFMPEG = "ffmpeg"
+
+private const val NO_MOTION_CHANNEL =
+  "This ffmpeg build has no unix input protocol, or http and ipfs together, so it cannot blur a moving clip. " +
+    "Turn the look's motion blur off instead."
 
 private const val SD_CLIP = "a clip on SMPTE C or EBU primaries"
 

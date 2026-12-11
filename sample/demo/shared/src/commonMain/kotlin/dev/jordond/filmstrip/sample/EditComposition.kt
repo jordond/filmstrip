@@ -230,6 +230,7 @@ private fun TapeLookBuilder.tapeLook(
   if (burned) camcorder(camcorderDisplay.elements(tapeStock))
   intensity(tapeIntensity)
   clock(tapeClock)
+  motionBlur(tapeMotionBlur)
   if (tapeSettleEnabled) settle(tapeSettleFrom, tapeSettleSeconds.asSeconds())
   when (tapeTracking) {
     TapeTrackingMode.Events -> events { snow(tapeSnow) }

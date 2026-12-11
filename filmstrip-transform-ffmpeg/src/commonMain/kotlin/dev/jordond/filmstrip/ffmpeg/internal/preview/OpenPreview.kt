@@ -16,14 +16,18 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewFrames
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewLanding
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewSeek
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.readingGraphFrom
+import dev.jordond.filmstrip.ffmpeg.internal.process.MotionRun
 import dev.jordond.filmstrip.ffmpeg.internal.process.ResolvedInput
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainResult
 import dev.jordond.filmstrip.ffmpeg.internal.process.chooseForm
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionFeeds
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionRuns
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import dev.jordond.filmstrip.ffmpeg.internal.process.scratchFailure
 import dev.jordond.filmstrip.ffmpeg.internal.process.unspawnablePump
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlinx.coroutines.withContext
@@ -113,6 +117,14 @@ private suspend fun FfmpegExportEngine.spawnPreview(
     }
   val chosen = chooseForm(planned, planned.previewSeek(at), runtime.bindFeeds)
   val invocation = chosen.invocation
+  val motion =
+    try {
+      invocation.motionFeeds(scratch) { count -> runtime.bindMotion(toolchain, count) }
+    } catch (failure: IOException) {
+      chosen.feeds?.close()
+      scratch.delete()
+      return PreviewStreamResult.Refused(scratchFailure(failure))
+    }
   val feed =
     if (audio && !invocation.copy && invocation.audioLabel != null &&
       toolchain.carriesPreviewAudio()
@@ -121,9 +133,9 @@ private suspend fun FfmpegExportEngine.spawnPreview(
     } else {
       null
     }
-  val (split, inputs, command, spawned) =
+  val (split, inputs, command, spawned, moving) =
     try {
-      val resolvedInputs = invocation.inputs.map { scratch.resolve(it.source, chosen.feeds) }
+      val resolvedInputs = invocation.inputs.map { scratch.resolve(it.source, chosen.feeds, motion) }
       val resolvedSidecars = invocation.sidecars.map { scratch.write(it) }
 
       val split = invocation.previewFrames(at)
@@ -138,14 +150,17 @@ private suspend fun FfmpegExportEngine.spawnPreview(
           pixels,
           feed?.url,
         )
-      PreviewCommand(split, resolvedInputs, command, command.readingGraphFrom(scratch))
+      val moving = motion?.let { invocation.motionRuns(toolchain, scratch, resolvedInputs, at) }.orEmpty()
+      PreviewCommand(split, resolvedInputs, command, command.readingGraphFrom(scratch), moving)
     } catch (failure: IOException) {
       chosen.feeds?.close()
+      motion?.close()
       feed?.close()
       scratch.delete()
       return PreviewStreamResult.Refused(scratchFailure(failure))
     } catch (throwable: Throwable) {
       chosen.feeds?.close()
+      motion?.close()
       feed?.close()
       scratch.delete()
       throw throwable
@@ -159,14 +174,17 @@ private suspend fun FfmpegExportEngine.spawnPreview(
   val frames =
     try {
       chosen.feeds?.start()
-      runtime.frames(spawned)
+      motion?.start(moving, invocation.previewLanding(at))
+      runtime.frames(spawned, motion?.secret)
     } catch (failure: IOException) {
       chosen.feeds?.close()
+      motion?.close()
       feed?.close()
       scratch.delete()
       return PreviewStreamResult.Refused(unspawnablePump(failure))
     } catch (throwable: Throwable) {
       chosen.feeds?.close()
+      motion?.close()
       feed?.close()
       scratch.delete()
       throw throwable
@@ -183,6 +201,8 @@ private suspend fun FfmpegExportEngine.spawnPreview(
       frameBytes = invocation.previewFrameBytes(pixels),
       split = split,
       feeds = chosen.feeds,
+      motion = motion,
+      period = invocation.output.frameRate.period,
       audio = feed,
     ),
   )
@@ -193,4 +213,5 @@ private data class PreviewCommand(
   val inputs: List<ResolvedInput>,
   val command: List<String>,
   val spawned: List<String>,
+  val moving: List<MotionRun>,
 )

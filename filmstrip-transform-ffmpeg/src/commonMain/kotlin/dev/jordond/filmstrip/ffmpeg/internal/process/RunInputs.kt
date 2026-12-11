@@ -15,6 +15,7 @@ internal class ResolvedInput(
 internal fun Scratch.resolve(
   input: InputSource,
   feeds: LiveFeeds? = null,
+  motion: MotionFeeds? = null,
 ): ResolvedInput =
   when (input) {
     is InputSource.OfPath -> {
@@ -34,9 +35,13 @@ internal fun Scratch.resolve(
     is InputSource.Live -> {
       ResolvedInput(checkNotNull(feeds) { UNBOUND_LIVE_INPUT }.urlOf(input), source = null)
     }
+    is InputSource.Moving -> {
+      ResolvedInput(checkNotNull(motion) { UNBOUND_MOTION }.urlOf(input), source = null)
+    }
   }
 
 private const val PASS_LIST_EXTENSION = "ffconcat"
+private const val UNBOUND_MOTION = "A moving clip was resolved with no feeds bound for it."
 private const val UNBOUND_LIVE_INPUT = "A live input was resolved with no feeds bound for it."
 
 internal fun List<ResolvedInput>.missingSource(): String? =

@@ -30,6 +30,9 @@ internal class Media3SeekCoordinator(
   private val onRedirected: (Duration) -> Unit,
   private val firstSlotOf: (Duration) -> Duration = { it },
   private val holdsLaterSlots: (Duration) -> Boolean = { false },
+  private val shutterReferencesOf: (Duration) -> List<Duration> = { emptyList() },
+  private val hideFrames: (from: Duration, until: Duration) -> Boolean = { _, _ -> false },
+  private val showFrames: () -> Unit = {},
   private val restsThroughReplay: () -> Boolean = { false },
   private val pin: Media3HeldPin = Media3HeldPin(player, { resolved()?.frameRate }, firstSlotOf),
   private val resting: () -> Duration? = { null },
@@ -74,10 +77,38 @@ internal class Media3SeekCoordinator(
   fun rest(
     slot: Duration,
     media: Duration,
-  ) {
+  ): Int {
     landing = slot
     mediaLanding = media
     floor.clear()
+    return serial
+  }
+
+  fun open(
+    standing: Player,
+    slot: Duration,
+    media: Duration,
+    plays: Boolean,
+    rested: Int,
+  ): Long {
+    hiddenLead = null
+    val mediaMs = media.toMediaMs()
+    if (plays) return mediaMs
+    val gate = gate()
+    val referencesMs = referencesOf(slot, media, gate).map { it.toMediaMs() }
+    val opensMs = referencesMs.firstOrNull() ?: return mediaMs
+    hiddenLead = HiddenLead(opensMs, mediaMs)
+    nudge.through(referencesMs)
+    readsFrom(opensMs.milliseconds, rested)
+    gate?.openThrough(standing, referencesMs, mediaMs) { readsFrom(media, rested) }
+    return opensMs
+  }
+
+  private fun readsFrom(
+    media: Duration,
+    issued: Int,
+  ) {
+    scope.launch { if (issued == serial) mediaLanding = media }
   }
 
   private var serial = 0
@@ -93,6 +124,8 @@ internal class Media3SeekCoordinator(
   private val nudge = Media3SeekNudge()
 
   private val drawnSeeks = Media3DrawnSeeks()
+
+  private var hiddenLead: HiddenLead? = null
 
   private var startsBehind: Int? = null
 
@@ -226,16 +259,17 @@ internal class Media3SeekCoordinator(
     val wasPlaying = standing?.playWhenReady == true || playPending
     val loaded = resolved()
     val slot = loaded?.seekLandingOf(at) ?: at
+    val leads = standing != null && hiddenLead?.seekedMs == standing.currentPosition
     val replays =
       !wasPlaying && (loaded == null || at < loaded.duration) &&
-        (firstSlotOf(slot) != slot || holdsLaterSlots(slot))
+        (firstSlotOf(slot) != slot || holdsLaterSlots(slot) || leads)
     if (!replays || !restsThroughReplay()) unpin()
     if (!replays) {
       if (!playPending) standing?.playWhenReady = true
       return
     }
     playPending = true
-    scope.launch { replay(slot, asked) }
+    scope.launch { replay(slot, asked, leads) }
   }
 
   /**
@@ -301,9 +335,14 @@ internal class Media3SeekCoordinator(
   fun replay(
     slot: Duration,
     asked: Long,
+    leads: Boolean = false,
   ) {
     if (asked != seeksAsked) {
       handler.post(::startPendingPlay)
+      return
+    }
+    target?.takeIf { leads }?.let {
+      issue(it, fresh = true, keepsCarry = true, starts = true)
       return
     }
     if (representing) {
@@ -332,6 +371,14 @@ internal class Media3SeekCoordinator(
     if (!takePendingPlay()) return
     if (!scrubbing()) unpin()
     player()?.playWhenReady = true
+  }
+
+  fun lead(slot: Duration) {
+    if (target != null || representing) return
+    guard.seekIssued(wrap = false)
+    representing = true
+    completion = {}
+    issue(slot, fresh = true, keepsCarry = true)
   }
 
   private fun representFrom(
@@ -373,7 +420,8 @@ internal class Media3SeekCoordinator(
     val scrubbed = scrubbing()
     onIssued()
 
-    roundTrip { playback -> handOver(issued, target, media, mediaAt, reach, playback, fresh, scrubbed, starts) }
+    val onKey = keyAt != null
+    roundTrip { playback -> handOver(issued, target, media, mediaAt, reach, playback, fresh, scrubbed, starts, onKey) }
   }
 
   private fun roundTrip(block: (playback: Handler?) -> Unit) {
@@ -393,6 +441,7 @@ internal class Media3SeekCoordinator(
     fresh: Boolean,
     scrubbed: Boolean,
     starts: Boolean,
+    onKey: Boolean,
   ) {
     keyReach.clear()
     val standing = player()
@@ -409,40 +458,69 @@ internal class Media3SeekCoordinator(
     val pinned = heldSlotOf(target, media, playWanted, scrubbed && scrubbing())
     val resting = restingSlotOf(target, playWanted, scrubbed && scrubbing())
     val inMode = inScrubbingMode()
+    val snaps = scrubbed && onKey
     val fresh = fresh || (scrubbed && !inMode)
     val scrubbed = scrubbed && inMode
     val moved = pin.moveTo(pinned, resting)
-    val skipped = !fresh && !moved && restsOnSeek && standing.skipsSeekTo(positionMs)
     val idle = !standing.isPlaying
     val awaits = { if (idle) playback.run { drawnSeeks.await(issued) } }
     val gate = gate()
     val shows = showsFrames()
+    val leads = resting != null && !snaps && shutterReferencesOf(target).isNotEmpty()
+    val rests = !fresh && !moved && restsOnSeek && !leads
+    val skipped = rests && standing.skipsSeekTo(positionMs, shownMsOf(standing))
+    if (!skipped) showFrames()
+    val references = if (leads) referencesOf(target, media, gate) else emptyList()
+    val hiddenMs = references.firstOrNull()?.takeIf { gate == null }?.toMediaMs()
+    val seekMs = hiddenMs ?: positionMs
+    if (!skipped) hiddenLead = hiddenMs?.let { HiddenLead(it, positionMs) }
+    hiddenMs?.let { readsFrom(it.milliseconds, issued) }
     val nudged =
-      if (shows) {
+      if (references.isNotEmpty()) {
+        gate == null && standing.skipsSeekTo(seekMs)
+      } else if (shows) {
         seekGoesThroughNudge(fresh, skipped, standing.isPlaying, scrubbed, standing.currentPosition == positionMs)
       } else {
         gate != null && !skipped && standing.skipsSeekTo(positionMs)
       }
     val start = { if (plays && takePendingPlay()) standing.playWhenReady = true }
-    reach?.let { keyReach.arm(it.inWholeMicroseconds) }
+    val referencesMs = if (gate == null) emptyList() else references.map { it.toMediaMs() }
+    val nudgeMs = if (nudged) seekNudgeMs(seekMs) else null
+    nudge.through(referencesMs + listOfNotNull(nudgeMs))
+    reach?.takeIf { hiddenMs == null }?.let { keyReach.arm(it.inWholeMicroseconds) }
     if (gate == null) {
       awaits()
-      nudge.through(nudged, positionMs)?.let(standing::seekTo)
-      standing.seekTo(positionMs)
+      nudgeMs?.let(standing::seekTo)
+      standing.seekTo(seekMs)
       start()
     } else {
-      nudge.through(nudged, positionMs)?.let { gate.seekTo(standing, it, awaits) }
+      nudgeMs?.let { gate.seekTo(standing, it, onWanted = awaits) }
       if (plays && shows) {
         startsBehind = issued
-        gate.seekTo(standing, positionMs, awaits)
+        gate.seekTo(standing, positionMs, referencesMs, awaits)
       } else {
-        gate.seekTo(standing, positionMs, awaits, start)
+        gate.seekTo(standing, positionMs, referencesMs, awaits, start)
       }
     }
     restsOnSeek = !standing.playWhenReady && !plays
     enterScrubbingMode()
     val swallowed = gate != null && skipped && !shows
     playback.run { if (drawnSeeks.onHandled(issued, skipped) || swallowed) scope.launch { settle(issued) } }
+  }
+
+  private fun referencesOf(
+    target: Duration,
+    media: Duration,
+    gate: RouteSeekGate?,
+  ): List<Duration> {
+    val references = shutterReferencesOf(target)
+    if (gate != null || references.isEmpty()) return references
+    return if (hideFrames(references.first(), media)) references else emptyList()
+  }
+
+  private fun shownMsOf(standing: Player): Long {
+    val atMs = standing.currentPosition
+    return hiddenLead?.takeIf { it.seekedMs == atMs }?.shownMs ?: atMs
   }
 
   /**
@@ -525,3 +603,8 @@ internal class Media3SeekCoordinator(
     landsUnseen = false
   }
 }
+
+private class HiddenLead(
+  val seekedMs: Long,
+  val shownMs: Long,
+)

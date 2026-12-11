@@ -333,6 +333,8 @@ private fun renderedClip(
           resolved.source is MediaSource.Image
         }?.let { PictureOrientation.of(it.rotationDegrees, it.mirrored) }
         ?: PictureOrientation.Normal,
+    shutter = resolved.shutter,
+    hasAlpha = resolved.info.video?.hasAlpha == true,
   )
 }
 

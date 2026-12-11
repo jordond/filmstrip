@@ -66,18 +66,21 @@ class Media3PlayerHostTest {
     contractTest { scope ->
       val rig = Rig(scope)
       rig.host.start { }
-      val standing = rig.host.player
+      val standing =
+        rig.onThread {
+          rig.host.playerFor(false, Composition.HDR_MODE_KEEP_HDR, Media3Route.TwoInput, RouteGrade.Sdr, FRAME, RATE)
+        }
 
       val rebuilt =
         rig.onThread {
-          rig.host.playerFor(true, Composition.HDR_MODE_KEEP_HDR, Media3Route.Single, RouteGrade.Sdr, FRAME, RATE)
+          rig.host.playerFor(true, Composition.HDR_MODE_KEEP_HDR, Media3Route.TwoInput, RouteGrade.Sdr, FRAME, RATE)
         }
 
-      rig.released.single() shouldBeSameInstanceAs standing
+      rig.released.last() shouldBeSameInstanceAs standing
       rig.built.last() shouldBeSameInstanceAs rebuilt
       rig.host.player shouldBeSameInstanceAs rebuilt
       rig.onThread {
-        rig.host.playerFor(true, Composition.HDR_MODE_KEEP_HDR, Media3Route.Single, RouteGrade.Sdr, FRAME, RATE)
+        rig.host.playerFor(true, Composition.HDR_MODE_KEEP_HDR, Media3Route.TwoInput, RouteGrade.Sdr, FRAME, RATE)
       } shouldBeSameInstanceAs
         rebuilt
       rig.onThread { rig.host.release() }

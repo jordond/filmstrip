@@ -72,6 +72,7 @@ internal fun contractFilmstrip(
   return Filmstrip {
     videoPipeline(contractPipeline())
     media3Backend()
+    addEffectResolver(SmearResolver)
     block()
     if (routes !=
       null
@@ -257,7 +258,8 @@ internal val CONTRACT_COMPONENTS: ComponentRegistry =
     .Builder()
     .addEffectResolver(
       BuiltInEffectResolver(),
-    ).build()
+    ).addEffectResolver(SmearResolver)
+    .build()
 
 internal val CLIP_LENGTH: Duration = 1500.milliseconds
 

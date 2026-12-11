@@ -7,20 +7,28 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.Volatile
 
 internal class SurfaceViewRouteHolder(
   view: SurfaceView,
   private val main: Handler,
+  private val output: RouteOutput = RouteOutput(),
 ) : SurfaceHolder {
   private val real: SurfaceHolder = view.holder
   private val forwards = ConcurrentHashMap<SurfaceHolder.Callback, SurfaceHolder.Callback>()
 
+  @Volatile
+  private var resizing = false
+
   override fun addCallback(callback: SurfaceHolder.Callback) {
+    output.replaced()
     val forward = Forward(this, callback)
     if (forwards.putIfAbsent(callback, forward) == null) real.addCallback(forward)
   }
 
   override fun removeCallback(callback: SurfaceHolder.Callback) {
+    output.replaced()
     forwards.remove(callback)?.let(real::removeCallback)
   }
 
@@ -33,6 +41,7 @@ internal class SurfaceViewRouteHolder(
     width: Int,
     height: Int,
   ) {
+    resizing = true
     main.post { real.setFixedSize(width, height) }
   }
 
@@ -61,7 +70,7 @@ internal class SurfaceViewRouteHolder(
   override fun getSurface(): Surface = real.surface
 
   private class Forward(
-    private val outer: SurfaceHolder,
+    private val outer: SurfaceViewRouteHolder,
     private val callback: SurfaceHolder.Callback,
   ) : SurfaceHolder.Callback {
     override fun surfaceCreated(holder: SurfaceHolder) {
@@ -74,11 +83,33 @@ internal class SurfaceViewRouteHolder(
       width: Int,
       height: Int,
     ) {
-      callback.surfaceChanged(outer, format, width, height)
+      outer.output.steady {
+        val resized = outer.resizing
+        outer.resizing = false
+        callback.surfaceChanged(outer, format, width, height)
+        if (resized && !outer.resizing) outer.output.replaced()
+      }
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
-      callback.surfaceDestroyed(outer)
+      outer.output.steady {
+        callback.surfaceDestroyed(outer)
+        outer.output.replaced()
+      }
     }
   }
+}
+
+internal class RouteOutput {
+  private val lock = Any()
+
+  private val count = AtomicInteger()
+
+  val replacements: Int get() = count.get()
+
+  fun replaced() {
+    count.incrementAndGet()
+  }
+
+  fun <T> steady(block: () -> T): T = synchronized(lock, block)
 }

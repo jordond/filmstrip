@@ -358,7 +358,7 @@ internal class HeldRig(
 
       suspend fun note() {
         val asked = SystemClock.elapsedRealtimeNanos()
-        val frame = view.copyPixels(FIXTURE_FRAME)
+        val frame = view.copyPixelsIfDrawn(FIXTURE_FRAME) ?: return
         synchronized(seen) {
           if (seen.lastOrNull()?.pixels?.contentEquals(frame.pixels) != true) {
             seen += frame

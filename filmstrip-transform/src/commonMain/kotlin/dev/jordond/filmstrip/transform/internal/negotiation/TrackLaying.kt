@@ -35,6 +35,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedLayer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
+import dev.jordond.filmstrip.transform.internal.resolve.clipShutterOf
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import dev.jordond.filmstrip.transform.internal.resolve.fadeEnvelope
 import dev.jordond.filmstrip.transform.internal.resolve.isValidOver
@@ -62,6 +63,7 @@ internal class TrackLayer(
   private val gapColour: ArgbColor,
   private val isHeard: (Track, Clip) -> Boolean,
   private val isPlain: (Track, Clip) -> Boolean,
+  private val compositionEffects: List<EffectSpec> = emptyList(),
 ) {
   private fun laidInfoOf(
     source: MediaSource,
@@ -180,6 +182,7 @@ internal class TrackLayer(
               ?: from,
           transitionIn = edges.into,
           transitionOut = edges.out,
+          shutter = clipShutterOf(clip, info, track.content, clip.effects + track.effects + compositionEffects),
         ).also { previous = it }
       }
 

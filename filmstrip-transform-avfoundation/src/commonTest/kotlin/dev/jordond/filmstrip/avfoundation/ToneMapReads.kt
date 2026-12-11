@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.transform.internal.hdr.Rgb
 import dev.jordond.filmstrip.transform.internal.hdr.toneMappedSdr
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.UByteVar
 import kotlinx.cinterop.addressOf
@@ -22,6 +23,7 @@ import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVURLAsset
 import platform.AVFoundation.AVVideoComposition
+import platform.AVFoundation.duration
 import platform.AVFoundation.tracksWithMediaType
 import platform.CoreFoundation.CFRelease
 import platform.CoreGraphics.CGRectMake
@@ -30,6 +32,9 @@ import platform.CoreImage.CIImage
 import platform.CoreImage.kCIFormatRGBAf
 import platform.CoreImage.kCIImageColorSpace
 import platform.CoreMedia.CMSampleBufferGetImageBuffer
+import platform.CoreMedia.CMTime
+import platform.CoreMedia.CMTimeRangeMake
+import platform.CoreMedia.CMTimeSubtract
 import platform.CoreVideo.CVPixelBufferGetBaseAddress
 import platform.CoreVideo.CVPixelBufferGetBytesPerRow
 import platform.CoreVideo.CVPixelBufferGetHeight
@@ -72,7 +77,19 @@ internal class CodeFrame(
     return Rgb(red / scale, green / scale, blue / scale)
   }
 
+  fun picture(): ShutterPicture =
+    ShutterPicture(
+      width,
+      height,
+      FloatArray(width * height * BGRA_BYTES) { index ->
+        val pixel = index / BGRA_BYTES
+        val offset = pixel / width * rowBytes + pixel % width * BGRA_BYTES
+        (bgra[offset + RGBA_IN_BGRA[index % BGRA_BYTES]].toInt() and BYTE_MASK) / MAX_CODE.toFloat()
+      },
+    )
+
   private companion object {
+    val RGBA_IN_BGRA = intArrayOf(2, 1, 0, 3)
     const val READ_SIZE = 16
     const val BGRA_BYTES = 4
     const val BYTE_MASK = 0xFF
@@ -131,6 +148,35 @@ internal fun renderedFrameOf(
   graph: AvComposition,
   index: Int,
 ): CodeFrame = renderedFrameOf(graph.composition, graph.videoComposition, index)
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun renderedFramesOf(
+  graph: AvComposition,
+  slots: Iterable<Int>,
+  from: CValue<CMTime>? = null,
+): Map<Int, CodeFrame> {
+  val output =
+    AVAssetReaderVideoCompositionOutput.assetReaderVideoCompositionOutputWithVideoTracks(
+      graph.composition.tracksWithMediaType(AVMediaTypeVideo),
+      videoSettings = mapOf(PIXEL_FORMAT_KEY to kCVPixelFormatType_32BGRA.toInt()),
+    )
+  output.videoComposition = graph.videoComposition
+  val reader = AVAssetReader.assetReaderWithAsset(graph.composition, error = null) ?: error("no reader for the graph")
+  from?.let { reader.timeRange = CMTimeRangeMake(it, CMTimeSubtract(graph.composition.duration, it)) }
+  reader.addOutput(output)
+  reader.startReading().shouldBeTrue()
+  val frames = mutableMapOf<Int, CodeFrame>()
+  try {
+    for (slot in 0..slots.max()) {
+      val sample = output.copyNextSampleBuffer() ?: error("the graph ended before frame $slot")
+      if (slot in slots) CMSampleBufferGetImageBuffer(sample)?.let { frames[slot] = it.toCodeFrame() }
+      CFRelease(sample)
+    }
+  } finally {
+    reader.cancelReading()
+  }
+  return frames
+}
 
 @OptIn(ExperimentalForeignApi::class)
 internal fun renderedFrameOf(

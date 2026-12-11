@@ -12,10 +12,12 @@ import dev.jordond.filmstrip.edit.Transition
 import dev.jordond.filmstrip.edit.TransitionEdge
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effects.filters.tape.TapeLook
 import dev.jordond.filmstrip.sample.ui.asClock
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -25,15 +27,22 @@ import kotlin.time.Duration
 internal fun Composition.asJson(): JsonObject =
   buildJsonObject {
     putJsonArray("tracks") { tracks.forEach { add(it.asJson()) } }
-    putJsonArray("effects") { effects.forEach { add(it.id.value) } }
+    putEffects(effects)
     putJsonArray("audioEffects") { audioEffects.forEach { add(it.id.value) } }
     put("durationMs", duration?.inWholeMilliseconds)
   }
 
-internal fun Composition.effectIds(): List<String> = allEffects().map { it.id.value }
+internal fun Composition.effectLabels(): List<String> = allEffects().map { it.reported() }
 
 internal fun Composition.allEffects(): List<EffectSpec> =
   effects + tracks.flatMap { track -> track.effects + track.clips.flatMap { it.effects } }
+
+private fun JsonObjectBuilder.putEffects(effects: List<EffectSpec>) {
+  putJsonArray("effects") { effects.forEach { add(it.id.value) } }
+  effects.filterIsInstance<TapeLook>().firstOrNull()?.let { put("motionBlur", it.motionBlur) }
+}
+
+private fun EffectSpec.reported(): String = if (this is TapeLook) "${id.value} (motion blur $motionBlur)" else id.value
 
 internal fun Composition.trackLines(): List<String> =
   tracks.flatMapIndexed { index, track ->
@@ -61,7 +70,7 @@ private fun Track.asJson(): JsonObject =
     put("level", audio.asJson())
     put("placement", placement?.asJson() ?: JsonNull)
     put("durationMs", duration?.inWholeMilliseconds)
-    putJsonArray("effects") { effects.forEach { add(it.id.value) } }
+    putEffects(effects)
     putJsonArray("audioEffects") { audioEffects.forEach { add(it.id.value) } }
     putJsonArray("clips") { clips.forEach { add(it.asJson()) } }
   }
@@ -108,7 +117,7 @@ private fun Clip.asJson(): JsonObject =
     put("level", audio.asJson())
     put("audioTrack", audioTrack?.value)
     put("durationMs", duration?.inWholeMilliseconds)
-    putJsonArray("effects") { effects.forEach { add(it.id.value) } }
+    putEffects(effects)
     putJsonArray("audioEffects") { audioEffects.forEach { add(it.id.value) } }
   }
 
@@ -167,7 +176,7 @@ private fun Clip.summary(): String =
     transitionIn?.summary("in"),
     transitionOut?.summary("out"),
     audio.summary(),
-    effects.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "effects ") { it.id.value },
+    effects.takeIf { it.isNotEmpty() }?.joinToString(", ", prefix = "effects ") { it.reported() },
   ).joinToString(", ")
 
 private fun TimeRange.summary(): String = "${start.asClock()} to ${endExclusive?.asClock() ?: "the end"}"

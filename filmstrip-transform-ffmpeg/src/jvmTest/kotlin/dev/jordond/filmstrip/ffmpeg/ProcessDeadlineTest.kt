@@ -5,11 +5,18 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.TIMED_OUT
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -71,6 +78,22 @@ class ProcessDeadlineTest {
       output.exitCode shouldBe 3
       output.timedOut shouldBe false
       output.stdout.trim() shouldBe "listed"
+    }
+
+  @Test
+  fun `a cancelled child is stopped rather than waited for`() =
+    runBlocking<Unit> {
+      val job =
+        launch(Dispatchers.IO) {
+          runner.run(listOf(script("exec sleep 30").path), Duration.INFINITE, onStdout = {}, onStderr = {})
+        }
+      withTimeout(HELD_PIPES_BOUND) { while (!pidFile.isFile || pidFile.length() == 0L) delay(10) }
+      val started = TimeSource.Monotonic.markNow()
+
+      job.cancelAndJoin()
+
+      started.elapsedNow() shouldBeLessThan HELD_PIPES_BOUND
+      childIsGone()
     }
 
   private fun script(body: String): File =

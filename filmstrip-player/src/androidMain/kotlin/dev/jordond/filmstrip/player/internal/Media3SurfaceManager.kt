@@ -35,6 +35,8 @@ internal class Media3SurfaceManager(
   var previewTarget: PreviewTarget? = null
     private set
 
+  val routeOutput = RouteOutput()
+
   private var bufferSize: Size? = null
 
   /**
@@ -71,7 +73,7 @@ internal class Media3SurfaceManager(
    */
   fun attachSurfaceView(view: SurfaceView) {
     checkMainThread()
-    attach(SurfaceViewTarget(view))
+    attach(SurfaceViewTarget(view, routeOutput))
     scope.launch { onTargetMoved() }
   }
 

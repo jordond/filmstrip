@@ -12,8 +12,10 @@ import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.describe
+import dev.jordond.filmstrip.transform.internal.SHUTTER_REACH
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
+import dev.jordond.filmstrip.transform.internal.shutterReference
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFoundation.AVAssetTrack
@@ -30,34 +32,48 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
   clip: ResolvedClip,
   slots: LongRange,
   grid: FrameRate,
+  references: AVMutableCompositionTrack? = null,
   samplesOf: suspend (
     from: Duration,
     to: Duration,
   ) -> SampleTimes? = { from, to -> source.sampleTimesAround(from, to) },
-) {
+): ShutterTimes? {
   val covered = outputSlotsOf(clip.span, grid)
   val targets =
     covered.map {
       sourceTimeOfSlot(clip.start, clip.span.start, clip.speed, it, grid, clip.runStart)
     }
   val samples =
-    samplesOf(targets.first(), targets.last())
+    samplesOf(if (references == null) targets.first() else targets.first() - SHUTTER_REACH, targets.last())
       ?: throw AvLoweringFailure(FilmstripError.SourceUnreadable(clip.source.describe(), unreadTimes(clip)))
   val count = (slots.last - slots.first + 1).toInt()
   val shown =
     IntArray(count) {
       samples.shownOf(checkNotNull(nearestSourceFrame(samples.times, targets[minOf(it, targets.lastIndex)])))
     }
-  val row =
-    ShownRow(
-      samples = samples,
-      speeds = DoubleArray(count) { factorOfSlot(clip, slots.first + it, grid) },
-      shown = shown,
-      slotTicks = LongArray(count + 1) { outputSlotTime(slots.first + it, grid).ticks() },
-      firstSlot = slots.first,
-      grid = grid,
-    )
+  val speeds = DoubleArray(count) { factorOfSlot(clip, slots.first + it, grid) }
+  val slotTicks = LongArray(count + 1) { outputSlotTime(slots.first + it, grid).ticks() }
+  insertRow(source, clip, ShownRow(samples, speeds, shown, slotTicks, slots.first, grid))
+  if (references == null) return null
 
+  val before = shown.map { frame -> shutterReference(samples.times, frame, clip.start)?.let(samples::shownOf) }
+  val held = IntArray(count) { before[it] ?: shown[it] }
+  references.insertRow(source, clip, ShownRow(samples, speeds, held, slotTicks, slots.first, grid))
+  return ShutterTimes(
+    slotTicks = slotTicks.copyOf(count),
+    shown = shown.map { samples.times[it] },
+    references = before.map { frame -> frame?.let { samples.times[it] } },
+  )
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun AVMutableCompositionTrack.insertRow(
+  source: AVAssetTrack,
+  clip: ResolvedClip,
+  row: ShownRow,
+) {
+  val shown = row.shown
+  val count = shown.size
   var index = 0
   while (index < count) {
     val opens = row.slotTicks[index]
@@ -70,7 +86,7 @@ internal suspend fun AVMutableCompositionTrack.insertShown(
       if (played != null) {
         insertPlayed(source, opens, length, played)
       } else {
-        insertHeld(source, opens, length, samples.heldTickOf(shown[index]))
+        insertHeld(source, opens, length, row.samples.heldTickOf(shown[index]))
       }
     if (!inserted) {
       val laid = opens - row.slotTicks[0]

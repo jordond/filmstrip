@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.chain
 
+import dev.jordond.filmstrip.avfoundation.internal.ShutterTimes
 import dev.jordond.filmstrip.avfoundation.internal.composition.SdSourceColor
 import dev.jordond.filmstrip.avfoundation.internal.copiedRunOf
 import dev.jordond.filmstrip.avfoundation.internal.copiedRuns
@@ -39,6 +40,8 @@ internal class ClipSpan(
   val canvasEffectIndices: List<Int>,
   val sourceTransfer: HdrTransfer? = null,
   val sdColor: SdSourceColor? = null,
+  val shutter: Duration? = null,
+  val shutterTimes: ShutterTimes? = null,
   val drawnRect: NormalizedRect,
   val hasAlpha: Boolean = false,
   val transitionIn: ResolvedTransition? = null,
@@ -48,6 +51,8 @@ internal class ClipSpan(
   val layer: ResolvedLayer? = null,
 ) {
   fun covers(time: Duration): Boolean = time in start..<end
+
+  fun shutterScaleAt(time: Duration): Double? = shutter?.let { shutterTimes?.scaleAt(time, it) }
 
   fun ownsOverlapOver(later: ClipSpan): Boolean {
     check(still != null || later.still != null) { TWO_VIDEOS_OWNED }
@@ -93,6 +98,7 @@ private fun List<ClipSpan>.respannedOnto(
       hdrTransfer = resolved.hdrTransfer,
       heldFrom = span.heldFrom,
       sdColor = span.sdColor,
+      shutterTimes = span.shutterTimes,
       previewClock = resolved.previewClock,
       track = track,
       layer = drawn?.layer,
@@ -109,6 +115,7 @@ internal fun ResolvedClip.spanning(
   hdrTransfer: HdrTransfer?,
   heldFrom: Duration?,
   sdColor: SdSourceColor?,
+  shutterTimes: ShutterTimes? = null,
   previewClock: PreviewClock? = null,
   track: Int = 0,
   layer: ResolvedLayer? = null,
@@ -138,6 +145,8 @@ internal fun ResolvedClip.spanning(
     canvasEffectIndices = canvasEffectIndices,
     sourceTransfer = video?.hdrTransfer,
     sdColor = sdColor,
+    shutter = shutter,
+    shutterTimes = shutterTimes,
     drawnRect = drawnRect,
     hasAlpha = video?.hasAlpha == true,
     transitionIn = transitionIn,
@@ -178,6 +187,9 @@ internal val ResolvedComposition.pictureClipDurations: List<List<Duration>>
 
 internal val ResolvedComposition.pictureClipLayouts: List<List<ClipLayout>>
   get() = pictureTracks.map { track -> track.clips.map { ClipLayout(it.span, it.transitionIn, it.transitionOut) } }
+
+internal val ResolvedComposition.pictureClipBlurs: List<List<Boolean>>
+  get() = pictureTracks.map { track -> track.clips.map { it.shutter != null } }
 
 internal data class ClipLayout(
   val span: TimeRange,

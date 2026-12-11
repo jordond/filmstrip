@@ -2,7 +2,6 @@ package dev.jordond.filmstrip.media3.internal.preview
 
 import androidx.media3.common.C
 import androidx.media3.common.Effect
-import androidx.media3.common.MediaItem
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItemSequence
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -10,9 +9,10 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media3.internal.ClipPace
-import dev.jordond.filmstrip.media3.internal.CompositionClock
 import dev.jordond.filmstrip.media3.internal.EffectWrapper
+import dev.jordond.filmstrip.media3.internal.HiddenFrames
 import dev.jordond.filmstrip.media3.internal.LiveSlot
+import dev.jordond.filmstrip.media3.internal.SINGLE_INPUT_HIDDEN_FRAMES
 import dev.jordond.filmstrip.media3.internal.SlotPace
 import dev.jordond.filmstrip.media3.internal.SlotPin
 import dev.jordond.filmstrip.media3.internal.SlotSwap
@@ -33,65 +33,12 @@ import dev.jordond.filmstrip.media3.internal.route.LanePicture
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.SECOND_LANE
 import dev.jordond.filmstrip.media3.internal.route.drawsAt
+import dev.jordond.filmstrip.media3.internal.slotRepeatToleranceUs
 import dev.jordond.filmstrip.media3.internal.toMedia3
-import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
-
-/**
- * Where one clip sits on the composition's timeline, and what its own chain draws.
- *
- * The boundaries are media3's own: each item's presentation duration is read back off the sequence
- * the player runs rather than added up again from the trims, so a reader lands on the same frame
- * the player shows.
- *
- * @property start The composition time this clip starts at.
- * @property end The composition time the next one starts at.
- * @property item The media item, carrying its trim.
- * @property effects The clip's own chain, before the composition's runs.
- * @property still Whether the clip is a single picture rather than a run of samples, either a photo or the transparent
- * still a gap is laid as.
- * @property shown Each frame the item writes, as how far into the span it is written paired with where it sits in the
- * item, in order. Empty when the item runs its own frames at its speed.
- * @property speed The speed steps the item plays through this span at, counted from where the item opens.
- * @property lane The video sequence the clip is laid on: the primary track's lanes first, 0 unless a transition puts
- * it on the second, then each layer's in paint order.
- */
-@InternalFilmstripApi
-public class Media3Span(
-  public val start: Duration,
-  public val end: Duration,
-  public val item: MediaItem,
-  public val effects: List<Effect>,
-  public val still: Boolean,
-  public val shown: List<Pair<Duration, Duration>>,
-  public val speed: SpeedSteps,
-  public val lane: Int,
-) {
-  /**
-   * Whether this clip is on screen at [time].
-   */
-  public fun covers(time: Duration): Boolean = time in start..<end
-
-  internal val clock: CompositionClock by lazy { CompositionClock(start, speed, shown) }
-
-  /**
-   * Where [time] falls inside the trimmed item, which is what a frame reader seeks to.
-   *
-   * With [shown] frames that is the position of the one written last at or before [time], which is the frame the
-   * export shows there.
-   */
-  public fun positionIn(time: Duration): Duration {
-    val offset = time - start
-    if (shown.isEmpty()) {
-      return speed.sourceOffsetAt(offset).coerceIn(Duration.ZERO, speed.sourceOffsetAt(end - start))
-    }
-    val found = shown.binarySearch { (written, _) -> written.compareTo(offset) }
-    return shown[if (found >= 0) found else (-found - 2).coerceAtLeast(0)].second
-  }
-}
 
 /**
  * A lowered composition a preview can keep hold of while it plays.
@@ -112,6 +59,7 @@ public class Media3Preview internal constructor(
   resolved: ResolvedComposition,
   private var bounds: Media3ClipReads,
   private val slotPin: SlotPin,
+  internal val hidden: HiddenFrames,
   private val route: Media3Route,
 ) {
   /**
@@ -128,8 +76,7 @@ public class Media3Preview internal constructor(
   /**
    * How many of the composition's sequences carry video.
    *
-   * More than one needs a video graph that takes multiple inputs. The default single-input graph
-   * logs a warning and draws the wrong picture instead of failing.
+   * More than one is only ever laid for the two input route.
    */
   public val videoSequences: Int = composition.sequences.count { it.carriesVideo }
 
@@ -160,6 +107,48 @@ public class Media3Preview internal constructor(
   }
 
   /**
+   * The composition times of the frames the blur at [position] is measured from that a seek resting there has to draw
+   * ahead of it, earliest first.
+   *
+   * Empty when nothing there blurs, or when the graph already holds those frames. On the single input route it is the
+   * one frame shown before the slot.
+   */
+  public fun shutterReferencesOf(position: Duration): List<Duration> =
+    spans
+      .filter { it.covers(position) }
+      .mapNotNull { it.seekReferenceOf(position) }
+      .distinct()
+      .sorted()
+
+  /**
+   * Keeps the frame written at [from] off the screen while the graph still draws it, up to the one written at [until].
+   * A seek to [from] shows the frame at [until] first.
+   *
+   * @return false, hiding nothing, where more than one frame is written from [from] up to [until].
+   */
+  public fun hideFrames(
+    from: Duration,
+    until: Duration,
+  ): Boolean {
+    val toleranceUs = slotRepeatToleranceUs(resolved.output.frameRate)
+    val rangeUs = from.inWholeMicroseconds - toleranceUs..<until.inWholeMicroseconds - toleranceUs
+    val written =
+      spans.sumOf { span ->
+        span.shown.count { (at, _) -> (span.start + at).inWholeMicroseconds in rangeUs }
+      }
+    val hides = written <= SINGLE_INPUT_HIDDEN_FRAMES
+    if (hides) hidden.hide(rangeUs) else showFrames()
+    return hides
+  }
+
+  /**
+   * Lets every frame the graph draws reach the screen again, after [hideFrames].
+   */
+  public fun showFrames() {
+    hidden.hide(LongRange.EMPTY)
+  }
+
+  /**
    * Hears that frames of the stream numbered [stream] are about to be drawn, so a slot repeat lets go of the frames of
    * the stream before it only through the flush that ends that stream.
    *
@@ -176,6 +165,7 @@ public class Media3Preview internal constructor(
    * A held slot is drawn at its own time whatever replays the frame, so a redraw of a paused repeat draws the repeat.
    */
   public fun pinSlot(position: Duration?) {
+    if (position == null) showFrames()
     slotPin.dropsAhead = false
     slotPin.atUs =
       position
@@ -366,6 +356,7 @@ public class Media3Preview internal constructor(
           liveGain = true,
           writesEverySlot = true,
           slotPin = slotPin,
+          hidden = hidden,
           drawsFrames = true,
           route = route,
         )
@@ -412,6 +403,7 @@ public fun ResolvedComposition.toMedia3Preview(
 ): Media3Preview {
   val slots = mutableListOf<LiveSlot>()
   val slotPin = SlotPin()
+  val hidden = HiddenFrames()
   val composition =
     toMedia3(
       EffectWrapper { effect -> liveSlotFor(effect).also(slots::add).effect },
@@ -421,10 +413,11 @@ public fun ResolvedComposition.toMedia3Preview(
       liveGain = true,
       writesEverySlot = true,
       slotPin = slotPin,
+      hidden = hidden,
       drawsFrames = true,
       route = route,
     )
-  return Media3Preview(composition, composition.videoSpans(), slots, this, bounds, slotPin, route)
+  return Media3Preview(composition, composition.videoSpans(), slots, this, bounds, slotPin, hidden, route)
 }
 
 private fun Composition.videoSpans(withGaps: Boolean = false): List<Media3Span> =

@@ -101,6 +101,7 @@ internal class Media3PlayerEngine(
           pausedFrame.onEnded()
           drawLastSlotIfShort()
         }
+        if (event is PlaybackEvent.FirstFrameRendered) leadResting()
         emitEvent(event)
       },
     )
@@ -163,6 +164,9 @@ internal class Media3PlayerEngine(
       },
       onRedirected = ::movePlayhead,
       firstSlotOf = { preview?.firstSlotOf(it) ?: it },
+      shutterReferencesOf = { preview?.shutterReferencesOf(it).orEmpty() },
+      hideFrames = { from, until -> preview?.hideFrames(from, until) == true },
+      showFrames = { preview?.showFrames() },
       restsThroughReplay = { host.route == Media3Route.TwoInput },
       holdsLaterSlots = { slot ->
         host.route == Media3Route.TwoInput &&
@@ -345,6 +349,13 @@ internal class Media3PlayerEngine(
     scope.launch { seeks.represent(surfaceLost = false, ended = status.holdEnd()) }
   }
 
+  private fun leadResting() {
+    val standing = preview ?: return
+    if (isPlayWanted) return
+    val slot = landingOf(readPosition())
+    if (standing.shutterReferencesOf(slot).isNotEmpty()) seeks.lead(slot)
+  }
+
   private fun onSurfaceDetached() {
     redraws.surfaceDetached()
     status.onSurfaceDetached()
@@ -442,7 +453,7 @@ internal class Media3PlayerEngine(
         request.startAt?.let { seekTo(it, SeekAccuracy.Exact) }
       }
       LoadCost.Rebuild -> {
-        rebuild(next, request.startAt)?.let { return it }
+        rebuild(next, request.startAt, request.playWhenReady)?.let { return it }
       }
       LoadCost.Nothing -> {}
     }
@@ -453,13 +464,18 @@ internal class Media3PlayerEngine(
     syncReader = Media3SyncReader()
     setDuration(next.resolved.duration)
     emitPreviewInfo(next.info)
-    if (request.playWhenReady) play()
+    if (request.playWhenReady) {
+      play()
+    } else if (cost != LoadCost.Rebuild) {
+      leadResting()
+    }
     return null
   }
 
   private fun rebuild(
     next: Media3PreviewPlan,
     startAt: Duration?,
+    plays: Boolean = false,
   ): PlaybackError? {
     val route = routes.of(next.resolved)
     routes.refusal(next.resolved)?.let { return PlaybackError.UnsupportedFormat(it) }
@@ -484,7 +500,7 @@ internal class Media3PlayerEngine(
         ?: next.resolved.heldPosition(readPosition(), loops.loopRange, isPlayWanted)
     val mediaStart = lowered.firstSlotOf(start)
     val startMs = mediaStart.toMediaMs()
-    seeks.rest(start, mediaStart)
+    val rested = seeks.rest(start, mediaStart)
     status.platformPositionMs = startMs
     guard.reset()
     emitPosition(start)
@@ -505,7 +521,8 @@ internal class Media3PlayerEngine(
         )
       target.volume = level
       loads.handOver(load)
-      target.setComposition(lowered.composition, startMs)
+      val opensMs = seeks.open(target, start, mediaStart, wanted || plays, rested)
+      target.setComposition(lowered.composition, opensMs)
       heldPin.start(target, wanted, start, mediaStart, scrubMode.active)
       target.prepare()
     }

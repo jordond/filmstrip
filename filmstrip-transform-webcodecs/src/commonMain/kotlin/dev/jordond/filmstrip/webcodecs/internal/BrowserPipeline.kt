@@ -180,15 +180,15 @@ internal class BrowserPipeline(
 
       val drawn = minOf(slot, clip.frames - 1)
       val sourceUs = clip.sourceUsOf(drawn, render.frameRate)
-      val chosen = cursor.sampleAt(sourceUs) ?: break
+      val chosen = cursor.frameAt(sourceUs) ?: break
       val drawnSlot = clip.firstSlot + drawn
       val side =
         if (partner != null && edge != null && drawnSlot in edge.slots) {
           val other = partner.clip
           val otherUs = other.sourceUsOf(drawnSlot - other.firstSlot, render.frameRate)
           val frame =
-            partner.sampleAt(otherUs) ?: throw BrowserExportFailure(unreadableMessage(other.source))
-          TransitionSide(other, frame)
+            partner.frameAt(otherUs) ?: throw BrowserExportFailure(unreadableMessage(other.source))
+          TransitionSide(other, frame.sample, frame.reference)
         } else {
           null
         }
@@ -196,7 +196,7 @@ internal class BrowserPipeline(
       val outputSlot = clip.firstSlot + slot
       val outputUs = render.slotUs(outputSlot)
       compositor.draw(
-        chosen,
+        chosen.sample,
         slotUs,
         render.compositionOverlays,
         render.compositionPasses,
@@ -204,6 +204,7 @@ internal class BrowserPipeline(
         side,
         layersAt(layers, outputSlot),
         outputUs,
+        chosen.reference,
       )
       if (edge != null && drawnSlot >= edge.slots.last) partner?.closeOn(compositor)
 

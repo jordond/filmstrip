@@ -64,7 +64,7 @@ private fun SampleAppState.diagnosticsMarkdown(): String =
     section("Steps to reproduce")
     line("Spec: ${spec().summary()}")
     composition()?.let { composition ->
-      val effects = composition.effectIds()
+      val effects = composition.effectLabels()
       line("Effects: ${if (effects.isEmpty()) "none" else effects.joinToString(", ")}")
       composition.trackLines().forEach { line(it) }
     }

@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.player.internal.Media3StillFrames
 import dev.jordond.filmstrip.player.internal.PlanResult
+import dev.jordond.filmstrip.player.internal.extractorPositionsMs
 import dev.jordond.filmstrip.thumbnail.ThumbnailBatchCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
@@ -179,8 +180,7 @@ internal class Media3ThumbnailSource(
     val extractor =
       withContext(reader) { extractorOf(mixed, request.precise, mixedInReadbackSourceFactory(context, index)) }
     try {
-      withContext(reader) { extractor.getFrame(mixed.span.positionIn(request.position).inWholeMilliseconds) }
-        .awaitFrame()
+      withContext(reader) { extractor.drawn(mixed, request.position, request.precise) }
     } finally {
       withContext(NonCancellable + reader) { extractor.close() }
     }
@@ -261,7 +261,7 @@ internal class Media3ThumbnailSource(
     try {
       group.forEachIndexed { at, request ->
         if (run.isCancelled) return
-        run.deliver(offset + at, extractor.decode(reader, readback, request.position))
+        run.deliver(offset + at, extractor.decode(reader, readback, request.position, precise))
       }
     } finally {
       run.close(extractor, reader)
@@ -272,22 +272,34 @@ internal class Media3ThumbnailSource(
     reader: CoroutineDispatcher,
     readback: Media3Readback,
     position: Duration,
+    precise: Boolean,
   ): FrameResult {
     var decoded: FrameResult? = null
     try {
-      return withContext(reader) { frameAt(readback, position).also { decoded = it } }
+      return withContext(reader) { frameAt(readback, position, precise).also { decoded = it } }
     } catch (cancelled: CancellationException) {
       (decoded as? FrameResult.Success)?.image?.close()
       throw cancelled
     }
   }
 
+  private suspend fun FrameExtractor.drawn(
+    readback: Media3Readback,
+    position: Duration,
+    precise: Boolean,
+  ): FrameExtractor.Frame {
+    val positionsMs = readback.extractorPositionsMs(position)
+    if (precise) positionsMs.dropLast(1).forEach { getFrame(it).awaitFrame() }
+    return getFrame(positionsMs.last()).awaitFrame()
+  }
+
   private suspend fun FrameExtractor.frameAt(
     readback: Media3Readback,
     position: Duration,
+    precise: Boolean,
   ): FrameResult =
     try {
-      val frame = getFrame(readback.span.positionIn(position).inWholeMilliseconds).awaitFrame()
+      val frame = drawn(readback, position, precise)
       val owned =
         frame.bitmap.copy(frame.bitmap.config ?: Bitmap.Config.ARGB_8888, false)
           ?: return FrameResult.Failure(

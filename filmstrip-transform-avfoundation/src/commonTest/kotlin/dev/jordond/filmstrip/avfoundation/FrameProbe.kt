@@ -89,6 +89,9 @@ internal class FrameProbe(
     return Triple(rounded(red), rounded(green), rounded(blue))
   }
 
+  fun picture(): ShutterPicture =
+    ShutterPicture(width, height, FloatArray(pixels.size) { (pixels[it].toInt() and BYTE_MASK) / BYTE_MASK.toFloat() })
+
   companion object {
     const val PATCH = 4
     private const val CHANNELS = 4

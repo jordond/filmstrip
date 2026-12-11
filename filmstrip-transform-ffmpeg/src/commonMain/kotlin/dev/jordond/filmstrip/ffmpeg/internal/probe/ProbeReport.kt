@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg.internal.probe
 
 import dev.jordond.filmstrip.codec.Bitrate
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.DecodedFrame
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.sdColorOf
 import dev.jordond.filmstrip.geometry.Size
@@ -56,11 +57,17 @@ internal fun parseProbeSections(output: String): List<ProbeSection> {
   return roots
 }
 
-internal fun parseVideoMatrix(output: String): String? =
-  parseProbeSections(output).firstOrNull { it.name == "STREAM" && it["codec_type"] == "video" }?.get("color_space")
-
-internal fun parseVideoPixelFormat(output: String): String? =
-  parseProbeSections(output).firstOrNull { it.name == "STREAM" && it["codec_type"] == "video" }?.get("pix_fmt")
+internal fun parseDecodedFrame(output: String): DecodedFrame {
+  val video = parseProbeSections(output).firstOrNull { it.name == "STREAM" && it["codec_type"] == "video" }
+  return DecodedFrame(
+    pixelFormat = video?.get("pix_fmt"),
+    range = video?.get("color_range"),
+    matrix = video?.get("color_space"),
+    primaries = video?.get("color_primaries"),
+    transfer = video?.get("color_transfer"),
+    chromaLocation = video?.get("chroma_location"),
+  )
+}
 
 internal fun parseSdColor(output: String): SdColor? {
   val video = parseProbeSections(output).firstOrNull { it.name == "STREAM" && it["codec_type"] == "video" }

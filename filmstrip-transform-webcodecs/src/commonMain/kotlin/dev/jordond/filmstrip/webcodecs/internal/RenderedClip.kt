@@ -47,7 +47,11 @@ internal class RenderedClip(
   val quadOffsetX: Float = 0f,
   val quadOffsetY: Float = 0f,
   val orientation: PictureOrientation = PictureOrientation.Normal,
+  val shutter: Duration? = null,
+  val hasAlpha: Boolean = false,
 ) {
+  val blursFrom: Duration? get() = trimStart.takeIf { shutter != null }
+
   val trimStartUs: Double get() = trimStart.microseconds()
 
   fun orientedAs(orientation: PictureOrientation): RenderedClip =
@@ -87,6 +91,8 @@ internal class RenderedClip(
       quadOffsetX = this.quadOffsetX,
       quadOffsetY = this.quadOffsetY,
       orientation = orientation,
+      shutter = this.shutter,
+      hasAlpha = this.hasAlpha,
     )
 
   fun sourceUsOf(

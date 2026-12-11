@@ -56,6 +56,7 @@ internal fun timelineOf(
       audioLowering = audioLowering,
       isHeard = { track, clip -> !clipIsSilent(edit, streams, track, clip, ask) },
       isPlain = { track, clip -> foldsIntoColour(clip, track, edit) },
+      compositionEffects = edit.effects,
     )
   val laid =
     edit.tracks.mapIndexed { index, track ->

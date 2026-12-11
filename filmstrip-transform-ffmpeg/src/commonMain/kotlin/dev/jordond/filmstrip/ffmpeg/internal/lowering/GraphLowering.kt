@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.effect.LiveInput
 import dev.jordond.filmstrip.effect.Sidecar
 import dev.jordond.filmstrip.effect.WINDOW_CLOCK
 import dev.jordond.filmstrip.export.ExportPath
+import dev.jordond.filmstrip.ffmpeg.internal.probe.SourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.process.BytesRoot
 import dev.jordond.filmstrip.ffmpeg.internal.process.DEFAULT_BYTES_ROOT
 import dev.jordond.filmstrip.geometry.Fill
@@ -44,6 +45,8 @@ internal class GraphLowering(
   private val loopedReads: Map<LoopedKey, LoopedSource> = emptyMap(),
   private val stills: Map<StillAsk, ReadStill> = emptyMap(),
   private val previewAt: Duration = Duration.ZERO,
+  decodes: Map<MediaSource, DecodedFrame> = emptyMap(),
+  starts: Map<MediaSource, SourceStart> = emptyMap(),
 ) {
   private val tracks = negotiated.tracks
   private val output = negotiated.output
@@ -81,6 +84,8 @@ internal class GraphLowering(
       if (runsLook) LOOK_DECODER_THREADS else null,
       stills,
       pixelFormat,
+      decodes,
+      starts,
     ) { trackIndex, clipIndex -> trackIndex == 0 && primaryWindow?.dropped(clipIndex) == true }
 
   private val layers =
@@ -147,6 +152,7 @@ internal class GraphLowering(
           clipBranches.pad(track, clip, audio = true)
         }.build()
       }
+    clipBranches.settleMotion()
 
     return Invocation(
       inputs = inputs,
@@ -408,7 +414,7 @@ internal class GraphLowering(
     val pending = clip.readAt(frameRate, opening).toMutableList()
 
     val transfer = clip.info.video?.hdrTransfer
-    if (negotiated.hdr == ResolvedHdr.ToneMap && transfer != null) {
+    if (negotiated.hdr == ResolvedHdr.ToneMap && transfer != null && clip.shutter == null) {
       val toneMap = toneMapFragment(transfer)
       sidecars += toneMap.sidecars
       pending += toneMap.chain

@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -44,6 +45,17 @@ class CompositionReportTest {
       filmstrip = Filmstrip { autoRegister(false) },
       scope = CoroutineScope(Dispatchers.Unconfined),
     )
+
+  @Test
+  fun `a tape look reports its motion blur`() {
+    edit()
+    state.edit.tapeEnabled = true
+    state.edit.tapeMotionBlur = 0.3f
+
+    reported().toString() shouldContain "\"motionBlur\":0.3"
+    reported().toString() shouldNotContain "(motion blur"
+    state.composition().shouldNotBeNull().effectLabels() shouldContain "filmstrip.filters.vhs (motion blur 0.3)"
+  }
 
   @Test
   fun `a two clip edit under a music track reports every clip field`() {

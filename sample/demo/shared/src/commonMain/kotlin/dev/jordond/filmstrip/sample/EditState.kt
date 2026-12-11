@@ -104,6 +104,7 @@ public class EditState {
   var tapeSettleFrom: Float by mutableStateOf(1f)
   var tapeSettleSeconds: Float by mutableStateOf(2f)
   var tapeClock: TapeClock by mutableStateOf(TapeClock.Composition)
+  var tapeMotionBlur: Float by mutableStateOf(1f)
   var tapeAudioEnabled: Boolean by mutableStateOf(false)
   var tapeAudioStock: TapeStock by mutableStateOf(TapeFormat.Vhs.default)
   var tapeAudioIntensity: Float by mutableStateOf(1f)
@@ -296,6 +297,7 @@ public class EditState {
     tapeSettleFrom = 1f
     tapeSettleSeconds = 2f
     tapeClock = TapeClock.Composition
+    tapeMotionBlur = 1f
     tapeAudioEnabled = false
     tapeAudioStock = TapeFormat.Vhs.default
     tapeAudioIntensity = 1f

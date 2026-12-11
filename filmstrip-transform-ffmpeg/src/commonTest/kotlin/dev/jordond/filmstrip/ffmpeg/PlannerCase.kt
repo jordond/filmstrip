@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.SD_COLOR_FILTER
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.TONE_MAP_FILTERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.ffmpegEncoders
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
+import dev.jordond.filmstrip.ffmpeg.internal.process.LOOPBACK_PROTOCOLS
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
@@ -99,6 +100,7 @@ abstract class PlannerCase {
       version = FfmpegVersion("ffmpeg version 9.0.1", 9, 0),
       filters = filters,
       encoders = setOf("libx264", "libx265", "aac"),
+      inputProtocols = LOOPBACK_PROTOCOLS,
     )
 
   internal fun info(

@@ -42,10 +42,7 @@ internal fun Invocation.previewArguments(
     add("error")
     add("-nostats")
     add("-nostdin")
-    if (inputs.none { it.source is InputSource.OfPasses }) {
-      add("-copyts")
-      add("-start_at_zero")
-    }
+    addAll(previewClockArguments())
 
     addAll(previewInputArguments(resolvedInputs, at))
     addAll(previewMapArguments(resolvedSidecars, previewSeek(at), audioSink))
@@ -58,6 +55,9 @@ internal fun Invocation.previewArguments(
     addAll(previewSinkArguments(config, pixels))
   }
 
+internal fun Invocation.previewClockArguments(): List<String> =
+  if (inputs.none { it.source is InputSource.OfPasses }) listOf("-copyts", "-start_at_zero") else emptyList()
+
 private fun Invocation.previewInputArguments(
   resolvedInputs: List<String>,
   at: Duration,
@@ -69,7 +69,7 @@ private fun Invocation.previewInputArguments(
       val seek = seeking[index]
       val sourceOpening = seek?.let { windowSourceOpening(it, opening) } ?: Duration.ZERO
       if (seek != null) {
-        val position = seek.base.plus(sourceOpening).positiveSeconds()
+        val position = seek.positionAt(opening).positiveSeconds()
         if (position != null) {
           if (!copy && seek.keepsEarlierFrames) add("-noaccurate_seek")
           add("-ss")
@@ -90,6 +90,8 @@ private fun Invocation.previewInputArguments(
       addAll(input.orientationArguments())
       addAll(input.decoderArguments())
       addAll(input.liveArguments())
+      addAll(input.motionArguments(resolvedInputs[index]))
+      addAll(input.delayArguments())
       val length =
         input.durationSeconds?.let { if (seek != null) it - sourceOpening.toDouble(DurationUnit.SECONDS) else it }
       length?.let {
@@ -100,6 +102,8 @@ private fun Invocation.previewInputArguments(
       add(resolvedInputs[index])
     }
   }
+
+internal fun InputSeek.positionAt(opening: Duration): Duration = base + windowSourceOpening(this, opening)
 
 private fun windowSourceOpening(
   seek: InputSeek,

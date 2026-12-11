@@ -50,6 +50,9 @@ internal fun LooksSections(state: SampleAppState) {
       GradeSlider(state, "Intensity", edit.tapeIntensity, formatPercent(edit.tapeIntensity), 0f..1f, 1f) {
         edit.tapeIntensity = it
       }
+      GradeSlider(state, "Motion blur", edit.tapeMotionBlur, formatPercent(edit.tapeMotionBlur), 0f..1f, 1f) {
+        edit.tapeMotionBlur = it
+      }
       ChipGroup(
         options = edit.tapeFormat.stocks,
         selected = edit.tapeStock,

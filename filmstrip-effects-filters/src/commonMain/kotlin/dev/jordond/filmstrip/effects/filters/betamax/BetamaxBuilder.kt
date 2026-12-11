@@ -33,5 +33,5 @@ public class BetamaxBuilder internal constructor() : TapeLookBuilder("betamax") 
    */
   public fun tape(tape: BetaSpeed): BetamaxBuilder = apply { this.tape = tape }
 
-  override fun build(): Betamax = Betamax(intensity, tape, seed, tracking, clock, settle)
+  override fun build(): Betamax = Betamax(intensity, tape, seed, tracking, clock, settle, motionBlur)
 }

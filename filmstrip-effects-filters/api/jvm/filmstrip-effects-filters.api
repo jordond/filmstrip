@@ -26,13 +26,14 @@ public final class dev/jordond/filmstrip/effects/filters/betamax/BetaSpeed : jav
 public final class dev/jordond/filmstrip/effects/filters/betamax/Betamax : dev/jordond/filmstrip/effects/filters/tape/TapeLook {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/betamax/Betamax$Companion;
 	public fun <init> ()V
-	public fun <init> (FLdev/jordond/filmstrip/effects/filters/betamax/BetaSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;)V
-	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/betamax/BetaSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FLdev/jordond/filmstrip/effects/filters/betamax/BetaSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;F)V
+	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/betamax/BetaSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBeneathOverlays ()Z
 	public fun getClock ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;
 	public fun getId-M7MrD_4 ()Ljava/lang/String;
 	public fun getIntensity ()F
+	public fun getMotionBlur ()F
 	public fun getRedrawsWhileHeld ()Z
 	public fun getRequiresSdr ()Z
 	public fun getScope ()Ldev/jordond/filmstrip/effect/EffectScope;
@@ -439,13 +440,14 @@ public final class dev/jordond/filmstrip/effects/filters/glitch/GlitchKt {
 public final class dev/jordond/filmstrip/effects/filters/hi8/Hi8 : dev/jordond/filmstrip/effects/filters/tape/TapeLook {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/hi8/Hi8$Companion;
 	public fun <init> ()V
-	public fun <init> (FLdev/jordond/filmstrip/effects/filters/hi8/Hi8Speed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;)V
-	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/hi8/Hi8Speed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FLdev/jordond/filmstrip/effects/filters/hi8/Hi8Speed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;F)V
+	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/hi8/Hi8Speed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBeneathOverlays ()Z
 	public fun getClock ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;
 	public fun getId-M7MrD_4 ()Ljava/lang/String;
 	public fun getIntensity ()F
+	public fun getMotionBlur ()F
 	public fun getRedrawsWhileHeld ()Z
 	public fun getRequiresSdr ()Z
 	public fun getScope ()Ldev/jordond/filmstrip/effect/EffectScope;
@@ -654,6 +656,7 @@ public abstract interface class dev/jordond/filmstrip/effects/filters/tape/TapeL
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/tape/TapeLook$Companion;
 	public abstract fun getClock ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;
 	public abstract fun getIntensity ()F
+	public abstract fun getMotionBlur ()F
 	public abstract fun getSeed ()I
 	public abstract fun getSettle ()Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;
 	public abstract fun getTracking ()Ldev/jordond/filmstrip/effects/filters/vhs/Tracking;
@@ -678,6 +681,7 @@ public abstract class dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder
 	public final fun events (FLkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
 	public static synthetic fun events$default (Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;FLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
 	public final fun intensity (F)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
+	public final fun motionBlur (F)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
 	public final fun rolling-O4J4VbY (JJLdev/jordond/filmstrip/effects/filters/vhs/TrackingSettle;Lkotlin/jvm/functions/Function1;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
 	public static synthetic fun rolling-O4J4VbY$default (Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;JJLdev/jordond/filmstrip/effects/filters/vhs/TrackingSettle;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
 	public final fun seed (I)Ldev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder;
@@ -805,13 +809,14 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/TrackingSettle {
 public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs : dev/jordond/filmstrip/effects/filters/tape/TapeLook {
 	public static final field Companion Ldev/jordond/filmstrip/effects/filters/vhs/Vhs$Companion;
 	public fun <init> ()V
-	public fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;F)V
-	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;FILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;FF)V
+	public synthetic fun <init> (FLdev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;ILdev/jordond/filmstrip/effects/filters/vhs/Tracking;Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;Ldev/jordond/filmstrip/effects/filters/tape/TapeSettle;FFILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
 	public fun getBeneathOverlays ()Z
 	public fun getClock ()Ldev/jordond/filmstrip/effects/filters/vhs/TapeClock;
 	public fun getId-M7MrD_4 ()Ljava/lang/String;
 	public fun getIntensity ()F
+	public fun getMotionBlur ()F
 	public fun getRedrawsWhileHeld ()Z
 	public fun getRequiresSdr ()Z
 	public fun getScope ()Ldev/jordond/filmstrip/effect/EffectScope;

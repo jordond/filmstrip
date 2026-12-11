@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.KeyAsk
+import dev.jordond.filmstrip.transform.internal.SHUTTER_REACH
 import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
@@ -20,10 +21,12 @@ import dev.jordond.filmstrip.webcodecs.internal.ClipKey
 import dev.jordond.filmstrip.webcodecs.internal.FrameSampler
 import dev.jordond.filmstrip.webcodecs.internal.FrameWindow
 import dev.jordond.filmstrip.webcodecs.internal.RenderedClip
+import dev.jordond.filmstrip.webcodecs.internal.ShownFrame
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.StillSamples
 import dev.jordond.filmstrip.webcodecs.internal.browserRenderOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
+import dev.jordond.filmstrip.webcodecs.internal.microseconds
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
 import dev.jordond.filmstrip.webcodecs.internal.render.LayerSide
 import dev.jordond.filmstrip.webcodecs.internal.render.TransitionSide
@@ -301,9 +304,16 @@ public class BrowserPreview internal constructor(
         val other = slot.partner
         val taken = if (other == null) null else take(other) ?: return null
         try {
-          val side = if (other == null || taken == null) null else TransitionSide(taken.clip, taken.sample)
+          val side =
+            if (other == null ||
+              taken == null
+            ) {
+              null
+            } else {
+              TransitionSide(taken.clip, taken.sample, taken.reference)
+            }
           val sides = takeLayers(position, layers) ?: return null
-          return composite(slot, own.clip, own.sample, side, sides, read)
+          return composite(slot, own, side, sides, read)
         } finally {
           taken?.release()
         }
@@ -325,31 +335,32 @@ public class BrowserPreview internal constructor(
       taken += frame
       val behind = slot.partner?.let { take(it) ?: return null }
       behind?.let { taken += it }
-      LayerSide(layer, frame.clip, frame.sample, behind?.let { TransitionSide(it.clip, it.sample) })
+      val other = behind?.let { TransitionSide(it.clip, it.sample, it.reference) }
+      LayerSide(layer, frame.clip, frame.sample, other, frame.reference)
     }
   }
 
   private suspend fun take(slot: PreviewSlot): Taken? {
     val sourceUs = slot.sourceUs
     val solid = (slot.clip.source as? MediaSource.Solid)?.let(::solidSample)
-    if (solid != null) return Taken(slot.clip, solid, owned = true)
+    if (solid != null) return Taken(slot.clip, ShownFrame(solid), owned = true)
     val still = slot.clip.source as? MediaSource.Image
     if (still != null) {
       val opened = stills.open(slot.clip, still.image)
       val upright = oriented.getOrPut(slot.clip) { slot.clip.orientedAs(opened.orientation) }
-      return Taken(upright, opened.sample, owned = true, opened.release)
+      return Taken(upright, ShownFrame(opened.sample), owned = true, opened.release)
     }
 
-    val window = windows.firstOrNull { it.holds(slot.key) }
+    val window = windows.firstOrNull { it.holds(slot.key) && it.blursFrom == slot.clip.blursFrom }
     val ready =
       if (window != null) {
         window.advanceTo(sourceUs)
-        if (window.reaches(sourceUs)) window.nearest(sourceUs) else null
+        if (window.reaches(sourceUs)) window.shownAt(sourceUs) else null
       } else {
         null
       }
     if (ready != null) return Taken(slot.clip, ready, owned = false)
-    val own = sampler(readbackSamplers, slot)?.nearestAt(sourceUs, slot.clip.trimEndUs) ?: return null
+    val own = sampler(readbackSamplers, slot)?.shownAt(sourceUs, slot.clip) ?: return null
     return Taken(slot.clip, own, owned = true)
   }
 
@@ -366,9 +377,11 @@ public class BrowserPreview internal constructor(
       val window =
         windows.firstOrNull { it.key == target.key } ?: windows.firstOrNull { it.key == null }
           ?: FrameWindow(PREVIEW_LOOK_AHEAD).also(windows::add)
-      if (!window.holds(target.key) || window.startsAfter(sourceUs)) {
+      val blursAlike = window.blursFrom == target.clip.blursFrom
+      if (!window.holds(target.key) || !blursAlike || window.startsAfter(sourceUs)) {
         val sampler = sampler(playbackSamplers, target) ?: continue
-        window.seat(target.key, sampler.stream(sourceUs, target.clip.trimEndUs))
+        val startUs = target.clip.lookBackFrom(sourceUs)
+        window.seat(target.key, sampler.stream(startUs, target.clip.trimEndUs), startUs, target.clip.blursFrom)
       }
       window.advanceTo(sourceUs)
       window.fill()
@@ -398,16 +411,15 @@ public class BrowserPreview internal constructor(
 
   private suspend fun <T> composite(
     slot: PreviewSlot,
-    clip: RenderedClip,
-    sample: VideoSample,
+    own: Taken,
     partner: TransitionSide?,
     layers: List<LayerSide>,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
     val pass = compositor()
-    pass.clip(clip)
+    pass.clip(own.clip)
     pass.draw(
-      sample,
+      own.sample,
       slot.outputUs,
       render.compositionOverlays,
       render.compositionPasses,
@@ -415,6 +427,7 @@ public class BrowserPreview internal constructor(
       partner,
       layers,
       slot.writtenUs,
+      own.reference,
     )
     return read(pass, slot.writtenUs)
   }
@@ -452,15 +465,22 @@ public class BrowserPreview internal constructor(
 
 private class Taken(
   val clip: RenderedClip,
-  val sample: VideoSample,
+  private val frame: ShownFrame,
   private val owned: Boolean,
   private val onRelease: (() -> Unit)? = null,
 ) {
+  val sample: VideoSample get() = frame.sample
+
+  val reference: VideoSample? get() = frame.reference
+
   fun release() {
-    if (owned) sample.close()
+    if (owned) frame.close()
     onRelease?.invoke()
   }
 }
+
+private fun RenderedClip.lookBackFrom(sourceUs: Double): Double =
+  if (shutter == null) sourceUs else maxOf(readStartUs, sourceUs - SHUTTER_REACH.microseconds())
 
 /**
  * Lowers this plan for a preview, through the same lowering an export of [edit] runs.

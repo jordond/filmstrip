@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.effect
 
 import androidx.compose.runtime.Immutable
+import dev.jordond.filmstrip.InternalFilmstripApi
+import kotlin.time.Duration
 
 /**
  * A declaration of an effect: pure data describing intent rather than realization.
@@ -87,6 +89,15 @@ public interface EffectSpec {
    */
   public val redrawsWhileHeld: Boolean
     get() = false
+
+  /**
+   * How long the shutter stays open on the footage this effect covers, or null when it blurs no motion.
+   *
+   * Every video clip under the effect is blurred along its own motion before any effect draws on it, by as much as the
+   * picture moves in this time.
+   */
+  @InternalFilmstripApi
+  public fun motionShutter(): Duration? = null
 }
 
 /**

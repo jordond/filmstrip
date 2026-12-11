@@ -11,7 +11,6 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.readingGraphFrom
 import dev.jordond.filmstrip.ffmpeg.internal.process.ChosenForm
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.chooseForm
-import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -29,20 +28,22 @@ internal suspend fun FilterFrames.rawFrames(
       .shouldNotBeNull()
   val scratch = Scratch.create(engine.scratchRoot)
   try {
-    val command =
-      invocation
-        .previewArguments(
-          toolchain,
-          engine.runtime.config,
-          invocation.inputs.map { scratch.resolve(it.source).path },
-          invocation.sidecars.map { scratch.write(it) },
-          Duration.ZERO,
-        ).let(rewrite)
-        .readingGraphFrom(scratch)
-    val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
     val bytes = invocation.previewFrameBytes(PreviewPixels.Rgba) * count
-    val read = process.inputStream.readNBytes(bytes)
-    process.destroy()
+    val read =
+      withInputs(invocation, toolchain, scratch, Duration.ZERO) { inputs ->
+        val command =
+          invocation
+            .previewArguments(
+              toolchain,
+              engine.runtime.config,
+              inputs,
+              invocation.sidecars.map { scratch.write(it) },
+              Duration.ZERO,
+            ).let(rewrite)
+            .readingGraphFrom(scratch)
+        val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        process.inputStream.readNBytes(bytes).also { process.destroy() }
+      }
     read.size shouldBe bytes
     return read
   } finally {
@@ -85,24 +86,26 @@ internal suspend fun FilterFrames.formPlanes(
   val invocation = chosen.invocation
   val scratch = Scratch.create(engine.scratchRoot)
   try {
-    val command =
-      invocation
-        .previewArguments(
-          toolchain,
-          engine.runtime.config,
-          invocation.inputs.map { scratch.resolve(it.source, chosen.feeds).path },
-          invocation.sidecars.map { scratch.write(it) },
-          at,
-        ).flatMap { if (it == PREVIEW_PIXEL_FORMAT) PLANES_ARGUMENTS else listOf(it) }
-        .also { arguments -> if (clock != null) arguments.any(LOOK_TICK_CLOCK::containsMatchIn) shouldBe true }
-        .map { if (clock == null) it else it.replace(LOOK_TICK_CLOCK, clock) }
-        .readingGraphFrom(scratch)
-    chosen.feeds?.start()
     val size = invocation.output.size
     val bytes = size.width * size.height * PLANES_BYTES_PER_TWO_PIXELS / 2 * count
-    val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
-    val read = process.inputStream.readNBytes(bytes)
-    process.destroy()
+    val read =
+      withInputs(invocation, toolchain, scratch, at, chosen.feeds) { inputs ->
+        val command =
+          invocation
+            .previewArguments(
+              toolchain,
+              engine.runtime.config,
+              inputs,
+              invocation.sidecars.map { scratch.write(it) },
+              at,
+            ).flatMap { if (it == PREVIEW_PIXEL_FORMAT) PLANES_ARGUMENTS else listOf(it) }
+            .also { arguments -> if (clock != null) arguments.any(LOOK_TICK_CLOCK::containsMatchIn) shouldBe true }
+            .map { if (clock == null) it else it.replace(LOOK_TICK_CLOCK, clock) }
+            .readingGraphFrom(scratch)
+        chosen.feeds?.start()
+        val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        process.inputStream.readNBytes(bytes).also { process.destroy() }
+      }
     read.size shouldBe bytes
     return read
   } finally {

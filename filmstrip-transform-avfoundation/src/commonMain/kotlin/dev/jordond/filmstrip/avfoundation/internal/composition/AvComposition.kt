@@ -11,10 +11,12 @@ import dev.jordond.filmstrip.avfoundation.internal.Placement
 import dev.jordond.filmstrip.avfoundation.internal.StretchedAudio
 import dev.jordond.filmstrip.avfoundation.internal.acquire
 import dev.jordond.filmstrip.avfoundation.internal.audioLanes
+import dev.jordond.filmstrip.avfoundation.internal.blursOn
 import dev.jordond.filmstrip.avfoundation.internal.chain.ClipSpan
 import dev.jordond.filmstrip.avfoundation.internal.chain.CoreImageChain
 import dev.jordond.filmstrip.avfoundation.internal.chain.laysVideoOnGrid
 import dev.jordond.filmstrip.avfoundation.internal.chain.sdPrimariesKernelLimit
+import dev.jordond.filmstrip.avfoundation.internal.chain.shutterKernelLimit
 import dev.jordond.filmstrip.avfoundation.internal.chain.videoTrack
 import dev.jordond.filmstrip.avfoundation.internal.copiedRuns
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
@@ -46,6 +48,7 @@ import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVMutableComposition
+import platform.AVFoundation.AVMutableCompositionTrack
 import platform.AVFoundation.AVMutableVideoComposition
 import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_2020
 import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_709_2
@@ -262,6 +265,20 @@ private suspend fun ResolvedComposition.build(
   val tail = videoTrack?.let { tailHeldBy(it) } ?: LongRange.EMPTY
 
   val trackIds = linkedMapOf<Pair<Int, Int>, Int>()
+  val referenceIds = linkedMapOf<Pair<Int, Int>, Int>()
+
+  fun videoTrackOf(
+    trackIndex: Int,
+    lane: Int?,
+    ids: MutableMap<Pair<Int, Int>, Int>,
+  ): AVMutableCompositionTrack {
+    val media =
+      composition.addMutableTrackWithMediaType(AVMediaTypeVideo, kCMPersistentTrackID_Invalid)
+        ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_VIDEO_TRACK))
+    media.preferredTransform = CGAffineTransformIdentity.readValue()
+    (lane?.let(::listOf) ?: listOf(0, 1)).forEach { ids[trackIndex to it] = media.trackID }
+    return media
+  }
 
   suspend fun laidVideo(
     trackIndex: Int,
@@ -270,13 +287,10 @@ private suspend fun ResolvedComposition.build(
   ): List<Placement> =
     track.videoLanes
       .flatMap { lane ->
-        val media =
-          composition.addMutableTrackWithMediaType(AVMediaTypeVideo, kCMPersistentTrackID_Invalid)
-            ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_VIDEO_TRACK))
-        media.preferredTransform = CGAffineTransformIdentity.readValue()
-        (lane?.let(::listOf) ?: listOf(0, 1)).forEach { trackIds[trackIndex to it] = media.trackID }
+        val blurs = laysVideoOnGrid && track.blursOn(lane)
+        if (blurs) shutterKernelLimit()?.let { throw AvLoweringFailure(FilmstripError.Underlying(null, it)) }
         track.layOnto(
-          media,
+          videoTrackOf(trackIndex, lane, trackIds),
           AVMediaTypeVideo,
           assets,
           output.frameRate,
@@ -284,6 +298,7 @@ private suspend fun ResolvedComposition.build(
           held,
           copiedRuns(writesCopy),
           lane,
+          if (blurs) videoTrackOf(trackIndex, lane, referenceIds) else null,
         )
       }.sortedBy { placed -> track.clips.indexOfFirst { it === placed.clip } }
 
@@ -333,13 +348,15 @@ private suspend fun ResolvedComposition.build(
   val toneMaps = hdr == ResolvedHdr.ToneMap && spans.any { it.sourceTransfer != null }
   val holdsSd = spans.any { it.sdColor != null }
   val holdsAlpha = spans.any { it.hasAlpha && it.still == null }
+  val blurs = spans.any { it.shutterTimes != null }
   val overlapsVideos = videoTrack?.overlapsVideos == true
   val drawsLayers = layers.any { it.second.isNotEmpty() }
-  val drawnByCompositor = chain != null && (toneMaps || holdsSd || holdsAlpha || overlapsVideos || drawsLayers)
+  val drawnByCompositor =
+    chain != null && (toneMaps || holdsSd || holdsAlpha || blurs || overlapsVideos || drawsLayers)
   val videoComposition =
     chain?.let {
       if (drawnByCompositor) {
-        composition.compositorComposition(it, encodesHdr, trackIds)
+        composition.compositorComposition(it, encodesHdr, trackIds, referenceIds)
       } else {
         composition.videoComposition(it, encodesHdr, timedByGrid)
       }
@@ -394,13 +411,14 @@ private fun AVMutableComposition.compositorComposition(
   chain: CoreImageChain,
   encodesHdr: Boolean,
   tracks: Map<Pair<Int, Int>, Int>,
+  references: Map<Pair<Int, Int>, Int>,
 ): AVMutableVideoComposition {
   val output = chain.output
   val composition = AVMutableVideoComposition.videoComposition()
 
   composition.setCustomVideoCompositorClass(if (encodesHdr) hdrCompositorClass() else compositorClass())
   composition.setInstructions(
-    listOf(AvCompositorInstruction(CMTimeRangeMake(kCMTimeZero.readValue(), duration), tracks, chain)),
+    listOf(AvCompositorInstruction(CMTimeRangeMake(kCMTimeZero.readValue(), duration), tracks, chain, references)),
   )
   composition.setRenderSize(CGSizeMake(output.size.width.toDouble(), output.size.height.toDouble()))
   composition.setFrameDuration(

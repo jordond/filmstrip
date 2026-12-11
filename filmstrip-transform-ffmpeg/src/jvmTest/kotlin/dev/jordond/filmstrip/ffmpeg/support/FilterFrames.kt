@@ -29,8 +29,11 @@ import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.ffmpeg.internal.preview.openPreview
 import dev.jordond.filmstrip.ffmpeg.internal.process.LiveBinding
 import dev.jordond.filmstrip.ffmpeg.internal.process.LiveFeedRequest
+import dev.jordond.filmstrip.ffmpeg.internal.process.MotionChannels
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
-import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
+import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
+import dev.jordond.filmstrip.ffmpeg.internal.process.bindLiveFeeds
+import dev.jordond.filmstrip.ffmpeg.internal.process.bindMotionChannels
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSink
@@ -51,6 +54,8 @@ internal class FilterFrames(
   extraResolver: EffectResolver? = null,
   listener: DiagnosticListener? = null,
   bindFeeds: ((List<LiveFeedRequest>) -> LiveBinding)? = null,
+  bindMotion: ((Toolchain, Int) -> MotionChannels?)? = null,
+  config: FfmpegConfig? = null,
 ) {
   private val components =
     ComponentRegistry
@@ -64,7 +69,15 @@ internal class FilterFrames(
   val engine =
     FfmpegExportEngine(
       components,
-      bindFeeds?.let { FfmpegRuntime.unshared(FfmpegConfig(), bindFeeds = it) } ?: FfmpegRuntime.of(FfmpegConfig()),
+      if (bindFeeds == null && bindMotion == null && config == null) {
+        FfmpegRuntime.of(FfmpegConfig())
+      } else {
+        FfmpegRuntime.unshared(
+          config ?: FfmpegConfig(),
+          bindFeeds = bindFeeds ?: ::bindLiveFeeds,
+          bindMotion = bindMotion ?: { toolchain, count -> bindMotionChannels(toolchain, count) },
+        )
+      },
     )
   private val filmstrip =
     Filmstrip {
@@ -140,8 +153,9 @@ internal class FilterFrames(
   suspend fun exportStatuses(
     composition: Composition,
     output: File,
+    spec: ExportSpec = ExportSpec(),
   ): List<ExportStatus> {
-    val plan = engine.plan(composition, ExportSpec()).shouldBeInstanceOf<Verdict.Capable>().plan
+    val plan = engine.plan(composition, spec).shouldBeInstanceOf<Verdict.Capable>().plan
     return engine.export(plan, MediaSink.ofPath(output.absolutePath)).toList()
   }
 
@@ -218,25 +232,27 @@ internal class FilterFrames(
         .shouldNotBeNull()
     val scratch = Scratch.create(engine.scratchRoot)
     try {
-      val command =
-        invocation
-          .previewArguments(
-            toolchain,
-            engine.runtime.config,
-            invocation.inputs.map { scratch.resolve(it.source).path },
-            invocation.sidecars.map { scratch.write(it) },
-            opensAt,
-          ).flatMap { if (it == PREVIEW_PIXEL_FORMAT) format else listOf(it) }
-          .readingGraphFrom(scratch)
       val size = invocation.output.size
       val bytes = size.width * size.height * PLANES_BYTES_PER_TWO_PIXELS / 2 * bytesPerSample
-      val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
       val read =
-        process.inputStream.run {
-          skipNBytes(bytes.toLong() * skip)
-          readNBytes(bytes)
+        withInputs(invocation, toolchain, scratch, opensAt) { inputs ->
+          val command =
+            invocation
+              .previewArguments(
+                toolchain,
+                engine.runtime.config,
+                inputs,
+                invocation.sidecars.map { scratch.write(it) },
+                opensAt,
+              ).flatMap { if (it == PREVIEW_PIXEL_FORMAT) format else listOf(it) }
+              .readingGraphFrom(scratch)
+          val process = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+          process.inputStream
+            .run {
+              skipNBytes(bytes.toLong() * skip)
+              readNBytes(bytes)
+            }.also { process.destroy() }
         }
-      process.destroy()
       read.size shouldBe bytes
       return frameOf(size.width, size.height, read)
     } finally {

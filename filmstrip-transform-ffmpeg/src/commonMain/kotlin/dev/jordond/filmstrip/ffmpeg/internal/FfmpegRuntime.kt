@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.ffmpeg.FfmpegBinaries
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime.Companion.of
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.ConcatEntry
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.DecodedFrame
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.SdColor
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.concatListText
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.listablePath
@@ -31,6 +32,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.layeredFirstFrameArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.movieLengthAt
 import dev.jordond.filmstrip.ffmpeg.internal.probe.packetCapReason
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseCopyPacket
+import dev.jordond.filmstrip.ffmpeg.internal.probe.parseDecodedFrame
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseFirstFrame
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseKeyPackets
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseLayerRead
@@ -40,8 +42,6 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.parsePassPacket
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseSdColor
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseSourceStart
 import dev.jordond.filmstrip.ffmpeg.internal.probe.parseSyncSample
-import dev.jordond.filmstrip.ffmpeg.internal.probe.parseVideoMatrix
-import dev.jordond.filmstrip.ffmpeg.internal.probe.parseVideoPixelFormat
 import dev.jordond.filmstrip.ffmpeg.internal.probe.passPacketCap
 import dev.jordond.filmstrip.ffmpeg.internal.probe.passProbeArguments
 import dev.jordond.filmstrip.ffmpeg.internal.probe.provenEntry
@@ -54,15 +54,18 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.FileStamp
 import dev.jordond.filmstrip.ffmpeg.internal.process.FrameStream
 import dev.jordond.filmstrip.ffmpeg.internal.process.LiveBinding
 import dev.jordond.filmstrip.ffmpeg.internal.process.LiveFeedRequest
+import dev.jordond.filmstrip.ffmpeg.internal.process.MotionChannels
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProcessOutput
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProcessRunner
+import dev.jordond.filmstrip.ffmpeg.internal.process.ProcessSecret
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.TIMED_OUT
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainLocator
 import dev.jordond.filmstrip.ffmpeg.internal.process.ToolchainResult
 import dev.jordond.filmstrip.ffmpeg.internal.process.bindLiveFeeds
+import dev.jordond.filmstrip.ffmpeg.internal.process.bindMotionChannels
 import dev.jordond.filmstrip.ffmpeg.internal.process.exclusively
 import dev.jordond.filmstrip.ffmpeg.internal.process.fileStampOf
 import dev.jordond.filmstrip.ffmpeg.internal.process.probeDeadline
@@ -90,6 +93,7 @@ internal class FfmpegRuntime private constructor(
   val deadline: (window: Duration) -> Duration = ::probeDeadline,
   private val runner: ProcessRunner = ProcessRunner(),
   val binaries: FfmpegBinaries? = null,
+  val bindMotion: (Toolchain, Int) -> MotionChannels? = ::bindMotionChannels,
 ) {
   private val locator = ToolchainLocator(config, runner, deadline(Duration.ZERO), binaries)
   private val probeLock = Mutex()
@@ -171,12 +175,16 @@ internal class FfmpegRuntime private constructor(
     command: List<String>,
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
+    secret: ProcessSecret? = null,
   ): Int {
     streamSpawns++
-    return runner.run(command, Duration.INFINITE, onStdout, onStderr)
+    return runner.run(command, Duration.INFINITE, onStdout, onStderr, secret)
   }
 
-  suspend fun frames(command: List<String>): FrameStream = runner.frames(command)
+  suspend fun frames(
+    command: List<String>,
+    secret: ProcessSecret? = null,
+  ): FrameStream = runner.frames(command, secret)
 
   suspend fun probe(
     toolchain: Toolchain,
@@ -407,20 +415,18 @@ internal class FfmpegRuntime private constructor(
 
   class ColorRead(
     val sdColor: SdColor?,
-    matrix: String?,
-    pixelFormat: String?,
+    val frame: DecodedFrame,
   ) {
-    val isTaggedBt709: Boolean = matrix == BT709_MATRIX
+    val isTaggedBt709: Boolean = frame.matrix == BT709_MATRIX
 
-    val isUntagged: Boolean = matrix == null || matrix == UNTAGGED_MATRIX
+    val isUntagged: Boolean = frame.matrix == null || frame.matrix == UNTAGGED_MATRIX
 
-    val decodesToTailFormat: Boolean = pixelFormat == TAIL_PIXEL_FORMAT
+    val decodesToTailFormat: Boolean = frame.pixelFormat == TAIL_PIXEL_FORMAT
   }
 
   private val ProbeAnswer<MediaInfo?>.held: MediaInfo? get() = (this as? ProbeAnswer.Answered)?.value
 
-  private fun colorReadOf(stdout: String): ColorRead =
-    ColorRead(parseSdColor(stdout), parseVideoMatrix(stdout), parseVideoPixelFormat(stdout))
+  private fun colorReadOf(stdout: String): ColorRead = ColorRead(parseSdColor(stdout), parseDecodedFrame(stdout))
 
   private fun holdStreams(
     path: String,
@@ -627,6 +633,7 @@ internal class FfmpegRuntime private constructor(
       deadline: (window: Duration) -> Duration = ::probeDeadline,
       runner: ProcessRunner = ProcessRunner(),
       binaries: FfmpegBinaries? = null,
-    ): FfmpegRuntime = FfmpegRuntime(config, bytesRoot, bindFeeds, deadline, runner, binaries)
+      bindMotion: (Toolchain, Int) -> MotionChannels? = ::bindMotionChannels,
+    ): FfmpegRuntime = FfmpegRuntime(config, bytesRoot, bindFeeds, deadline, runner, binaries, bindMotion)
   }
 }

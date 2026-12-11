@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.effect.FULL_SHUTTER
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameRate
@@ -22,11 +23,15 @@ import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
+import dev.jordond.filmstrip.transform.internal.shutterReference
+import dev.jordond.filmstrip.transform.internal.shutterScale
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
 import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -181,6 +186,58 @@ class ShownFramesMediaTest {
       shown shouldBe nearest.map { if (it == 1) 2 else it }
       NSFileManager.defaultManager.removeItemAtPath(path, error = null)
     }
+
+  @Test
+  fun `lays each slot's reference frame on a second track`() =
+    runTest {
+      val path = TestScratch.directory + "filmstrip-shown-frames-references.mov"
+      withContext(Dispatchers.Default) {
+        writeOffGridClip(
+          path,
+          frames = PAIRED_TIMES.size,
+          endsAt = PAIRED_TIMES.last() + PAIRED_GAP,
+          timescale = MICROS,
+          frameTime = { CMTimeMake(value = PAIRED_TIMES[it].inWholeMicroseconds, timescale = MICROS) },
+        )
+      }
+      val clip = clipOf(path, trim = PAIRED_TIMES[PAIRED_TIMES.lastIndex - 2], speed = SLOWED)
+      val grid = FrameRate.of(PAIRED_RATE)
+      val slots = outputSlotsOf(clip.span, grid)
+      val track = videoTrack()
+      val references = videoTrack()
+
+      val times =
+        track.insertShown(sourceTrackOf(path), clip, slots, grid, references).shouldNotBeNull()
+
+      val readable = { frame: Int -> if (frame == 1) 2 else frame }
+      slots.forEach { slot ->
+        val at = outputSlotTime(slot, grid)
+        val shown = track.shownAt(at)
+        val reference = shutterReference(PAIRED_TIMES, shown, clip.start)?.let(readable)
+        withClue("slot $slot shows frame $shown") {
+          references.shownAt(at) shouldBe (reference ?: shown)
+          times.scaleAt(at, FULL_SHUTTER) shouldBe
+            reference?.let { shutterScale(FULL_SHUTTER, PAIRED_TIMES[shown], PAIRED_TIMES[it]) }
+        }
+      }
+      NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+    }
+
+  @Test
+  fun `a time inside a slot reads that slot's reference`() {
+    val times =
+      ShutterTimes(
+        slotTicks = longArrayOf(0, 144, 288),
+        shown = listOf(0, 40, 80).map { it.milliseconds },
+        references = listOf(null, 0.milliseconds, 20.milliseconds),
+      )
+
+    times.scaleAt(Duration.ZERO, FULL_SHUTTER).shouldBeNull()
+    times.scaleAt(39.milliseconds, FULL_SHUTTER).shouldBeNull()
+    times.scaleAt(40.milliseconds - MEDIA_TICK / 2, FULL_SHUTTER) shouldBe FULL_SHUTTER / 40.milliseconds
+    times.scaleAt(79.milliseconds, FULL_SHUTTER) shouldBe FULL_SHUTTER / 40.milliseconds
+    times.scaleAt(1.seconds, FULL_SHUTTER) shouldBe FULL_SHUTTER / 60.milliseconds
+  }
 
   private fun AVMutableCompositionTrack.shownAt(time: Duration): Int {
     val read =

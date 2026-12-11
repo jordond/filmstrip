@@ -16,10 +16,24 @@ internal expect class ProcessRunner(
     timeout: Duration,
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
+    secret: ProcessSecret? = null,
   ): Int
 
-  suspend fun frames(command: List<String>): FrameStream
+  suspend fun frames(
+    command: List<String>,
+    secret: ProcessSecret? = null,
+  ): FrameStream
 }
+
+internal class ProcessSecret(
+  val variable: String,
+  val value: String,
+  private val token: String,
+) {
+  fun hiddenIn(text: String): String = text.replace(token, HIDDEN)
+}
+
+private const val HIDDEN = "***"
 
 internal interface FrameStream {
   val processId: Long?

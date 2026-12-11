@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.webcodecs.internal
 
+import dev.jordond.filmstrip.transform.internal.SHUTTER_REACH
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.webcodecs.internal.failure.CodecSite
 import dev.jordond.filmstrip.webcodecs.internal.failure.running
@@ -12,6 +13,7 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSampleSink
 import dev.jordond.filmstrip.webcodecs.internal.interop.awaitOwned
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
 internal class PulledStream<T : JsAny>(
@@ -71,6 +73,40 @@ internal class FrameSampler(
     } finally {
       frames.close()
     }
+  }
+
+  suspend fun shownAt(
+    timestampUs: Double,
+    clip: RenderedClip,
+  ): ShownFrame? {
+    val blursFrom = clip.blursFrom
+    if (blursFrom == null) return nearestAt(timestampUs, clip.trimEndUs)?.let { ShownFrame(it) }
+    val reach = SHUTTER_REACH.microseconds()
+    readAt(timestampUs, maxOf(clip.readStartUs, timestampUs - reach), clip, blursFrom) { found -> return found }
+    val shown = nearestAt(timestampUs, clip.trimEndUs) ?: return null
+    val start = referenceReachOf(shown, blursFrom)
+    readAt(shown.microsecondTimestamp, start, clip, blursFrom) { found ->
+      shown.close()
+      return found
+    }
+    return ShownFrame(shown)
+  }
+
+  private suspend inline fun readAt(
+    timestampUs: Double,
+    startUs: Double,
+    clip: RenderedClip,
+    blursFrom: Duration,
+    found: (ShownFrame) -> Unit,
+  ) {
+    val run = FrameRun.open(stream(startUs, clip.trimEndUs), startUs, blursFrom)
+    var kept: ShownFrame? = null
+    try {
+      kept = run.frameAt(timestampUs)?.takeIf(run::sawEnough)
+    } finally {
+      run.close(kept)
+    }
+    kept?.let(found)
   }
 
   /**

@@ -138,6 +138,8 @@ internal external interface WebGl2 : JsAny {
     pixels: JsAny,
   )
 
+  fun generateMipmap(target: Int)
+
   fun deleteTexture(texture: JsAny?)
 
   fun isTexture(texture: JsAny?): Boolean

@@ -110,6 +110,10 @@ internal class CoreImageChain(
         "A swap keeps the spans it already has, so it cannot change the timeline they cover. It was " +
           "${current.resolved.pictureClipDurations}, and ${resolved.pictureClipDurations} was given."
       }
+      resolved.pictureClipBlurs != current.resolved.pictureClipBlurs -> {
+        "A swap keeps the video tracks it already has, and a clip blurred along its motion lays one more than a " +
+          "sharp one."
+      }
       !current.resolved.laysSameFramesAs(resolved) -> {
         "A swap keeps the video track it already has, and a copy of this clip lays a frame a transcode leaves out."
       }
@@ -135,7 +139,7 @@ internal class CoreImageChain(
     state: ChainSnapshot,
     source: CIImage,
     time: Duration,
-  ): CIImage = drawn(state, time) { source }
+  ): CIImage = drawn(state, time) { span -> span?.let { source.rotated(it.rotationDegrees) } ?: source }
 
   internal fun drawn(
     state: ChainSnapshot,
@@ -254,7 +258,7 @@ internal class CoreImageChain(
     span: ClipSpan,
     source: CIImage,
   ): CIImage {
-    val still = span.still ?: return source.rotated(span.rotationDegrees)
+    val still = span.still ?: return source
     return stills.of(still, span.attributes.inputSize, state.encodedTransfer, state.compositionAttributes.colorSpace)
   }
 

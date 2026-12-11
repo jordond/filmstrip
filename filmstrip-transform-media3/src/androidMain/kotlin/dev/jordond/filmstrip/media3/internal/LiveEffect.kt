@@ -118,6 +118,14 @@ internal class LiveMatrixTransformation(
   )
 }
 
+internal class LiveShutter(
+  private val head: ShutterHead,
+) : LiveSlot {
+  override val effect: Effect get() = head
+
+  override fun swapTo(next: Effect): SlotSwap? = (next as? ShutterHead)?.let(head::swapTo)
+}
+
 internal class FixedSlot(
   override val effect: Effect,
 ) : LiveSlot {
@@ -129,5 +137,6 @@ internal fun liveSlotFor(effect: Effect): LiveSlot =
     is RgbMatrix -> LiveRgbMatrix(effect)
     is HdrColorMatrixEffect -> LiveHdrColorMatrix(effect)
     is MatrixTransformation -> LiveMatrixTransformation(effect)
+    is ShutterHead -> LiveShutter(effect)
     else -> FixedSlot(effect)
   }

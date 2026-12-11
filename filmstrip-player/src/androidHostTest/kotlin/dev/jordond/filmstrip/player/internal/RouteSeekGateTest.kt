@@ -259,6 +259,118 @@ class RouteSeekGateTest {
   }
 
   @Test
+  fun `a seek through references hands each one before the seek and shows only the seek's frames`() {
+    gate.seekTo(player, TARGET_MS, listOf(FIRST_MS, SECOND_MS))
+
+    handed shouldBe listOf(FIRST_MS)
+    frameOf(stream = 1) shouldBe true
+    gate.queued(RESTING_NS)
+    handed shouldBe listOf(FIRST_MS, SECOND_MS)
+    frameOf(stream = 2) shouldBe true
+    gate.queued(LATER_NS)
+    handed shouldBe listOf(FIRST_MS, SECOND_MS, TARGET_MS)
+    frameOf(stream = 3) shouldBe true
+    gate.queued(TARGET_NS)
+
+    gate.hides(RESTING_NS) shouldBe true
+    gate.hides(LATER_NS) shouldBe true
+    gate.hides(TARGET_NS) shouldBe false
+    gate.wants(gate.streamOf(LATER_NS)) shouldBe false
+    gate.wants(gate.streamOf(TARGET_NS)) shouldBe true
+  }
+
+  @Test
+  fun `a seek through a reference wants its own frames before the reference is handed`() {
+    frameOf(stream = 0) shouldBe true
+    gate.queued(RESTING_NS)
+
+    var wanted = true
+    gate.seekTo(player, TARGET_MS, listOf(FIRST_MS), onWanted = {
+      wanted = gate.wants(gate.streamOf(RESTING_NS))
+      handed shouldBe emptyList()
+    })
+
+    wanted shouldBe false
+    gate.hides(RESTING_NS) shouldBe false
+    frameOf(stream = 0) shouldBe false
+  }
+
+  @Test
+  fun `a seek through a reference to where the player rests is still handed`() {
+    gate.seekTo(player, RESTING_MS, listOf(FIRST_MS))
+
+    frameOf(stream = 1) shouldBe true
+    handed shouldBe listOf(FIRST_MS, RESTING_MS)
+    frameOf(stream = 2) shouldBe true
+  }
+
+  @Test
+  fun `a reference where the player rests goes through the nudge`() {
+    gate.seekTo(player, TARGET_MS, listOf(RESTING_MS))
+
+    frameOf(stream = 1) shouldBe false
+    frameOf(stream = 2) shouldBe true
+    frameOf(stream = 3) shouldBe true
+    handed shouldBe listOf(seekNudgeMs(RESTING_MS), RESTING_MS, TARGET_MS)
+  }
+
+  @Test
+  fun `a seek asked behind a reference drops the seek that reference was for`() {
+    gate.seekTo(player, TARGET_MS, listOf(FIRST_MS, SECOND_MS))
+    gate.seekTo(player, LATER_MS)
+
+    frameOf(stream = 1) shouldBe false
+    frameOf(stream = 2) shouldBe true
+    handed shouldBe listOf(FIRST_MS, LATER_MS)
+  }
+
+  @Test
+  fun `a reference drawn after a seek took its place stays hidden`() {
+    gate.seekTo(player, TARGET_MS, listOf(FIRST_MS))
+    frameOf(stream = 1) shouldBe true
+    gate.queued(RESTING_NS)
+
+    gate.seekTo(player, LATER_MS)
+
+    gate.hides(RESTING_NS) shouldBe true
+  }
+
+  @Test
+  fun `a seek through references waits for the seek ahead of it`() {
+    gate.seekTo(player, FIRST_MS)
+    gate.seekTo(player, TARGET_MS, listOf(SECOND_MS))
+
+    frameOf(stream = 1) shouldBe false
+    frameOf(stream = 2) shouldBe true
+    frameOf(stream = 3) shouldBe true
+    handed shouldBe listOf(FIRST_MS, SECOND_MS, TARGET_MS)
+  }
+
+  @Test
+  fun `a play behind a seek through references starts once the seek is handed`() {
+    var started = 0
+    gate.seekTo(player, TARGET_MS, listOf(FIRST_MS)) { started++ }
+
+    started shouldBe 0
+    frameOf(stream = 1)
+
+    started shouldBe 1
+    handed.last() shouldBe TARGET_MS
+  }
+
+  @Test
+  fun `a new composition drops the references that were waiting and hides nothing`() {
+    gate.seekTo(player, TARGET_MS, listOf(FIRST_MS, SECOND_MS))
+
+    gate.reset()
+
+    frameOf(stream = 1) shouldBe true
+    gate.queued(TARGET_NS)
+    gate.hides(TARGET_NS) shouldBe false
+    handed shouldBe listOf(FIRST_MS)
+  }
+
+  @Test
   fun `a new composition shows the stream it starts and drops what was waiting`() {
     gate.seekTo(player, FIRST_MS)
     gate.seekTo(player, TARGET_MS)
@@ -329,6 +441,7 @@ class RouteSeekGateTest {
   private companion object {
     const val RESTING_MS = 500L
     const val FIRST_MS = 1_000L
+    const val SECOND_MS = 1_100L
     const val TARGET_MS = 1_200L
     const val LATER_MS = 1_400L
     const val RESTING_NS = 7_000_000_000L

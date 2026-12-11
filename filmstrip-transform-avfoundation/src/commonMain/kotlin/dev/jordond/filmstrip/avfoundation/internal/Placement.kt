@@ -10,6 +10,9 @@ internal class Placement(
   val end: Duration,
   val heldFrom: Duration? = null,
   val sdColor: SdSourceColor? = null,
+  val shutterTimes: ShutterTimes? = null,
 ) {
-  fun laying(clip: ResolvedClip): Placement = Placement(clip, start, end, heldFrom, sdColor)
+  fun laying(clip: ResolvedClip): Placement = Placement(clip, start, end, heldFrom, sdColor, shutterTimes)
+
+  fun blurring(times: ShutterTimes?): Placement = Placement(clip, start, end, heldFrom, sdColor, times)
 }

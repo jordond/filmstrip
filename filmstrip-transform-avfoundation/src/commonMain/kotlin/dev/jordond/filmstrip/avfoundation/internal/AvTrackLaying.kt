@@ -116,6 +116,7 @@ internal suspend fun ResolvedTrack.layOnto(
   tail: LongRange = LongRange.EMPTY,
   copied: List<CopyRun>? = null,
   lane: Int? = null,
+  references: AVMutableCompositionTrack? = null,
 ): List<Placement> {
   val video = mediaType == AVMediaTypeVideo
   val grid = frameRate.takeIf { video && onGrid }
@@ -168,8 +169,10 @@ internal suspend fun ResolvedTrack.layOnto(
     val silentTo = if (yields && !bothVideos) minOf(to, next!!.start) else to
     if (!onTrack(placement.clip)) return@mapIndexedNotNull null
     if (lane != null) media.fillGapTo(from)
-    if (to > from) media.insertClip(placement, mediaType, assets, frameRate, slots, copy, from, to, silentTo)
-    placement
+    if (to <= from) return@mapIndexedNotNull placement
+    placement.blurring(
+      media.insertClip(placement, mediaType, assets, frameRate, slots, copy, from, to, silentTo, references),
+    )
   }
 }
 
@@ -178,6 +181,9 @@ internal val ResolvedTrack.overlapsVideos: Boolean
     clips.zipWithNext().any { (earlier, later) ->
       !earlier.isStill && !later.isStill && earlier.lane != later.lane && later.span.start < earlier.span.end()
     }
+
+internal fun ResolvedTrack.blursOn(lane: Int?): Boolean =
+  clips.any { it.shutter != null && (lane == null || it.lane == lane) }
 
 internal val ResolvedTrack.videoLanes: List<Int?>
   get() = if (overlapsVideos) listOf(0, 1) else listOf(null)
@@ -230,7 +236,8 @@ private suspend fun AVMutableCompositionTrack.insertClip(
   from: Duration,
   to: Duration,
   silentTo: Duration,
-) {
+  references: AVMutableCompositionTrack?,
+): ShutterTimes? {
   val grid = frameRate.takeIf { !slots.isEmpty() }
   val clip = placement.clip
   val at = from
@@ -248,6 +255,7 @@ private suspend fun AVMutableCompositionTrack.insertClip(
       else -> assets.of(clip.source).tracksWithMediaType(mediaType).firstOrNull() as? AVAssetTrack
     }
   val stretched = if (mediaType == AVMediaTypeAudio) assets.stretchedAudioOf(clip) else null
+  var shutterTimes: ShutterTimes? = null
   val inserted =
     when {
       still && mediaType == AVMediaTypeVideo -> {
@@ -266,7 +274,9 @@ private suspend fun AVMutableCompositionTrack.insertClip(
         false
       }
       grid != null -> {
-        insertShown(source, clip, slots, grid)
+        val blurred = references?.takeIf { clip.shutter != null }
+        blurred?.fillGapTo(from)
+        shutterTimes = insertShown(source, clip, slots, grid, blurred)
         true
       }
       copied != null -> {
@@ -280,6 +290,7 @@ private suspend fun AVMutableCompositionTrack.insertClip(
     val silent = if (grid == null) minOf(clip.outputDuration, silentTo - at).toCMTime() else length
     insertEmptyTimeRange(CMTimeRangeMake(start = at.toCMTime(), duration = silent))
   }
+  return shutterTimes
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -440,6 +451,7 @@ internal fun List<Placement>.toSpans(
       hdrTransfer = hdrTransfer,
       heldFrom = placement.heldFrom,
       sdColor = placement.sdColor,
+      shutterTimes = placement.shutterTimes,
       previewClock = previewClock,
       track = track,
       layer = layer,

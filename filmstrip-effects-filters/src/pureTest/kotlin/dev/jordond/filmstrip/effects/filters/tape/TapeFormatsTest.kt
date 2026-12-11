@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.effects.filters.tape
 import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
+import dev.jordond.filmstrip.effect.FULL_SHUTTER
 import dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.betamax.betamax
@@ -52,6 +53,22 @@ class TapeFormatsTest {
   fun `each format refuses an intensity out of range`() {
     shouldThrow<IllegalArgumentException> { Betamax(intensity = 1.5f) }
     shouldThrow<IllegalArgumentException> { Hi8(intensity = -0.1f) }
+  }
+
+  @Test
+  fun `each format refuses a motion blur out of range and takes its ends`() {
+    shouldThrow<IllegalArgumentException> { Vhs(motionBlur = 1.1f) }
+    shouldThrow<IllegalArgumentException> { Betamax(motionBlur = -0.1f) }
+    shouldThrow<IllegalArgumentException> { Hi8(motionBlur = 1.1f) }
+    Vhs(motionBlur = 0f).motionShutter() shouldBe null
+    Hi8(motionBlur = 1f).motionShutter() shouldBe FULL_SHUTTER
+  }
+
+  @Test
+  fun `every block sets the motion blur`() {
+    effectsOf { vhs { motionBlur(0.5f) } } shouldBe listOf(Vhs(motionBlur = 0.5f))
+    effectsOf { betamax { motionBlur(0.5f) } } shouldBe listOf(Betamax(motionBlur = 0.5f))
+    effectsOf { hi8 { motionBlur(0.5f) } } shouldBe listOf(Hi8(motionBlur = 0.5f))
   }
 
   @Test

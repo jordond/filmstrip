@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.effects.filters.tape
 import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effect.FULL_SHUTTER
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8
 import dev.jordond.filmstrip.effects.filters.vhs.TapeClock
@@ -21,6 +22,8 @@ import kotlin.time.Duration
  * @property clock What the pattern moves with in a preview. An export draws the same tape for either.
  * @property settle How the look eases to its intensity from another strength, or null when it is the same strength
  * throughout.
+ * @property motionBlur How far moving footage smears along its motion, from `0f` which keeps every frame sharp to `1f`
+ * for the shutter of a home video camera. Only video clips blur, and [intensity] scales it.
  */
 @Immutable
 public interface TapeLook : EffectSpec {
@@ -29,6 +32,7 @@ public interface TapeLook : EffectSpec {
   public val tracking: Tracking
   public val clock: TapeClock
   public val settle: TapeSettle?
+  public val motionBlur: Float
 
   /**
    * The strengths this look draws with when it is at [level], which every renderer reads.
@@ -42,6 +46,10 @@ public interface TapeLook : EffectSpec {
     level: Double,
     scopeStart: Duration?,
   ): TapePictureParams
+
+  @InternalFilmstripApi
+  override fun motionShutter(): Duration? =
+    (FULL_SHUTTER * (motionBlur.toDouble() * intensity)).takeIf { it.isPositive() }
 
   public companion object {
     /**

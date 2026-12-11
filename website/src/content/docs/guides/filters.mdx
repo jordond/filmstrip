@@ -36,6 +36,7 @@ Each setting in the block is a function named for it, `tape(TapeSpeed.SP)` or `s
 | `clock`     | `TapeClock.Composition` or `TapeClock.Wall`, what the pattern moves with in a preview         |
 | `settle`    | `settle(from, over, easing)`, starts the look at another strength and eases it to `intensity`  |
 | `snow`      | How far the whole frame mixes toward snow, from `0f` to `1f`. Defaults to `0f`                |
+| `motionBlur` | How far moving footage smears, from `0f` for sharp frames to `1f`. Defaults to `1f`          |
 
 `events(chance)` runs a band now and then, each one drifting down the frame and fading out over four seconds.
 `rolling(period)` runs one band, rolling from top to bottom every `period` for as long as the look is drawn unless it
@@ -52,9 +53,10 @@ clock and ignores `at`.
 A look can settle, the way a deck does when it locks onto a recording. `settle(from = 1f, over = 4.seconds)` starts
 the look at the strength `from` on the first frame of its scope and eases it to `intensity` over `over`, paced by the
 easing. Every figure of the look follows that one level together, the colour a tracking band takes included, so the look
-on any frame is the look at the strength it has there. After the settle the look is the plain one. A preview set to
-`TapeClock.Wall` draws its pattern and its band from its own clock and settles on the frame's own time, so it shows the
-same settle an export does, with a band that settles already gone.
+on any frame is the look at the strength it has there. The motion smear is the one thing that doesn't settle, and takes
+`intensity` from the first frame. After the settle the look is the plain one. A preview set to `TapeClock.Wall` draws
+its pattern and its band from its own clock and settles on the frame's own time, so it shows the same settle an export
+does, with a band that settles already gone.
 
 A settle counts from where a frame sits in its run, so it starts again each time a run starts. A look on a track settles
 on every clip of the track, and on every lap of a looping track. Put a settle that should happen once on the clip, or
@@ -93,6 +95,20 @@ clock, see [limits](/reference/limits/#filters).
 A `vhs` on the composition covers the whole frame, bars included. One on a clip or a track doesn't grade the bars, and
 picture it moves into a bar lands over the fill. It runs under any overlay at its own scope, so a caption next to it stays
 clean. A clip overlay under a composition `vhs` is part of the clip's frame by then, and is burned in with it.
+
+Phones shoot with a fast shutter, so every frame is sharp. A home camcorder held its shutter open for a sixtieth of a
+second and smeared whatever moved. `vhs` measures how the footage moves between frames and smears each one along its own
+motion by that much, before anything else is drawn on it. `motionBlur` scales the smear, and `intensity` scales it again.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="vhs-motion-blur" />
+
+Only video clips smear. Stills, overlays and the moves a `kenBurns` or a `speed` makes stay sharp, and so do the first
+frame of a clip and the first frame after a cut inside it. A slowed clip smears as far as it did when it was shot. Set it
+to `0f` for footage that came off a tape in the first place.
+
+On Android the motion is measured between the frames the edit shows, since media3 drops the others before an effect sees
+them. A 60 fps clip in a 30 fps edit still smears by a sixtieth of a second, and a clip
+sped up past three times in one stays sharp.
 
 ## Betamax
 

@@ -41,19 +41,19 @@ private suspend fun BrowserCompositor.layLayer(
       layDirect(side, compositionUs, target, weight.toFloat())
     }
     mix.beneath -> {
-      val picture = layerPicture(underFill(), side.clip, side.frame, compositionUs, rect)
+      val picture = layerPicture(underFill(), side.clip, side.frame, side.reference, compositionUs, rect)
       val cut = layerCutOf(mix, rect)
       layOnto(layerEdges().cut(picture, cut, rect, width, height), layer.weight, target)
     }
     else -> {
       val colour = mix.color?.let { transitionColourOf(it, hdrTransfer != null) }
-      val later = layerPicture(underFill(), side.clip, side.frame, compositionUs, rect)
+      val later = layerPicture(underFill(), side.clip, side.frame, side.reference, compositionUs, rect)
       val earlier =
         if (colour != null) {
           later
         } else {
           val behind = checkNotNull(side.partner) { "A transition between two layer clips needs the other frame." }
-          layerPicture(secondUnderFill(), behind.clip, behind.frame, compositionUs, rect)
+          layerPicture(secondUnderFill(), behind.clip, behind.frame, behind.reference, compositionUs, rect)
         }
       val geometry =
         edgeGeometryOf(mix.kind, mix.progress, rect.width, rect.height, rect.left, height - rect.bottom)
@@ -72,14 +72,14 @@ private suspend fun BrowserCompositor.layDirect(
   val scissor = side.layer.scissor
   if (clip.passesUnderFill.isEmpty()) {
     uploadClip(clip)
-    val source = pictureOf(clip, side.frame, compositionUs)
+    val source = pictureOf(clip, side.frame, side.reference, compositionUs)
     gl.bindFramebuffer(GL_FRAMEBUFFER, target)
     gl.useProgram(program)
     gl.uniform1f(opacity, weight)
     scissored(scissor) { drawPicture(clip, source, compositionUs) }
     gl.uniform1f(opacity, 1f)
   } else {
-    layOnto(layerPicture(underFill(), clip, side.frame, compositionUs, scissor), weight, target)
+    layOnto(layerPicture(underFill(), clip, side.frame, side.reference, compositionUs, scissor), weight, target)
   }
 }
 
@@ -87,11 +87,12 @@ private suspend fun BrowserCompositor.layerPicture(
   stage: UnderFillStage,
   clip: RenderedClip,
   frame: VideoSample,
+  reference: VideoSample?,
   compositionUs: Double,
   scissor: PixelRect,
 ): JsAny {
   uploadClip(clip)
-  val source = pictureOf(clip, frame, compositionUs)
+  val source = pictureOf(clip, frame, reference, compositionUs)
   stage.open(width, height, clearColor)
   scissored(scissor) { drawPicture(clip, source, compositionUs) }
   if (clip.passesUnderFill.isEmpty()) return stage.picture(width, height)
