@@ -9,22 +9,24 @@ import android.os.SystemClock
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.internal.webmAlphaDecoderOf
+import dev.jordond.filmstrip.internal.alphaDecoderOf
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import java.io.IOException
+import java.nio.ByteBuffer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 @UnstableApi
-internal class WebmAlphaPlanes(
+internal class AlphaPlanes(
   dataSources: DataSource.Factory,
   uri: Uri,
-  private val codec: CodecKind,
+  private val samples: AlphaSamples,
   private val description: String,
 ) : AlphaPlaneSource {
-  private val demux = WebmAlphaDemux(dataSources, uri, codec, description)
-  private val join = AlphaPlaneJoin(demux, ::decode, { decoder?.flush() }, ::opaque)
+  private val demux = AlphaDemux(dataSources, uri, samples, description)
+  private val decoding = Decoding()
+  private val join = AlphaPlaneJoin(demux, decoding, samples.reorder, ::opaque)
   private var decoder: MediaCodec? = null
   private var width = 0
   private var height = 0
@@ -49,44 +51,63 @@ internal class WebmAlphaPlanes(
     return AlphaPlane(width, height, timeUs, opaqueCodes)
   }
 
-  private fun decode(payload: AlphaPayload): AlphaPlane {
-    val bytes = checkNotNull(payload.bytes)
-    val codecInstance = decoder ?: openDecoder()
-    val deadline = SystemClock.elapsedRealtime() + ALPHA_PLANE_DEADLINE.inWholeMilliseconds
-    val inputIndex = awaitInput(codecInstance, deadline)
-    val buffer = checkNotNull(codecInstance.getInputBuffer(inputIndex))
-    if (bytes.size > buffer.capacity()) fail("has an alpha frame of ${bytes.size} bytes past its decoder's input")
-    buffer.clear()
-    buffer.put(bytes)
-    codecInstance.queueInputBuffer(inputIndex, 0, bytes.size, payload.timeUs, 0)
-    return awaitOutput(codecInstance, payload.timeUs, deadline)
-  }
+  private inner class Decoding : AlphaDecoder {
+    private var deadline = 0L
 
-  private fun awaitInput(
-    instance: MediaCodec,
-    deadline: Long,
-  ): Int {
-    while (SystemClock.elapsedRealtime() < deadline) {
+    override var drained = false
+      private set
+
+    override fun arm() {
+      deadline = SystemClock.elapsedRealtime() + ALPHA_PLANE_DEADLINE.inWholeMilliseconds
+    }
+
+    override fun offer(payload: AlphaPayload): Boolean {
+      val bytes = checkNotNull(payload.bytes)
+      val instance = decoder ?: openDecoder()
+      val index = inputOf(instance) ?: return false
+      val buffer = checkNotNull(instance.getInputBuffer(index))
+      if (bytes.size > buffer.capacity()) fail("has an alpha frame of ${bytes.size} bytes past its decoder's input")
+      buffer.clear()
+      buffer.put(bytes)
+      instance.queueInputBuffer(index, 0, bytes.size, payload.timeUs, 0)
+      return true
+    }
+
+    override fun end(): Boolean {
+      val instance = checkNotNull(decoder)
+      val index = inputOf(instance) ?: return false
+      instance.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+      return true
+    }
+
+    override fun take(): AlphaPlane? {
+      val instance = checkNotNull(decoder)
+      val info = MediaCodec.BufferInfo()
+      val index = instance.dequeueOutputBuffer(info, POLL_US)
+      if (index < 0) {
+        if (isLate()) fail("did not decode an alpha frame within $ALPHA_PLANE_DEADLINE")
+        return null
+      }
+      if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) drained = true
+      val plane = if (info.size > 0) instance.readPlane(index, info.presentationTimeUs) else null
+      instance.releaseOutputBuffer(index, false)
+      if (plane != null) arm()
+      return plane
+    }
+
+    override fun flush() {
+      decoder?.flush()
+      drained = false
+    }
+
+    private fun inputOf(instance: MediaCodec): Int? {
       val index = instance.dequeueInputBuffer(POLL_US)
       if (index >= 0) return index
+      if (isLate()) fail("did not accept an alpha frame within $ALPHA_PLANE_DEADLINE")
+      return null
     }
-    fail("did not accept an alpha frame within $ALPHA_PLANE_DEADLINE")
-  }
 
-  private fun awaitOutput(
-    instance: MediaCodec,
-    timeUs: Long,
-    deadline: Long,
-  ): AlphaPlane {
-    val info = MediaCodec.BufferInfo()
-    while (SystemClock.elapsedRealtime() < deadline) {
-      val index = instance.dequeueOutputBuffer(info, POLL_US)
-      if (index < 0) continue
-      val plane = instance.readPlane(index, info.presentationTimeUs)
-      instance.releaseOutputBuffer(index, false)
-      if (plane != null && info.presentationTimeUs == timeUs) return plane
-    }
-    fail("did not decode an alpha frame within $ALPHA_PLANE_DEADLINE")
+    private fun isLate(): Boolean = SystemClock.elapsedRealtime() >= deadline
   }
 
   private fun MediaCodec.readPlane(
@@ -114,11 +135,19 @@ internal class WebmAlphaPlanes(
     }
   }
 
-  private val mime: String get() = if (codec == CodecKind.Vp9) VP9_MIME else VP8_MIME
+  private val codec: CodecKind get() = samples.codec
+
+  private val mime: String
+    get() =
+      when (codec) {
+        CodecKind.Hevc -> MediaFormat.MIMETYPE_VIDEO_HEVC
+        CodecKind.Vp9 -> VP9_MIME
+        else -> VP8_MIME
+      }
 
   private fun takeFrameSize(): String {
     val format = demux.videoFormat ?: fail("has no video format")
-    val name = webmAlphaDecoderOf(codec) ?: fail("has no software decoder for its alpha")
+    val name = alphaDecoderOf(codec) ?: fail("has no software decoder for its alpha")
     if (!decoderTakes(name, format.width, format.height)) {
       fail("has a ${format.width}x${format.height} frame its alpha decoder $name does not take")
     }
@@ -142,10 +171,14 @@ internal class WebmAlphaPlanes(
   private fun openDecoder(): MediaCodec {
     demux.peek()
     val name = takeFrameSize()
+    val format = checkNotNull(demux.videoFormat)
+    val sets = samples.setsOf(format)
+    if (sets == null && codec == CodecKind.Hevc) fail("has no alpha layer its decoder takes")
     val media =
       MediaFormat.createVideoFormat(mime, width, height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
         setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, alphaPayloadLimit(width, height).toInt())
+        sets?.let { setByteBuffer("csd-0", ByteBuffer.wrap(it)) }
       }
     val instance =
       try {

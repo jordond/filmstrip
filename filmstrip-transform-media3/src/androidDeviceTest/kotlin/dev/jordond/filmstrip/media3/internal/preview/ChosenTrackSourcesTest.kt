@@ -8,6 +8,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.transformer.CompositionPlayer
 import com.google.common.base.Supplier
 import dev.jordond.filmstrip.media3.Media3ExportProbe
+import dev.jordond.filmstrip.media3.internal.bounds.BaseLayerExtractors
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
@@ -99,6 +100,9 @@ class ChosenTrackSourcesTest {
         }
         value is Number || value is Boolean || value is String || value is Enum<*> -> {
           settings[path] = value.toString()
+        }
+        value is BaseLayerExtractors -> {
+          walk(value.extractors, path, depth)
         }
         value is Map<*, *> -> {
           settings[path] = "map of ${value.size}"

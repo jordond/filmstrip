@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.color.CodestreamSignal
 import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
@@ -20,6 +21,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.displaySizeOf
+import dev.jordond.filmstrip.media.hevcAlphaSets
 import dev.jordond.filmstrip.media.movieDurationOf
 import dev.jordond.filmstrip.media.probeSolid
 import dev.jordond.filmstrip.media.trackCodecOf
@@ -241,12 +243,18 @@ internal actual class PlatformProber actual constructor() {
             bitrate =
               video?.int(MediaFormat.KEY_BIT_RATE)?.toLong()?.let(::Bitrate)
                 ?: long(MediaMetadataRetriever.METADATA_KEY_BITRATE)?.let(::Bitrate),
-            hasAlpha = headers.alpha != null && webmAlphaDecoderOf(headers.alpha) != null,
+            hasAlpha = (headers.alpha ?: video?.layeredAlpha())?.let(::alphaDecoderOf) != null,
           )
         },
       audioTracks = if (hasAudio) audioTracksOf(tracks?.audio.orEmpty(), headers) else emptyList(),
       isExportable = true,
     )
+  }
+
+  private fun MediaFormat.layeredAlpha(): CodecKind? {
+    if (!string(MediaFormat.KEY_MIME).equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true)) return null
+    val sets = getByteBuffer(CODEC_SETS)?.bytes() ?: return null
+    return CodecKind.Hevc.takeIf { hevcAlphaSets(sets) != null }
   }
 
   private fun CodestreamSignal.colorSpace(): ColorSpace? {

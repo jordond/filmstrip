@@ -15,22 +15,37 @@ internal fun splitAnnexB(
   to: Int = data.size,
 ): List<NalUnit> {
   val units = ArrayList<NalUnit>()
+  forEachAnnexBUnit(data, from, to) { start, end -> units += NalUnit(start, end) }
+  return units
+}
+
+internal inline fun forEachAnnexBUnit(
+  data: ByteArray,
+  from: Int = 0,
+  to: Int = data.size,
+  visit: (start: Int, end: Int) -> Unit,
+) {
   var begin = -1
   var i = from
   while (i + 2 < to) {
     if (data[i].toInt() == 0 && data[i + 1].toInt() == 0 && data[i + 2].toInt() == 1) {
-      if (begin >= 0) units += NalUnit(begin, trimmedEnd(data, begin, i))
+      if (begin >= 0) {
+        val end = trimmedEnd(data, begin, i)
+        if (end > begin) visit(begin, end)
+      }
       begin = i + 3
       i += 3
     } else {
       i++
     }
   }
-  if (begin >= 0) units += NalUnit(begin, trimmedEnd(data, begin, to))
-  return units.filter { it.end > it.start }
+  if (begin >= 0) {
+    val end = trimmedEnd(data, begin, to)
+    if (end > begin) visit(begin, end)
+  }
 }
 
-private fun trimmedEnd(
+internal fun trimmedEnd(
   data: ByteArray,
   begin: Int,
   end: Int,

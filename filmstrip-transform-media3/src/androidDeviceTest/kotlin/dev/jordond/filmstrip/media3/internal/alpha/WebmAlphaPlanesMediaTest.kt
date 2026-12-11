@@ -71,13 +71,13 @@ class WebmAlphaPlanesMediaTest {
     name: String,
     clip: String,
     codec: CodecKind,
-  ): WebmAlphaPlanes {
+  ): AlphaPlanes {
     val file = File(context.cacheDir, name).apply { writeBytes(Base64.decode(clip)) }
 
-    return WebmAlphaPlanes(DefaultDataSource.Factory(context), Uri.fromFile(file), codec, name)
+    return AlphaPlanes(DefaultDataSource.Factory(context), Uri.fromFile(file), WebmAlphaSamples(codec), name)
   }
 
-  private inline fun <T> WebmAlphaPlanes.use(block: (WebmAlphaPlanes) -> T): T =
+  private inline fun <T> AlphaPlanes.use(block: (AlphaPlanes) -> T): T =
     try {
       block(this)
     } finally {

@@ -49,7 +49,12 @@ class AlphaJoinHeadMediaTest {
       File(targetContext.cacheDir, "join-ramp9.webm").apply { writeBytes(Base64.decode(WebmAlphaClips.RAMP_VP9)) }
     val head =
       AlphaJoinHead({ it }) { opened ->
-        WebmAlphaPlanes(DefaultDataSource.Factory(opened), Uri.fromFile(file), CodecKind.Vp9, "join-ramp9.webm")
+        AlphaPlanes(
+          DefaultDataSource.Factory(opened),
+          Uri.fromFile(file),
+          WebmAlphaSamples(CodecKind.Vp9),
+          "join-ramp9.webm",
+        )
       }
 
     for (frame in listOf(0, 7, 22, 3)) {

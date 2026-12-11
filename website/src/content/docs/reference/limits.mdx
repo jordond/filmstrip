@@ -134,9 +134,10 @@ A source with transparent pixels draws over the fill, solid or blurred, even whe
 reports `hasAlpha` only for alpha its backend keeps, and a source whose alpha a backend drops is treated as opaque. On
 Apple that is read from the track's format, not from whether the device can decode it.
 
-- Android keeps the alpha of a VP8 or VP9 WebM tagged `alpha_mode`, 8-bit, by decoding the alpha channel with the
-  platform's software decoder beside the colour. Its decoders hand back no frames for HEVC with alpha, so such a clip is
-  refused as `SourceUnreadable`. A PNG or WebP still keeps its alpha.
+- Android keeps the 8-bit alpha of a VP8 or VP9 WebM tagged `alpha_mode`, and of an HEVC clip with an alpha layer, by
+  decoding it with the platform's software decoder beside the colour. An HEVC alpha layer reads as opaque when it is
+  deeper than 8 bits, does not run from 0 to 255, or is written in HEVC's multilayer syntax. A PNG or WebP still keeps
+  its alpha.
 - ffmpeg decodes a VP8 or VP9 WebM tagged `alpha_mode` through `libvpx` or `libvpx-vp9`, which keep its alpha. A build
   without that decoder reads the clip as opaque. libvpx carries 8-bit alpha only. ProRes 4444 and other formats whose
   pixel format has an alpha plane keep it.

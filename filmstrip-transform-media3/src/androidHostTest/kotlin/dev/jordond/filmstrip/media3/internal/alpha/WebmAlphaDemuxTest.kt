@@ -202,10 +202,15 @@ class WebmAlphaDemuxTest {
   private fun demux(
     bytes: ByteArray,
     codec: CodecKind,
-  ): WebmAlphaDemux =
-    WebmAlphaDemux(DataSource.Factory { ByteArrayDataSource(bytes) }, mockk<Uri>(relaxed = true), codec, SOURCE)
+  ): AlphaDemux =
+    AlphaDemux(
+      DataSource.Factory { ByteArrayDataSource(bytes) },
+      mockk<Uri>(relaxed = true),
+      WebmAlphaSamples(codec),
+      SOURCE,
+    )
 
-  private fun drain(demux: WebmAlphaDemux): List<AlphaPayload> = generateSequence { demux.next() }.toList()
+  private fun drain(demux: AlphaDemux): List<AlphaPayload> = generateSequence { demux.next() }.toList()
 
   private companion object {
     val BLOCK_ADD_ID = 0xEE.toByte()

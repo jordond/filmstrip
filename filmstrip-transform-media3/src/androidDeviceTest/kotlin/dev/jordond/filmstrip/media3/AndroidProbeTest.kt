@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.platformProber
+import dev.jordond.filmstrip.internal.undecodableSource
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FormatHint
@@ -14,15 +15,18 @@ import dev.jordond.filmstrip.media.NEUTRAL_CONTAINER_EXTENSION
 import dev.jordond.filmstrip.media.PixelAspect
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.containerExtensionOf
+import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.displaySizeOf
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.test.HevcAlphaClips
 import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.ThreeAudio
 import dev.jordond.filmstrip.test.ThreeAudioGapped
 import dev.jordond.filmstrip.test.ThreeAudioMatroska
 import dev.jordond.filmstrip.test.ThreeAudioTs
+import dev.jordond.filmstrip.test.UnreadableCase
 import dev.jordond.filmstrip.test.WebmAlphaClips
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -199,6 +203,40 @@ class AndroidProbeTest {
       }
       withClue("the platform decodes its alpha") { info.video?.hasAlpha shouldBe true }
     }
+
+  @Test
+  fun readsAnHevcClipWithAnAlphaLayer() =
+    runTest(timeout = TIMEOUT) {
+      for ((name, clip) in listOf("half" to HevcAlphaClips.HALF, "ramp" to HevcAlphaClips.RAMP)) {
+        val info = probe.infoOf(layered(name, Base64.decode(clip)))
+
+        withClue("the $name clip's codec") {
+          info.video
+            .shouldNotBeNull()
+            .codec.kind shouldBe CodecKind.Hevc
+        }
+        withClue("the $name clip's alpha") { info.video?.hasAlpha shouldBe true }
+      }
+      withClue("an HEVC clip of one layer") { infoOf(HDR_CLIP).video?.hasAlpha shouldBe false }
+    }
+
+  @Test
+  fun refusesAnHevcClipWithAnAlphaLayerThatDoesNotDecode() =
+    runTest(timeout = TIMEOUT) {
+      val garbled = UnreadableCase.GarbledMdat.bytesFrom(Base64.decode(HevcAlphaClips.RAMP)).shouldNotBeNull()
+      val source = layered("garbled", garbled)
+
+      val failure = platformProber().probe(source).shouldBeInstanceOf<ProbeResult.Failure>()
+      failure.error.message shouldBe undecodableSource(source.describe()).message
+    }
+
+  private fun layered(
+    name: String,
+    bytes: ByteArray,
+  ): MediaSource {
+    val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+    return MediaSource.ofPath(File(cache, "layered-$name.mov").apply { writeBytes(bytes) }.path)
+  }
 
   private suspend fun infoOf(name: String): MediaInfo = probe.infoOf(probe.fixture(name))
 

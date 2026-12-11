@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.player.contractRoutes
 import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailPlanner
 import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailSource
 import dev.jordond.filmstrip.player.toMedia3PreviewOnDeviceRoute
+import dev.jordond.filmstrip.test.HevcAlphaClips
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.WebmAlphaClips
 import dev.jordond.filmstrip.test.writeAtomically
@@ -50,73 +51,96 @@ import kotlin.time.Duration.Companion.milliseconds
 @OptIn(ExperimentalEncodingApi::class)
 class AndroidSourceAlphaPreviewMediaTest {
   @Test
-  fun aVp9WebmOverASolidFillReadsBackItsRampAlpha() =
-    contractTest { scope ->
-      val source = ramp()
-      for ((position, frame) in listOf(300.milliseconds to 3, 1400.milliseconds to 14, 600.milliseconds to 6)) {
-        val black = readAt(scope, source, BLACK, position)
-        val white = readAt(scope, source, WHITE, position)
-        for ((row, alpha) in listOf(
-          TOP_ROW to WebmAlphaClips.alphaAt(frame),
-          BOTTOM_ROW to WebmAlphaClips.bottomAlphaAt(frame),
-        )) {
-          val read = (0..2).map { white.channelAt(row, it) - black.channelAt(row, it) }.average()
-          val expected = blendOverFill(0, alpha, WHITE_CODE) - blendOverFill(0, alpha, 0)
-          withClue("at $position, row $row, read $read, expected $expected") {
-            abs(read - expected) shouldBeLessThanOrEqual RAMP_ALPHA_CODES
-          }
+  fun aVp9WebmOverASolidFillReadsBackItsRampAlpha() = contractTest { scope -> assertReadsBack(scope, ramp()) }
+
+  @Test
+  fun aLayeredHevcClipOverASolidFillReadsBackItsRampAlpha() =
+    contractTest { scope -> assertReadsBack(scope, hevcRamp()) }
+
+  private suspend fun assertReadsBack(
+    scope: CoroutineScope,
+    source: MediaSource,
+  ) {
+    for ((position, frame) in listOf(300.milliseconds to 3, 1400.milliseconds to 14, 600.milliseconds to 6)) {
+      val black = readAt(scope, source, BLACK, position)
+      val white = readAt(scope, source, WHITE, position)
+      for ((row, alpha) in listOf(
+        TOP_ROW to WebmAlphaClips.alphaAt(frame),
+        BOTTOM_ROW to WebmAlphaClips.bottomAlphaAt(frame),
+      )) {
+        val read = (0..2).map { white.channelAt(row, it) - black.channelAt(row, it) }.average()
+        val expected = blendOverFill(0, alpha, WHITE_CODE) - blendOverFill(0, alpha, 0)
+        withClue("at $position, row $row, read $read, expected $expected") {
+          abs(read - expected) shouldBeLessThanOrEqual RAMP_ALPHA_CODES
         }
       }
     }
+  }
 
   @Test
   fun aVp9WebmOnAHeldSlotPastHalfwayReadsBackTheFrameItHoldsNotTheNext() =
-    contractTest { scope ->
-      val slowed = Clip(ramp(), speed = ClipSpeed.Constant(HELD_SPEED))
-      val times = List(WebmAlphaClips.RAMP_FRAMES) { FRAME_STEP * it }
-      for (position in listOf(760.milliseconds, 1160.milliseconds)) {
-        val slotTime = outputSlotTime(outputSlotOf(position, THIRTY), THIRTY)
-        val frame = checkNotNull(nearestSourceFrame(times, slotTime * HELD_SPEED))
-        val black = readAt(scope, slowed, BLACK, position, THIRTY)
-        val white = readAt(scope, slowed, WHITE, position, THIRTY)
-        for ((row, alpha) in listOf(
-          TOP_ROW to WebmAlphaClips.alphaAt(frame),
-          BOTTOM_ROW to WebmAlphaClips.bottomAlphaAt(frame),
-        )) {
-          val read = (0..2).map { white.channelAt(row, it) - black.channelAt(row, it) }.average()
-          val expected = blendOverFill(0, alpha, WHITE_CODE) - blendOverFill(0, alpha, 0)
-          withClue("at $position, row $row, read $read, expected $expected") {
-            abs(read - expected) shouldBeLessThanOrEqual RAMP_ALPHA_CODES
-          }
-        }
-      }
-    }
+    contractTest { scope -> assertHeldSlot(scope, ramp()) }
 
   @Test
-  fun aVp9WebmThumbnailReadsItsRampAlpha() =
-    contractTest { scope ->
-      val source: ThumbnailSource =
-        Media3ThumbnailSource(
-          scope = scope,
-          context = contractContext(),
-          planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
-        )
-      val clip = Clip(ramp())
-      for ((position, frame) in listOf(400.milliseconds to 4, 1800.milliseconds to 18)) {
-        val black = source.awaitThumbnail(thumbnailOf(clip, BLACK, position))
-        val white = source.awaitThumbnail(thumbnailOf(clip, WHITE, position))
-        for ((row, alpha) in listOf(
-          TOP_ROW to WebmAlphaClips.alphaAt(frame),
-          BOTTOM_ROW to WebmAlphaClips.bottomAlphaAt(frame),
-        )) {
-          val read = (0..2).map { white.channelAt(row, it) - black.channelAt(row, it) }.average()
-          val expected = blendOverFill(0, alpha, WHITE_CODE) - blendOverFill(0, alpha, 0)
-          withClue("thumbnail at $position, row $row, read $read, expected $expected") {
-            abs(read - expected) shouldBeLessThanOrEqual RAMP_ALPHA_CODES
-          }
+  fun aLayeredHevcClipOnAHeldSlotPastHalfwayReadsBackTheFrameItHoldsNotTheNext() =
+    contractTest { scope -> assertHeldSlot(scope, hevcRamp()) }
+
+  private suspend fun assertHeldSlot(
+    scope: CoroutineScope,
+    source: MediaSource,
+  ) {
+    val slowed = Clip(source, speed = ClipSpeed.Constant(HELD_SPEED))
+    val times = List(WebmAlphaClips.RAMP_FRAMES) { FRAME_STEP * it }
+    for (position in listOf(760.milliseconds, 1160.milliseconds)) {
+      val slotTime = outputSlotTime(outputSlotOf(position, THIRTY), THIRTY)
+      val frame = checkNotNull(nearestSourceFrame(times, slotTime * HELD_SPEED))
+      val black = readAt(scope, slowed, BLACK, position, THIRTY)
+      val white = readAt(scope, slowed, WHITE, position, THIRTY)
+      for ((row, alpha) in listOf(
+        TOP_ROW to WebmAlphaClips.alphaAt(frame),
+        BOTTOM_ROW to WebmAlphaClips.bottomAlphaAt(frame),
+      )) {
+        val read = (0..2).map { white.channelAt(row, it) - black.channelAt(row, it) }.average()
+        val expected = blendOverFill(0, alpha, WHITE_CODE) - blendOverFill(0, alpha, 0)
+        withClue("at $position, row $row, read $read, expected $expected") {
+          abs(read - expected) shouldBeLessThanOrEqual RAMP_ALPHA_CODES
         }
       }
     }
+  }
+
+  @Test
+  fun aVp9WebmThumbnailReadsItsRampAlpha() = contractTest { scope -> assertThumbnail(scope, ramp()) }
+
+  @Test
+  fun aLayeredHevcClipThumbnailReadsItsRampAlpha() = contractTest { scope -> assertThumbnail(scope, hevcRamp()) }
+
+  private suspend fun assertThumbnail(
+    scope: CoroutineScope,
+    source: MediaSource,
+  ) {
+    val thumbnails: ThumbnailSource =
+      Media3ThumbnailSource(
+        scope = scope,
+        context = contractContext(),
+        planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+      )
+    val clip = Clip(source)
+    for ((position, frame) in listOf(400.milliseconds to 4, 1800.milliseconds to 18)) {
+      val black = thumbnails.awaitThumbnail(thumbnailOf(clip, BLACK, position))
+      val white = thumbnails.awaitThumbnail(thumbnailOf(clip, WHITE, position))
+      for ((row, alpha) in listOf(
+        TOP_ROW to WebmAlphaClips.alphaAt(frame),
+        BOTTOM_ROW to WebmAlphaClips.bottomAlphaAt(frame),
+      )) {
+        val read = (0..2).map { white.channelAt(row, it) - black.channelAt(row, it) }.average()
+        val expected = blendOverFill(0, alpha, WHITE_CODE) - blendOverFill(0, alpha, 0)
+        withClue("thumbnail at $position, row $row, read $read, expected $expected") {
+          abs(read - expected) shouldBeLessThanOrEqual RAMP_ALPHA_CODES
+        }
+      }
+    }
+  }
 
   private fun thumbnailOf(
     clip: Clip,
@@ -154,9 +178,16 @@ class AndroidSourceAlphaPreviewMediaTest {
     channel: Int,
   ): Int = pixels[((size.height * row).toInt() * size.width + size.width / 2) * CHANNELS + channel].toInt() and BYTE
 
-  private fun ramp(): MediaSource {
-    val file = File(contractContext().cacheDir, "preview-ramp-vp9.webm")
-    file.writeAtomically { it.write(Base64.decode(WebmAlphaClips.RAMP_VP9)) }
+  private fun ramp(): MediaSource = written("preview-ramp-vp9.webm", WebmAlphaClips.RAMP_VP9)
+
+  private fun hevcRamp(): MediaSource = written("preview-ramp-hevc.mov", HevcAlphaClips.RAMP)
+
+  private fun written(
+    name: String,
+    encoded: String,
+  ): MediaSource {
+    val file = File(contractContext().cacheDir, name)
+    file.writeAtomically { it.write(Base64.decode(encoded)) }
     return MediaSource.ofPath(file.path)
   }
 

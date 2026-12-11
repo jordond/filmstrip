@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.media3.internal.still.decodeStill
 import dev.jordond.filmstrip.test.AlphaStills
+import dev.jordond.filmstrip.test.HevcAlphaClips
 import dev.jordond.filmstrip.test.WebmAlphaClips
 import dev.jordond.filmstrip.test.writeAtomically
 import dev.jordond.filmstrip.transform.internal.geometry.blendOverFill
@@ -213,20 +214,84 @@ class AndroidSourceAlphaMediaTest {
   @Test
   fun aVp9WebmOverABlurredFillPutsItsFrameAlphaIntoTheCover() =
     runTest(timeout = TIMEOUT) {
-      val clips = listOf(Clip(ramp("ramp-vp9.webm", WebmAlphaClips.RAMP_VP9)))
-      val exported = probe.export(Composition(listOf(Track(clips)), fill = Fill.Blurred(radius = RADIUS, dim = 0f)))
-
-      val early = probe.frame(exported, 200.milliseconds)
-      val late = probe.frame(exported, 2200.milliseconds)
-      val row = (early.height * NEAR_BOUNDARY_ROW).toInt()
-
-      withClue("the cover has to follow the alpha of the frame under it") {
-        Color.red(
-          late.getPixel(late.width / 2, row),
-        ) - Color.red(early.getPixel(early.width / 2, row)) shouldBeGreaterThan
-          MIN_COVER_GAP * 2
-      }
+      assertCoverFollowsAlpha(ramp("ramp-vp9.webm", WebmAlphaClips.RAMP_VP9))
     }
+
+  private suspend fun assertCoverFollowsAlpha(source: MediaSource) {
+    val clips = listOf(Clip(source))
+    val exported = probe.export(Composition(listOf(Track(clips)), fill = Fill.Blurred(radius = RADIUS, dim = 0f)))
+
+    val early = probe.frame(exported, 200.milliseconds)
+    val late = probe.frame(exported, 2200.milliseconds)
+    val row = (early.height * NEAR_BOUNDARY_ROW).toInt()
+
+    withClue("the cover has to follow the alpha of the frame under it") {
+      Color.red(
+        late.getPixel(late.width / 2, row),
+      ) - Color.red(early.getPixel(early.width / 2, row)) shouldBeGreaterThan
+        MIN_COVER_GAP * 2
+    }
+  }
+
+  @Test
+  fun aLayeredHevcClipOverASolidFillReadsItsRampAlphaAtEveryStop() =
+    runTest(timeout = TIMEOUT) {
+      assertRamp(
+        listOf(Clip(hevcRamp())),
+        listOf(
+          Stop(Duration.ZERO, 0),
+          Stop(200.milliseconds, 2),
+          Stop(700.milliseconds, 7),
+          Stop(2200.milliseconds, 22),
+          Stop(2900.milliseconds, 29),
+        ),
+      )
+    }
+
+  @Test
+  fun aLayeredHevcClipSecondInASequenceReadsItsOwnRamp() =
+    runTest(timeout = TIMEOUT) {
+      val source = hevcRamp()
+
+      assertRamp(
+        listOf(Clip(source), Clip(source)),
+        listOf(Stop(RAMP_LENGTH + 300.milliseconds, 3), Stop(RAMP_LENGTH + 1400.milliseconds, 14)),
+      )
+    }
+
+  @Test
+  fun aLayeredHevcClipTrimmedOffAKeyFrameReadsTheRampFromTheTrim() =
+    runTest(timeout = TIMEOUT) {
+      val clip = Clip(hevcRamp(), TimeRange.of(530.milliseconds, RAMP_LENGTH))
+
+      assertRamp(listOf(clip), listOf(Stop(200.milliseconds, 7), Stop(1000.milliseconds, 15)))
+    }
+
+  @Test
+  fun aLayeredHevcClipAtDoubleSpeedReadsTheRampAtTwiceThePace() =
+    runTest(timeout = TIMEOUT) {
+      val clip = Clip(hevcRamp(), speed = ClipSpeed.Constant(2.0))
+
+      assertRamp(listOf(clip), listOf(Stop(300.milliseconds, 6), Stop(1000.milliseconds, 20)))
+    }
+
+  @Test
+  fun aLayeredHevcClipOnALoopPassReadsItsRampFromTheStartOfThePass() =
+    runTest(timeout = TIMEOUT) {
+      assertRamp(
+        listOf(Clip(hevcRamp())),
+        listOf(Stop(RAMP_LENGTH + 700.milliseconds, 7), Stop(RAMP_LENGTH + 1400.milliseconds, 14)),
+        looping = true,
+      )
+    }
+
+  @Test
+  fun aLayeredHevcClipOverABlurredFillPutsItsFrameAlphaIntoTheCover() =
+    runTest(timeout = TIMEOUT) {
+      assertCoverFollowsAlpha(hevcRamp())
+    }
+
+  private fun hevcRamp(): MediaSource = ramp("ramp-hevc.mov", HevcAlphaClips.RAMP)
 
   private class Stop(
     val at: Duration,

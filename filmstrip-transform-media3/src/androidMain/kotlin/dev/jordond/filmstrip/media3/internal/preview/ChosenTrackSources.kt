@@ -22,6 +22,7 @@ import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.extractor.ts.AdtsExtractor
 import com.google.common.base.Supplier
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.media3.internal.bounds.BaseLayerExtractors
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
 import dev.jordond.filmstrip.media3.internal.bounds.chosenTracks
 
@@ -170,7 +171,8 @@ internal fun playerFactory(
     DefaultExtractorsFactory()
       .setAdtsExtractorFlags(AdtsExtractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING)
       .setAmrExtractorFlags(AmrExtractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING)
-  val narrowed = chosen?.let { ChosenTrackExtractors(extractors, it) } ?: extractors
+  val pictures = BaseLayerExtractors(extractors)
+  val narrowed = chosen?.let { ChosenTrackExtractors(pictures, it) } ?: pictures
   return DefaultMediaSourceFactory(context, narrowed).setEnableClippingInMediaPeriod(true)
 }
 

@@ -25,6 +25,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.encoder.carriesVpcC
 import dev.jordond.filmstrip.media3.internal.encoder.vp9CodecPrivateOf
 import dev.jordond.filmstrip.media3.internal.encoder.vp9MatroskaPrivateOf
+import dev.jordond.filmstrip.media3.internal.preview.playerFactory
 import dev.jordond.filmstrip.media3.internal.still.StillBitmapLoader
 import dev.jordond.filmstrip.media3.internal.still.StillLimits
 
@@ -73,8 +74,9 @@ internal class ChosenTrackAssetLoaderFactory(
     val chosen =
       editedMediaItem.mediaItem.chosenTracks
         ?: return fallback.createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
+    val sources = if (copy == null) playerFactory(context, null) else null
     return ExoPlayerAssetLoader
-      .Factory(context, decoders, Clock.DEFAULT, null, { ChosenTrackSelector(it, chosen) }, null, null)
+      .Factory(context, decoders, Clock.DEFAULT, sources, { ChosenTrackSelector(it, chosen) }, null, null)
       .createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
   }
 }

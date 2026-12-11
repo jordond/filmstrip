@@ -26,8 +26,8 @@ internal fun ResolvedClip.alphaJoinHead(
   val description = source.describe()
 
   return AlphaJoinHead({ alphaSourceTimeUs(it, clock, opens) }) { context ->
-    WebmAlphaPlanes(DefaultDataSource.Factory(context), uri, codec, description)
+    AlphaPlanes(DefaultDataSource.Factory(context), uri, alphaSamplesOf(codec), description)
   }
 }
 
-private val ALPHA_PLANE_CODECS = setOf(CodecKind.Vp8, CodecKind.Vp9)
+private val ALPHA_PLANE_CODECS = setOf(CodecKind.Vp8, CodecKind.Vp9, CodecKind.Hevc)

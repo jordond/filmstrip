@@ -15,8 +15,6 @@ import androidx.media3.extractor.PositionHolder
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.TrackOutput
 import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.media.CodecKind
-import dev.jordond.filmstrip.media.alphaPayloadIsKeyFrame
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import java.io.IOException
 
@@ -27,19 +25,20 @@ internal class AlphaPayload(
 )
 
 @UnstableApi
-internal class WebmAlphaDemux(
+internal class AlphaDemux(
   private val dataSources: DataSource.Factory,
   private val uri: Uri,
-  private val codec: CodecKind,
+  private val samples: AlphaSamples,
   private val description: String,
 ) : AutoCloseable,
   AlphaPayloads {
   private val queue = ArrayDeque<AlphaPayload>()
   private val seekMap = arrayOfNulls<SeekMap>(1)
-  private var extractor = WebmAlphaExtractor()
+  private val extractor: Extractor
   private var dataSource: DataSource? = null
   private var input: DefaultExtractorInput? = null
   private var ended = false
+  private var videoTrack = C.INDEX_UNSET
   private var skipBeforeUs = 0L
 
   var videoFormat: Format? = null
@@ -105,6 +104,7 @@ internal class WebmAlphaDemux(
   ) {
     reopen(bytePosition)
     queue.clear()
+    samples.clear()
     ended = false
     extractor.seek(bytePosition, timeUs)
   }
@@ -147,19 +147,22 @@ internal class WebmAlphaDemux(
         type: Int,
       ): TrackOutput {
         if (type != C.TRACK_TYPE_VIDEO) return DiscardOutput
-        if (extractor.alphaTrackNumber == C.INDEX_UNSET) extractor.alphaTrackNumber = id
-        return if (id == extractor.alphaTrackNumber) videoOutput else DiscardOutput
+        if (videoTrack == C.INDEX_UNSET) {
+          videoTrack = id
+          samples.chose(id)
+        }
+        return if (id == videoTrack) videoOutput else DiscardOutput
       }
 
       override fun endTracks() = Unit
 
       override fun seekMap(seekMap: SeekMap) {
-        this@WebmAlphaDemux.seekMap[0] = seekMap
+        this@AlphaDemux.seekMap[0] = seekMap
       }
     }
 
   private val videoOutput =
-    object : TrackOutput by DiscardOutput {
+    object : TrackOutput by samples.data {
       override fun format(format: Format) {
         videoFormat = format
       }
@@ -171,19 +174,29 @@ internal class WebmAlphaDemux(
         offset: Int,
         cryptoData: TrackOutput.CryptoData?,
       ) {
-        val bytes = extractor.takePayload()
+        val bytes = samples.payloadOf(size, offset)
         if (timeUs < skipBeforeUs) return
-        queue += AlphaPayload(timeUs, bytes == null || alphaPayloadIsKeyFrame(codec, bytes), bytes)
+        queue += AlphaPayload(timeUs, bytes == null || samples.isKey(bytes), bytes)
       }
     }
 
   init {
-    extractor.init(output)
     reopen(0L)
+    extractor =
+      try {
+        samples.extractorFor(checkNotNull(input))
+      } catch (unreadable: IOException) {
+        close()
+        fail("could not be read for its alpha: ${unreadable.message}")
+      } ?: run {
+        close()
+        fail("is in a container its alpha is not read from")
+      }
+    extractor.init(output)
   }
 }
 
-private object DiscardOutput : TrackOutput {
+internal object DiscardOutput : TrackOutput {
   override fun format(format: Format) = Unit
 
   override fun sampleData(

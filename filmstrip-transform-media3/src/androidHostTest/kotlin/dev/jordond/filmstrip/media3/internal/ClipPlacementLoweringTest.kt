@@ -85,6 +85,13 @@ class ClipPlacementLoweringTest {
   }
 
   @Test
+  fun `an hevc clip whose alpha is joined opens on no straight alpha head`() {
+    val lowered = clip(hasAlpha = true, codec = "hvc1").clipVideoEffects(Fill.Black, OUTPUT)
+
+    lowered.none { it == StraightAlphaHead } shouldBe true
+  }
+
+  @Test
   fun `an sd clip opens on its primaries head ahead of what the wrapper sees`() {
     val seen = mutableListOf<Effect>()
     val lowered =
@@ -210,6 +217,7 @@ class ClipPlacementLoweringTest {
     placement: ClipPlacement = ClipPlacement.Filling,
     canvasEffectIndices: List<Int> = emptyList(),
     hasAlpha: Boolean = false,
+    codec: String = "avc1",
   ): ResolvedClip =
     ResolvedClip(
       source = MediaSource.ofPath("clip.mp4"),
@@ -223,7 +231,7 @@ class ClipPlacementLoweringTest {
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
               frameRate = FrameRate.of(30),
-              codec = trackCodecOf("avc1"),
+              codec = trackCodecOf(codec),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
               hdrTransfer = null,

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3.internal
 
 import android.net.Uri
+import androidx.media3.common.Effect
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.alpha.AlphaJoinHead
@@ -33,16 +34,34 @@ class AlphaReadbackOrderTest {
 
   @Test
   fun `a reader on a held slot asks the alpha plane before the slot is restamped`() {
-    val clip = resolvedClip(30, 1.seconds, speed = 0.5, codec = "vp09", hasAlpha = true)
+    for (codec in listOf("vp09", "hvc1")) {
+      val effects = heldEffects(codec, hasAlpha = true)
+
+      val head = effects.indexOfFirst { it is AlphaJoinHead }
+      (head >= 0) shouldBe true
+      head shouldBeLessThan effects.indexOfFirst { it is SlotRestamp }
+    }
+  }
+
+  @Test
+  fun `a clip with no alpha asks for no plane`() {
+    heldEffects("hvc1", hasAlpha = false).none { it is AlphaJoinHead } shouldBe true
+  }
+
+  private fun heldEffects(
+    codec: String,
+    hasAlpha: Boolean,
+  ): List<Effect> {
+    val clip = resolvedClip(30, 1.seconds, speed = 0.5, codec = codec, hasAlpha = hasAlpha)
     val preview =
       resolvedTrack(listOf(clip), frameRate = FrameRate.of(30))
         .toMedia3PreviewOnDeviceRoute(readsOf(listOf(clip), bounds))
     val held = outputSlotTime(1, FrameRate.of(30))
 
-    val readback = preview.readbacksAt(listOf(held), revision = 1).shouldNotBeNull().single()
-
-    val head = readback.effects.indexOfFirst { it is AlphaJoinHead }
-    (head >= 0) shouldBe true
-    head shouldBeLessThan readback.effects.indexOfFirst { it is SlotRestamp }
+    return preview
+      .readbacksAt(listOf(held), revision = 1)
+      .shouldNotBeNull()
+      .single()
+      .effects
   }
 }
