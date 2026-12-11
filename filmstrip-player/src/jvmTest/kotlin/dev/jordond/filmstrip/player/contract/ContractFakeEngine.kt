@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.diff
+import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
@@ -239,7 +240,10 @@ internal class ContractFakeEngine(
     return composition.tracks
       .filterNot { it.looping }
       .maxOfOrNull { track ->
-        track.clips.fold(track.start) { at, clip -> at + (clip.trim?.duration ?: UNTRIMMED_DURATION) }
+        track.clips.fold(track.start) { at, clip ->
+          val from = clip.trim?.start ?: Duration.ZERO
+          at + outputLengthOf(from, from + (clip.trim?.duration ?: UNTRIMMED_DURATION), clip.speed)
+        }
       } ?: UNTRIMMED_DURATION
   }
 

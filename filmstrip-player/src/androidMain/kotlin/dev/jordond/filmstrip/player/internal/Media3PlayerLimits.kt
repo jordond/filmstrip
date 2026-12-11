@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 internal fun Duration.toMediaMs(): Long = inWholeMilliseconds
 
@@ -69,6 +70,15 @@ internal fun seekNudgeMs(positionMs: Long): Long =
   if (positionMs >= SEEK_NUDGE_MS) positionMs - SEEK_NUDGE_MS else positionMs + SEEK_NUDGE_MS
 
 internal const val SEEK_NUDGE_MS = 2L
+
+internal val KEY_REACH_SLACK: Duration = 1.milliseconds
+
+internal fun keySeekReach(
+  mediaAt: Duration,
+  keyRead: Duration,
+  sourceSpan: (from: Duration, to: Duration) -> Duration,
+): Duration? =
+  if (keyRead > mediaAt) sourceSpan(mediaAt - KEY_REACH_SLACK, keyRead).takeIf { it > Duration.ZERO } else null
 
 internal class Media3SeekNudge {
   private var nudgedMs = NO_NUDGE

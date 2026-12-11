@@ -53,7 +53,23 @@ class Media3NearestSeekTest {
       verify(exactly = 1) { rig.player.seekTo(KEY_AT.toMediaMs()) }
       verify(exactly = 0) { rig.player.seekTo(LANDING.toMediaMs()) }
       verify(exactly = 0) { rig.player.seekTo(LANDING.toMediaMs() + 1) }
-      rig.reachAtSeek.last() shouldBe (KEY_AT - KEY_AT.toMediaMs().milliseconds + 1.milliseconds).inWholeMicroseconds
+      rig.reachAtSeek.last() shouldBe
+        keySeekReach(KEY_AT.toMediaMs().milliseconds, KEY_AT) { from, to -> to - from }?.inWholeMicroseconds
+    }
+
+  @Test
+  fun `the reach armed for a key on a slowed clip is the source the clip plays up to it`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false)
+      val span = { from: Duration, to: Duration -> (to - from) / 2 }
+      rig.nearest = { NearestSeekLanding(LANDING, onKey = true, keyAt = KEY_AT, sourceSpan = span) }
+
+      rig.seeks.seek(HELD_AT, SeekAccuracy.Nearest, wrap = false) { }
+      runCurrent()
+
+      val mediaAt = KEY_AT.toMediaMs().milliseconds
+      rig.reachAtSeek.last() shouldBe keySeekReach(mediaAt, KEY_AT, span)?.inWholeMicroseconds
+      rig.reachAtSeek.last() shouldBe ((KEY_AT - mediaAt + KEY_REACH_SLACK) / 2).inWholeMicroseconds
     }
 
   @Test

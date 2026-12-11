@@ -181,8 +181,12 @@ class Media3NearestSeekPositionTest {
         landing.keyAt shouldBe keyAt
         position shouldBe read.toMediaMs().milliseconds
         position shouldBeLessThanOrEqualTo read
-        position + reach shouldBeGreaterThanOrEqualTo read
-        if (read == position) reach shouldBe Duration.ZERO else reach shouldBe read - position + 1.milliseconds
+        reach shouldBe (keySeekReach(position, read, landing.sourceSpan) ?: Duration.ZERO)
+        shape.clip.sourceTimeAt(position) + reach shouldBeGreaterThanOrEqualTo shape.clip.sourceTimeAt(read)
+        if (read > position) {
+          val nudge = seekNudgeMs(position.inWholeMilliseconds).milliseconds
+          shape.clip.sourceTimeAt(nudge) + reach shouldBeLessThan shape.clip.sourceTimeAt(read)
+        }
         shape.nextFirstSlot(landing.time)?.let { position shouldBeLessThan it }
       }
     }

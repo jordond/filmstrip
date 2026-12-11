@@ -159,7 +159,7 @@ internal class Media3SeekCoordinator(
     scope.launch {
       val landing = nearestLanding(position)
       if (ticket != issues) return@launch
-      issue(landing.time, keyAt = landing.keyAt.takeIf { landing.onKey })
+      issue(landing.time, keyAt = landing.keyAt.takeIf { landing.onKey }, sourceSpan = landing.sourceSpan)
     }
   }
 
@@ -358,6 +358,7 @@ internal class Media3SeekCoordinator(
     keepsCarry: Boolean = false,
     starts: Boolean = false,
     keyAt: Duration? = null,
+    sourceSpan: (from: Duration, to: Duration) -> Duration = { from, to -> to - from },
   ) {
     val issued = ++serial
     issues++
@@ -368,7 +369,7 @@ internal class Media3SeekCoordinator(
     val keyRead = keyAt?.let { minOf(media, it) }
     val mediaAt = keyRead?.toMediaMs()?.milliseconds ?: media
     mediaLanding = mediaAt
-    val reach = keyRead?.minus(mediaAt)?.takeIf { it > Duration.ZERO }
+    val reach = keyRead?.let { keySeekReach(mediaAt, it, sourceSpan) }
     val scrubbed = scrubbing()
     onIssued()
 
@@ -423,7 +424,7 @@ internal class Media3SeekCoordinator(
         gate != null && !skipped && standing.skipsSeekTo(positionMs)
       }
     val start = { if (plays && takePendingPlay()) standing.playWhenReady = true }
-    reach?.let { keyReach.arm((it + KEY_REACH_SLACK).inWholeMicroseconds) }
+    reach?.let { keyReach.arm(it.inWholeMicroseconds) }
     if (gate == null) {
       awaits()
       nudge.through(nudged, positionMs)?.let(standing::seekTo)
@@ -524,5 +525,3 @@ internal class Media3SeekCoordinator(
     landsUnseen = false
   }
 }
-
-internal val KEY_REACH_SLACK: Duration = 1.milliseconds

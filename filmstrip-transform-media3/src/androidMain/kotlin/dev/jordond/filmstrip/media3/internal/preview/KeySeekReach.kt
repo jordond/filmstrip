@@ -16,6 +16,8 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  * decode at the sync sample before it. While a reach is armed, every source built with this object starts decode at a
  * sync sample up to the reach after the position when there is one, and at the one before it otherwise.
  *
+ * A source reads the position in its own time, under the clip's speed, so the reach is a length of source time too.
+ *
  * It is armed and cleared on the player's thread and read on the playback thread.
  */
 @InternalFilmstripApi
@@ -29,7 +31,7 @@ public class KeySeekReach {
   public val reachUs: Long get() = armed.coerceAtLeast(0)
 
   /**
-   * Arms a reach of [reachUs] microseconds for the seeks that follow.
+   * Arms a reach of [reachUs] microseconds of source time for the seeks that follow.
    */
   public fun arm(reachUs: Long) {
     armed = reachUs

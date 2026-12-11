@@ -28,11 +28,14 @@ internal val NEAREST_KEY_READ_DEADLINE: Duration = 300.milliseconds
  * @property onKey Whether [time] is the slot of a sync sample.
  * @property keyAt The time the sync sample is stamped at on the composition's timeline, which is at or before [time].
  * It is [time] when the seek is not on a key.
+ * @property sourceSpan How much of its source the clip under the seek plays between two times on the composition's
+ * timeline. It is the time between them when the seek is not on a key.
  */
 internal class NearestSeekLanding(
   val time: Duration,
   val onKey: Boolean,
   val keyAt: Duration = time,
+  val sourceSpan: (from: Duration, to: Duration) -> Duration = { from, to -> to - from },
 )
 
 internal suspend fun ResolvedComposition.nearestSeekLanding(
@@ -60,6 +63,7 @@ internal suspend fun ResolvedComposition.nearestSeekLanding(
           time = outputSlotTime(slot, frameRate),
           onKey = true,
           keyAt = clip.span.start + clip.speed.outputOffsetAt(sync - clip.start),
+          sourceSpan = { from, to -> clip.sourceTimeAt(to) - clip.sourceTimeAt(from) },
         )
       }.filter { (it.time - exact).absoluteValue <= NEAREST_SEEK_TOLERANCE }
       .minByOrNull { (it.time - exact).absoluteValue }

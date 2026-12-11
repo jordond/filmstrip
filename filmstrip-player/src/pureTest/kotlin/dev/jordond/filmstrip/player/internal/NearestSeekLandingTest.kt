@@ -370,6 +370,31 @@ class NearestSeekLandingTest {
     }
 
   @Test
+  fun `a landing on a key of a slowed clip spans the source the clip plays`() =
+    runTest {
+      val slow = clip(1.seconds, 6.seconds, 3.seconds, speed = steadySpeedSteps(0.5, 5.seconds))
+      val composition = composition(listOf(slow))
+      val key = 2.seconds
+      val stamped = slow.span.start + slow.speed.outputOffsetAt(key - slow.start)
+
+      val landing = composition.nearestSeekLanding(stamped, read = reader(listOf(1.seconds, key)))
+
+      landing.onKey shouldBe true
+      landing.sourceSpan(stamped - 3.milliseconds, stamped) shouldBe 1500.microseconds
+      landing.sourceSpan(stamped - 3.milliseconds, stamped) shouldBe
+        slow.sourceTimeAt(stamped) - slow.sourceTimeAt(stamped - 3.milliseconds)
+    }
+
+  @Test
+  fun `a landing off a key spans the time between two times`() =
+    runTest {
+      val composition = composition(listOf(clip(0.seconds, 10.seconds, 0.seconds)))
+      val landing = composition.nearestSeekLanding(KEY + 500.milliseconds, read = reader((0..10).map { it.seconds }))
+
+      landing.sourceSpan(1.seconds, 1.seconds + 3.milliseconds) shouldBe 3.milliseconds
+    }
+
+  @Test
   fun `a landing off a key carries the landing as its key time`() =
     runTest {
       val composition = composition(listOf(clip(0.seconds, 10.seconds, 0.seconds)))

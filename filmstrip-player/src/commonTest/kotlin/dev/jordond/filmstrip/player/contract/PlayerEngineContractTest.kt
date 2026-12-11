@@ -145,6 +145,10 @@ abstract class PlayerEngineContractTest {
     seekLandings.aRelaxedSeekReportsItsSlot(RELAXED_AT, relaxedSeekTolerance)
 
   @Test
+  fun everyScrubSeekOverASlowedClipCompletesWithPlayAsked() =
+    seekLandings.everyScrubSeekOverASlowedClipCompletesWithPlayAsked(relaxedSeekTolerance)
+
+  @Test
   fun aShuttleRunsToEachEdgeAndHolds() = shuttles.runsToEachEdgeAndHolds()
 
   @Test

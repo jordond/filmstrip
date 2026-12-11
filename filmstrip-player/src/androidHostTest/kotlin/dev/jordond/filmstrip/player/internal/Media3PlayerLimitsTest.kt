@@ -2,10 +2,16 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.geometry.Size
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.longs.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.milliseconds
 
 class Media3PlayerLimitsTest {
   @Test
@@ -66,6 +72,41 @@ class Media3PlayerLimitsTest {
         }
       }
     }
+  }
+
+  @Test
+  fun `the seek to a key reaches it and the nudge beside it does not, at any speed`() {
+    for (speed in listOf(1.0 / 32, 0.25, 0.5, 0.7, 1.0, 2.0, 3.3, 32.0)) {
+      val sourceAt = { time: Duration -> time * speed }
+      val span = { from: Duration, to: Duration -> sourceAt(to) - sourceAt(from) }
+      for (positionMs in listOf(2L, 33L, 1_933L, 86_400_000L)) {
+        for (inside in listOf(1L, 332L, 500L, 999L)) {
+          val mediaAt = positionMs.milliseconds
+          val key = mediaAt + inside.microseconds
+          val reach = keySeekReach(mediaAt, key, span).shouldNotBeNull()
+
+          sourceAt(mediaAt) + reach shouldBeGreaterThanOrEqualTo sourceAt(key)
+          sourceAt(seekNudgeMs(positionMs).milliseconds) + reach shouldBeLessThan sourceAt(key)
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `the reach crosses a speed change by the source it plays either side`() {
+    val change = 1_933.milliseconds
+    val sourceAt = { time: Duration -> if (time < change) time * 0.5 else change * 0.5 + (time - change) * 4.0 }
+    val span = { from: Duration, to: Duration -> sourceAt(to) - sourceAt(from) }
+    val key = change + 332.microseconds
+    val reach = keySeekReach(change, key, span).shouldNotBeNull()
+
+    reach shouldBe KEY_REACH_SLACK * 0.5 + 332.microseconds * 4.0
+    sourceAt(seekNudgeMs(change.inWholeMilliseconds).milliseconds) + reach shouldBeLessThan sourceAt(key)
+  }
+
+  @Test
+  fun `a key on the millisecond itself needs no reach`() {
+    keySeekReach(33.milliseconds, 33.milliseconds) { from, to -> to - from } shouldBe null
   }
 
   @Test
