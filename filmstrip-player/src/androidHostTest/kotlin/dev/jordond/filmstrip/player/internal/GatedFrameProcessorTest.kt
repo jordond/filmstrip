@@ -50,7 +50,8 @@ class GatedFrameProcessorTest {
   private fun packet(stream: Int): List<AsyncFrame> =
     List(2) { index ->
       val frame = mockk<Frame>()
-      every { frame.metadata } returns ImmutableMap.of<String, Any>(KEY_FRAME_DISCONTINUITY_NUMBER, stream)
+      every { frame.metadata } returns
+        ImmutableMap.of<String, Any>(KEY_FRAME_DISCONTINUITY_NUMBER, stream, Frame.KEY_DISPLAY_TIME_NS, RELEASED_NS)
       every { frame.contentTimeUs } returns FRAME_US + index
       AsyncFrame(frame, null)
     }
@@ -123,9 +124,9 @@ class GatedFrameProcessorTest {
   fun `a frame drawn before its queue call returns is judged by the stream it was queued on`() {
     drawsToSurface = true
     val drawn = mutableListOf<Boolean>()
-    whileQueuing = { frames ->
+    whileQueuing = {
       gate.seekTo(restingPlayer(), LATER_MS)
-      drawn += gate.drawsWantedSeek(frames.first().frame.contentTimeUs)
+      drawn += gate.wants(gate.streamOf(RELEASED_NS))
       true
     }
 
@@ -137,11 +138,9 @@ class GatedFrameProcessorTest {
   @Test
   fun `frames the processor refuses are not left waiting to be drawn`() {
     drawsToSurface = true
-    val refused = packet(stream = 1)
-    processor.queue(refused) shouldBe false
-    gate.seekTo(restingPlayer(), LATER_MS)
+    processor.queue(packet(stream = 1)) shouldBe false
 
-    gate.drawsWantedSeek(refused.first().frame.contentTimeUs) shouldBe true
+    gate.wants(gate.streamOf(RELEASED_NS)) shouldBe false
   }
 
   @Test
@@ -166,5 +165,6 @@ class GatedFrameProcessorTest {
     const val FIRST_MS = 1_000L
     const val LATER_MS = 1_400L
     const val FRAME_US = 40_000L
+    const val RELEASED_NS = 7_000_000_000L
   }
 }

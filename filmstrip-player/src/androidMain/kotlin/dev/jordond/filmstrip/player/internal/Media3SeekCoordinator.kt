@@ -412,7 +412,8 @@ internal class Media3SeekCoordinator(
     val scrubbed = scrubbed && inMode
     val moved = pin.moveTo(pinned, resting)
     val skipped = !fresh && !moved && restsOnSeek && standing.skipsSeekTo(positionMs)
-    if (!standing.isPlaying) playback.run { drawnSeeks.await(issued) }
+    val idle = !standing.isPlaying
+    val awaits = { if (idle) playback.run { drawnSeeks.await(issued) } }
     val gate = gate()
     val shows = showsFrames()
     val nudged =
@@ -424,16 +425,17 @@ internal class Media3SeekCoordinator(
     val start = { if (plays && takePendingPlay()) standing.playWhenReady = true }
     reach?.let { keyReach.arm((it + KEY_REACH_SLACK).inWholeMicroseconds) }
     if (gate == null) {
+      awaits()
       nudge.through(nudged, positionMs)?.let(standing::seekTo)
       standing.seekTo(positionMs)
       start()
     } else {
-      nudge.through(nudged, positionMs)?.let { gate.seekTo(standing, it) }
+      nudge.through(nudged, positionMs)?.let { gate.seekTo(standing, it, awaits) }
       if (plays && shows) {
         startsBehind = issued
-        gate.seekTo(standing, positionMs)
+        gate.seekTo(standing, positionMs, awaits)
       } else {
-        gate.seekTo(standing, positionMs, start)
+        gate.seekTo(standing, positionMs, awaits, start)
       }
     }
     restsOnSeek = !standing.playWhenReady && !plays

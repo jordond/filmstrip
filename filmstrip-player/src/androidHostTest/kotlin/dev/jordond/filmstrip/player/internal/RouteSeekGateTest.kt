@@ -5,7 +5,6 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.milliseconds
 
 class RouteSeekGateTest {
   private val posted = ArrayDeque<Runnable>()
@@ -51,33 +50,99 @@ class RouteSeekGateTest {
   @Test
   fun `a frame queued before a seek and drawn after it is not the seek's`() {
     frameOf(stream = 0) shouldBe true
-    gate.queued(RESTING_MS.milliseconds.inWholeMicroseconds)
+    gate.queued(RESTING_NS)
     gate.seekTo(player, TARGET_MS)
     frameOf(stream = 1) shouldBe true
-    gate.queued(TARGET_MS.milliseconds.inWholeMicroseconds)
+    gate.queued(TARGET_NS)
 
-    gate.drawsWantedSeek(RESTING_MS.milliseconds.inWholeMicroseconds) shouldBe false
-    gate.drawsWantedSeek(TARGET_MS.milliseconds.inWholeMicroseconds) shouldBe true
+    gate.wants(gate.streamOf(RESTING_NS)) shouldBe false
+    gate.wants(gate.streamOf(TARGET_NS)) shouldBe true
   }
 
   @Test
   fun `a frame drawn again is still the seek's`() {
     gate.seekTo(player, TARGET_MS)
     frameOf(stream = 1) shouldBe true
-    gate.queued(TARGET_MS.milliseconds.inWholeMicroseconds)
+    gate.queued(TARGET_NS)
 
-    gate.drawsWantedSeek(TARGET_MS.milliseconds.inWholeMicroseconds) shouldBe true
-    gate.drawsWantedSeek(TARGET_MS.milliseconds.inWholeMicroseconds) shouldBe true
+    gate.wants(gate.streamOf(TARGET_NS)) shouldBe true
+    gate.wants(gate.streamOf(TARGET_NS)) shouldBe true
   }
 
   @Test
   fun `a frame drawn while no seek is asked is the standing stream's`() {
     frameOf(stream = 0) shouldBe true
-    gate.queued(RESTING_MS.milliseconds.inWholeMicroseconds)
-    gate.queued(TARGET_MS.milliseconds.inWholeMicroseconds)
+    gate.queued(RESTING_NS)
+    gate.queued(TARGET_NS)
 
-    gate.drawsWantedSeek(RESTING_MS.milliseconds.inWholeMicroseconds) shouldBe true
-    gate.drawsWantedSeek(TARGET_MS.milliseconds.inWholeMicroseconds) shouldBe true
+    gate.wants(gate.streamOf(RESTING_NS)) shouldBe true
+    gate.wants(gate.streamOf(TARGET_NS)) shouldBe true
+  }
+
+  @Test
+  fun `a later slot of a sample queued before a seek and drawn after it is not the seek's`() {
+    frameOf(stream = 0) shouldBe true
+    gate.queued(RESTING_NS)
+    gate.wants(gate.streamOf(RESTING_NS)) shouldBe true
+    gate.seekTo(player, TARGET_MS)
+
+    gate.wants(gate.streamOf(RESTING_NS)) shouldBe false
+  }
+
+  @Test
+  fun `a frame nothing queued is not the seek's`() {
+    gate.seekTo(player, TARGET_MS)
+    frameOf(stream = 1) shouldBe true
+    gate.queued(TARGET_NS)
+
+    gate.wants(gate.streamOf(RESTING_NS)) shouldBe false
+    gate.wants(gate.streamOf(TARGET_NS)) shouldBe true
+  }
+
+  @Test
+  fun `every slot of a sample queued after a seek is the seek's`() {
+    gate.seekTo(player, TARGET_MS)
+    frameOf(stream = 1) shouldBe true
+    gate.queued(TARGET_NS)
+    gate.queued(LATER_NS)
+
+    List(3) { gate.wants(gate.streamOf(TARGET_NS)) } shouldBe listOf(true, true, true)
+    gate.wants(gate.streamOf(LATER_NS)) shouldBe true
+  }
+
+  @Test
+  fun `a frame drawn before a seek and shown after it is not the seek's`() {
+    gate.seekTo(player, FIRST_MS)
+    frameOf(stream = 1) shouldBe true
+    gate.queued(RESTING_NS)
+    val drawn = gate.streamOf(RESTING_NS)
+    gate.wants(drawn) shouldBe true
+
+    var wanted = true
+    gate.seekTo(player, TARGET_MS, onWanted = {
+      wanted = gate.wants(drawn)
+      handed shouldBe listOf(FIRST_MS)
+    })
+
+    wanted shouldBe false
+    gate.wants(drawn) shouldBe false
+    frameOf(stream = 2) shouldBe true
+    gate.queued(TARGET_NS)
+    gate.wants(gate.streamOf(TARGET_NS)) shouldBe true
+  }
+
+  @Test
+  fun `a seek to where the player rests is answered by the frames already coming`() {
+    gate.seekTo(player, TARGET_MS)
+    frameOf(stream = 1) shouldBe true
+    gate.queued(TARGET_NS)
+    val drawn = gate.streamOf(TARGET_NS)
+
+    var wanted = false
+    gate.seekTo(player, TARGET_MS, onWanted = { wanted = gate.wants(drawn) })
+
+    wanted shouldBe true
+    gate.wants(drawn) shouldBe true
   }
 
   @Test
@@ -225,5 +290,8 @@ class RouteSeekGateTest {
     const val FIRST_MS = 1_000L
     const val TARGET_MS = 1_200L
     const val LATER_MS = 1_400L
+    const val RESTING_NS = 7_000_000_000L
+    const val TARGET_NS = 7_100_000_000L
+    const val LATER_NS = 7_200_000_000L
   }
 }

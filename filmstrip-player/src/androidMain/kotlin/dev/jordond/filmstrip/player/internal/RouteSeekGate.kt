@@ -4,6 +4,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.common.video.AsyncFrame
+import androidx.media3.common.video.Frame
 import androidx.media3.common.video.FrameProcessor
 import androidx.media3.common.video.FrameWriter
 import androidx.media3.effect.DefaultGlFrameProcessor.KEY_FRAME_DISCONTINUITY_NUMBER
@@ -37,44 +38,42 @@ internal class RouteSeekGate(
 
   private val inFlight = ArrayDeque<InFlightFrame>()
 
-  fun queued(contentTimeUs: Long) {
-    synchronized(inFlight) { inFlight.addLast(InFlightFrame(contentTimeUs, showing)) }
+  fun queued(displayTimeNs: Long) {
+    synchronized(inFlight) { inFlight.addLast(InFlightFrame(displayTimeNs, showing)) }
   }
 
   fun refused(count: Int) {
     synchronized(inFlight) { repeat(minOf(count, inFlight.size)) { inFlight.removeLast() } }
   }
 
-  fun drawsWantedSeek(contentTimeUs: Long): Boolean {
-    val stream =
-      synchronized(inFlight) {
-        val at = inFlight.indexOfLast { it.contentTimeUs == contentTimeUs }
-        if (at < 0) return true
-        repeat(at) { inFlight.removeFirst() }
-        inFlight.first().stream
-      }
-    return stream == wanted
-  }
+  fun streamOf(displayTimeNs: Long): Int? =
+    synchronized(inFlight) {
+      val at = inFlight.indexOfLast { it.displayTimeNs == displayTimeNs }
+      if (at < 0) return null
+      repeat(at) { inFlight.removeFirst() }
+      inFlight.first().stream
+    }
+
+  fun wants(stream: Int?): Boolean = stream == wanted
 
   fun seekTo(
     player: Player,
     positionMs: Long,
+    onWanted: () -> Unit = {},
     then: () -> Unit = {},
   ) {
     this.player = player
     val asked = ++serial
-    wanted = asked
+    val skipped = !waiting && player.skipsSeekTo(positionMs)
+    wanted = if (skipped) handed else asked
+    onWanted()
     if (waiting) {
       pendingSerial = asked
       pendingMs = positionMs
       afterHand += then
       return
     }
-    if (player.skipsSeekTo(positionMs)) {
-      wanted = handed
-    } else {
-      hand(player, asked, positionMs)
-    }
+    if (!skipped) hand(player, asked, positionMs)
     then()
   }
 
@@ -123,7 +122,7 @@ internal class RouteSeekGate(
 }
 
 private class InFlightFrame(
-  val contentTimeUs: Long,
+  val displayTimeNs: Long,
   val stream: Int,
 )
 
@@ -164,7 +163,7 @@ internal class GatedFrameProcessor(
         queuedStream = discontinuity
         onStream(discontinuity)
       }
-      frames.forEach { gate.queued(it.frame.contentTimeUs) }
+      frames.forEach { gate.queued(it.frame.displayTimeNs) }
       val accepted = processor.queue(frames)
       if (!accepted) gate.refused(frames.size)
       return accepted
@@ -175,3 +174,6 @@ internal class GatedFrameProcessor(
     return true
   }
 }
+
+internal val Frame.displayTimeNs: Long
+  @ExperimentalApi get() = (metadata[Frame.KEY_DISPLAY_TIME_NS] as? Number)?.toLong() ?: C.TIME_UNSET

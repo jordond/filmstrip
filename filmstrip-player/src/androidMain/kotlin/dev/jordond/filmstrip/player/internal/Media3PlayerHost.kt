@@ -184,12 +184,12 @@ internal class Media3PlayerHost(
       RouteSeekGate(behindMedia3Release({ checkNotNull(playback.get()).post(it) }, { handler.post(it) }))
         .takeIf { route == Media3Route.TwoInput }
     seekGate = gate
-    val onScreen = { presentationTimeUs: Long, displayTimeNs: Long ->
+    val onScreen = { presentationTimeUs: Long, displayTimeNs: Long, releaseTimeNs: Long ->
       val now = System.nanoTime()
       val wait = waitForDisplayMs(displayTimeNs, now)
       val shownAt = SystemClock.elapsedRealtimeNanos() + displayTimeNs.coerceAtLeast(now) - now
-      val ofSeek = gate?.drawsWantedSeek(presentationTimeUs) ?: true
-      playback.get()?.postDelayed({ shown(generation, presentationTimeUs, shownAt, ofSeek) }, wait)
+      val stream = gate?.streamOf(releaseTimeNs)
+      playback.get()?.postDelayed({ shown(generation, presentationTimeUs, shownAt, gate?.wants(stream) ?: true) }, wait)
       Unit
     }
     val drawsToSurface = {
@@ -306,7 +306,7 @@ internal fun previewFeaturesOf(
 internal fun previewProcessors(
   context: Context,
   grade: RouteGrade,
-  onScreen: (presentationTimeUs: Long, displayTimeNs: Long) -> Unit = { _, _ -> },
+  onScreen: (presentationTimeUs: Long, displayTimeNs: Long, releaseTimeNs: Long) -> Unit = { _, _, _ -> },
   gate: RouteSeekGate? = null,
   drawsToSurface: () -> Boolean = { true },
   onStream: (Int) -> Unit = {},
@@ -325,7 +325,7 @@ internal fun screenFormatOf(format: Format): Format =
 @ExperimentalApi
 private class ScreenProcessors(
   private val processors: FrameProcessor.Factory,
-  private val onScreen: (Long, Long) -> Unit,
+  private val onScreen: (Long, Long, Long) -> Unit,
   private val gate: RouteSeekGate?,
   private val drawsToSurface: () -> Boolean,
   private val onStream: (Int) -> Unit,
@@ -355,7 +355,7 @@ private class ScreenProcessors(
 @ExperimentalApi
 private class ScreenWriter(
   private val writer: FrameWriter,
-  private val onScreen: (Long, Long) -> Unit,
+  private val onScreen: (Long, Long, Long) -> Unit,
   playing: () -> Boolean,
 ) : FrameWriter by writer {
   private val times = RepeatDisplayTimes(playing)
@@ -371,7 +371,7 @@ private class ScreenWriter(
     frame: Frame,
     writeCompleteFence: SyncFenceWrapper?,
   ) {
-    val handed = (frame.metadata[Frame.KEY_DISPLAY_TIME_NS] as? Number)?.toLong() ?: C.TIME_UNSET
+    val handed = frame.displayTimeNs
     val displayTimeNs = times.displayTimeOf(frame.contentTimeUs, handed, System.nanoTime())
     val shown =
       if (displayTimeNs == handed || frame !is HardwareBufferFrame) {
@@ -380,7 +380,7 @@ private class ScreenWriter(
         frame.buildUpon().setMetadata(frame.metadata + (Frame.KEY_DISPLAY_TIME_NS to displayTimeNs)).build()
       }
     writer.queueInputFrame(shown, writeCompleteFence)
-    onScreen(frame.contentTimeUs, displayTimeNs)
+    onScreen(frame.contentTimeUs, displayTimeNs, handed)
   }
 }
 

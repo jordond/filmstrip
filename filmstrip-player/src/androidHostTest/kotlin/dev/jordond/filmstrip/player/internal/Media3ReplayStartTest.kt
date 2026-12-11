@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.AFTER_AT
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.FIRST_AT
@@ -13,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.time.Duration
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3ReplayStartTest {
@@ -78,9 +81,54 @@ class Media3ReplayStartTest {
       rig.playing shouldBe true
     }
 
+  @Test
+  fun `a replay's frame shown after a scrub seek was handed over answers nothing`() =
+    listOf(BEFORE_AT, HELD_AT, AFTER_AT).forEach { scrubBehindReplay(it) }
+
+  private fun scrubBehindReplay(target: Duration) =
+    runTest {
+      val (rig, gate) = routeReplay()
+      val posted = posts.getValue(gate)
+      rig.scrubbing = true
+      gate.admits(2) shouldBe true
+      while (posted.isNotEmpty()) posted.removeFirst().run()
+      gate.queued(REPLAY_NS)
+      val replayed = gate.streamOf(REPLAY_NS)
+      gate.wants(replayed) shouldBe true
+
+      var landed: Duration? = null
+      rig.seeks.seek(target, SeekAccuracy.Nearest, wrap = false) { landed = it }
+      runCurrent()
+      rig.runQueued()
+      rig.drawn = FIRST_AT
+      if (gate.wants(replayed)) rig.seeks.frameDrawn()
+      rig.runQueued()
+      runCurrent()
+
+      landed shouldBe null
+      rig.playing shouldBe false
+      rig.pins.last() shouldBe target
+
+      generateSequence(3) { it + 1 }.first { stream ->
+        gate.admits(stream).also { while (posted.isNotEmpty()) posted.removeFirst().run() }
+      }
+      gate.queued(SCRUB_NS)
+      rig.drawn = target
+      if (gate.wants(gate.streamOf(SCRUB_NS))) rig.seeks.frameDrawn()
+      rig.runQueued()
+      runCurrent()
+
+      landed shouldBe target
+      rig.playing shouldBe true
+      rig.pins.last() shouldBe target
+    }
+
+  private val posts = mutableMapOf<RouteSeekGate, ArrayDeque<Runnable>>()
+
   private fun TestScope.routeReplay(): Pair<HeldPinRig, RouteSeekGate> {
     val posted = ArrayDeque<Runnable>()
     val gate = RouteSeekGate { posted += it }
+    posts[gate] = posted
     val rig =
       HeldPinRig(this, playing = false, deferred = true, holdsLater = true, restsThroughReplay = true, gate = gate)
     var positionMs = FIRST_AT.inWholeMilliseconds
@@ -272,4 +320,10 @@ class Media3ReplayStartTest {
       verify(exactly = 0) { rig.player.playWhenReady = true }
       rig.seeks.takePendingPlay() shouldBe false
     }
+
+  private companion object {
+    const val REPLAY_NS = 7_000_000_000L
+    const val SCRUB_NS = 7_100_000_000L
+    val BEFORE_AT = outputSlotTime(10, FrameRate.of(HeldPinRig.RATE))
+  }
 }
