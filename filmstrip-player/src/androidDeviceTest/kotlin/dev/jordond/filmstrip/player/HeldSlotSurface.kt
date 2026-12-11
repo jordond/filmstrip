@@ -120,14 +120,17 @@ internal enum class Case(
 internal fun onHeldSurface(
   case: Case,
   routes: Media3RoutePicker = contractRoutes(),
+  tunePlayer: CompositionPlayer.Builder.() -> Unit = {},
   body: suspend CoroutineScope.(HeldRig) -> Unit,
-) = onHeldSurfaceOf(case, { source, effects -> case.edit(source, effects) }, routes, body = body)
+) =
+  onHeldSurfaceOf(case, { source, effects -> case.edit(source, effects) }, routes, tunePlayer = tunePlayer, body = body)
 
 internal fun onHeldSurfaceOf(
   case: Case,
   editOf: (MediaSource, List<Brightness>) -> Composition,
   routes: Media3RoutePicker = contractRoutes(),
   sourceOf: suspend () -> MediaSource = { case.source() },
+  tunePlayer: CompositionPlayer.Builder.() -> Unit = {},
   body: suspend CoroutineScope.(HeldRig) -> Unit,
 ) = runTest(timeout = TIMEOUT) {
   withContext(Dispatchers.Default) {
@@ -141,7 +144,7 @@ internal fun onHeldSurfaceOf(
       activity.resizeSurface(WIDE.width, WIDE.height)
       awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
-      val player = contractFilmstrip(routes) { playerBackend() }.preview(edit)
+      val player = contractFilmstrip(routes, tunePlayer) { playerBackend() }.preview(edit)
       val events = CopyOnWriteArrayList<PlaybackEvent>()
       val collector = launch { player.events.collect { events += it } }
       try {

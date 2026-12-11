@@ -42,6 +42,7 @@ public class ChosenTrackMediaSourceFactory private constructor(
   private val context: Context,
   private val fallback: DefaultMediaSourceFactory,
   private val reach: KeySeekReach?,
+  private val hold: SeekHold?,
 ) : MediaSource.Factory {
   private val settings = mutableListOf<(MediaSource.Factory) -> Unit>()
 
@@ -52,20 +53,23 @@ public class ChosenTrackMediaSourceFactory private constructor(
    */
   public constructor(
     context: Context,
-  ) : this(context.applicationContext, playerFactory(context.applicationContext, null), null)
+  ) : this(context.applicationContext, playerFactory(context.applicationContext, null), null, null)
 
   /**
    * Builds the factory against [context]'s application context, which every source it builds reads through.
    *
-   * Every source it builds starts decode where [reach] says while it is armed.
+   * Every source it builds starts decode where [reach] says while it is armed, and hands its decoders nothing while
+   * [hold] is held.
    *
    * @param context Any context of the app the preview runs in.
    * @param reach The reach the sources read, which the preview's seeks arm.
+   * @param hold The hold the sources read, which the preview's seeks take.
    */
   public constructor(
     context: Context,
     reach: KeySeekReach,
-  ) : this(context.applicationContext, playerFactory(context.applicationContext, null), reach)
+    hold: SeekHold,
+  ) : this(context.applicationContext, playerFactory(context.applicationContext, null), reach, hold)
 
   override fun createMediaSource(mediaItem: MediaItem): MediaSource {
     val chosen = mediaItem.chosenTracks
@@ -77,7 +81,7 @@ public class ChosenTrackMediaSourceFactory private constructor(
         settings.forEach { it(factory) }
         factory.createMediaSource(mediaItem)
       }
-    return reach?.let { KeySeekMediaSource(source, it) } ?: source
+    return if (reach != null && hold != null) KeySeekMediaSource(source, reach, hold) else source
   }
 
   override fun getSupportedTypes(): IntArray = fallback.supportedTypes

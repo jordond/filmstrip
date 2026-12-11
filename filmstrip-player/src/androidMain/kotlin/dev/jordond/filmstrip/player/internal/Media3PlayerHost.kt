@@ -29,6 +29,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.preview.ChosenTrackMediaSourceFactory
 import dev.jordond.filmstrip.media3.internal.preview.KeySeekReach
+import dev.jordond.filmstrip.media3.internal.preview.SeekHold
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.media3.internal.route.RouteGrade
 import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
@@ -60,6 +61,7 @@ internal class Media3PlayerHost(
   private val components: EngineComponents,
   private val onStream: (Int) -> Unit = {},
   private val onStillLimit: (List<Adjustment>) -> Unit = {},
+  private val tunePlayer: CompositionPlayer.Builder.() -> Unit = {},
 ) {
   private val handler = Handler(thread.looper)
 
@@ -180,8 +182,10 @@ internal class Media3PlayerHost(
   ): CompositionPlayer {
     stillLimits.reset()
     val playback = AtomicReference<Handler?>(null)
+    val hold = SeekHold()
+    val onPlayback: (Runnable) -> Unit = { checkNotNull(playback.get()).post(it) }
     val gate =
-      RouteSeekGate(behindMedia3Release({ checkNotNull(playback.get()).post(it) }, { handler.post(it) }))
+      RouteSeekGate(hold, onPlayback, behindMedia3Release(onPlayback) { handler.post(it) })
         .takeIf { route == Media3Route.TwoInput }
     seekGate = gate
     val onScreen = { presentationTimeUs: Long, displayTimeNs: Long, releaseTimeNs: Long ->
@@ -198,7 +202,8 @@ internal class Media3PlayerHost(
         ?.surface
         ?.isValid == true
     }
-    return previewPlayerBuilder(context, thread.looper, seeks.keyReach, stillLimits)
+    return previewPlayerBuilder(context, thread.looper, seeks.keyReach, stillLimits, hold)
+      .apply(tunePlayer)
       .apply {
         when (route) {
           Media3Route.Single -> {
@@ -278,11 +283,12 @@ internal fun previewPlayerBuilder(
   looper: Looper,
   reach: KeySeekReach,
   stillLimits: StillLimits = StillLimits(),
+  hold: SeekHold = SeekHold(),
 ): CompositionPlayer.Builder =
   CompositionPlayer
     .Builder(context)
     .setLooper(looper)
-    .setMediaSourceFactory(ChosenTrackMediaSourceFactory(context, reach))
+    .setMediaSourceFactory(ChosenTrackMediaSourceFactory(context, reach, hold))
     .setImageDecoderFactory(StillImageDecoderFactory(stillLimits))
     .setAudioAttributes(MONITOR_AUDIO, true)
     .experimentalSetEnableReplayableCache(true)

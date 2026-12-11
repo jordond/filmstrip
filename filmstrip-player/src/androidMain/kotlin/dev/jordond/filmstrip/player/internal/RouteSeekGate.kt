@@ -8,10 +8,13 @@ import androidx.media3.common.video.Frame
 import androidx.media3.common.video.FrameProcessor
 import androidx.media3.common.video.FrameWriter
 import androidx.media3.effect.DefaultGlFrameProcessor.KEY_FRAME_DISCONTINUITY_NUMBER
+import dev.jordond.filmstrip.media3.internal.preview.SeekHold
 import java.util.concurrent.Executor
 import kotlin.concurrent.Volatile
 
 internal class RouteSeekGate(
+  private val hold: SeekHold,
+  private val onPlayback: (Runnable) -> Unit,
   private val post: (Runnable) -> Unit,
 ) {
   private var serial = 0
@@ -117,7 +120,12 @@ internal class RouteSeekGate(
   ) {
     handed = asked
     waiting = true
-    player.seekTo(positionMs)
+    hold.hold()
+    try {
+      player.seekTo(positionMs)
+    } finally {
+      onPlayback { hold.release() }
+    }
   }
 }
 

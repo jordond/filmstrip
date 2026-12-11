@@ -8,6 +8,7 @@ import androidx.media3.common.video.FrameProcessor
 import androidx.media3.common.video.FrameWriter
 import androidx.media3.effect.DefaultGlFrameProcessor.KEY_FRAME_DISCONTINUITY_NUMBER
 import com.google.common.collect.ImmutableMap
+import dev.jordond.filmstrip.media3.internal.preview.SeekHold
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -40,7 +41,7 @@ class GatedFrameProcessorTest {
 
   private val output = mockk<FrameWriter>(relaxed = true)
 
-  private val gate = RouteSeekGate { it.run() }
+  private val gate = RouteSeekGate(SeekHold(), { it.run() }) { it.run() }
 
   private val streams = mutableListOf<Int>()
 

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media3.internal.preview.SeekHold
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.AFTER_AT
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.FIRST_AT
@@ -127,7 +128,7 @@ class Media3ReplayStartTest {
 
   private fun TestScope.routeReplay(): Pair<HeldPinRig, RouteSeekGate> {
     val posted = ArrayDeque<Runnable>()
-    val gate = RouteSeekGate { posted += it }
+    val gate = RouteSeekGate(SeekHold(), { it.run() }) { posted += it }
     posts[gate] = posted
     val rig =
       HeldPinRig(this, playing = false, deferred = true, holdsLater = true, restsThroughReplay = true, gate = gate)
@@ -150,7 +151,7 @@ class Media3ReplayStartTest {
   fun `a play on the route with no frame on a surface from where the player rests starts behind the nudge`() =
     runTest {
       val posted = ArrayDeque<Runnable>()
-      val gate = RouteSeekGate { posted += it }
+      val gate = RouteSeekGate(SeekHold(), { it.run() }) { posted += it }
       val rig =
         HeldPinRig(this, playing = false, deferred = true, holdsLater = true, restsThroughReplay = true, gate = gate)
       var positionMs = FIRST_AT.inWholeMilliseconds
@@ -193,7 +194,7 @@ class Media3ReplayStartTest {
   fun `a pause before the seek behind the nudge is handed leaves the route player paused`() =
     runTest {
       val posted = ArrayDeque<Runnable>()
-      val gate = RouteSeekGate { posted += it }
+      val gate = RouteSeekGate(SeekHold(), { it.run() }) { posted += it }
       val rig =
         HeldPinRig(this, playing = false, deferred = true, holdsLater = true, restsThroughReplay = true, gate = gate)
       var positionMs = FIRST_AT.inWholeMilliseconds

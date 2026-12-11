@@ -3,7 +3,9 @@ package dev.jordond.filmstrip.media3.internal.preview
 import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.source.MediaPeriod
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.SampleStream
 import androidx.media3.exoplayer.source.WrappingMediaSource
+import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.Allocator
 import dev.jordond.filmstrip.InternalFilmstripApi
 
@@ -48,12 +50,13 @@ public class KeySeekReach {
 internal class KeySeekMediaSource(
   source: MediaSource,
   private val reach: KeySeekReach,
+  private val hold: SeekHold,
 ) : WrappingMediaSource(source) {
   override fun createPeriod(
     id: MediaSource.MediaPeriodId,
     allocator: Allocator,
     startPositionUs: Long,
-  ): MediaPeriod = KeySeekMediaPeriod(super.createPeriod(id, allocator, startPositionUs), reach)
+  ): MediaPeriod = KeySeekMediaPeriod(super.createPeriod(id, allocator, startPositionUs), reach, hold)
 
   override fun releasePeriod(mediaPeriod: MediaPeriod) {
     super.releasePeriod((mediaPeriod as? KeySeekMediaPeriod)?.period ?: mediaPeriod)
@@ -63,6 +66,7 @@ internal class KeySeekMediaSource(
 internal class KeySeekMediaPeriod(
   val period: MediaPeriod,
   private val reach: KeySeekReach,
+  private val hold: SeekHold,
 ) : MediaPeriod by period {
   override fun prepare(
     callback: MediaPeriod.Callback,
@@ -84,7 +88,25 @@ internal class KeySeekMediaPeriod(
     seekParameters: SeekParameters,
   ): Long {
     val reachUs = reach.reachUs
-    val asked = if (reachUs > 0) SeekParameters(0, reachUs) else seekParameters
-    return period.getAdjustedSeekPositionUs(positionUs, asked)
+    if (reachUs > 0) return period.getAdjustedSeekPositionUs(positionUs, SeekParameters(0, reachUs))
+    if (hold.held && seekParameters == SeekParameters.PREVIOUS_SYNC) return positionUs
+    return period.getAdjustedSeekPositionUs(positionUs, seekParameters)
+  }
+
+  override fun selectTracks(
+    selections: Array<out ExoTrackSelection?>,
+    mayRetainStreamFlags: BooleanArray,
+    streams: Array<SampleStream?>,
+    streamResetFlags: BooleanArray,
+    positionUs: Long,
+  ): Long {
+    val handed = streams.copyOf()
+    val inner = Array(streams.size) { (handed[it] as? HeldSampleStream)?.stream ?: handed[it] }
+    val startUs = period.selectTracks(selections, mayRetainStreamFlags, inner, streamResetFlags, positionUs)
+    inner.forEachIndexed { index, stream ->
+      val standing = (handed[index] as? HeldSampleStream)?.takeIf { it.stream === stream }
+      streams[index] = standing ?: stream?.let { HeldSampleStream(it, hold) }
+    }
+    return startUs
   }
 }

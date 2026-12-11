@@ -1,15 +1,23 @@
 package dev.jordond.filmstrip.player.internal
 
 import androidx.media3.common.Player
+import dev.jordond.filmstrip.media3.internal.preview.SeekHold
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 
 class RouteSeekGateTest {
   private val posted = ArrayDeque<Runnable>()
 
-  private val gate = RouteSeekGate { posted += it }
+  private val hold = SeekHold()
+
+  private val playback = ArrayDeque<Runnable>()
+
+  private val heldAtSeek = mutableListOf<Boolean>()
+
+  private val gate = RouteSeekGate(hold, { playback += it }) { posted += it }
 
   private val handed = mutableListOf<Long>()
 
@@ -21,6 +29,7 @@ class RouteSeekGateTest {
       every { it.playbackState } returns Player.STATE_READY
       every { it.isPlaying } returns false
       every { it.seekTo(any<Long>()) } answers {
+        heldAtSeek += hold.held
         handed += firstArg<Long>()
         positionMs = firstArg()
       }
@@ -31,6 +40,37 @@ class RouteSeekGateTest {
   }
 
   private fun frameOf(stream: Int): Boolean = gate.admits(stream).also { runPosted() }
+
+  @Test
+  fun `a seek holds the sources before media3 hears it and lets go behind it on the playback thread`() {
+    gate.seekTo(player, TARGET_MS)
+
+    heldAtSeek shouldBe listOf(true)
+    hold.held shouldBe true
+    playback.removeFirst().run()
+    hold.held shouldBe false
+    playback shouldBe emptyList()
+  }
+
+  @Test
+  fun `a seek media3 throws on still lets go of the sources`() {
+    every { player.seekTo(any<Long>()) } throws IllegalStateException("released")
+
+    assertFailsWith<IllegalStateException> { gate.seekTo(player, TARGET_MS) }
+
+    hold.held shouldBe true
+    playback.removeFirst().run()
+    hold.held shouldBe false
+  }
+
+  @Test
+  fun `a seek to where the player rests is skipped and holds nothing`() {
+    gate.seekTo(player, RESTING_MS)
+
+    handed shouldBe emptyList()
+    hold.held shouldBe false
+    playback shouldBe emptyList()
+  }
 
   @Test
   fun `a nudge and the seek behind it show only the seek's frames`() {
@@ -233,7 +273,8 @@ class RouteSeekGateTest {
   fun `a seek waiting on the gate reaches media3 only once media3 stops waiting on the frame before it`() {
     val playbackQueue = ArrayDeque<Runnable>()
     val applicationQueue = ArrayDeque<Runnable>()
-    val ordered = RouteSeekGate(behindMedia3Release({ playbackQueue += it }, { applicationQueue += it }))
+    val onPlayback: (Runnable) -> Unit = { playbackQueue += it }
+    val ordered = RouteSeekGate(SeekHold(), onPlayback, behindMedia3Release(onPlayback) { applicationQueue += it })
     val media3 = HoldingCompositionPlayer()
     ordered.seekTo(media3.player, FIRST_MS)
     ordered.seekTo(media3.player, TARGET_MS)

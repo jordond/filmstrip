@@ -52,6 +52,7 @@ internal class Media3PlayerEngine(
     plan.resolved.toMedia3Preview(plan.bounds, route)
   },
   private val keyReadDeadline: Duration,
+  private val tunePlayer: CompositionPlayer.Builder.() -> Unit = {},
 ) : PlannedPlayerEngine<Media3PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner),
   Media3ViewTarget {
   private val thread = HandlerThread(THREAD_NAME).apply { start() }
@@ -218,6 +219,7 @@ internal class Media3PlayerEngine(
       components = planner.components,
       onStream = { stream -> preview?.streamQueued(stream) },
       onStillLimit = { emitEvent(PlaybackEvent.EffectsDegraded(it)) },
+      tunePlayer = tunePlayer,
     )
 
   internal val player: CompositionPlayer? get() = host.player

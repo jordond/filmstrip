@@ -9,6 +9,7 @@ import android.media.MediaMuxer
 import android.net.Uri
 import android.os.Build
 import androidx.media3.inspector.MediaExtractorCompat
+import androidx.media3.transformer.CompositionPlayer
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
@@ -64,6 +65,7 @@ internal fun contractContext(): Context = InstrumentationRegistry.getInstrumenta
 @OptIn(ExperimentalFilmstripApi::class)
 internal fun contractFilmstrip(
   routes: Media3RoutePicker? = null,
+  tunePlayer: CompositionPlayer.Builder.() -> Unit = {},
   block: FilmstripBuilder.() -> Unit = {},
 ): Filmstrip {
   Filmstrip.installContext(contractContext())
@@ -71,7 +73,11 @@ internal fun contractFilmstrip(
     videoPipeline(contractPipeline())
     media3Backend()
     block()
-    if (routes != null) addPlayerEngineFactory { config, components -> media3PlayerEngine(config, components, routes) }
+    if (routes !=
+      null
+    ) {
+      addPlayerEngineFactory { config, components -> media3PlayerEngine(config, components, routes, tunePlayer) }
+    }
   }
 }
 

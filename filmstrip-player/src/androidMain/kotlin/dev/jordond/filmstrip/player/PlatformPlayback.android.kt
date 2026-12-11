@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripComponents
 import dev.jordond.filmstrip.FilmstripContext
@@ -32,6 +33,7 @@ internal fun media3PlayerEngine(
   config: PlayerConfig,
   components: FilmstripComponents,
   routes: Media3RoutePicker,
+  tunePlayer: CompositionPlayer.Builder.() -> Unit = {},
 ): PlayerEngine {
   val parent = CoroutineScope(Dispatchers.Main + SupervisorJob())
   val context = FilmstripContext.get() ?: return MissingContextPlayerEngine(parent)
@@ -41,6 +43,7 @@ internal fun media3PlayerEngine(
     planner = Media3PreviewPlanner(components, MonotonicPreviewClock(), routes = routes),
     config = config,
     keyReadDeadline = NEAREST_KEY_READ_DEADLINE,
+    tunePlayer = tunePlayer,
   )
 }
 

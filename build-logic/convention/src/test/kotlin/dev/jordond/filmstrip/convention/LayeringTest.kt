@@ -21,6 +21,20 @@ class LayeringTest {
   }
 
   @Test
+  fun `a backend may name the types a wrapped media period and its sample streams take`() {
+    listOf(
+      "androidx.media3.exoplayer.FormatHolder",
+      "androidx.media3.exoplayer.LoadingInfo",
+      "androidx.media3.exoplayer.SeekParameters",
+      "androidx.media3.exoplayer.source.MediaPeriod",
+      "androidx.media3.exoplayer.source.SampleStream",
+      "androidx.media3.exoplayer.source.TrackGroupArray",
+      "androidx.media3.exoplayer.source.WrappingMediaSource",
+      "androidx.media3.exoplayer.upstream.Allocator",
+    ).forEach { fqn -> backendRejects(fqn) shouldBe false }
+  }
+
+  @Test
   fun `a backend still may not name a player or any other exoplayer type`() {
     listOf(
       "androidx.media3.exoplayer.ExoPlayer",

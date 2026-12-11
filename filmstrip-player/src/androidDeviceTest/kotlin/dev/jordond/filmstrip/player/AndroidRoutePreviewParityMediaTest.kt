@@ -151,7 +151,7 @@ class AndroidRoutePreviewParityMediaTest {
     body: suspend CoroutineScope.(HeldRig) -> Unit,
   ) = run {
     assumeTrue(Build.VERSION.SDK_INT >= FRAME_PROCESSOR_MIN_SDK)
-    onHeldSurface(case, Media3RoutePicker.TwoInputOnly, body)
+    onHeldSurface(case, Media3RoutePicker.TwoInputOnly, body = body)
   }
 
   private suspend fun HeldRig.readyOnTheRoute() {

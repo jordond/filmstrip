@@ -139,6 +139,7 @@ private val MEDIA3_TRACK_CHOICE_IMPORTS =
 
 private val MEDIA3_KEY_SEEK_IMPORTS =
   setOf(
+    "androidx.media3.exoplayer.FormatHolder",
     "androidx.media3.exoplayer.LoadingInfo",
     "androidx.media3.exoplayer.SeekParameters",
     "androidx.media3.exoplayer.source.MediaPeriod",

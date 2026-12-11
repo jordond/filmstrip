@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.media3.internal.preview.SeekHold
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.AFTER_AT
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.FIRST_AT
@@ -16,7 +17,7 @@ import kotlin.test.Test
 class Media3RouteHeadlessSeekTest {
   private val posted = ArrayDeque<Runnable>()
 
-  private val gate = RouteSeekGate { posted += it }
+  private val gate = RouteSeekGate(SeekHold(), { it.run() }) { posted += it }
 
   private val handed = mutableListOf<Long>()
 
