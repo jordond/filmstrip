@@ -79,6 +79,8 @@ public class DiagnosticEvent
       public const val INPUT_FRAME_RATE: String = "inputFrameRate"
 
       public const val CAUSES: String = "causes"
+
+      public const val ROOT_FRAMES: String = "rootFrames"
     }
   }
 

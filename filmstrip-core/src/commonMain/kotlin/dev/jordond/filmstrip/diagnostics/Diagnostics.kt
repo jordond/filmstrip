@@ -100,6 +100,9 @@ private fun MutableMap<String, String>.putPlatform(platform: PlatformFailure) {
   if (platform.causes.isNotEmpty()) {
     put(DiagnosticEvent.Detail.CAUSES, platform.causes.joinToString("\n") { redactLocations(it) })
   }
+  if (platform.rootFrames.isNotEmpty()) {
+    put(DiagnosticEvent.Detail.ROOT_FRAMES, platform.rootFrames.joinToString("\n") { redactLocations(it) })
+  }
 }
 
 /**

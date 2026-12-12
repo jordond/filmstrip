@@ -88,6 +88,7 @@ class FailureReportTest {
           inputSize = "1920x1080",
           inputFrameRate = 29.97f,
           causes = listOf("MediaCodecDecoderException: Decoder failed", "IllegalStateException: at $PATH"),
+          rootFrames = listOf("tx6.a:42", "b.C.run $PATH"),
         )
       val filmstrip =
         filmstripOf { components ->
@@ -117,6 +118,7 @@ class FailureReportTest {
           DiagnosticEvent.Detail.INPUT_FRAME_RATE to 29.97f.toString(),
           DiagnosticEvent.Detail.CAUSES to
             "MediaCodecDecoderException: Decoder failed\nIllegalStateException: at ${redactLocation(PATH)}",
+          DiagnosticEvent.Detail.ROOT_FRAMES to "tx6.a:42\nb.C.run ${redactLocation(PATH)}",
         )
     }
 

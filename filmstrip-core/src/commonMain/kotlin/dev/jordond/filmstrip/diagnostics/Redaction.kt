@@ -55,6 +55,37 @@ public fun causeChainOf(throwable: Throwable): List<String> =
   }
 
 /**
+ * Reads the top stack frames of the deepest cause under [throwable], innermost call first.
+ *
+ * The deepest cause is the last level [causeChainOf] reads. A JVM frame like `a.B.run(B.kt:12)` reads as `a.B.run:12`,
+ * and one with no line number as `a.B.run`. A frame in another form is kept as the platform prints it. Every frame is
+ * redacted with [redactLocations], and at most five are read.
+ *
+ * @param throwable The outermost exception.
+ * @return One line per frame, empty when the platform recorded none.
+ */
+@InternalFilmstripApi
+public fun rootFramesOf(throwable: Throwable): List<String> {
+  val root = chainOf(throwable) { it.cause }.last()
+  return root
+    .stackTraceToString()
+    .removePrefix(root.toString())
+    .lineSequence()
+    .map { it.trim() }
+    .takeWhile { !it.startsWith(CAUSED_BY) && !it.startsWith(SUPPRESSED) }
+    .filter { it.startsWith(FRAME_PREFIX) }
+    .take(MAX_ROOT_FRAMES)
+    .map { redactLocations(frameOf(it.removePrefix(FRAME_PREFIX))) }
+    .toList()
+}
+
+private fun frameOf(text: String): String {
+  val match = JVM_FRAME.matchEntire(text) ?: return text
+  val line = match.groupValues[2].substringAfterLast(':', "").takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+  return if (line == null) match.groupValues[1] else "${match.groupValues[1]}:$line"
+}
+
+/**
  * Walks a chain of errors from [outermost] down through [next], outermost first.
  *
  * A level equal to one already read ends the chain, and the chain is cut after eight levels. A backend whose platform
@@ -100,6 +131,16 @@ private fun ImageSource.redactedName(): String =
   }
 
 internal const val MAX_CAUSES: Int = 8
+
+internal val MAX_ROOT_FRAMES: Int = 5
+
+private const val FRAME_PREFIX = "at "
+
+private const val CAUSED_BY = "Caused by:"
+
+private const val SUPPRESSED = "Suppressed:"
+
+private val JVM_FRAME = Regex("""([^\s()]+)\(([^()]*)\)""")
 
 private const val HEX = 16
 

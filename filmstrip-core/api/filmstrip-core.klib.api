@@ -2498,6 +2498,8 @@ final class dev.jordond.filmstrip.diagnostics/DiagnosticEvent { // dev.jordond.f
             final fun <get-MESSAGE>(): kotlin/String // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Detail.MESSAGE.<get-MESSAGE>|<get-MESSAGE>(){}[0]
         final const val REASON // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Detail.REASON|{}REASON[0]
             final fun <get-REASON>(): kotlin/String // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Detail.REASON.<get-REASON>|<get-REASON>(){}[0]
+        final const val ROOT_FRAMES // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Detail.ROOT_FRAMES|{}ROOT_FRAMES[0]
+            final fun <get-ROOT_FRAMES>(): kotlin/String // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Detail.ROOT_FRAMES.<get-ROOT_FRAMES>|<get-ROOT_FRAMES>(){}[0]
         final const val SOURCES // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Detail.SOURCES|{}SOURCES[0]
             final fun <get-SOURCES>(): kotlin/String // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Detail.SOURCES.<get-SOURCES>|<get-SOURCES>(){}[0]
         final const val STAGE // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Detail.STAGE|{}STAGE[0]

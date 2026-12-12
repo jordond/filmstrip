@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.media3.transformer.ExportException
 import dev.jordond.filmstrip.diagnostics.CodecRole
 import dev.jordond.filmstrip.diagnostics.causeChainOf
+import dev.jordond.filmstrip.diagnostics.rootFramesOf
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -45,6 +46,7 @@ class Media3ExportFailureTest {
     platform.codecRole shouldBe CodecRole.Decoder
     platform.codecFormat shouldBe DECODER_FORMAT
     platform.causes shouldBe causeChainOf(failure)
+    platform.rootFrames shouldBe rootFramesOf(failure)
   }
 
   @Test

@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.diagnostics.CodecRole
 import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.causeChainOf
+import dev.jordond.filmstrip.diagnostics.rootFramesOf
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.failure.causeMessages
@@ -57,4 +58,5 @@ internal fun ExportException.platformFailure(): PlatformFailure =
     codecRole = codecInfo?.let { if (it.isDecoder) CodecRole.Decoder else CodecRole.Encoder },
     codecFormat = codecInfo?.configurationFormat,
     causes = causeChainOf(this),
+    rootFrames = rootFramesOf(this),
   )
