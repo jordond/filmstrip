@@ -544,7 +544,7 @@ internal class Media3PlayerEngine(
   }
 
   private fun absorbsFrameTimeout(error: PlaybackException): Boolean {
-    if (pending.isOutstanding || !recovery.absorbs(error)) return false
+    if (plan == null || pending.isOutstanding || !recovery.absorbs(error)) return false
     planner.components.reportPlaybackRecovery(error.platformFailure(), loaded)
     return true
   }

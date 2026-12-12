@@ -220,6 +220,11 @@ that reaches `PlaybackStatus.Error`. A player that stays on the same error doesn
 is the backend that failed, or `filmstrip` when no backend was reached, and its `detail` carries what the platform said
 about the failure, ready to attach to a bug report.
 
+On Android a player that media3 gives up on because its GL thread answered too slowly, which happens on low-end
+phones as a surface changes or a seek lands, prepares again where it was instead of failing. It does that once in 30
+seconds and sends a `recovery` event with the same `detail` in place of the `failure`. A second timeout inside that
+window fails the player as usual.
+
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="failure-report" />
 
 | Key | Value | media3 | AVFoundation | ffmpeg | WebCodecs |
