@@ -705,6 +705,7 @@ public final class dev/jordond/filmstrip/diagnostics/DiagnosticEvent {
 	public static final field FAILURE Ljava/lang/String;
 	public static final field INVOCATION Ljava/lang/String;
 	public static final field PREVIEW Ljava/lang/String;
+	public static final field RECOVERY Ljava/lang/String;
 	public static final field TOOLCHAIN Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDetail ()Ljava/util/Map;

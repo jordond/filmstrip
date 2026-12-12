@@ -20,6 +20,7 @@ internal class Media3PlayerListener(
   private val seeks: Media3SeekCoordinator,
   private val loops: Media3LoopRangeController,
   private val components: EngineComponents,
+  private val absorbs: (PlaybackException) -> Boolean = { false },
 ) : Player.Listener {
   override fun onPlaybackStateChanged(playbackState: Int) {
     val standing = player()
@@ -75,6 +76,7 @@ internal class Media3PlayerListener(
   override fun onPlayerError(error: PlaybackException) {
     val reported = error.toPlaybackError()
     report {
+      if (absorbs(error)) return@report
       components.attachFailure(reported, error.platformFailure())
       status.onPlayerError(reported)
     }

@@ -9,10 +9,12 @@ import android.view.Surface
 import android.view.SurfaceView
 import android.view.TextureView
 import android.view.View
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.diagnostics.reportPlaybackRecovery
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.effectsRevision
@@ -118,7 +120,10 @@ internal class Media3PlayerEngine(
       represent = { surfaceLost -> scope.launch { seeks.represent(surfaceLost, ended = status.holdEnd()) } },
       onTargetMoved = ::surfaceLimitMoved,
       writerPinsBuffer = { host.route == Media3Route.TwoInput },
-      onSurface = { host.frameRateVote.renew() },
+      onSurface = {
+        host.frameRateVote.renew()
+        scope.launch { recovery.resume() }
+      },
     )
 
   private val pausedFrame: Media3PausedFrame =
@@ -224,9 +229,12 @@ internal class Media3PlayerEngine(
       onStream = { stream -> preview?.streamQueued(stream) },
       onStillLimit = { emitEvent(PlaybackEvent.EffectsDegraded(it)) },
       tunePlayer = tunePlayer,
+      absorbs = ::absorbsFrameTimeout,
     )
 
   internal val player: CompositionPlayer? get() = host.player
+
+  private val recovery = Media3FrameTimeoutRecovery(surfaceShown = { surfaces.shown }, reload = ::reloadAfterTimeout)
 
   private val routes = PreviewRouteChoice(planner.routes) { surfaces.previewTarget }
 
@@ -306,6 +314,7 @@ internal class Media3PlayerEngine(
   }
 
   override fun onPlay() {
+    recovery.resume()
     status.clearEnd()
     val at = readPosition()
     val asked = seeks.seeksAsked
@@ -443,7 +452,7 @@ internal class Media3PlayerEngine(
     next: Media3PreviewPlan,
     request: SetCompositionRequest,
   ): PlaybackError? {
-    val hasGraph = preview != null && !status.playerErrored && routeHolds(next)
+    val hasGraph = preview != null && !status.playerErrored && !recovery.awaitingSurface && routeHolds(next)
     val cost = loadCostFor(change, hasGraph) { preview?.updateParameters(next.resolved, next.bounds) == true }
     when (cost) {
       LoadCost.Parameters -> {
@@ -487,6 +496,7 @@ internal class Media3PlayerEngine(
       }
 
     platformLoads++
+    recovery.reloaded()
     seeks.framesStopped()
     shutter.close(surfaces.previewTarget) { surfaces.fixBuffer(surfaces.previewTarget, next.resolved.output.size) }
     val load = loads.issue()
@@ -531,6 +541,17 @@ internal class Media3PlayerEngine(
 
   override fun fail(error: PlaybackError) {
     status.fail(error)
+  }
+
+  private fun absorbsFrameTimeout(error: PlaybackException): Boolean {
+    if (pending.isOutstanding || !recovery.absorbs(error)) return false
+    planner.components.reportPlaybackRecovery(error.platformFailure(), loaded)
+    return true
+  }
+
+  private fun reloadAfterTimeout() {
+    val standing = plan ?: return
+    rebuild(standing, null, isPlayWanted)?.let(::fail)
   }
 
   private companion object {

@@ -33,6 +33,8 @@ public class DiagnosticEvent
       public const val PREVIEW: String = "preview"
 
       public const val FAILURE: String = "failure"
+
+      public const val RECOVERY: String = "recovery"
     }
 
     public object Detail {
