@@ -81,7 +81,7 @@ public class ChosenTrackMediaSourceFactory private constructor(
         settings.forEach { it(factory) }
         factory.createMediaSource(mediaItem)
       }
-    return if (reach != null && hold != null) KeySeekMediaSource(source, reach, hold) else source
+    return if (reach != null && hold != null) KeySeekMediaSource(source, reach, hold, chosen?.track) else source
   }
 
   override fun getSupportedTypes(): IntArray = fallback.supportedTypes

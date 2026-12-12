@@ -31,6 +31,7 @@ import dev.jordond.filmstrip.media3.internal.still.StillLimits
 
 internal data class ChosenTracks(
   val audioOrdinal: Int?,
+  val track: Int,
 )
 
 internal val MediaItem.isStill: Boolean

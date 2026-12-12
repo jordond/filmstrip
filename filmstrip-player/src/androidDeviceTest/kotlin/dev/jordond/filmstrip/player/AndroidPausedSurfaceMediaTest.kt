@@ -7,7 +7,12 @@ import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.media3.transformer.CompositionPlayer
 import androidx.test.core.app.ActivityScenario
+import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
@@ -53,6 +58,29 @@ class AndroidPausedSurfaceMediaTest {
       delay(SETTLE)
 
       rig.shouldShowTheHeldSlot(seeks)
+    }
+
+  @Test
+  fun aSurfaceDetachedAndHandedBackUnderAPausedPlayerShowsTheSlotItHeld() =
+    onSurface(androidPannedClipComposition()) { rig ->
+      rig.showPausedAt(PANNED_SLOT)
+      val seeks = rig.seeksCompleted
+
+      rig.handBack()
+
+      rig.shouldShowTheHeldSlot(seeks)
+    }
+
+  @Test
+  fun aSurfaceDetachedAndHandedBackUnderAPausedSlowedClipShowsTheSlotItHeld() =
+    onSurface(slowedPannedComposition()) { rig ->
+      rig.showPausedAt(SLOWED_SLOT)
+      val seeks = rig.seeksCompleted
+
+      rig.handBack()
+
+      rig.shouldShow(SLOWED_SLOT)
+      withClue("a seek nobody asked for was reported") { rig.seeksCompleted shouldBe seeks }
     }
 
   @Test
@@ -170,7 +198,6 @@ class AndroidPausedSurfaceMediaTest {
   }
 
   private suspend fun SurfaceRig.shouldShow(slotTime: Duration) {
-    val composition = androidPannedClipComposition()
     val held = androidExportFrame(composition, slotTime)
     val after = androidExportFrame(composition, slotTime + FIXTURE_FRAME_STEP)
     assertFramesDiffer(held, after, MIN_PSNR_DB, MIN_SSIM, "the slot exports like the one after it")
@@ -201,7 +228,7 @@ class AndroidPausedSurfaceMediaTest {
         val events = CopyOnWriteArrayList<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
         try {
-          body(SurfaceRig(activity, player, events))
+          body(SurfaceRig(activity, player, events, composition))
         } finally {
           collector.cancel()
           player.close()
@@ -214,7 +241,10 @@ class AndroidPausedSurfaceMediaTest {
     val activity: SurfaceHostActivity,
     val player: VideoPlayer,
     private val events: List<PlaybackEvent>,
+    val composition: Composition,
   ) {
+    private var attachment: Cancellable? = null
+
     val view: SurfaceView get() = activity.surfaceView
     val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
     val endings: Int get() = events.count { it is PlaybackEvent.Ended }
@@ -222,7 +252,7 @@ class AndroidPausedSurfaceMediaTest {
       get() = withClue("no engine") { (player.engine() as? Media3PlayerEngine).shouldNotBeNull() }
 
     suspend fun showPausedAt(at: Duration) {
-      player.attachPreviewSurface(view)
+      attachment = player.attachPreviewSurface(view)
       awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }
       player.play()
       awaitOrFail("the composition to render") { events.any { it is PlaybackEvent.FirstFrameRendered } }
@@ -233,7 +263,31 @@ class AndroidPausedSurfaceMediaTest {
       awaitOrFail("the seek to stop buffering") { !player.state.value.isStalled }
       delay(SETTLE)
     }
+
+    suspend fun handBack() {
+      attachment?.cancel()
+      delay(SETTLE)
+      attachment = player.attachPreviewSurface(view)
+      if (!view.awaitDrawn(FIXTURE_FRAME)) fail("the surface handed back drew nothing in $DRAW_BUDGET")
+      delay(SETTLE)
+    }
   }
+
+  private fun slowedPannedComposition(): Composition =
+    Composition(
+      listOf(
+        Track(
+          listOf(
+            Clip(
+              androidFixtureClip(),
+              TimeRange.of(Duration.ZERO, CLIP_LENGTH),
+              effects = listOf(FIXTURE_PAN),
+              speed = ClipSpeed.Constant(SLOWED),
+            ),
+          ),
+        ),
+      ),
+    )
 
   private companion object {
     val TIMEOUT: Duration = 5.minutes
@@ -243,6 +297,14 @@ class AndroidPausedSurfaceMediaTest {
     val PANNED_SLOT: Duration =
       outputSlotTime(
         outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FrameRate.of(FIXTURE_FRAME_RATE)) + 1,
+        FrameRate.of(FIXTURE_FRAME_RATE),
+      )
+
+    const val SLOWED = 0.5
+
+    val SLOWED_SLOT: Duration =
+      outputSlotTime(
+        outputSlotOf(MID_GOP_POSITION / SLOWED, FrameRate.of(FIXTURE_FRAME_RATE)) + 1,
         FrameRate.of(FIXTURE_FRAME_RATE),
       )
 

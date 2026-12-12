@@ -46,7 +46,7 @@ class ChosenTrackSourcesTest {
       MediaItem
         .Builder()
         .setUri(uri)
-        .setTag(ChosenTracks(audioOrdinal = 0))
+        .setTag(ChosenTracks(audioOrdinal = 0, track = 0))
         .build()
 
     assertFailsWith<ProviderAsked> { factory.createMediaSource(item) }.uri shouldBe uri
@@ -73,7 +73,7 @@ class ChosenTrackSourcesTest {
     MediaItem
       .Builder()
       .setUri(Uri.fromFile(probe.fixtureFile()))
-      .setTag(ChosenTracks(audioOrdinal = 0))
+      .setTag(ChosenTracks(audioOrdinal = 0, track = 0))
       .setClippingConfiguration(
         MediaItem.ClippingConfiguration
           .Builder()

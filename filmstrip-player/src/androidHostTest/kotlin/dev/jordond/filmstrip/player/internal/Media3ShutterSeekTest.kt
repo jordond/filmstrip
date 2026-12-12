@@ -255,7 +255,7 @@ class Media3ShutterSeekTest {
       handed.last() shouldBe FIRST_AT.ms
       handed.contains(BEFORE_AT.ms) shouldBe false
       rig.hidden.shouldBeNull()
-      rig.keyReach.reachUs shouldBeGreaterThan 0
+      rig.keyReach.reachUsFor(PRIMARY_TRACK) shouldBeGreaterThan 0
     }
 
   @Test

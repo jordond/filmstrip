@@ -296,6 +296,65 @@ class Media3SurfaceManagerTest {
     }
 
   @Test
+  fun `a surface handed back after a drawn one was detached under a paused graph is seeked back`() =
+    runTest {
+      val player = mockk<PreviewOutput>(relaxed = true)
+      val rig = Rig(this, rendered = FRAME, graphUp = true, player = player, drawn = true)
+      val surface = mockk<Surface>(relaxed = true)
+      val first = SurfaceTarget(surface, FRAME)
+      rig.manager.attach(first)
+      runCurrent()
+      rig.manager.detach(first)
+      runCurrent()
+      val lost = rig.lostRepresents
+
+      rig.manager.attach(SurfaceTarget(surface, FRAME))
+      runCurrent()
+
+      rig.handedRepresents shouldBe 1
+      rig.lostRepresents shouldBe lost
+    }
+
+  @Test
+  fun `a surface handed back after one detached before anything was drawn is not seeked back`() =
+    runTest {
+      val player = mockk<PreviewOutput>(relaxed = true)
+      val rig = Rig(this, rendered = FRAME, graphUp = true, player = player, drawn = false)
+      val surface = mockk<Surface>(relaxed = true)
+      val first = SurfaceTarget(surface, FRAME)
+      rig.manager.attach(first)
+      runCurrent()
+      rig.manager.detach(first)
+      runCurrent()
+
+      rig.manager.attach(SurfaceTarget(surface, FRAME))
+      runCurrent()
+
+      rig.handedRepresents shouldBe 0
+    }
+
+  @Test
+  fun `only the first surface after a detach is seeked back for it`() =
+    runTest {
+      val player = mockk<PreviewOutput>(relaxed = true)
+      val rig = Rig(this, rendered = FRAME, graphUp = true, player = player, drawn = true)
+      val surface = mockk<Surface>(relaxed = true)
+      val first = SurfaceTarget(surface, FRAME)
+      rig.manager.attach(first)
+      runCurrent()
+      rig.manager.detach(first)
+      runCurrent()
+      rig.manager.attach(SurfaceTarget(surface, FRAME))
+      runCurrent()
+      rig.drawn = false
+
+      rig.manager.attach(SurfaceTarget(surface, SMALL))
+      runCurrent()
+
+      rig.handedRepresents shouldBe 1
+    }
+
+  @Test
   fun `releasing the manager clears the surface off the player`() =
     runTest {
       val player = mockk<PreviewOutput>(relaxed = true)
@@ -315,10 +374,16 @@ class Media3SurfaceManagerTest {
     graphUp: Boolean = false,
     player: PreviewOutput? = null,
     posts: Boolean = true,
+    var drawn: Boolean = false,
   ) {
     var detaches = 0
     var represents = 0
-    var represent: (Boolean) -> Unit = { represents++ }
+    var lostRepresents = 0
+    var handedRepresents = 0
+    var represent: (Boolean) -> Unit = { lost ->
+      represents++
+      if (lost) lostRepresents++ else handedRepresents++
+    }
 
     private val handler =
       mockk<Handler>().also {
@@ -336,7 +401,7 @@ class Media3SurfaceManagerTest {
         rendered = { rendered },
         graphUp = { graphUp },
         onDetached = { detaches++ },
-        drawnOnto = { false },
+        drawnOnto = { drawn },
         represent = { lost -> represent(lost) },
       )
   }

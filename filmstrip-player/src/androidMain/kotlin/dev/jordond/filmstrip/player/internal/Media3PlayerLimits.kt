@@ -66,12 +66,20 @@ internal fun surfaceChangeAction(
     }
   }
 
+internal fun attachSeeksBack(
+  drawnBefore: Boolean,
+  hasGraph: Boolean,
+  playing: Boolean,
+): Boolean = drawnBefore && hasGraph && !playing
+
 internal fun seekNudgeMs(positionMs: Long): Long =
   if (positionMs >= SEEK_NUDGE_MS) positionMs - SEEK_NUDGE_MS else positionMs + SEEK_NUDGE_MS
 
 internal const val SEEK_NUDGE_MS = 2L
 
 internal val KEY_REACH_SLACK: Duration = 1.milliseconds
+
+internal const val PRIMARY_TRACK = 0
 
 internal fun keySeekReach(
   mediaAt: Duration,

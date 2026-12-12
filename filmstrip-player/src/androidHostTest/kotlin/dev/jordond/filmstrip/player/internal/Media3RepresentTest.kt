@@ -39,6 +39,36 @@ class Media3RepresentTest {
     }
 
   @Test
+  fun `a surface handed back after none was drawn onto is seeked back to through the millisecond beside it`() =
+    runTest {
+      val rig = Rig(this, showsFrames = false)
+
+      rig.seeks.represent(surfaceLost = false)
+      runCurrent()
+
+      runCurrent()
+
+      verifyOrder {
+        rig.player.seekTo(seekNudgeMs(RESTING_MS))
+        rig.player.seekTo(RESTING_MS)
+      }
+    }
+
+  @Test
+  fun `a surface lost with none drawn onto is seeked back to the held slot alone`() =
+    runTest {
+      val rig = Rig(this, showsFrames = false)
+
+      rig.seeks.represent(surfaceLost = true)
+      runCurrent()
+
+      runCurrent()
+
+      verify(exactly = 0) { rig.player.seekTo(seekNudgeMs(RESTING_MS)) }
+      verify(exactly = 1) { rig.player.seekTo(RESTING_MS) }
+    }
+
+  @Test
   fun `the landing on the millisecond beside the held slot is not answered and the one on the slot is`() =
     runTest {
       val rig = Rig(this)
@@ -179,6 +209,23 @@ class Media3RepresentTest {
     }
 
   @Test
+  fun `a seek in flight as a surface is handed back is handed over again through the millisecond beside it`() =
+    runTest {
+      val rig = Rig(this, showsFrames = false)
+      rig.seeks.seek(ASKED, SeekAccuracy.Exact, wrap = false) {}
+      runCurrent()
+
+      rig.seeks.represent(surfaceLost = false)
+      runCurrent()
+
+      runCurrent()
+      verifyOrder {
+        rig.player.seekTo(seekNudgeMs(ASKED.inWholeMilliseconds))
+        rig.player.seekTo(ASKED.inWholeMilliseconds)
+      }
+    }
+
+  @Test
   fun `a seek asked for takes the place of a seek back in flight`() =
     runTest {
       val rig = Rig(this)
@@ -263,6 +310,7 @@ class Media3RepresentTest {
     scope: TestScope,
     loaded: Boolean = true,
     restingMs: Long = RESTING_MS,
+    showsFrames: Boolean = true,
   ) {
     var represented = 0
     var resting: Duration? = null
@@ -302,7 +350,7 @@ class Media3RepresentTest {
         platformPositionMs = { restingMs },
         loopWrap = { null },
         scrubbing = { false },
-        showsFrames = { true },
+        showsFrames = { showsFrames },
         onIssued = { },
         onRedirected = { },
         resting = { resting },

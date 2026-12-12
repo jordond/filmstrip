@@ -13,52 +13,65 @@ import dev.jordond.filmstrip.InternalFilmstripApi
  * How far past a seek position a source may start decoding, for the seek in flight.
  *
  * A seek to a whole millisecond lands before a key frame stamped inside that millisecond, so the source would start
- * decode at the sync sample before it. While a reach is armed, every source built with this object starts decode at a
+ * decode at the sync sample before it. While a reach is armed, every source it was armed for starts decode at a
  * sync sample up to the reach after the position when there is one, and at the one before it otherwise.
  *
  * A source reads the position in its own time, under the clip's speed, so the reach is a length of source time too.
+ * Only the sources laid from the track the reach was armed for read it, since another track's clip plays its own
+ * source at its own speed.
  *
  * It is armed and cleared on the player's thread and read on the playback thread.
  */
 @InternalFilmstripApi
 public class KeySeekReach {
   @Volatile
-  private var armed: Long = NONE
+  private var armed: Armed? = null
 
   /**
-   * The armed reach in microseconds, or 0 when none is.
+   * The reach in microseconds a source laid from [track] reads, or 0 when none is armed for it.
+   *
+   * @param track The index of the track the source's clip was laid from, or null for a source laid from no clip.
    */
-  public val reachUs: Long get() = armed.coerceAtLeast(0)
+  public fun reachUsFor(track: Int?): Long = armed?.takeIf { it.track == track }?.reachUs?.coerceAtLeast(0) ?: 0
 
   /**
-   * Arms a reach of [reachUs] microseconds of source time for the seeks that follow.
+   * Arms a reach of [reachUs] microseconds of source time for the seeks that follow, read by the sources laid from
+   * [track].
+   *
+   * @param reachUs How far past a seek position the sources may start decoding.
+   * @param track The index of the track whose clip the reach was read from.
    */
-  public fun arm(reachUs: Long) {
-    armed = reachUs
+  public fun arm(
+    reachUs: Long,
+    track: Int,
+  ) {
+    armed = Armed(reachUs, track)
   }
 
   /**
    * Clears the armed reach.
    */
   public fun clear() {
-    armed = NONE
+    armed = null
   }
 
-  private companion object {
-    const val NONE = 0L
-  }
+  private class Armed(
+    val reachUs: Long,
+    val track: Int,
+  )
 }
 
 internal class KeySeekMediaSource(
   source: MediaSource,
   private val reach: KeySeekReach,
   private val hold: SeekHold,
+  private val track: Int?,
 ) : WrappingMediaSource(source) {
   override fun createPeriod(
     id: MediaSource.MediaPeriodId,
     allocator: Allocator,
     startPositionUs: Long,
-  ): MediaPeriod = KeySeekMediaPeriod(super.createPeriod(id, allocator, startPositionUs), reach, hold)
+  ): MediaPeriod = KeySeekMediaPeriod(super.createPeriod(id, allocator, startPositionUs), reach, hold, track)
 
   override fun releasePeriod(mediaPeriod: MediaPeriod) {
     super.releasePeriod((mediaPeriod as? KeySeekMediaPeriod)?.period ?: mediaPeriod)
@@ -69,6 +82,7 @@ internal class KeySeekMediaPeriod(
   val period: MediaPeriod,
   private val reach: KeySeekReach,
   private val hold: SeekHold,
+  private val track: Int?,
 ) : MediaPeriod by period {
   override fun prepare(
     callback: MediaPeriod.Callback,
@@ -89,7 +103,7 @@ internal class KeySeekMediaPeriod(
     positionUs: Long,
     seekParameters: SeekParameters,
   ): Long {
-    val reachUs = reach.reachUs
+    val reachUs = reach.reachUsFor(track)
     if (reachUs > 0) return period.getAdjustedSeekPositionUs(positionUs, SeekParameters(0, reachUs))
     if (hold.held && seekParameters == SeekParameters.PREVIOUS_SYNC) return positionUs
     return period.getAdjustedSeekPositionUs(positionUs, seekParameters)

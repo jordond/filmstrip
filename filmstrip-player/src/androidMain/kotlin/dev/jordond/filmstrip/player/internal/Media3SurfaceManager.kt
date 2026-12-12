@@ -39,6 +39,8 @@ internal class Media3SurfaceManager(
 
   private var bufferSize: Size? = null
 
+  private var lostDrawn = false
+
   /**
    * How many times the player has been pointed at a surface.
    *
@@ -114,15 +116,18 @@ internal class Media3SurfaceManager(
 
     scope.launch { fixBuffer(target, rendered()) }
     handler.post {
-      val replaces = attached != null && drawnOnto()
       val previous = attached
+      val drawnBefore = if (previous != null) drawnOnto() else lostDrawn
+      lostDrawn = false
       attached = target
       val standing = player()
       if (standing != null && previous != null) previous.replacedBy(target, standing)
       standing?.let(target::applyTo)
       onSurface()
       applications++
-      if (standing != null && replaces && !standing.drawsOnItsOwn && graphUp()) seekBack(SurfaceChange.Handed)
+      if (standing != null && attachSeeksBack(drawnBefore, graphUp(), standing.drawsOnItsOwn)) {
+        seekBack(SurfaceChange.Handed)
+      }
     }
   }
 
@@ -144,6 +149,7 @@ internal class Media3SurfaceManager(
           return@post
         }
         attached = null
+        lostDrawn = drawnOnto()
         val standing = player()
         try {
           standing?.let(target::clearFrom)
@@ -162,6 +168,7 @@ internal class Media3SurfaceManager(
   fun release() {
     attached?.release(player())
     attached = null
+    lostDrawn = false
   }
 
   /**

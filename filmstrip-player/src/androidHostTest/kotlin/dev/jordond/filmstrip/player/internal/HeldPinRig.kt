@@ -79,7 +79,7 @@ internal class HeldPinRig(
       every { it.playWhenReady } answers { playing }
       every { it.playWhenReady = any() } answers { playing = firstArg() }
       every { it.seekTo(any<Long>()) } answers {
-        reachAtSeek += keyReach.reachUs
+        reachAtSeek += keyReach.reachUsFor(PRIMARY_TRACK)
         Unit
       }
     }

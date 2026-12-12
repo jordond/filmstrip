@@ -51,6 +51,14 @@ class Media3PlayerLimitsTest {
   }
 
   @Test
+  fun `a surface attached where one was drawn onto is seeked back only under a paused graph`() {
+    attachSeeksBack(drawnBefore = true, hasGraph = true, playing = false) shouldBe true
+    attachSeeksBack(drawnBefore = true, hasGraph = true, playing = true) shouldBe false
+    attachSeeksBack(drawnBefore = true, hasGraph = false, playing = false) shouldBe false
+    attachSeeksBack(drawnBefore = false, hasGraph = true, playing = false) shouldBe false
+  }
+
+  @Test
   fun `the nudge is two milliseconds before, or two after near zero`() {
     seekNudgeMs(0) shouldBe 2
     seekNudgeMs(1) shouldBe 3

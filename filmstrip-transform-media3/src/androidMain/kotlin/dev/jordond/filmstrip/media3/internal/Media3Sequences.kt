@@ -223,6 +223,9 @@ internal class Lowering(
     }
   }
 
+  private val ResolvedClip.trackIndex: Int
+    get() = plan.tracks.indexOfFirst { track -> track.clips.any { it === this } }
+
   private fun Duration.laidBy(): Duration = if (exactLengths) this else heldMilliseconds().milliseconds
 
   fun exactSequences(
@@ -408,7 +411,7 @@ internal class Lowering(
       MediaItem
         .Builder()
         .setUri(source.toAndroidUri())
-        .setTag(ChosenTracks(audioTrack?.ordinal))
+        .setTag(ChosenTracks(audioTrack?.ordinal, trackIndex))
         .apply {
           if (clips) {
             setClippingConfiguration(

@@ -17,7 +17,8 @@ class KeySeekMediaPeriodTest {
   private val reach = KeySeekReach()
   private val inner = RecordingPeriod()
   private val hold = SeekHold()
-  private val period = KeySeekMediaPeriod(inner, reach, hold)
+  private val period = KeySeekMediaPeriod(inner, reach, hold, PRIMARY)
+  private val layer = KeySeekMediaPeriod(RecordingPeriod(), reach, hold, LAYER)
 
   @Test
   fun `a seek with no reach armed keeps the parameters the player asked with`() {
@@ -28,7 +29,7 @@ class KeySeekMediaPeriodTest {
 
   @Test
   fun `an armed reach lets the source start decode that far after the position`() {
-    reach.arm(750)
+    reach.arm(750, PRIMARY)
 
     period.getAdjustedSeekPositionUs(POSITION_US, SeekParameters.EXACT)
 
@@ -37,7 +38,7 @@ class KeySeekMediaPeriodTest {
 
   @Test
   fun `a cleared reach goes back to the parameters the player asked with`() {
-    reach.arm(750)
+    reach.arm(750, PRIMARY)
     reach.clear()
 
     period.getAdjustedSeekPositionUs(POSITION_US, SeekParameters.CLOSEST_SYNC)
@@ -47,11 +48,35 @@ class KeySeekMediaPeriodTest {
 
   @Test
   fun `the reach holds for every seek until it is cleared`() {
-    reach.arm(750)
+    reach.arm(750, PRIMARY)
 
     repeat(2) { period.getAdjustedSeekPositionUs(POSITION_US, SeekParameters.EXACT) }
 
     inner.asks shouldBe listOf(SeekParameters(0, 750), SeekParameters(0, 750))
+  }
+
+  @Test
+  fun `a reach armed for the primary leaves a layer's seek to the parameters the player asked with`() {
+    reach.arm(HALF_GAP_US, PRIMARY)
+
+    layer.getAdjustedSeekPositionUs(TWO_THIRDS_US, SeekParameters.EXACT) shouldBe TWO_THIRDS_US
+    period.getAdjustedSeekPositionUs(TWO_THIRDS_US, SeekParameters.EXACT) shouldBe NEXT_SYNC_US
+  }
+
+  @Test
+  fun `a reach of half a key gap reaches a key two thirds along and not one a third along`() {
+    reach.arm(HALF_GAP_US, PRIMARY)
+
+    period.getAdjustedSeekPositionUs(ONE_THIRD_US, SeekParameters.EXACT) shouldBe ONE_THIRD_US
+    period.getAdjustedSeekPositionUs(TWO_THIRDS_US, SeekParameters.EXACT) shouldBe NEXT_SYNC_US
+  }
+
+  @Test
+  fun `a source laid from no track never reads the reach`() {
+    val untracked = KeySeekMediaPeriod(RecordingPeriod(), reach, hold, null)
+    reach.arm(HALF_GAP_US, PRIMARY)
+
+    untracked.getAdjustedSeekPositionUs(TWO_THIRDS_US, SeekParameters.EXACT) shouldBe TWO_THIRDS_US
   }
 
   @Test
@@ -143,7 +168,7 @@ class KeySeekMediaPeriodTest {
 
   @Test
   fun `an armed reach keeps its parameters while held`() {
-    reach.arm(750)
+    reach.arm(750, PRIMARY)
     hold.hold()
 
     period.getAdjustedSeekPositionUs(POSITION_US, SeekParameters.PREVIOUS_SYNC)
@@ -202,7 +227,7 @@ class KeySeekMediaPeriodTest {
       seekParameters: SeekParameters,
     ): Long {
       asks += seekParameters
-      return if (seekParameters == SeekParameters.PREVIOUS_SYNC) SYNC_US else positionUs
+      return seekParameters.resolveSeekPositionUs(positionUs, SYNC_US, NEXT_SYNC_US)
     }
 
     override fun maybeThrowPrepareError() = Unit
@@ -245,6 +270,12 @@ class KeySeekMediaPeriodTest {
     const val POSITION_US = 1_766_000L
     const val IN_GROUP_US = 133_000L
     const val SYNC_US = 1_000_000L
+    const val NEXT_SYNC_US = 2_000_000L
+    const val HALF_GAP_US = (NEXT_SYNC_US - SYNC_US) / 2
+    const val ONE_THIRD_US = SYNC_US + (NEXT_SYNC_US - SYNC_US) / 3
+    const val TWO_THIRDS_US = SYNC_US + (NEXT_SYNC_US - SYNC_US) * 2 / 3
+    const val PRIMARY = 0
+    const val LAYER = 1
     const val SKIPPED = 3
   }
 }

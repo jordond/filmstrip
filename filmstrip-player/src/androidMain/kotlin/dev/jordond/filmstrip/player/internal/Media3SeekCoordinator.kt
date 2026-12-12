@@ -51,6 +51,8 @@ internal class Media3SeekCoordinator(
 
   private var landsUnseen = false
 
+  private var landsHanded = false
+
   /**
    * Where the seek in flight is going, or null when none is.
    */
@@ -187,6 +189,7 @@ internal class Media3SeekCoordinator(
     guard.seekIssued(wrap = wrap)
     representing = false
     landsUnseen = false
+    landsHanded = false
     completion = onComplete
     if (accuracy == SeekAccuracy.Exact) {
       issue(loaded.seekLandingOf(position))
@@ -402,6 +405,7 @@ internal class Media3SeekCoordinator(
       landsUnseen = surfaceLost
       completion = { onRepresented() }
     }
+    landsHanded = !surfaceLost
     val resting = if (ended) loaded.duration else positionAt(restingMs)
     issue(inFlight ?: loaded.seekLandingOf(resting), fresh = true, keepsCarry = !ended)
   }
@@ -472,7 +476,7 @@ internal class Media3SeekCoordinator(
     val idle = !standing.isPlaying
     val awaits = { if (idle) playback.run { drawnSeeks.await(issued) } }
     val gate = gate()
-    val shows = showsFrames()
+    val shows = showsFrames() || landsHanded
     val leads = resting != null && !snaps && shutterReferencesOf(target).isNotEmpty()
     val rests = !fresh && !moved && restsOnSeek && !leads
     val skipped = rests && standing.skipsSeekTo(positionMs, shownMsOf(standing))
@@ -505,7 +509,7 @@ internal class Media3SeekCoordinator(
     val referencesMs = if (gate == null) emptyList() else references.map { it.toMediaMs() }
     val nudgeMs = if (nudged) seekNudgeMs(seekMs) else null
     nudge.through(referencesMs + listOfNotNull(nudgeMs))
-    reach?.takeIf { hiddenMs == null }?.let { keyReach.arm(it.inWholeMicroseconds) }
+    reach?.takeIf { hiddenMs == null }?.let { keyReach.arm(it.inWholeMicroseconds, PRIMARY_TRACK) }
     if (gate == null) {
       awaits()
       nudgeMs?.let(standing::seekTo)
@@ -606,6 +610,7 @@ internal class Media3SeekCoordinator(
     target = null
     representing = false
     landsUnseen = false
+    landsHanded = false
     keyReach.clear()
     waiting(landed)
   }
@@ -620,6 +625,7 @@ internal class Media3SeekCoordinator(
     floor.clear()
     representing = false
     landsUnseen = false
+    landsHanded = false
   }
 }
 
