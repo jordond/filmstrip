@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.geometry.Size
@@ -29,7 +30,7 @@ internal fun loweringTarget(
       supportsHdr = hdrTransfer != null,
       colorSpaces = setOf(ColorSpace.Bt709),
       maxTextureSize = maxOf(outputSize.width, outputSize.height),
-      features = emptySet(),
+      features = setOf(RenderFeature.MotionBlur),
     ),
   frameRate = frameRate,
   hdrTransfer = hdrTransfer,

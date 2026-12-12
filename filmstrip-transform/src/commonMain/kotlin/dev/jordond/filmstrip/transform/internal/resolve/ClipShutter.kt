@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.transform.internal.resolve
 
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.heldFor
@@ -20,3 +21,9 @@ internal fun clipShutterOf(
     .maxOrNull()
     ?.takeIf { it.isPositive() }
 }
+
+internal fun shutterAskersOf(effects: List<EffectSpec>): List<EffectId> =
+  effects.filterNot { it.isInert }.filter { it.motionShutter()?.isPositive() == true }.map { it.id }
+
+internal const val NO_MOTION_BLUR: String =
+  "This backend cannot blur a moving clip, so the footage under this effect stays sharp."

@@ -393,7 +393,7 @@ public class ExportPlanner(
     ) {
       return refused(invalid(CompositionProblem.NothingToEncode, NO_AUDIO_TO_WRITE))
     }
-    val degraded = lowered.flatMap { it.degraded } + loweredAudio.flatMap { it.degraded }
+    val degraded = lowered.flatMap { it.degraded } + loweredAudio.flatMap { it.degraded } + timeline.degraded
     val concessions = concessionsOf(ask.spec, framing, grade, encoding, audio, output, degraded, dropped)
     if (ask.spec.strict && concessions.isNotEmpty()) {
       val refusal = Verdict.Incapable(concessions.map { it.strictRefusal }, withoutUnsupported = null)

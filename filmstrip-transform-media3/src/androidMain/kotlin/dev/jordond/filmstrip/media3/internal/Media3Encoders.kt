@@ -156,6 +156,7 @@ internal fun media3RenderCapabilities(
         add(RenderFeature.ExternalTexture)
         add(RenderFeature.TextRendering)
         add(RenderFeature.HdrToneMapping)
+        add(RenderFeature.MotionBlur)
       },
   )
 

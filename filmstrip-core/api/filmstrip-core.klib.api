@@ -205,6 +205,7 @@ final enum class dev.jordond.filmstrip.effect/RenderApi : kotlin/Enum<dev.jordon
 final enum class dev.jordond.filmstrip.effect/RenderFeature : kotlin/Enum<dev.jordond.filmstrip.effect/RenderFeature> { // dev.jordond.filmstrip.effect/RenderFeature|null[0]
     enum entry ExternalTexture // dev.jordond.filmstrip.effect/RenderFeature.ExternalTexture|null[0]
     enum entry HdrToneMapping // dev.jordond.filmstrip.effect/RenderFeature.HdrToneMapping|null[0]
+    enum entry MotionBlur // dev.jordond.filmstrip.effect/RenderFeature.MotionBlur|null[0]
     enum entry MultipassRender // dev.jordond.filmstrip.effect/RenderFeature.MultipassRender|null[0]
     enum entry TextRendering // dev.jordond.filmstrip.effect/RenderFeature.TextRendering|null[0]
     enum entry YuvSampling // dev.jordond.filmstrip.effect/RenderFeature.YuvSampling|null[0]

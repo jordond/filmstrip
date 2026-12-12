@@ -174,7 +174,13 @@ internal fun renderCapabilities(encodesHdr: Boolean): RenderCapabilities =
     supportsHdr = encodesHdr,
     colorSpaces = setOf(ColorSpace.Bt709, ColorSpace.Bt601, ColorSpace.Bt2020),
     maxTextureSize = browserMaxTextureSide(),
-    features = setOf(RenderFeature.ExternalTexture, RenderFeature.TextRendering, RenderFeature.HdrToneMapping),
+    features =
+      setOf(
+        RenderFeature.ExternalTexture,
+        RenderFeature.TextRendering,
+        RenderFeature.HdrToneMapping,
+        RenderFeature.MotionBlur,
+      ),
   )
 
 private fun canvasRefusal(negotiated: ResolvedComposition): LoweredExport<Nothing>? {

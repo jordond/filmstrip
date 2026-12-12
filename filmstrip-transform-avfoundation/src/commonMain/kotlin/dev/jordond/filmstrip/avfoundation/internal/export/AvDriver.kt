@@ -247,6 +247,7 @@ internal fun coreImageRenderCapabilities(
         add(RenderFeature.MultipassRender)
         add(RenderFeature.TextRendering)
         add(RenderFeature.HdrToneMapping)
+        add(RenderFeature.MotionBlur)
       },
   )
 

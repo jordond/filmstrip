@@ -54,6 +54,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
@@ -203,6 +204,41 @@ class PlannerBuildTest : PlannerCase() {
         unsupported.message shouldContain filter
       }
     }
+  }
+
+  @Test
+  fun `a build that cannot carry motion draws a vhs sharp and names it`() {
+    val composition = Composition(listOf(Track(listOf(Clip(landscape)))), listOf(Vhs()))
+    val spec = ExportSpec(heightPx = 720)
+    val resolvers = listOf(BuiltInEffectResolver(), FilterEffectResolver())
+    val named = toolchain(VHS_FILTERS + TONE_MAPPING)
+    val bare =
+      Toolchain(
+        ffmpeg = named.ffmpeg,
+        ffprobe = named.ffprobe,
+        version = named.version,
+        filters = named.filters,
+        encoders = named.encoders,
+        inputProtocols = setOf("file"),
+      )
+
+    val lowered =
+      FfmpegPlanner(
+        bare,
+        resolvers,
+      ).lower(composition, Ask(spec, device(), infos, undecodable = emptyMap()))
+
+    lowered.graph.shouldNotBeNull().filterGraph shouldNotContain "motion-opens"
+    lowered.verdict
+      .shouldBeInstanceOf<Verdict.Degraded>()
+      .adjustments
+      .filter { it.kind == AdjustmentKind.EffectApproximated }
+      .map { it.requested } shouldBe listOf(Vhs.ID.value)
+    FfmpegPlanner(named, resolvers)
+      .lower(composition, Ask(spec, device(), infos, undecodable = emptyMap()))
+      .graph
+      .shouldNotBeNull()
+      .filterGraph shouldContain "motion-opens"
   }
 
   @Test

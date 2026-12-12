@@ -127,6 +127,7 @@ internal class Timeline(
   val tracks: List<ResolvedTrack>,
   val lowered: List<LoweredEffect>,
   val loweredAudio: List<LoweredAudioEffect>,
+  val degraded: List<Pair<EffectId, String>> = emptyList(),
 ) {
   val span: TimeRange = TimeRange.of(Duration.ZERO, duration)
 }

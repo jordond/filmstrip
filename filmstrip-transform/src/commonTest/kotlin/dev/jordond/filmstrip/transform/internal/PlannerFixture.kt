@@ -27,6 +27,7 @@ import dev.jordond.filmstrip.effect.EffectResolver
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.CopyBlocker
 import dev.jordond.filmstrip.export.ExportSpec
@@ -69,6 +70,7 @@ internal class PlannerFixture {
     copyLimit: (MediaInfo) -> CopyBlocker? = { null },
     containers: ContainerSupport = ContainerSupport.Mp4Only,
     audioResolvers: List<AudioEffectResolver> = listOf(FakeAudioResolver()),
+    features: Set<RenderFeature> = setOf(RenderFeature.MotionBlur),
   ) = ExportPlanner(
     resolvers = resolvers,
     audioResolvers = audioResolvers,
@@ -80,7 +82,7 @@ internal class PlannerFixture {
         supportsHdr = hdr,
         colorSpaces = setOf(ColorSpace.Bt709),
         maxTextureSize = maxOf(size.width, size.height),
-        features = emptySet(),
+        features = features,
       )
     },
     parityOf = { EffectParity.Exact },

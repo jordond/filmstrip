@@ -15,7 +15,9 @@ import dev.jordond.filmstrip.edit.sourceTimeAfter
 import dev.jordond.filmstrip.edit.steadyFactorOf
 import dev.jordond.filmstrip.edit.stillHold
 import dev.jordond.filmstrip.edit.transitionLeadOf
+import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -29,6 +31,7 @@ import dev.jordond.filmstrip.transform.internal.geometry.layerSolidSizeOf
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
 import dev.jordond.filmstrip.transform.internal.passCountCovering
 import dev.jordond.filmstrip.transform.internal.passesCovering
+import dev.jordond.filmstrip.transform.internal.resolve.NO_MOTION_BLUR
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
@@ -40,6 +43,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import dev.jordond.filmstrip.transform.internal.resolve.fadeEnvelope
 import dev.jordond.filmstrip.transform.internal.resolve.isValidOver
 import dev.jordond.filmstrip.transform.internal.resolve.resolvedAudioTrackOf
+import dev.jordond.filmstrip.transform.internal.resolve.shutterAskersOf
 import dev.jordond.filmstrip.transform.internal.speedStepsOf
 import kotlin.time.Duration
 
@@ -47,6 +51,7 @@ internal class LaidTrack(
   val track: ResolvedTrack,
   val lowered: List<LoweredEffect>,
   val loweredAudio: List<LoweredAudioEffect>,
+  val degraded: List<Pair<EffectId, String>>,
 )
 
 internal class TrackLayer(
@@ -86,6 +91,7 @@ internal class TrackLayer(
     val passes = passesCovering(lengths, overlaps, runLength)
     val lowered = mutableListOf<LoweredEffect>()
     val loweredAudio = mutableListOf<LoweredAudioEffect>()
+    val degraded = mutableListOf<Pair<EffectId, String>>()
     val heard = track.clips.map { isHeard(track, it) }
     val trackCurve =
       track.audio.curveOver(runLength) * fadeEnvelope(track.fadeIn, track.fadeOut).curveOver(runLength)
@@ -182,7 +188,7 @@ internal class TrackLayer(
               ?: from,
           transitionIn = edges.into,
           transitionOut = edges.out,
-          shutter = clipShutterOf(clip, info, track.content, clip.effects + track.effects + compositionEffects),
+          shutter = shutterOf(clip, info, track, degraded),
         ).also { previous = it }
       }
 
@@ -197,7 +203,21 @@ internal class TrackLayer(
         ),
       lowered = lowered,
       loweredAudio = loweredAudio,
+      degraded = degraded,
     )
+  }
+
+  private fun shutterOf(
+    clip: Clip,
+    info: MediaInfo,
+    track: Track,
+    degraded: MutableList<Pair<EffectId, String>>,
+  ): Duration? {
+    val effects = clip.effects + track.effects + compositionEffects
+    val shutter = clipShutterOf(clip, info, track.content, effects) ?: return null
+    if (target.capabilities.has(RenderFeature.MotionBlur)) return shutter
+    shutterAskersOf(effects).forEach { degraded += it to NO_MOTION_BLUR }
+    return null
   }
 }
 

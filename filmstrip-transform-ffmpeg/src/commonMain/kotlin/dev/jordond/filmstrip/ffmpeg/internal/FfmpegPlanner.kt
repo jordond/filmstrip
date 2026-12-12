@@ -82,12 +82,14 @@ internal class FfmpegPlanner(
 ) {
   private val canToneMap = canToneMap(toolchain)
 
+  private val carriesMotion = toolchain.carriesMotion()
+
   private val planner =
     ExportPlanner(
       resolvers = decodingOverlayPictures(resolvers, toolchain),
       audioResolvers = audioResolvers,
       renderCapabilities = { outputSize, encodesHdr ->
-        renderCapabilities(canToneMap, outputSize, encodesHdr)
+        renderCapabilities(canToneMap, carriesMotion, outputSize, encodesHdr)
       },
       parityOf = FfmpegParity::of,
       unclaimedMessage = { specId ->
@@ -248,9 +250,6 @@ internal class FfmpegPlanner(
         return unsupportedBlur("colorchannelmixer")
       }
     }
-    if (!toolchain.carriesMotion() && negotiated.tracks.any { track -> track.clips.any { it.shutter != null } }) {
-      return refusedLowering(toolchainLacks(NO_MOTION_CHANNEL))
-    }
     val effects =
       negotiated.tracks.flatMap { track -> track.clips.flatMap { it.effects } } + negotiated.compositionEffects
     val drawsOnColor = effects.any { it.stage != EffectStage.Geometry }
@@ -363,10 +362,6 @@ private val BLUR_FILTERS = listOf("convolution", "pad", "fillborders", "transpos
 
 private const val FFMPEG = "ffmpeg"
 
-private const val NO_MOTION_CHANNEL =
-  "This ffmpeg build has no unix input protocol, or http and ipfs together, so it cannot blur a moving clip. " +
-    "Turn the look's motion blur off instead."
-
 private const val SD_CLIP = "a clip on SMPTE C or EBU primaries"
 
 internal fun missingBlurFilter(filter: String): String =
@@ -379,6 +374,7 @@ internal fun missingFilter(
 
 private fun renderCapabilities(
   canToneMap: Boolean,
+  carriesMotion: Boolean,
   outputSize: Size,
   encodesHdr: Boolean,
 ): RenderCapabilities =
@@ -394,6 +390,7 @@ private fun renderCapabilities(
         add(RenderFeature.MultipassRender)
         add(RenderFeature.TextRendering)
         if (canToneMap) add(RenderFeature.HdrToneMapping)
+        if (carriesMotion) add(RenderFeature.MotionBlur)
       },
   )
 

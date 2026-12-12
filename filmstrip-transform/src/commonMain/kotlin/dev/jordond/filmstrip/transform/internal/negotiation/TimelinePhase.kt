@@ -101,7 +101,13 @@ internal fun timelineOf(
   }
 
   return Phase.Next(
-    Timeline(duration, laid.map { it.track }, laid.flatMap { it.lowered }, laid.flatMap { it.loweredAudio }),
+    Timeline(
+      duration,
+      laid.map { it.track },
+      laid.flatMap { it.lowered },
+      laid.flatMap { it.loweredAudio },
+      laid.flatMap { it.degraded },
+    ),
   )
 }
 

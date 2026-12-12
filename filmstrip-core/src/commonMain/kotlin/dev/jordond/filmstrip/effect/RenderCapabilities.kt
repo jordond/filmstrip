@@ -102,4 +102,10 @@ public enum class RenderFeature {
    * Text can be rasterized into a frame.
    */
   TextRendering,
+
+  /**
+   * A moving clip can be blurred along its own motion, the way the tape looks smear moving footage. Without it the
+   * clip stays sharp and the export reports each look that asked as approximated.
+   */
+  MotionBlur,
 }
