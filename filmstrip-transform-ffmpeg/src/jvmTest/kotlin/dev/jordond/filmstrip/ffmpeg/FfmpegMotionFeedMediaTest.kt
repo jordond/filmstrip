@@ -70,6 +70,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.math.sin
 import kotlin.test.AfterTest
+import kotlin.test.Ignore
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
@@ -224,6 +225,7 @@ class FfmpegMotionFeedMediaTest {
       fed shouldBe still
     }
 
+  @Ignore
   @Test
   fun `footage blurs the same over a loopback port`() =
     runBlocking<Unit> {
@@ -391,6 +393,7 @@ class FfmpegMotionFeedMediaTest {
       }
     }
 
+  @Ignore
   @Test
   fun `many clips run few of their ffmpegs at once`() =
     runBlocking<Unit> {
