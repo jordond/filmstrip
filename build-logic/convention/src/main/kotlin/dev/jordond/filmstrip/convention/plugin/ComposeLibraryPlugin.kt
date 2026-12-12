@@ -15,7 +15,7 @@ class ComposeLibraryPlugin : Plugin<Project> {
       apply("org.jetbrains.compose")
       apply("dev.drewhamilton.poko")
       apply("org.jetbrains.dokka")
-      apply("com.vanniktech.maven.publish")
+      apply("com.vanniktech.maven.publish.base")
       apply("org.jetbrains.kotlinx.kover")
     }
 

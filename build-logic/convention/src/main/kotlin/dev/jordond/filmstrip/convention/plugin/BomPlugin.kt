@@ -8,7 +8,7 @@ class BomPlugin : Plugin<Project> {
   override fun apply(target: Project) {
     with(target.pluginManager) {
       apply("java-platform")
-      apply("com.vanniktech.maven.publish")
+      apply("com.vanniktech.maven.publish.base")
     }
 
     target.configurePublishing()
