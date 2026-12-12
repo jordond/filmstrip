@@ -41,6 +41,10 @@ internal class Media3SurfaceManager(
 
   private var lostDrawn = false
 
+  @Volatile
+  var shown: Boolean = false
+    private set
+
   /**
    * How many times the player has been pointed at a surface.
    *
@@ -123,6 +127,7 @@ internal class Media3SurfaceManager(
       val standing = player()
       if (standing != null && previous != null) previous.replacedBy(target, standing)
       standing?.let(target::applyTo)
+      shown = true
       onSurface()
       applications++
       if (standing != null && attachSeeksBack(drawnBefore, graphUp(), standing.drawsOnItsOwn)) {
@@ -149,6 +154,7 @@ internal class Media3SurfaceManager(
           return@post
         }
         attached = null
+        shown = false
         lostDrawn = drawnOnto()
         val standing = player()
         try {
@@ -168,6 +174,7 @@ internal class Media3SurfaceManager(
   fun release() {
     attached?.release(player())
     attached = null
+    shown = false
     lostDrawn = false
   }
 
@@ -194,7 +201,11 @@ internal class Media3SurfaceManager(
     handler.post {
       val standing = player() ?: return@post
       if (attached !== target) return@post
-      if (change == SurfaceChange.Handed) onSurface()
+      if (change == SurfaceChange.Lost) shown = false
+      if (change == SurfaceChange.Handed) {
+        shown = true
+        onSurface()
+      }
       if (refusedByRouteWriter(change, buffer, rendered(), writerPinsBuffer())) return@post
       act(standing, target, change)
     }

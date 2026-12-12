@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.view.Display
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.ExperimentalApi
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -50,6 +51,7 @@ internal class Media3PlayerHost(
   private val onStream: (Int) -> Unit = {},
   private val onStillLimit: (List<Adjustment>) -> Unit = {},
   private val tunePlayer: CompositionPlayer.Builder.() -> Unit = {},
+  private val absorbs: (PlaybackException) -> Boolean = { false },
 ) {
   private val handler = Handler(thread.looper)
 
@@ -261,6 +263,7 @@ internal class Media3PlayerHost(
       seeks = seeks,
       loops = loops,
       components = components,
+      absorbs = absorbs,
     )
 }
 

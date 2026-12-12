@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.redactLocation
+import dev.jordond.filmstrip.diagnostics.reportPlaybackRecovery
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
@@ -90,6 +91,21 @@ class PlayerFailureReportTest {
     push(PlaybackStatus.Error(PlaybackError.Underlying(3, "Stopped.")))
 
     events.single().detail[DiagnosticEvent.Detail.SOURCES] shouldBe redactLocation(SECOND_PATH)
+  }
+
+  @Test
+  fun aRecoveryIsItsOwnEventCarryingWhatThePlatformSaid() {
+    val failure = PlatformFailure("media3", code = 7001, causes = listOf("java.util.concurrent.TimeoutException"))
+
+    components.reportPlaybackRecovery(failure, FIRST)
+
+    val event = events.single()
+    event.name shouldBe DiagnosticEvent.RECOVERY
+    event.source shouldBe "media3"
+    event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "playback"
+    event.detail[DiagnosticEvent.Detail.ERROR_CODE] shouldBe "7001"
+    event.detail[DiagnosticEvent.Detail.CAUSES] shouldBe "java.util.concurrent.TimeoutException"
+    event.detail[DiagnosticEvent.Detail.SOURCES] shouldBe redactLocation(FIRST_PATH)
   }
 
   @Test

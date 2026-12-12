@@ -2456,6 +2456,8 @@ final class dev.jordond.filmstrip.diagnostics/DiagnosticEvent { // dev.jordond.f
             final fun <get-INVOCATION>(): kotlin/String // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Companion.INVOCATION.<get-INVOCATION>|<get-INVOCATION>(){}[0]
         final const val PREVIEW // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Companion.PREVIEW|{}PREVIEW[0]
             final fun <get-PREVIEW>(): kotlin/String // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Companion.PREVIEW.<get-PREVIEW>|<get-PREVIEW>(){}[0]
+        final const val RECOVERY // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Companion.RECOVERY|{}RECOVERY[0]
+            final fun <get-RECOVERY>(): kotlin/String // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Companion.RECOVERY.<get-RECOVERY>|<get-RECOVERY>(){}[0]
         final const val TOOLCHAIN // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Companion.TOOLCHAIN|{}TOOLCHAIN[0]
             final fun <get-TOOLCHAIN>(): kotlin/String // dev.jordond.filmstrip.diagnostics/DiagnosticEvent.Companion.TOOLCHAIN.<get-TOOLCHAIN>|<get-TOOLCHAIN>(){}[0]
     }

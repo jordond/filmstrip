@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 internal fun Duration.toMediaMs(): Long = inWholeMilliseconds
 
@@ -78,6 +79,8 @@ internal fun seekNudgeMs(positionMs: Long): Long =
 internal const val SEEK_NUDGE_MS = 2L
 
 internal val KEY_REACH_SLACK: Duration = 1.milliseconds
+
+internal val FRAME_TIMEOUT_WINDOW: Duration = 30.seconds
 
 internal const val PRIMARY_TRACK = 0
 

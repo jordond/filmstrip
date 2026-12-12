@@ -68,6 +68,30 @@ internal fun EngineComponents.reportPlaybackFailure(
   )
 }
 
+/**
+ * Emits one [DiagnosticEvent.RECOVERY] for a playback failure the backend got past on its own.
+ *
+ * The caller never hears of a failure like this, so the event is the only count of how often it happens. It carries
+ * the same platform detail a [DiagnosticEvent.FAILURE] would, and does nothing when no listener is registered.
+ *
+ * @param failure What the platform said when it failed.
+ * @param composition The edit that was playing.
+ */
+@InternalFilmstripApi
+public fun EngineComponents.reportPlaybackRecovery(
+  failure: PlatformFailure,
+  composition: Composition?,
+) {
+  if (diagnosticListeners.isEmpty()) return
+  val detail =
+    buildMap {
+      put(DiagnosticEvent.Detail.STAGE, FailureStage.Playback.key)
+      put(DiagnosticEvent.Detail.SOURCES, composition?.redactedSources().orEmpty().joinToString(","))
+      putPlatform(failure)
+    }
+  report(failure.backend, DiagnosticEvent.RECOVERY, detail)
+}
+
 private fun EngineComponents.reportFailure(
   stage: FailureStage,
   arms: List<String>,
