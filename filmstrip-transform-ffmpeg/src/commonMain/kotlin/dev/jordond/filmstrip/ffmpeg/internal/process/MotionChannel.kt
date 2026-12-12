@@ -135,8 +135,10 @@ private class LoopbackDoor(
 
   private val callers = ConcurrentHashMap.newKeySet<SocketChannel>()
 
+  private val doors = List(DOORS) { Thread(::listen, DOOR_THREAD).apply { isDaemon = true } }
+
   init {
-    repeat(DOORS) { Thread(::listen, DOOR_THREAD).apply { isDaemon = true }.start() }
+    doors.forEach { it.start() }
   }
 
   private fun listen() {
@@ -151,6 +153,7 @@ private class LoopbackDoor(
     if (!channels.all { it.isClosed }) return
     runCatching { server.close() }
     callers.forEach { runCatching { it.close() } }
+    doors.filter { it != Thread.currentThread() }.forEach { it.join() }
   }
 
   private fun answer(caller: SocketChannel) {
