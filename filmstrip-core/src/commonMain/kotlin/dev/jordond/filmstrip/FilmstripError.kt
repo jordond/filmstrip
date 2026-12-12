@@ -163,9 +163,10 @@ public sealed interface FilmstripError {
   }
 
   /**
-   * Apple only: hardware codec access was revoked because the app was suspended.
+   * The system took a codec back from the app while the export ran.
    *
-   * Neither cancellation nor a bug. Android never emits it.
+   * Apple revokes hardware codec access when the app is suspended. Android reclaims a codec from an app that lost
+   * priority, which is mostly one in the background. Neither is cancellation or a bug, and the export can be run again.
    *
    * @property message A human-readable description of the failure.
    */

@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.diagnostics.rootFramesOf
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.failure.causeMessages
+import dev.jordond.filmstrip.media3.internal.failure.wasReclaimed
 
 internal fun ExportException.toFilmstripError(
   codec: VideoCodec,
@@ -23,6 +24,7 @@ internal fun ExportException.toFilmstripError(
     .firstOrNull()
     ?.let { return it.error }
   val detail = causeMessages().joinToString(": ").ifEmpty { "media3 reported error code $errorCode." }
+  if (wasReclaimed()) return FilmstripError.InterruptedByBackgrounding(detail)
 
   return when (errorCode) {
     ExportException.ERROR_CODE_IO_FILE_NOT_FOUND,

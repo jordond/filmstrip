@@ -26,6 +26,38 @@ class Media3PlaybackErrorTest {
   }
 
   @Test
+  fun `a codec the system took back reads as reclaimed whatever code media3 gave`() {
+    listOf(
+      "flush() is valid only at Executing states; currently at Released state",
+      "Released by resource manager",
+      "Invalid to call during release()",
+    ).forEach { message ->
+      val failure =
+        PlaybackException(
+          "Unexpected runtime error",
+          IllegalStateException(message),
+          PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK,
+        )
+
+      failure.toPlaybackError().shouldBeInstanceOf<PlaybackError.Underlying>().platformCode shouldBe
+        PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
+    }
+  }
+
+  @Test
+  fun `a codec refusing a call in another state keeps media3's code`() {
+    val failure =
+      PlaybackException(
+        "Unexpected runtime error",
+        IllegalStateException("flush() is valid only at Executing states; currently at Configured state"),
+        PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK,
+      )
+
+    failure.toPlaybackError().shouldBeInstanceOf<PlaybackError.Underlying>().platformCode shouldBe
+      PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK
+  }
+
+  @Test
   fun `a source failure keeps the cause under the stage name`() {
     val failure =
       PlaybackException(

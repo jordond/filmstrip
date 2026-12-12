@@ -232,6 +232,9 @@ public sealed interface PlaybackError {
   /**
    * A platform failure filmstrip could not classify.
    *
+   * On Android a codec the system took back reads as media3's `ERROR_CODE_DECODING_RESOURCES_RECLAIMED`, 4006, whatever
+   * code media3 reported it under.
+   *
    * @property platformCode The platform's own error code, or null when it gave none.
    */
   @Poko

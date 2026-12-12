@@ -2,12 +2,15 @@ package dev.jordond.filmstrip.media3.internal
 
 import android.os.SystemClock
 import androidx.media3.transformer.ExportException
+import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.diagnostics.CodecRole
 import dev.jordond.filmstrip.diagnostics.causeChainOf
 import dev.jordond.filmstrip.diagnostics.rootFramesOf
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
@@ -26,6 +29,38 @@ class Media3ExportFailureTest {
   @AfterTest
   fun releaseClock() {
     unmockkAll()
+  }
+
+  @Test
+  fun `a codec the system took back fails the export as interrupted`() {
+    listOf(
+      "c2.unisoc.mp3.decoder: Invalid to call at Released state; only valid in executing state",
+      "Released by resource manager",
+      "Invalid to call during release()",
+    ).forEach { message ->
+      val failure =
+        ExportException.createForCodec(
+          IllegalStateException(message),
+          ExportException.ERROR_CODE_DECODING_FAILED,
+          ExportException.CodecInfo(DECODER_FORMAT, false, true, "c2.unisoc.mp3.decoder"),
+        )
+
+      failure.toFilmstripError(VideoCodec.H264, SOURCES, SINK).shouldBeInstanceOf<
+        FilmstripError.InterruptedByBackgrounding,
+      >()
+    }
+  }
+
+  @Test
+  fun `a decoder failure that is not a reclaim still rejects the input`() {
+    val failure =
+      ExportException.createForCodec(
+        IllegalStateException("queueInputBuffer"),
+        ExportException.ERROR_CODE_DECODING_FAILED,
+        ExportException.CodecInfo(DECODER_FORMAT, true, true, "c2.goldfish.h264.decoder"),
+      )
+
+    failure.toFilmstripError(VideoCodec.H264, SOURCES, SINK).shouldBeInstanceOf<FilmstripError.DecoderRejectedInput>()
   }
 
   @Test
@@ -87,5 +122,7 @@ class Media3ExportFailureTest {
   private companion object {
     const val DECODER_FORMAT = "Format(1, null, video/mp4, video/avc, avc1.64001F, -1, null, [1920, 1080, 29.97])"
     const val ENCODER_FORMAT = "{mime=video/hevc, width=1920, height=1080}"
+    const val SOURCES = "clip-1.mp4"
+    const val SINK = "out.mp4"
   }
 }
