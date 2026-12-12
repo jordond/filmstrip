@@ -189,7 +189,7 @@ jobs:
   browser:
     name: "Test ${{ matrix.target }} browser ${{ matrix.modules }} ${{ matrix.shard }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       CELL: browser-${{ matrix.target }}-${{ matrix.modules }}-${{ matrix.shard }}
       CACHE_WRITER: ${{ matrix.target == 'js' && matrix.shard == '1/2' }}
