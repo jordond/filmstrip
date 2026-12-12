@@ -73,6 +73,7 @@ val exportFixtures =
         SharedFixtures.ThreeAudio,
         SharedFixtures.ThreeAudioGapped,
         SharedFixtures.ThreeAudioMatroska,
+        SharedFixtures.SurroundMatroska,
         SharedFixtures.ThreeAudioTs,
         SharedFixtures.JoinWide,
         SharedFixtures.JoinTall,

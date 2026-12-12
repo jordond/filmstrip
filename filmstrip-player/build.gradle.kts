@@ -76,6 +76,7 @@ val playerFixtures =
         FixtureSpec("apple_export_long", 1280, 720, 30, 12.0, 48000, 2, bitrateKbps = 6_000),
         SharedFixtures.Ntsc,
         SharedFixtures.ThreeAudio,
+        SharedFixtures.SurroundMatroska,
         FixtureSpec(
           "android_export_hdr",
           1280,

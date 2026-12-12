@@ -60,7 +60,19 @@ internal fun ResolvedClip.clipVideoEffects(
 internal fun ResolvedClip.clipAudioProcessors(
   mixes: Boolean,
   liveGain: Boolean,
-): List<AudioProcessor> = kernelProcessors(audioEffects, span.start) + audioProcessors(gain, mixes, liveGain)
+  copies: Boolean = false,
+): List<AudioProcessor> =
+  listOfNotNull(stereoFold().takeUnless { copies }) + kernelProcessors(audioEffects, span.start) +
+    audioProcessors(gain, mixes, liveGain)
+
+internal fun stereoFold(): AudioProcessor =
+  ChannelMixingAudioProcessor().apply {
+    putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(1, 1))
+    putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(CHANNEL_COUNT, CHANNEL_COUNT))
+    STEREO_FOLDS.forEach { (inputs, fold) ->
+      putChannelMixingMatrix(ChannelMixingMatrix(inputs, CHANNEL_COUNT, fold.flatten().toFloatArray()))
+    }
+  }
 
 internal fun audioProcessors(
   gain: ResolvedGain,
@@ -145,5 +157,33 @@ private class OverlayPass(
 
 private const val CHANNEL_COUNT = 2
 private val INPUT_CHANNEL_COUNTS = listOf(1, 2)
+
+private const val HALF_POWER = 0.7071f
+private const val HALF = 0.5f
+private val FRONT_LEFT = listOf(1f, 0f)
+private val FRONT_RIGHT = listOf(0f, 1f)
+private val CENTRE = listOf(HALF_POWER, HALF_POWER)
+private val LOW_FREQUENCY = listOf(HALF, HALF)
+private val LEFT_SURROUND = listOf(HALF_POWER, 0f)
+private val RIGHT_SURROUND = listOf(0f, HALF_POWER)
+
+private val STEREO_FOLDS: Map<Int, List<List<Float>>> =
+  mapOf(
+    3 to listOf(FRONT_LEFT, FRONT_RIGHT, CENTRE),
+    4 to listOf(FRONT_LEFT, FRONT_RIGHT, LEFT_SURROUND, RIGHT_SURROUND),
+    5 to listOf(FRONT_LEFT, FRONT_RIGHT, CENTRE, LEFT_SURROUND, RIGHT_SURROUND),
+    6 to listOf(FRONT_LEFT, FRONT_RIGHT, CENTRE, LOW_FREQUENCY, LEFT_SURROUND, RIGHT_SURROUND),
+    8 to
+      listOf(
+        FRONT_LEFT,
+        FRONT_RIGHT,
+        CENTRE,
+        LOW_FREQUENCY,
+        LEFT_SURROUND,
+        RIGHT_SURROUND,
+        LEFT_SURROUND,
+        RIGHT_SURROUND,
+      ),
+  )
 
 private val BLACK_BARS = ArgbColor(0xFF000000)

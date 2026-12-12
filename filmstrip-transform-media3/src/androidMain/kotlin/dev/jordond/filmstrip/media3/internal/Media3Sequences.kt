@@ -356,7 +356,7 @@ internal class Lowering(
               AudioLengthPin(outputDuration, reportsLength = false, pads = exactLengths)
                 .takeIf { speed.constantFactor != 1.0 },
             ) +
-              clipAudioProcessors(mixesAudio, liveGain)
+              clipAudioProcessors(mixesAudio, liveGain, copies = plan.path == ExportPath.Copy)
           },
           if (removeVideo) {
             emptyList()

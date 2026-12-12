@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessingPipeline
 import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.transformer.Composition
 import com.google.common.collect.ImmutableList
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -148,7 +149,8 @@ class Media3PreviewGainSwapTest {
     composition(clip(UNITY))
       .toMedia3OnDeviceRoute(NO_READS)
       .audioProcessors()
-      .map { it::class } shouldContainExactly listOf(AudioStartDrop::class, AudioLengthPin::class)
+      .map { it::class } shouldContainExactly
+      listOf(AudioStartDrop::class, AudioLengthPin::class, ChannelMixingAudioProcessor::class)
   }
 
   private fun ShortArray.shouldPlay(

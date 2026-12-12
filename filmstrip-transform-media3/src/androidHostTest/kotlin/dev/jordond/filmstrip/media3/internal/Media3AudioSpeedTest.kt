@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3.internal
 
 import android.net.Uri
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.transformer.Composition
@@ -126,7 +127,7 @@ class Media3AudioSpeedTest {
 
       val stretches = if (speed == 1.0) emptyList() else listOf(SonicAudioProcessor::class)
       item.effects.audioProcessors.map { it::class } shouldContainExactly
-        listOf(AudioStartDrop::class) + stretches + AudioLengthPin::class
+        listOf(AudioStartDrop::class) + stretches + AudioLengthPin::class + ChannelMixingAudioProcessor::class
       item.audioDurationAfterEffectsUs((clip.end + ENCODER_DELAY - UNIT).inWholeMicroseconds) shouldBe
         outputLengthOf(clip.sourceDuration, speed).inWholeMicroseconds
     }

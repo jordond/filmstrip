@@ -26,6 +26,19 @@ object SharedFixtures {
       audioTracks = ThreeAudio.audioTracks.zip(listOf(5, 9, 12)) { track, id -> track.copy(trackId = id) },
     )
 
+  val SurroundMatroska: FixtureSpec =
+    FixtureSpec(
+      "surround_51_matroska",
+      320,
+      240,
+      30,
+      2.0,
+      44100,
+      6,
+      bitrateKbps = 300,
+      container = FixtureContainer.Matroska,
+    )
+
   val ThreeAudioMatroska: FixtureSpec =
     ThreeAudio.copy(name = "three_audio_matroska", container = FixtureContainer.Matroska)
 
