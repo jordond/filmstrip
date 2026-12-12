@@ -8,6 +8,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecRenderer
 import dev.jordond.filmstrip.diagnostics.CodecRole
 import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.causeChainOf
+import dev.jordond.filmstrip.diagnostics.rootFramesOf
 import dev.jordond.filmstrip.media3.internal.failure.MEDIA3_BACKEND
 
 internal fun PlaybackException.platformFailure(): PlatformFailure {
@@ -28,6 +29,7 @@ internal fun PlaybackException.platformFailure(): PlatformFailure {
     inputSize = format?.takeIf { it.width > 0 && it.height > 0 }?.let { "${it.width}x${it.height}" },
     inputFrameRate = format?.frameRate?.takeIf { it != Format.NO_VALUE.toFloat() && it > 0f },
     causes = causeChainOf(this),
+    rootFrames = rootFramesOf(this),
   )
 }
 

@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.media3.internal.failure.causeMessages
+import dev.jordond.filmstrip.media3.internal.failure.wasReclaimed
 import dev.jordond.filmstrip.player.PlaybackError
 
 internal class Media3Interruptions(
@@ -50,8 +51,11 @@ internal fun isInterruption(reason: Int): Boolean =
 
 internal fun reachedEndOfMedia(reason: Int): Boolean = reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM
 
-internal fun PlaybackException.toPlaybackError(): PlaybackError =
-  playbackErrorFor(errorCode, causeMessages().joinToString(": ").ifEmpty { errorCodeName })
+internal fun PlaybackException.toPlaybackError(): PlaybackError {
+  val reason = causeMessages().joinToString(": ").ifEmpty { errorCodeName }
+  val code = if (wasReclaimed()) PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED else errorCode
+  return playbackErrorFor(code, reason)
+}
 
 internal fun playbackErrorFor(
   code: Int,

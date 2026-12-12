@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.diagnostics.CodecRole
 import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.causeChainOf
 import dev.jordond.filmstrip.diagnostics.chainOf
+import dev.jordond.filmstrip.diagnostics.rootFramesOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.InputAudioTrack
 import dev.jordond.filmstrip.webcodecs.internal.interop.InputVideoTrack
 import dev.jordond.filmstrip.webcodecs.internal.interop.asString
@@ -45,6 +46,7 @@ public fun webCodecsFailure(error: Throwable): PlatformFailure {
     codecRole = site?.role,
     codecFormat = site?.format,
     causes = chain?.map(::describeJs) ?: causeChainOf(thrown),
+    rootFrames = if (chain == null) rootFramesOf(thrown) else emptyList(),
   )
 }
 

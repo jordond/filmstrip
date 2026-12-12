@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3.internal
 
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.transformer.Composition
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.audio.AudioKernel
@@ -65,9 +66,15 @@ class Media3AudioEffectLoweringTest {
 
     val items = plan.toMedia3OnDeviceRoute(NO_READS).audioItems()
 
-    items[0].map { it::class } shouldContainExactly listOf(AudioStartDrop::class, AudioLengthPin::class)
+    items[0].map { it::class } shouldContainExactly
+      listOf(AudioStartDrop::class, AudioLengthPin::class, ChannelMixingAudioProcessor::class)
     items[1].map { it::class } shouldContainExactly
-      listOf(AudioStartDrop::class, AudioLengthPin::class, KernelAudioProcessor::class)
+      listOf(
+        AudioStartDrop::class,
+        AudioLengthPin::class,
+        ChannelMixingAudioProcessor::class,
+        KernelAudioProcessor::class,
+      )
     val kernels = items[1].filterIsInstance<KernelAudioProcessor>().single()
     kernels.start shouldBe CLIP_LENGTH
     kernels.effects shouldContainExactly listOf(FIRST, SECOND)
@@ -79,7 +86,8 @@ class Media3AudioEffectLoweringTest {
 
     val items = plan.toMedia3PreviewOnDeviceRoute(NO_READS).composition.audioItems()
 
-    items[1].map { it::class } shouldContainExactly listOf(KernelAudioProcessor::class, ClipGainProcessor::class)
+    items[1].map { it::class } shouldContainExactly
+      listOf(ChannelMixingAudioProcessor::class, KernelAudioProcessor::class, ClipGainProcessor::class)
     items[1].filterIsInstance<KernelAudioProcessor>().single().start shouldBe CLIP_LENGTH
   }
 
