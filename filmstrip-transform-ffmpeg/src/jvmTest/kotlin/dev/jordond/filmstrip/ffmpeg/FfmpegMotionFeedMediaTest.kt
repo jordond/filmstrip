@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.FULL_SHUTTER
+import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
@@ -331,7 +332,7 @@ class FfmpegMotionFeedMediaTest {
     }
 
   @Test
-  fun `a build with no socket at all is refused by name`() =
+  fun `a build with no socket at all draws moving footage sharp and says so`() =
     runBlocking<Unit> {
       val bare =
         FilterFrames(
@@ -348,8 +349,10 @@ class FfmpegMotionFeedMediaTest {
         }
 
       verdicts[0]
-        .shouldBeInstanceOf<Verdict.Incapable>()
-        .toString() shouldContain "no unix input protocol, or http and ipfs together"
+        .shouldBeInstanceOf<Verdict.Degraded>()
+        .adjustments
+        .filter { it.kind == AdjustmentKind.EffectApproximated }
+        .map { it.requested } shouldBe listOf(Moves.FULL.id.value)
       verdicts[1].shouldBeInstanceOf<Verdict.Capable>()
     }
 
