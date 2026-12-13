@@ -94,15 +94,16 @@ internal fun capabilityOf(
 internal suspend fun FfmpegRuntime.ceilingOf(
   toolchain: Toolchain,
   encoder: FfmpegEncoder,
-): ProbeAnswer<Size?> {
-  for (size in RESOLUTION_LADDER) {
-    when (val rung = canEncode(toolchain, encoder, size)) {
-      is ProbeAnswer.Expired -> return rung
-      is ProbeAnswer.Answered -> if (rung.value) return ProbeAnswer.Answered(size)
+): ProbeAnswer<Size?> =
+  oneCeilingAtATime {
+    for (size in RESOLUTION_LADDER) {
+      when (val rung = canEncode(toolchain, encoder, size)) {
+        is ProbeAnswer.Expired -> return@oneCeilingAtATime rung
+        is ProbeAnswer.Answered -> if (rung.value) return@oneCeilingAtATime ProbeAnswer.Answered(size)
+      }
     }
+    ProbeAnswer.Answered(null)
   }
-  return ProbeAnswer.Answered(null)
-}
 
 internal suspend fun FfmpegRuntime.floorOf(
   toolchain: Toolchain,

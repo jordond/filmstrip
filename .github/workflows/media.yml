@@ -132,7 +132,8 @@ jobs:
       - name: Run tests
         run: >-
           bash .github/scripts/rerun-failed.sh -Pmedia --scan -PtestShard=${{ matrix.shard }}
-          -PtestWeights=ffmpeg-${{ matrix.major }} -- ${{ matrix.tasks }}
+          -PtestWeights=ffmpeg-${{ matrix.major }}
+          "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g" -- ${{ matrix.tasks }}
 
       - &slowest
         name: Slowest test classes

@@ -163,7 +163,9 @@ jobs:
       - *mirror
       - *gradle
       - name: Run jvm tests
-        run: bash .github/scripts/rerun-failed.sh --scan -- jvmTest
+        run: >-
+          bash .github/scripts/rerun-failed.sh --scan
+          "-Dorg.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8 -Dkotlin.daemon.jvm.options=-Xmx3g" -- jvmTest
       - &slowest
         name: Slowest test classes
         if: always()

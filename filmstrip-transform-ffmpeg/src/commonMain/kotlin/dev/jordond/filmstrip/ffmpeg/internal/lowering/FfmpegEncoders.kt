@@ -21,7 +21,7 @@ private const val ENCODE_PRESET = "medium"
 
 private val X26X_PROBE = listOf("-preset", "ultrafast")
 
-private val LIBVPX_PROBE = listOf("-deadline", "realtime", "-cpu-used", "8")
+private val LIBVPX_PROBE = listOf("-deadline", "realtime", "-cpu-used", "8", "-lag-in-frames", "0")
 
 private val SVT_AV1_TAKES_MAXRATE = false
 
@@ -69,13 +69,13 @@ internal val FFMPEG_ENCODERS: Map<VideoCodec, List<FfmpegEncoder>> =
           name = "libsvtav1",
           isHardwareAccelerated = false,
           preset = "8",
-          probeArguments = listOf("-preset", "12"),
+          probeArguments = listOf("-preset", "12", "-svtav1-params", "lp=1"),
           takesMaxrate = SVT_AV1_TAKES_MAXRATE,
         ),
         FfmpegEncoder(
           name = "libaom-av1",
           isHardwareAccelerated = false,
-          probeArguments = listOf("-cpu-used", "8"),
+          probeArguments = listOf("-cpu-used", "8", "-lag-in-frames", "0"),
           encodeArguments = listOf("-cpu-used", "6", "-row-mt", "1"),
         ),
       ),

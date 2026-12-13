@@ -116,6 +116,7 @@ internal class FfmpegRuntime private constructor(
   private var capabilities: DeviceCapabilities? = null
   private val testEncodeLock = Mutex()
   private val testEncodes = mutableMapOf<List<String>, Boolean>()
+  private val ceilingLock = Mutex()
 
   var probeSpawns: Int = 0
     private set
@@ -152,6 +153,8 @@ internal class FfmpegRuntime private constructor(
       capabilityMeasures++
       measure().also { if (it is CapabilitiesResult.Success) capabilities = it.capabilities }
     }
+
+  suspend fun <T> oneCeilingAtATime(probe: suspend () -> T): T = ceilingLock.withLock { probe() }
 
   suspend fun testEncode(
     command: List<String>,
