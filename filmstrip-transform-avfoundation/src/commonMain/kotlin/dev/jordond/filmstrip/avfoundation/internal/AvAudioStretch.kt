@@ -330,7 +330,7 @@ internal fun AVAudioEngine.stretches(
   speed: Double,
   source: String,
 ) {
-  val node = AVAudioSourceNode(format) { silence, _, frames, list -> feed.fill(silence, frames, list) }
+  val node = AVAudioSourceNode(format, renderBlock = { silence, _, frames, list -> feed.fill(silence, frames, list) })
   val timePitch = AVAudioUnitTimePitch().apply { rate = speed.toFloat() }
   attachNode(node)
   attachNode(timePitch)
