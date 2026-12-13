@@ -12,7 +12,7 @@ class LibraryPlugin : Plugin<Project> {
       apply("com.android.kotlin.multiplatform.library")
       apply("dev.drewhamilton.poko")
       apply("org.jetbrains.dokka")
-      apply("com.vanniktech.maven.publish")
+      apply("com.vanniktech.maven.publish.base")
       apply("org.jetbrains.kotlinx.kover")
     }
 

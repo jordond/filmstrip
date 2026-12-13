@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.convention
 
+import com.vanniktech.maven.publish.JavadocJar
 import com.vanniktech.maven.publish.MavenPublishBaseExtension
 import org.gradle.api.Project
 import org.gradle.api.publish.maven.MavenPomLicenseSpec
@@ -12,6 +13,7 @@ internal fun Project.configurePublishing(license: (MavenPomLicenseSpec.() -> Uni
   }
   extensions.configure<MavenPublishBaseExtension> {
     coordinates(groupId = version("group"), artifactId = name)
+    configureBasedOnAppliedPlugins(javadocJar = JavadocJar.Empty())
     publishToMavenCentral(automaticRelease = true)
     if (providers.gradleProperty("VERSION_NAME").get() != LOCAL_VERSION) signAllPublications()
 

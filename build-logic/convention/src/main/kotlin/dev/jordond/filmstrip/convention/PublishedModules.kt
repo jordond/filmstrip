@@ -14,7 +14,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
 
-private const val PUBLISH_PLUGIN = "com.vanniktech.maven.publish"
+private const val PUBLISH_PLUGIN = "com.vanniktech.maven.publish.base"
 
 val PUBLISHED_MODULE_TABLES: List<String> =
   listOf(
