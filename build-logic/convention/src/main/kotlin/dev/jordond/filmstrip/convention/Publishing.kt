@@ -12,10 +12,11 @@ internal fun Project.configurePublishing(license: (MavenPomLicenseSpec.() -> Uni
     dependencies.add("commonMainApi", dependencies.platform(project(BOM_PATH)))
   }
   extensions.configure<MavenPublishBaseExtension> {
-    coordinates(groupId = version("group"), artifactId = name)
+    val versionName = providers.gradleProperty("VERSION_NAME").get()
+    coordinates(groupId = version("group"), artifactId = name, version = versionName)
     configureBasedOnAppliedPlugins(javadocJar = JavadocJar.Empty())
     publishToMavenCentral(automaticRelease = true)
-    if (providers.gradleProperty("VERSION_NAME").get() != LOCAL_VERSION) signAllPublications()
+    if (versionName != LOCAL_VERSION) signAllPublications()
 
     pom {
       name.set(this@configurePublishing.name)
