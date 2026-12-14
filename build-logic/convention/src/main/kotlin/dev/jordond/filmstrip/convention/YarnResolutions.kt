@@ -10,10 +10,10 @@ internal fun Project.configureYarnResolutions() {
   plugins.withType<YarnPlugin> {
     the<YarnRootExtension>().apply {
       resolution("**/mocha/diff", "8.0.4")
-      resolution("**/mocha/glob", "14.0.7")
-      resolution("**/mocha/minimatch", "11.0.10")
+      resolution("**/mocha/glob", "14.0.9")
+      resolution("**/mocha/minimatch", "11.0.12")
       resolution("**/mocha/serialize-javascript", "7.1.5")
-      resolution("**/karma-webpack/minimatch", "11.0.10")
+      resolution("**/karma-webpack/minimatch", "11.0.12")
     }
   }
 }
