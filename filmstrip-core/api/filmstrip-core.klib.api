@@ -6,7 +6,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-core>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-core>
 open annotation class dev.jordond.filmstrip.edit/FilmstripDsl : kotlin/Annotation { // dev.jordond.filmstrip.edit/FilmstripDsl|null[0]
     constructor <init>() // dev.jordond.filmstrip.edit/FilmstripDsl.<init>|<init>(){}[0]
 }

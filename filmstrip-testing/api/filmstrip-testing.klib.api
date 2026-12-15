@@ -5,7 +5,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-testing>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-testing>
 sealed interface dev.jordond.filmstrip.testing/FilmstripCall { // dev.jordond.filmstrip.testing/FilmstripCall|null[0]
     final class ExportOfComposition : dev.jordond.filmstrip.testing/FilmstripCall { // dev.jordond.filmstrip.testing/FilmstripCall.ExportOfComposition|null[0]
         constructor <init>(dev.jordond.filmstrip.edit/Composition, dev.jordond.filmstrip.export/ExportSpec, dev.jordond.filmstrip.media/MediaSink) // dev.jordond.filmstrip.testing/FilmstripCall.ExportOfComposition.<init>|<init>(dev.jordond.filmstrip.edit.Composition;dev.jordond.filmstrip.export.ExportSpec;dev.jordond.filmstrip.media.MediaSink){}[0]

@@ -5,7 +5,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-effects-filters>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-effects-filters>
 final enum class dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed : dev.jordond.filmstrip.effects.filters.tape/TapeStock, kotlin/Enum<dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed> { // dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed|null[0]
     enum entry I // dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed.I|null[0]
     enum entry II // dev.jordond.filmstrip.effects.filters.betamax/BetaSpeed.II|null[0]

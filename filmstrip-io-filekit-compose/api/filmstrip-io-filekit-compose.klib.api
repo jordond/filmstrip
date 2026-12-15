@@ -5,7 +5,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-io-filekit-compose>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-io-filekit-compose>
 final class dev.jordond.filmstrip.filekit.compose/ExportSaverLauncher { // dev.jordond.filmstrip.filekit.compose/ExportSaverLauncher|null[0]
     final fun launch(kotlin/String, kotlin/String? = ..., io.github.vinceglb.filekit/PlatformFile? = ...) // dev.jordond.filmstrip.filekit.compose/ExportSaverLauncher.launch|launch(kotlin.String;kotlin.String?;io.github.vinceglb.filekit.PlatformFile?){}[0]
 }

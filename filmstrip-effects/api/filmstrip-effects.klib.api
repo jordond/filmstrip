@@ -5,7 +5,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-effects>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-effects>
 abstract fun interface dev.jordond.filmstrip.effects.overlay/OverlayAnimation { // dev.jordond.filmstrip.effects.overlay/OverlayAnimation|null[0]
     abstract fun frameAt(dev.jordond.filmstrip.effects.overlay/OverlayTime): dev.jordond.filmstrip.effects.overlay/OverlayFrame // dev.jordond.filmstrip.effects.overlay/OverlayAnimation.frameAt|frameAt(dev.jordond.filmstrip.effects.overlay.OverlayTime){}[0]
 }

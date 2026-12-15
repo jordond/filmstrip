@@ -5,7 +5,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-compose-ui>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-compose-ui>
 final enum class dev.jordond.filmstrip.compose.ui/ComposedOverlayHandles : kotlin/Enum<dev.jordond.filmstrip.compose.ui/ComposedOverlayHandles> { // dev.jordond.filmstrip.compose.ui/ComposedOverlayHandles|null[0]
     enum entry Always // dev.jordond.filmstrip.compose.ui/ComposedOverlayHandles.Always|null[0]
     enum entry Auto // dev.jordond.filmstrip.compose.ui/ComposedOverlayHandles.Auto|null[0]

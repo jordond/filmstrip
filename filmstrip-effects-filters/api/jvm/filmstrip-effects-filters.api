@@ -52,7 +52,7 @@ public final class dev/jordond/filmstrip/effects/filters/betamax/Betamax$Compani
 }
 
 public final class dev/jordond/filmstrip/effects/filters/betamax/BetamaxBuilder : dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder {
-	public synthetic fun build$filmstrip_root_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
+	public synthetic fun build$dev_jordond_filmstrip_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
 	public final fun tape (Ldev/jordond/filmstrip/effects/filters/betamax/BetaSpeed;)Ldev/jordond/filmstrip/effects/filters/betamax/BetamaxBuilder;
 }
 
@@ -466,7 +466,7 @@ public final class dev/jordond/filmstrip/effects/filters/hi8/Hi8$Companion {
 }
 
 public final class dev/jordond/filmstrip/effects/filters/hi8/Hi8Builder : dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder {
-	public synthetic fun build$filmstrip_root_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
+	public synthetic fun build$dev_jordond_filmstrip_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
 	public final fun tape (Ldev/jordond/filmstrip/effects/filters/hi8/Hi8Speed;)Ldev/jordond/filmstrip/effects/filters/hi8/Hi8Builder;
 }
 
@@ -837,7 +837,7 @@ public final class dev/jordond/filmstrip/effects/filters/vhs/Vhs$Companion {
 }
 
 public final class dev/jordond/filmstrip/effects/filters/vhs/VhsBuilder : dev/jordond/filmstrip/effects/filters/tape/TapeLookBuilder {
-	public synthetic fun build$filmstrip_root_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
+	public synthetic fun build$dev_jordond_filmstrip_filmstrip_effects_filters ()Ldev/jordond/filmstrip/effects/filters/tape/TapeLook;
 	public final fun snow (F)Ldev/jordond/filmstrip/effects/filters/vhs/VhsBuilder;
 	public final fun tape (Ldev/jordond/filmstrip/effects/filters/vhs/TapeSpeed;)Ldev/jordond/filmstrip/effects/filters/vhs/VhsBuilder;
 }

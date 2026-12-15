@@ -5,7 +5,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-compose>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-compose>
 final enum class dev.jordond.filmstrip.compose/VideoSurfaceType : kotlin/Enum<dev.jordond.filmstrip.compose/VideoSurfaceType> { // dev.jordond.filmstrip.compose/VideoSurfaceType|null[0]
     enum entry Default // dev.jordond.filmstrip.compose/VideoSurfaceType.Default|null[0]
     enum entry Texture // dev.jordond.filmstrip.compose/VideoSurfaceType.Texture|null[0]

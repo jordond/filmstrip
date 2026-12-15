@@ -6,7 +6,7 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-player>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-player>
 final fun (dev.jordond.filmstrip/FilmstripBuilder).dev.jordond.filmstrip.player/playerBackend(): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip.player/playerBackend|playerBackend@dev.jordond.filmstrip.FilmstripBuilder(){}[0]
 
 // Targets: [apple]
