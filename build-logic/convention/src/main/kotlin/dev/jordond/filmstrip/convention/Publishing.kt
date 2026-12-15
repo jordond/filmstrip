@@ -8,12 +8,14 @@ import org.gradle.kotlin.dsl.configure
 
 internal fun Project.configurePublishing(license: (MavenPomLicenseSpec.() -> Unit)? = null) {
   val repo = "https://github.com/jordond/filmstrip"
+  val versionName = providers.gradleProperty("VERSION_NAME").get()
+  group = version("group")
+  version = versionName
   pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
     dependencies.add("commonMainApi", dependencies.platform(project(BOM_PATH)))
   }
   extensions.configure<MavenPublishBaseExtension> {
-    val versionName = providers.gradleProperty("VERSION_NAME").get()
-    coordinates(groupId = version("group"), artifactId = name, version = versionName)
+    coordinates(groupId = group.toString(), artifactId = name, version = versionName)
     configureBasedOnAppliedPlugins(javadocJar = JavadocJar.Empty())
     publishToMavenCentral(automaticRelease = true)
     if (versionName != LOCAL_VERSION) signAllPublications()
