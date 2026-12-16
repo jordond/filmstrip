@@ -102,7 +102,7 @@ kernel and everything the kernel has built up, so changing a level or one effect
 | Android | Your kernel, at the source's format       | Your kernel, on the mix         | Same kernels as the export            |
 | Apple   | Your kernel, at the output's format       | Your kernel, at the output's    | Your kernel, on each track            |
 | Browser | Your kernel, at the source's format       | Your kernel, at the output's    | Your kernel, at the page's audio rate |
-| ffmpeg  | Your filters, ahead of the clip's level   | Your filters, after the mix     | No audio                              |
+| ffmpeg  | Your filters, ahead of the clip's level   | Your filters, after the mix     | Same filters as the export            |
 
 <Aside type="note" title="Limits">
 - ffmpeg runs filters, not your kernel, so matching the two is up to your resolver. A filter that reads `t` reads

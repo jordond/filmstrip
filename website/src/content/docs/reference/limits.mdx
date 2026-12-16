@@ -122,8 +122,8 @@ See [Fit](/guides/effects/#fit).
 - ffmpeg opens every input before it draws the first frame, so it holds each still's decoded picture for the whole
   export. It reads the stills of one export up to 1 GB of decoded pixels and refuses more by name. A still whose clip has
   no spatial effect is read at the size it is drawn, so it counts less.
-- Chrome does not decode a HEIC still, so the browser refuses it by name. A JPEG XL still on Android is refused as
-  `BitmapFactory` cannot read it.
+- Chrome decodes a HEIC still only where the machine has an HEVC decoder, and refuses it by name elsewhere. A JPEG XL
+  still on Android is refused as `BitmapFactory` cannot read it.
 - A photo on a layer is read and sized like any other, and keeps its alpha and orientation as on the timeline.
 - A video on an audio track plays only its audio, so it no longer counts toward whether the edit is HDR, whether its
   sources share a transfer, or the limit on a solid beside an HDR clip.
@@ -383,8 +383,7 @@ that delay. AVFoundation skips its own 2112 frames of priming and ignores the ed
 Two clips of one source whose trims meet, `[a, b)` then `[b, c)`, export as one unbroken sound on ffmpeg, Apple, the
 browser and Android. The tests read a continuous 440 Hz tone across the join and hold its phase to a step of one frame
 of 48 kHz audio, 21 µs, and any silence to four frames, 83 µs. Measured, the step is under 10 µs on every backend and
-the silence two frames. A step is only read to within one period of the tone, 2.3 ms at 440 Hz. ffmpeg previews have no
-audio.
+the silence two frames. A step is only read to within one period of the tone, 2.3 ms at 440 Hz.
 
 On Android a preview of two such clips plays no less sound than the preview of the run as one clip, to a frame. It
 leaves a quiet run of about 3.2 ms at the join, which the tests hold to 4 ms, measured on an API 37 emulator.
@@ -610,7 +609,7 @@ Exports run one at a time across the process, whichever backend runs them. A sec
 Each backend writes only some containers, see [Codecs](/reference/codecs/#containers). A container the backend doesn't
 write is refused when the export is planned, as `UnsupportedContainer`.
 
-- Android writes MP4 only. Its muxers write ISO BMFF and nothing else.
+- Android writes MP4, MOV and WebM, with no AV1 in WebM.
 - Apple writes no WebM, since `AVAssetWriter` has no WebM file type.
 - Chrome copies a stream into MP4, MOV and WebM, and encodes into all three. A turned source is never copied into WebM,
   which stores no rotation.
