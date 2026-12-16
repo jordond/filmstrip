@@ -1,0 +1,23 @@
+---
+title: Hi8
+description: Play a clip back from a Hi8 camcorder tape.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`hi8` looks like a Hi8 camcorder tape. Compared to [`vhs`](/guides/filters/vhs/) and
+[`betamax`](/guides/filters/betamax/):
+
+- Luma is sharper, while colour still smears along each line.
+- Colour sits closer to its luma.
+- Luma grain is a little heavier, and colour noise is lighter.
+- Dropouts come three times as often and run half as long, which gives the format its short white ticks.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="hi8" />
+
+## Settings
+
+`tape` takes `Hi8Speed.SP` or `LP`, and defaults to `SP`. In a [camcorder](/guides/filters/camcorder/) display,
+`tape(speed)` shows them as `SP` and `LP`.
+
+Everything else works as it does on [`vhs`](/guides/filters/vhs/#settings).

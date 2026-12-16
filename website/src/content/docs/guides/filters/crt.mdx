@@ -1,0 +1,22 @@
+---
+title: CRT
+description: Show a clip on a curved tube, with scanlines and a phosphor mask.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`crt` makes a frame look like it's showing on a curved tube. The picture bows out with black past its edge, scanlines
+and a phosphor mask run over it, and the corners darken.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="crt" />
+
+## Settings
+
+| Argument    | What it does                                                |
+| ----------- | ----------------------------------------------------------- |
+| `intensity` | How strong the look is. `0f` turns it off. Defaults to `1f` |
+
+## Limits
+
+- ffmpeg runs `crt` well under real time, and holds a lot of memory for each clip. When every clip in a track has the
+  same `crt` at the output size, it runs once after they join instead. See [Limits](/reference/limits/#filters). 

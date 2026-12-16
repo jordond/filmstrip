@@ -1,0 +1,59 @@
+---
+title: Film
+description: Shoot a clip on film, with grain, halation, light leaks and a Super 8 preset.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`film` makes footage look like it was shot on film. Halation puts a warm glow around the brightest parts of the picture,
+and grain goes over the result, heaviest in the midtones.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="film" />
+
+## Settings
+
+Every strength runs from `0f` to `1f`. With all of them at `0f` the look is off.
+
+| Argument   | What it does                                               | Default |
+| ---------- | ---------------------------------------------------------- | ------- |
+| `grain`    | How strong the grain is                                    | `0.5f`  |
+| `halation` | How strong the glow is                                     | `0.5f`  |
+| `weave`    | How far the frame wanders in the gate                      | `0f`    |
+| `flicker`  | How much the brightness flickers                           | `0f`    |
+| `dust`     | How much dust and how many scratches land on the frame     | `0f`    |
+| `gate`     | How far the gate's rounded, dark edge closes in            | `0f`    |
+| `leak`     | How bright the light leaks are                             | `0f`    |
+| `breath`   | How far the contrast and colour drift                      | `0f`    |
+| `fade`     | How far the print has faded                                | `0f`    |
+| `seed`     | Picks every random pattern. Equal seeds draw the same reel |         |
+
+## Super 8
+
+`Film.Super8` sets every argument to look like small gauge stock run through a worn projector. Set them yourself for a
+heavier or lighter version.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="super8" />
+
+Weave, flicker, dust and scratches change 24 times a second. A speck of dust lasts one frame, and a scratch lasts up to
+a second and a half.
+
+## Light leaks
+
+`leak` lets light in at the edges of the frame, like a camera back that doesn't quite seal. Two soft, warm spots fade in
+and out over four seconds each, then move to a new edge with a new size and tint. They overlap, so some light is always
+on the frame. `seed` picks where they land.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="film-leak" />
+
+## Faded prints
+
+`fade` ages the print. Blacks lift, contrast drops and the picture turns red, as a print does once its cyan dye is gone.
+
+`breath` makes the contrast and colour balance drift to a new place every half second. It doesn't change the overall
+brightness. Use `flicker` for that, the two stack.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="fadedPrint" />
+
+## Limits
+
+- `Film.Super8`, `weave`, `breath` and `flicker` are slow on ffmpeg. See [Limits](/reference/limits/#filters).

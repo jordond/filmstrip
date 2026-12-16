@@ -1,0 +1,31 @@
+---
+title: Glitch
+description: Break a clip up like a damaged digital signal.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`glitch` makes a frame look like a broken digital signal. Red and blue always sit slightly apart from green. Now and
+then a burst cuts the picture into horizontal slices, slides them sideways and pulls the colours further apart.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="glitch" />
+
+## Settings
+
+| Argument    | What it does                                                                 |
+| ----------- | ---------------------------------------------------------------------------- |
+| `intensity` | How strong the look is. `0f` turns it off. Defaults to `1f`                  |
+| `blocks`    | How many blocks a burst breaks, from `0f` for none to `1f`. Defaults to `0f` |
+| `seed`      | Picks the pattern of bursts. Equal seeds draw the same glitches              |
+
+## Broken blocks
+
+With `blocks` above `0f`, a burst also breaks runs of square blocks, like a damaged video file. A broken block shows a
+block from nearby, or smears the row above it downward.
+
+`Glitch.Corrupt` is a strong glitch with every block setting turned up.
+
+## Limits
+
+- On a clip or a track, clear bars slide with the picture, so the fill shows where the picture moved away.
+- ffmpeg softens the colour fringe slightly, and blends colour across the edges of broken blocks.
