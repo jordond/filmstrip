@@ -1,0 +1,93 @@
+---
+// One area of the platform support page as a table, a row per feature and a column per platform.
+import { AREAS, PLATFORMS, differs, type Area, type Feature, type Level } from '../lib/platformSupport'
+
+interface Props {
+  area: Area
+}
+
+const features: readonly Feature[] = AREAS[Astro.props.area]
+const marks: Record<Level, { text: string; label: string }> = {
+  yes: { text: '✓', label: 'Yes' },
+  partial: { text: '~', label: 'Partial' },
+  no: { text: '✗', label: 'No' },
+}
+---
+
+<div class="support">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Feature</th>
+        {PLATFORMS.map(({ name }) => <th scope="col">{name}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        features.map((feature) => (
+          <tr data-support-same={differs(feature) ? undefined : ''}>
+            <td>{feature.name}</td>
+            {feature.support.map(({ level, note }) => (
+              <td>
+                <span class:list={['mark', level]} role="img" aria-label={marks[level].label}>
+                  {marks[level].text}
+                </span>
+                {note && <span class="note">{note}</span>}
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .support {
+    overflow-x: auto;
+  }
+
+  .support table {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+    min-width: 44rem;
+  }
+
+  .support th:first-child {
+    width: 28%;
+  }
+
+  .support td {
+    vertical-align: top;
+  }
+
+  tr[hidden] {
+    display: none;
+  }
+
+  .mark {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .yes {
+    color: var(--cyan);
+  }
+
+  .partial {
+    color: var(--amber);
+  }
+
+  .no {
+    color: var(--muted);
+  }
+
+  .note {
+    display: block;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted-strong);
+  }
+</style>

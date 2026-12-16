@@ -1,0 +1,70 @@
+---
+title: Platform support
+description: Compare what filmstrip can do on Android, Apple, the browser and the JVM.
+---
+
+import SupportSummary from '../../../components/SupportSummary.astro'
+import SupportTable from '../../../components/SupportTable.astro'
+
+The same edit runs on every platform, but not every device can do everything. These tables assume a device that meets the
+[requirements](/start/requirements/). Apple means iOS and native macOS, and the browser column is tested on Chrome.
+
+<SupportSummary />
+
+When a device can't do something, the [plan](/guides/export/#plan) says so before an export starts.
+
+## Timeline
+
+<SupportTable area="timeline" />
+
+On Android, layers and transitions between clips need an experimental pipeline that you
+[opt in to](/guides/setup/#video-pipeline). See [Layers](/guides/layers/) and [Transitions](/guides/transitions/).
+
+## Effects
+
+<SupportTable area="effects" />
+
+See [Effects](/reference/effects/) for each built-in effect and [Filters](/guides/filters/) for the opt-in looks.
+
+## Overlays
+
+<SupportTable area="overlays" />
+
+See [Overlays](/guides/overlays/).
+
+## Sources
+
+<SupportTable area="sources" />
+
+Pictures work as clips and as overlays. See [Sources and sinks](/guides/sources-and-sinks/).
+
+## HDR
+
+<SupportTable area="hdr" />
+
+See [HDR](/guides/hdr/).
+
+## Video encoding
+
+<SupportTable area="video" />
+
+On the JVM, encoders come from your ffmpeg build. The [bundled build](/guides/setup/#what-it-encodes) has no HEVC encoder
+on Linux and Windows.
+
+## Audio encoding
+
+<SupportTable area="audio" />
+
+See [Codecs](/reference/codecs/) for how a codec is picked and what it falls back to.
+
+## Output files
+
+<SupportTable area="files" />
+
+See [Export](/guides/export/) and [Stills](/guides/stills/).
+
+## Preview
+
+<SupportTable area="preview" />
+
+See [Player](/guides/player/) for playback and [Limits](/reference/limits/) for the detail behind every note here.

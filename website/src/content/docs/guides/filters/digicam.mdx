@@ -1,0 +1,32 @@
+---
+title: Digicam
+description: Make a clip look like it came off an early digital camera.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`digicam` makes footage look like it came off an early digital camera with a small sensor. Edges get a bright and dark
+halo from oversharpening, highlights clip one channel at a time, and the shadows fill with coloured noise.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="digicam" />
+
+## Settings
+
+| Setting     | What it does                                                  | Default |
+| ----------- | ------------------------------------------------------------- | ------- |
+| `sharpness` | How strong the halo around edges is, `0f` to `1f`             | `0.6f`  |
+| `noise`     | How strong the coloured noise in the shadows is, `0f` to `1f` | `0.5f`  |
+| `clip`      | How far highlights are pushed into clipping, `0f` to `1f`     | `0.5f`  |
+| `seed`      | Picks the pattern of noise. Equal seeds draw the same noise   |         |
+
+With `sharpness`, `noise` and `clip` all at `0f` the look is off.
+
+`Digicam.Ccd` is a cheap compact camera pushed hard, with heavy halos, blown highlights and noisy shadows.
+
+## Date stamp
+
+`stamp(recordedAt, corner)` adds the camera's orange date stamp, like `'97 6 14`, in the bottom right by default. It's
+drawn after the look, so the date stays clean on top of the noise, and it counts forward with composition time.
+
+The stamp is a [`camcorder`](/guides/filters/camcorder/) with one element. To show it beside other elements, call
+`stamp()` in your own `camcorder` instead. 

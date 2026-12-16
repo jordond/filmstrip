@@ -1,0 +1,27 @@
+---
+title: Pixel
+description: Turn a clip into low resolution pixel art, with a palette and dithering.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`pixel` makes a frame look like low resolution pixel art. It cuts the frame into square cells and fills each one with
+the colour at its centre.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="pixel" />
+
+## Settings
+
+| Argument  | What it does                                                                                                        |
+| --------- | ------------------------------------------------------------------------------------------------------------------- |
+| `cells`   | How many cells run down the frame, from 8 to 1080. The columns follow from the frame's shape. Defaults to 144       |
+| `levels`  | How many steps each channel keeps, from 2 to 64, or `0` to keep the colour. A palette overrides it. Defaults to `0` |
+| `dither`  | How strongly a 4 by 4 ordered pattern mixes neighbouring colours, `0f` to `1f`. Defaults to `0f`                    |
+| `palette` | A `PixelPalette` of 2 to 16 colours, or `PixelPalette.GameBoy` and `PixelPalette.Cga`                               |
+
+With a `palette`, each cell takes its nearest colour from it. `pixel` has no off setting, it always changes the frame.
+
+## Limits
+
+- ffmpeg shares colour across 2 by 2 pixels, so a cell edge that falls inside one of those blocks blends the colours on
+  either side.

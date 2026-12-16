@@ -1,0 +1,22 @@
+---
+title: Bloom
+description: Make the bright parts of a frame glow.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`bloom` makes bright parts of the frame glow in their own colour, like a mist filter on the lens.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="bloom" />
+
+## Settings
+
+| Argument    | What it does                                                   | Default |
+| ----------- | -------------------------------------------------------------- | ------- |
+| `intensity` | How strong the glow is, `0f` to `1f`                           | `0.5f`  |
+| `threshold` | How bright a part of the frame has to be to glow, `0f` to `1f` | `0.7f`  |
+| `spread`    | How far the glow reaches, `0f` to `1f`                         | `0.5f`  |
+
+Nothing glows with `intensity` at `0f` or `threshold` at `1f`.
+
+`Bloom.Dreamy` is a wide, heavy glow that starts in the midtones, for a soft and hazy picture.

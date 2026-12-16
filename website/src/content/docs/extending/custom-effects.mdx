@@ -23,7 +23,7 @@ that data into something the current platform can render.
 - `isInert` defaults to `false`. Say `true` when the spec as configured leaves every pixel alone, and the plan leaves the
   effect out and lists it on its [inert notices](/guides/export/#inert-notices), so no backend is handed it.
 - `beneathOverlays` defaults to `false`. Say `true` on an `EffectStage.Composite` effect that runs over the fill and under
-  every overlay at its own scope, like [`vhs`](/guides/filters/). Outside that stage it changes nothing.
+  every overlay at its own scope, like [`vhs`](/guides/filters/vhs/). Outside that stage it changes nothing.
 - `redrawsWhileHeld` defaults to `false`. Say `true` when the effect moves with real time and not with the playhead. A
   preview that can draw a held frame again then keeps drawing it while paused, and hands your resolver
   `Attributes.previewClock`. The clock is null in an export, a thumbnail and the JVM desktop preview, so draw from the
