@@ -10,11 +10,13 @@ import androidx.media3.common.video.FrameWriter
 import androidx.media3.effect.DefaultGlFrameProcessor.KEY_FRAME_DISCONTINUITY_NUMBER
 import dev.jordond.filmstrip.media3.internal.preview.SeekHold
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.Volatile
 
 internal class RouteSeekGate(
   private val hold: SeekHold,
   private val onPlayback: (Runnable) -> Unit,
+  private val onKeptBack: () -> Unit = {},
   private val post: (Runnable) -> Unit,
 ) {
   private var serial = 0
@@ -48,6 +50,10 @@ internal class RouteSeekGate(
 
   private val inFlight = ArrayDeque<InFlightFrame>()
 
+  private var shownStream: Int? = null
+
+  private val keptBack = AtomicBoolean()
+
   fun queued(displayTimeNs: Long) {
     synchronized(inFlight) { inFlight.addLast(InFlightFrame(displayTimeNs, showing, hiding)) }
   }
@@ -61,11 +67,30 @@ internal class RouteSeekGate(
       val at = inFlight.indexOfLast { it.displayTimeNs == displayTimeNs }
       if (at < 0) return null
       repeat(at) { inFlight.removeFirst() }
-      inFlight.first().stream
+      inFlight.first().stream.also { shownStream = it }
+    }
+
+  fun opensStream(displayTimeNs: Long): Boolean =
+    synchronized(inFlight) {
+      val stream = inFlight.lastOrNull { it.displayTimeNs == displayTimeNs }?.stream
+      stream == null || stream != shownStream
     }
 
   fun hides(displayTimeNs: Long): Boolean =
     synchronized(inFlight) { inFlight.lastOrNull { it.displayTimeNs == displayTimeNs }?.hidden == true }
+
+  fun keepsBack(
+    displayTimeNs: Long,
+    waits: Boolean,
+  ): Boolean {
+    val hidden = hides(displayTimeNs)
+    val waiting = !hidden && waits && !opensStream(displayTimeNs)
+    keptBack.set(waiting)
+    if (waiting) onKeptBack()
+    return hidden || waiting
+  }
+
+  fun takeKeptBack(): Boolean = keptBack.getAndSet(false)
 
   fun wants(stream: Int?): Boolean = stream == wanted
 
@@ -77,6 +102,7 @@ internal class RouteSeekGate(
     then: () -> Unit = {},
   ) {
     this.player = player
+    keptBack.set(false)
     val asked = ++serial
     val skipped = !waiting && referencesMs.isEmpty() && player.skipsSeekTo(positionMs)
     wanted = if (skipped) handed else asked
@@ -130,6 +156,8 @@ internal class RouteSeekGate(
     reference = NO_REFERENCE
     afterHand.clear()
     wanted = handed
+    keptBack.set(false)
+    synchronized(inFlight) { shownStream = null }
   }
 
   private fun streamStarted(started: Int) {

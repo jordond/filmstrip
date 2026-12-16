@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.AFTER_AT
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.FIRST_AT
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.HELD_AT
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.LATER_AT
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -312,10 +313,74 @@ class Media3ShutterSeekTest {
       handed shouldBe listOf(BEFORE_AT.ms, FIRST_AT.ms)
     }
 
+  @Test
+  fun `a pause on a frame that waits for the next one seeks back to the slot shown once`() =
+    runTest {
+      val rig = playingPast(waits = true)
+
+      rig.seeks.pause(AFTER_AT)
+      rig.seeks.keptBack()
+      runCurrent()
+      frameOf(stream = 1)
+
+      handed shouldBe listOf(seekNudgeMs(FIRST_AT.ms), FIRST_AT.ms)
+    }
+
+  @Test
+  fun `a frame that waits after the pause seeks back to the slot shown`() =
+    runTest {
+      val rig = playingPast(waits = false)
+      rig.seeks.pause(AFTER_AT)
+      runCurrent()
+      handed.shouldBeEmpty()
+
+      gate.queued(WAITING_NS)
+      gate.keepsBack(WAITING_NS, waits = true) shouldBe true
+      rig.seeks.keptBack()
+      runCurrent()
+      frameOf(stream = 1)
+
+      handed shouldBe listOf(seekNudgeMs(FIRST_AT.ms), FIRST_AT.ms)
+    }
+
+  @Test
+  fun `a pause with no frame waiting seeks nowhere`() =
+    runTest {
+      val rig = playingPast(waits = false)
+
+      rig.seeks.pause(AFTER_AT)
+      runCurrent()
+
+      handed.shouldBeEmpty()
+    }
+
+  @Test
+  fun `a frame that waits while the player plays seeks nowhere`() =
+    runTest {
+      val rig = playingPast(waits = true)
+
+      rig.seeks.keptBack()
+      runCurrent()
+
+      handed.shouldBeEmpty()
+    }
+
+  private fun TestScope.playingPast(waits: Boolean): HeldPinRig {
+    val rig = rig(gate, playing = true, references = emptyList())
+    rig.resting = FIRST_AT
+    gate.queued(SHOWN_NS)
+    gate.streamOf(SHOWN_NS)
+    gate.queued(WAITING_NS)
+    gate.keepsBack(WAITING_NS, waits) shouldBe waits
+    return rig
+  }
+
   private fun HeldPinRig.open(plays: Boolean): Long =
     seeks.open(player, FIRST_AT, FIRST_AT, plays, seeks.rest(FIRST_AT, FIRST_AT)).also { positionMs = it }
 
   private companion object {
+    const val SHOWN_NS = 7_000_000_000L
+    const val WAITING_NS = 7_100_000_000L
     val EARLIER_AT = FIRST_AT - (AFTER_AT - LATER_AT) * 2
     val BEFORE_AT = FIRST_AT - (AFTER_AT - LATER_AT)
   }

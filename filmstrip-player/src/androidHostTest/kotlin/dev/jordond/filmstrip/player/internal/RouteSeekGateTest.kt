@@ -386,7 +386,8 @@ class RouteSeekGateTest {
     val playbackQueue = ArrayDeque<Runnable>()
     val applicationQueue = ArrayDeque<Runnable>()
     val onPlayback: (Runnable) -> Unit = { playbackQueue += it }
-    val ordered = RouteSeekGate(SeekHold(), onPlayback, behindMedia3Release(onPlayback) { applicationQueue += it })
+    val ordered =
+      RouteSeekGate(SeekHold(), onPlayback, post = behindMedia3Release(onPlayback) { applicationQueue += it })
     val media3 = HoldingCompositionPlayer()
     ordered.seekTo(media3.player, FIRST_MS)
     ordered.seekTo(media3.player, TARGET_MS)

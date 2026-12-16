@@ -1,12 +1,8 @@
 package dev.jordond.filmstrip.player
 
-import android.graphics.Bitmap
-import android.graphics.Color
 import android.os.Handler
 import androidx.media3.common.Player
-import androidx.media3.effect.RgbMatrix
 import dev.jordond.filmstrip.VideoPipeline
-import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
@@ -17,21 +13,12 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.Transition
 import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.effect.EffectId
-import dev.jordond.filmstrip.effect.EffectResolution
-import dev.jordond.filmstrip.effect.EffectResolver
-import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.FULL_SHUTTER
-import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effects.color.Brightness
-import dev.jordond.filmstrip.effects.geometry.KenBurns
-import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
-import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.player.contract.asTestFrame
@@ -44,7 +31,6 @@ import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailPlanner
 import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailSource
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.compareFrames
-import dev.jordond.filmstrip.test.writeAtomically
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.withClue
@@ -57,11 +43,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.junit.Assume.assumeFalse
-import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.resume
-import kotlin.math.floor
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
@@ -347,7 +330,7 @@ class AndroidShutterPreviewMediaTest {
     body: suspend CoroutineScope.(rig: HeldRig, sharp: Composition) -> Unit,
   ) = onSmearedEdit(
     editOf = { source, shutter -> editOf(source, shutter, speed, openingFor(rate)) },
-    sourceOf = { movingClip(rate, if (rate == SLOWED_RATE) LENGTH / 4 else LENGTH) },
+    sourceOf = { movingClip(rate, if (rate == SLOWED_RATE) MOVING_LENGTH / 4 else MOVING_LENGTH) },
     body = body,
   )
 
@@ -394,8 +377,8 @@ class AndroidShutterPreviewMediaTest {
       listOf(
         Track(
           listOf(
-            clip.withTrim(TimeRange.of(Duration.ZERO, LENGTH / 2)),
-            Clip(source, TimeRange.of(LEAD, LEAD + LENGTH / 2), listOf(Smear(shutter)), transitionIn = dissolve),
+            clip.withTrim(TimeRange.of(Duration.ZERO, MOVING_LENGTH / 2)),
+            Clip(source, TimeRange.of(LEAD, LEAD + MOVING_LENGTH / 2), listOf(Smear(shutter)), transitionIn = dissolve),
           ),
         ),
       ),
@@ -439,60 +422,6 @@ class AndroidShutterPreviewMediaTest {
 
   private fun timeOf(slot: Int): Duration = outputSlotTime(slot.toLong(), FrameRate.of(FIXTURE_FRAME_RATE))
 
-  private suspend fun movingClip(
-    rate: Int = FIXTURE_FRAME_RATE,
-    length: Duration = LENGTH,
-  ): MediaSource {
-    val picture = File(contractContext().cacheDir, "shutter-picture.png")
-    picture.writeAtomically { texture().compress(Bitmap.CompressFormat.PNG, 100, it) }
-    val pan =
-      KenBurns(
-        NormalizedRect(0f, 0f, SHOWN, SHOWN),
-        NormalizedRect(ACROSS, DOWN, ACROSS + SHOWN, DOWN + SHOWN),
-        Easing.Linear,
-      )
-    val still = MediaSource.Image(ImageSource.ofPath(picture.path), length)
-    val spec =
-      ExportSpec(
-        heightPx = FIXTURE_FRAME.height,
-        frameRate = FrameRate.of(rate),
-        videoRate = VideoRate.Fixed(Bitrate.mbps(20)),
-      )
-    val file = export(Composition(listOf(Track(listOf(Clip(still, effects = listOf(pan)))))), spec)
-    return MediaSource.ofPath(file.path)
-  }
-
-  private fun texture(): Bitmap {
-    val random = Random(1)
-    val fine = DoubleArray(GRID * GRID) { random.nextDouble() }
-    val pixels =
-      IntArray(PICTURE.width * PICTURE.height) { index ->
-        val x = index % PICTURE.width
-        val y = index / PICTURE.width
-        val shade = 0.4 * octave(fine, x / 12.0, y / 12.0) + 0.6 * octave(fine, x / 4.0, y / 4.0)
-        val code = (128 + CONTRAST * (shade - 0.5)).toInt().coerceIn(16, 235)
-        Color.rgb(code, code, code)
-      }
-    return Bitmap.createBitmap(pixels, PICTURE.width, PICTURE.height, Bitmap.Config.ARGB_8888)
-  }
-
-  private fun octave(
-    grid: DoubleArray,
-    x: Double,
-    y: Double,
-  ): Double {
-    val left = floor(x).toInt()
-    val top = floor(y).toInt()
-
-    fun knot(
-      column: Int,
-      row: Int,
-    ): Double = grid[row.mod(GRID) * GRID + column.mod(GRID)]
-    val upper = knot(left, top) * (1 - (x - left)) + knot(left + 1, top) * (x - left)
-    val lower = knot(left, top + 1) * (1 - (x - left)) + knot(left + 1, top + 1) * (x - left)
-    return upper * (1 - (y - top)) + lower * (y - top)
-  }
-
   private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
     suspendCancellableCoroutine { continuation ->
       val handle =
@@ -527,14 +456,7 @@ class AndroidShutterPreviewMediaTest {
     const val TOGGLED = 20
     const val TOGGLES = 4
     val REBUILD = 5.seconds
-    val LENGTH = 2.seconds
     val LEAD = 500.milliseconds
-    val PICTURE = Size(800, 450)
-    const val SHOWN = 0.48f
-    const val ACROSS = 0.52f
-    const val DOWN = 0.4f
-    const val GRID = 64
-    const val CONTRAST = 170.0
     const val TOLD_APART = 1.0
     const val CLOSE = 44.0
     const val CLOSE_FROM_ONE_FRAME_BACK = 33.0
@@ -544,17 +466,3 @@ class AndroidShutterPreviewMediaTest {
     val BODY_BUDGET = 6.minutes
   }
 }
-
-internal data class Smear(
-  val shutter: Duration?,
-) : EffectSpec {
-  override val id: EffectId get() = EffectId("test.smear")
-
-  override fun motionShutter(): Duration? = shutter
-}
-
-internal val SmearResolver =
-  EffectResolver { spec, _, _ ->
-    val still = FloatArray(16) { if (it % 5 == 0) 1f else 0f }
-    if (spec is Smear) EffectResolution.Resolved(PlatformEffect(RgbMatrix { _, _ -> still })) else null
-  }

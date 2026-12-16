@@ -227,6 +227,8 @@ internal class Media3PlayerEngine(
       onReleased = { },
       components = planner.components,
       onStream = { stream -> preview?.streamQueued(stream) },
+      onPlaying = { preview?.playing(it) },
+      waitsForNext = { preview?.waitsForNext(it) == true },
       onStillLimit = { emitEvent(PlaybackEvent.EffectsDegraded(it)) },
       tunePlayer = tunePlayer,
       absorbs = ::absorbsFrameTimeout,
@@ -535,6 +537,7 @@ internal class Media3PlayerEngine(
       target.setComposition(lowered.composition, opensMs)
       heldPin.start(target, wanted, start, mediaStart, scrubMode.active)
       target.prepare()
+      lowered.playing(target.isPlaying)
     }
     return null
   }

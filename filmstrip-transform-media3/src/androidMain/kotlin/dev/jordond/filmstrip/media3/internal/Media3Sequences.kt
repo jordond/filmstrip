@@ -298,6 +298,7 @@ internal class Lowering(
               toleranceUs = slotRepeatToleranceUs(rate),
               hidden = hidden.takeIf { route == Media3Route.Single },
               drawsSkipped = hidden != null,
+              waiting = hidden.takeIf { route == Media3Route.TwoInput },
             )?.let(wrapper::wrap),
             shown
               ?.takeIf { holdsSlots && (it.repeatsUs.isNotEmpty() || handsOn != null) }

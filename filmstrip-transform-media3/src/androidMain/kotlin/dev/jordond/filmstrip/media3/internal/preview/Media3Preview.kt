@@ -149,6 +149,23 @@ public class Media3Preview internal constructor(
   }
 
   /**
+   * Hears whether the player plays.
+   *
+   * Only while it does may a frame with no earlier one to measure its motion from wait for the frame after it.
+   */
+  public fun playing(isPlaying: Boolean) {
+    hidden.playing = isPlaying
+  }
+
+  /**
+   * Whether the frame drawn at [presentationTimeUs] on the composition's clock stays off the screen until the one after
+   * it is drawn.
+   *
+   * A frame waits when the player dropped every earlier one its blur could be measured from.
+   */
+  public fun waitsForNext(presentationTimeUs: Long): Boolean = hidden.waits(presentationTimeUs)
+
+  /**
    * Hears that frames of the stream numbered [stream] are about to be drawn, so a slot repeat lets go of the frames of
    * the stream before it only through the flush that ends that stream.
    *

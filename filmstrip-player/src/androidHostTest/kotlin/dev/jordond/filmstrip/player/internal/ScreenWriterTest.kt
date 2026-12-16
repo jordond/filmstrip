@@ -27,6 +27,8 @@ class ScreenWriterTest {
 
   private val output = RouteOutput()
 
+  private val waiting = mutableSetOf<Long>()
+
   private val inner =
     mockk<FrameWriter>(relaxed = true).also {
       every { it.dequeueInputFrame(any(), any()) } answers { fresh.removeFirstOrNull()?.let { AsyncFrame(it, null) } }
@@ -34,12 +36,21 @@ class ScreenWriterTest {
     }
 
   private val writer =
-    ScreenWriter(inner, { contentUs, _, _ -> shown += contentUs }, output, { it == HIDDEN_NS }) { false }
+    ScreenWriter(inner, { contentUs, _, _ -> shown += contentUs }, output, { contentUs, displayNs ->
+      displayNs ==
+        HIDDEN_NS ||
+        contentUs in waiting
+    }) {
+      false
+    }
 
-  private fun frame(displayTimeNs: Long): Frame =
+  private fun frame(
+    displayTimeNs: Long,
+    contentTimeUs: Long = displayTimeNs / 1_000,
+  ): Frame =
     mockk<Frame>().also {
       every { it.metadata } returns ImmutableMap.of<String, Any>(Frame.KEY_DISPLAY_TIME_NS, displayTimeNs)
-      every { it.contentTimeUs } returns displayTimeNs / 1_000
+      every { it.contentTimeUs } returns contentTimeUs
     }
 
   private fun ScreenWriter.dequeue(): Frame? = dequeueInputFrame(Runnable::run) { }?.frame
@@ -67,6 +78,26 @@ class ScreenWriterTest {
 
     writer.hide() shouldBeSameInstanceAs hidden
     writer.hide() shouldBeSameInstanceAs hidden
+    fresh.size shouldBe 3
+  }
+
+  @Test
+  fun `a frame that waits is kept back with its repeats and its buffer draws the one after it`() {
+    waiting += listOf(WAITING_US, WAITING_US + 1)
+    writer.dequeue()
+    val held = frame(SHOWN_NS, WAITING_US)
+    writer.queueInputFrame(held, null)
+    writer.dequeue() shouldBeSameInstanceAs held
+    val repeat = frame(SHOWN_NS, WAITING_US + 1)
+    writer.queueInputFrame(repeat, null)
+
+    written.shouldBeEmpty()
+    writer.dequeue() shouldBeSameInstanceAs repeat
+    val next = frame(SHOWN_NS, WAITING_US + 2)
+    writer.queueInputFrame(next, null)
+
+    written shouldContainExactly listOf(next)
+    shown shouldContainExactly listOf(WAITING_US + 2)
     fresh.size shouldBe 3
   }
 
@@ -120,6 +151,7 @@ class ScreenWriterTest {
   private companion object {
     const val HIDDEN_NS = 7_000_000_000L
     const val SHOWN_NS = 7_100_000_000L
+    const val WAITING_US = 400_000L
     const val USAGE = 1L
     val FORMAT: Format =
       Format

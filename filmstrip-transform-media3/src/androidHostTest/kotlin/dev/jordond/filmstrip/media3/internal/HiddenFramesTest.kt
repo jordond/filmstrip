@@ -76,6 +76,43 @@ class HiddenFramesTest {
     preview.hides(2) shouldBe false
   }
 
+  @Test
+  fun `a frame one head waits on is not shown by another`() {
+    val hidden = HiddenFrames()
+    val first = Any()
+    val second = Any()
+    hidden.wait(first, 10L..19L)
+    hidden.wait(second, 10L..29L)
+
+    hidden.show(first, 10L)
+
+    hidden.waits(15L) shouldBe true
+    hidden.waits(25L) shouldBe true
+    hidden.show(second, 30L)
+    hidden.waits(25L) shouldBe true
+    hidden.forget(second)
+    hidden.waits(15L) shouldBe false
+  }
+
+  @Test
+  fun `two frames one head waits on in a row are both kept back until each is shown`() {
+    val hidden = HiddenFrames()
+    val head = Any()
+    hidden.wait(head, 10L..19L)
+    hidden.wait(head, 40L..49L)
+
+    hidden.waits(15L) shouldBe true
+    hidden.waits(30L) shouldBe false
+    hidden.waits(45L) shouldBe true
+
+    hidden.show(head, 40L)
+    hidden.waits(15L) shouldBe true
+    hidden.waits(45L) shouldBe false
+
+    hidden.show(head, 10L)
+    hidden.waits(15L) shouldBe false
+  }
+
   private fun slowedPreview(): Media3Preview {
     val clip = resolvedClip(RATE, 1.seconds, speed = 0.5)
     return resolvedTrack(listOf(clip), frameRate = FrameRate.of(RATE))

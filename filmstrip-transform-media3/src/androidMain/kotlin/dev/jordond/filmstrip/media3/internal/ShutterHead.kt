@@ -27,6 +27,7 @@ internal class ShutterHead(
   shutter: Duration,
   val hidden: HiddenFrames? = null,
   val drawsSkipped: Boolean = false,
+  val waiting: HiddenFrames? = null,
 ) : GlEffect {
   @Volatile
   var shutter: Duration = shutter
@@ -85,8 +86,25 @@ internal data class Media3HandedFrames(
     val reference = referenceOf(index) ?: return null
     return keptReferenceOf(index, kept)
       ?: (reference - 1 downTo 0)
-        .takeWhile { times[index] - times[it] <= SHUTTER_REACH }
+        .takeWhile { index - it <= MEDIA3_DROPS_IN_A_ROW + 1 || times[index] - times[it] <= SHUTTER_REACH }
         .firstOrNull { it in kept && times[it] >= clipStart }
+  }
+
+  fun waitsForNext(
+    index: Int,
+    kept: Set<Int>,
+    heldInARow: Int,
+  ): Boolean {
+    if (referenceOf(index) == null || drawnReferenceOf(index, kept) != null) return false
+    if (heldInARow >= HELD_WITHOUT_REFERENCE) return false
+    val next = writtenUs.getOrNull(index + 1) ?: return false
+    return (next - writtenUs[index]).microseconds <= SHUTTER_REACH
+  }
+
+  fun writtenRangeUs(index: Int): LongRange {
+    val from = startUs + writtenUs[index] - toleranceUs
+    val until = writtenUs.getOrNull(index + 1)?.let { startUs + it - toleranceUs } ?: Long.MAX_VALUE
+    return from..<until
   }
 }
 
@@ -96,6 +114,7 @@ internal fun ResolvedClip.shutterHead(
   toleranceUs: Long,
   hidden: HiddenFrames? = null,
   drawsSkipped: Boolean = false,
+  waiting: HiddenFrames? = null,
 ): ShutterHead? {
   val shutter = shutter ?: return null
   if (shown == null) return null
@@ -115,7 +134,7 @@ internal fun ResolvedClip.shutterHead(
       singleInputHiddenFrames = SINGLE_INPUT_HIDDEN_FRAMES.takeIf { hidden != null },
       fedUs = shown.outputsUs,
     )
-  return ShutterHead(frames, alpha, shutter, hidden, drawsSkipped)
+  return ShutterHead(frames, alpha, shutter, hidden, drawsSkipped, waiting)
 }
 
 private class ShutterHeadProgram(
@@ -131,6 +150,7 @@ private class ShutterHeadProgram(
   private var size = FrameSize(1, 1)
   private var lastIndex = NONE
   private var lastUs = 0L
+  private var heldInARow = 0
 
   init {
     head.kept = emptySet()
@@ -172,6 +192,7 @@ private class ShutterHeadProgram(
     try {
       val shown = indexOf(presentationTimeUs)
       if (shown != null) keep(shown, inputTexId, size)
+      if (shown != null) waitOrShow(shown)
       val index = shown ?: frames.indexAt(presentationTimeUs).takeIf { head.drawsSkipped }
       val reference = index?.let { frames.drawnReferenceOf(it, blur.kept) }
       if (index == null || reference == null) {
@@ -188,6 +209,7 @@ private class ShutterHeadProgram(
   override fun release() {
     super.release()
     head.kept = emptySet()
+    head.waiting?.forget(this)
     try {
       blur.release()
     } catch (e: GlUtil.GlException) {
@@ -204,6 +226,17 @@ private class ShutterHeadProgram(
     head.kept = blur.kept
   }
 
+  private fun waitOrShow(index: Int) {
+    val waiting = head.waiting ?: return
+    if (waiting.playing && frames.waitsForNext(index, blur.kept, heldInARow)) {
+      heldInARow++
+      waiting.wait(this, frames.writtenRangeUs(index))
+    } else {
+      heldInARow = 0
+      waiting.show(this, frames.writtenRangeUs(index).first)
+    }
+  }
+
   private fun indexOf(presentationTimeUs: Long): Int? {
     val index = frames.indexAt(presentationTimeUs) ?: return null
     if (index == lastIndex && presentationTimeUs > lastUs) return null
@@ -214,5 +247,9 @@ private class ShutterHeadProgram(
 }
 
 internal const val SINGLE_INPUT_HIDDEN_FRAMES = 1
+
+internal const val HELD_WITHOUT_REFERENCE = 2
+
+internal const val MEDIA3_DROPS_IN_A_ROW = 2
 
 private const val NONE = -1

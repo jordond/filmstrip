@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.media3.smearedAs
 import dev.jordond.filmstrip.transform.internal.FootageAlpha
 import dev.jordond.filmstrip.transform.internal.shutterScale
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import java.nio.ByteBuffer
@@ -91,6 +92,23 @@ class ShutterHeadMediaTest {
     }
   }
 
+  @Test
+  fun framesWithNothingToMeasureFromWaitUpToTheLimitWhilePlaying() {
+    waitsWhile(playing = true) shouldContainExactly List(HELD_WITHOUT_REFERENCE) { true } + false
+    waitsWhile(playing = false) shouldContainExactly List(HELD_WITHOUT_REFERENCE + 1) { false }
+  }
+
+  private fun waitsWhile(playing: Boolean): List<Boolean> {
+    val waiting = HiddenFrames().also { it.playing = playing }
+    val apart = List(HELD_WITHOUT_REFERENCE + 2) { it * LOST_APART }
+    val drawn = apart + (apart.last() + 1)
+    val waits = mutableListOf<Boolean>()
+    drawn(false, *Array(drawn.size) { 0 to slot(drawn[it]) }, waiting = waiting) { _, frame ->
+      if (frame > 1) waits += waiting.waits(slot(drawn[frame - 1]))
+    }
+    return waits
+  }
+
   private fun ByteArray.picture(): ReadPicture =
     ReadPicture(
       WIDTH,
@@ -105,6 +123,7 @@ class ShutterHeadMediaTest {
   private fun head(
     shutter: Duration,
     drawsSkipped: Boolean,
+    waiting: HiddenFrames? = null,
   ): ShutterHead {
     val written = List(SLOTS, ::slot)
     val handed =
@@ -115,15 +134,16 @@ class ShutterHeadMediaTest {
         clipStart = Duration.ZERO,
         toleranceUs = slot(1) / 4,
       )
-    return ShutterHead(handed, FootageAlpha.Opaque, shutter, drawsSkipped = drawsSkipped)
+    return ShutterHead(handed, FootageAlpha.Opaque, shutter, drawsSkipped = drawsSkipped, waiting = waiting)
   }
 
   private fun drawn(
     drawsSkipped: Boolean,
     vararg frames: Pair<Int, Long>,
+    waiting: HiddenFrames? = null,
     before: (head: ShutterHead, frame: Int) -> Unit = { _, _ -> },
   ): List<ByteArray> {
-    val head = head(FULL_SHUTTER, drawsSkipped)
+    val head = head(FULL_SHUTTER, drawsSkipped, waiting)
     val program = head.toGlShaderProgram(targetContext, false) as BaseGlShaderProgram
     val output = texture(GlUtil.createTexture(WIDTH, HEIGHT, false))
     val framebuffer = GlUtil.createFboForTexture(output)
@@ -175,7 +195,8 @@ class ShutterHeadMediaTest {
   private companion object {
     const val WIDTH = 384
     const val HEIGHT = 216
-    const val SLOTS = 4
+    const val SLOTS = 20
+    const val LOST_APART = 5
     const val SLOT_US = 33_333L
     const val GRID = 128
     const val CELL = 4

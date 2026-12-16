@@ -9,9 +9,11 @@ import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.media3.internal.route.Media3Route
 import dev.jordond.filmstrip.transform.internal.FootageAlpha
+import dev.jordond.filmstrip.transform.internal.SHUTTER_REACH
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.shutterReference
 import dev.jordond.filmstrip.transform.internal.shutterScale
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.doubles.plusOrMinus
@@ -157,6 +159,90 @@ class ShutterHeadTest {
     frames.drawnReferenceOf(10, setOf(7, 8)) shouldBe 8
     frames.drawnReferenceOf(10, setOf(7)) shouldBe 7
     frames.drawnReferenceOf(10, setOf(6)).shouldBeNull()
+  }
+
+  @Test
+  fun `a frame is measured across every frame media3 drops in a row`() {
+    listOf(24, 30, 15).forEach { rate ->
+      val frames = framesOf(resolvedClip(rate, 1.seconds, shutter = FULL_SHUTTER), sourceRate = rate)
+      val before = 10 - MEDIA3_DROPS_IN_A_ROW - 1
+
+      withClue("a source of $rate frames a second") {
+        frames.drawnReferenceOf(10, setOf(before)) shouldBe before
+        frames.waitsForNext(10, setOf(before), heldInARow = 0) shouldBe false
+        frames.drawnReferenceOf(10, setOf(before - 1)).shouldBeNull()
+        frames.waitsForNext(10, setOf(before - 1), heldInARow = 0) shouldBe true
+      }
+    }
+  }
+
+  @Test
+  fun `slowed footage is measured as far back as a shutter reaches`() {
+    val frames = framesOf(resolvedClip(60, 1.seconds, speed = 0.5, shutter = FULL_SHUTTER), sourceRate = 60)
+    val furthest = frames.times.indexOfFirst { frames.times[10] - it <= SHUTTER_REACH }
+
+    furthest shouldBeLessThan 10 - MEDIA3_DROPS_IN_A_ROW - 1
+    frames.drawnReferenceOf(10, setOf(furthest)) shouldBe furthest
+    frames.drawnReferenceOf(10, setOf(furthest - 1)).shouldBeNull()
+  }
+
+  @Test
+  fun `a frame waits for the next one once every frame within the reach of a shutter was dropped`() {
+    val frames = framesOf(resolvedClip(30, 1.seconds, shutter = FULL_SHUTTER))
+    val reach = outputSlotOf(SHUTTER_REACH, RATE).toInt()
+
+    frames.waitsForNext(10, setOf(10 - reach), heldInARow = 0) shouldBe false
+    frames.waitsForNext(10, setOf(10 - reach - 1), heldInARow = 0) shouldBe true
+    frames.waitsForNext(10, setOf(2), heldInARow = 0) shouldBe true
+  }
+
+  @Test
+  fun `the first frame of a clip and its last never wait`() {
+    val frames = framesOf(resolvedClip(30, 1.seconds, shutter = FULL_SHUTTER))
+    val last = frames.times.lastIndex
+
+    frames.waitsForNext(0, emptySet(), heldInARow = 0) shouldBe false
+    frames.waitsForNext(last - 1, emptySet(), heldInARow = 0) shouldBe true
+    frames.waitsForNext(last, emptySet(), heldInARow = 0) shouldBe false
+  }
+
+  @Test
+  fun `no more frames in a row wait than a player may hold`() {
+    val frames = framesOf(resolvedClip(30, 1.seconds, shutter = FULL_SHUTTER))
+
+    frames.waitsForNext(10, emptySet(), HELD_WITHOUT_REFERENCE - 1) shouldBe true
+    frames.waitsForNext(10, emptySet(), HELD_WITHOUT_REFERENCE) shouldBe false
+  }
+
+  @Test
+  fun `slowed footage waits only while its next frame is within the reach of a shutter`() {
+    val turning = outputSlotTime(1, RATE) / SHUTTER_REACH
+
+    fun waitsAt(speed: Double): Boolean =
+      framesOf(resolvedClip(30, 1.seconds, speed = speed, shutter = FULL_SHUTTER))
+        .waitsForNext(10, emptySet(), heldInARow = 0)
+
+    waitsAt(0.5) shouldBe true
+    waitsAt(turning * 1.2) shouldBe true
+    waitsAt(turning * 0.7) shouldBe false
+    waitsAt(1.0 / 32) shouldBe false
+  }
+
+  @Test
+  fun `only the route of several inputs lets a frame wait`() {
+    previewOf(Media3Route.Single).head().waiting.shouldBeNull()
+    previewOf(Media3Route.TwoInput).head().waiting.shouldNotBeNull()
+  }
+
+  @Test
+  fun `a frame that waits covers every slot up to the next one`() {
+    val frames = framesOf(resolvedClip(15, 1.seconds, at = 2.seconds, shutter = FULL_SHUTTER), 15, 2.seconds)
+    val range = frames.writtenRangeUs(5)
+
+    ((2.seconds + slot(9)).inWholeMicroseconds in range) shouldBe false
+    ((2.seconds + slot(10)).inWholeMicroseconds in range) shouldBe true
+    ((2.seconds + slot(11)).inWholeMicroseconds in range) shouldBe true
+    ((2.seconds + slot(12)).inWholeMicroseconds in range) shouldBe false
   }
 
   @Test

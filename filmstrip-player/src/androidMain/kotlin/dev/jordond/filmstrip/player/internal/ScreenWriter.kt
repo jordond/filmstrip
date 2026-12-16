@@ -25,6 +25,7 @@ internal fun previewProcessors(
   drawsToSurface: () -> Boolean = { true },
   onStream: (Int) -> Unit = {},
   output: RouteOutput = RouteOutput(),
+  waitsForNext: (contentTimeUs: Long) -> Boolean = { false },
   playing: () -> Boolean = { true },
 ): FrameProcessor.Factory =
   ScreenProcessors(
@@ -34,6 +35,7 @@ internal fun previewProcessors(
     drawsToSurface,
     onStream,
     output,
+    waitsForNext,
     playing,
   )
 
@@ -53,6 +55,7 @@ private class ScreenProcessors(
   private val drawsToSurface: () -> Boolean,
   private val onStream: (Int) -> Unit,
   private val screenOutput: RouteOutput,
+  private val waitsForNext: (Long) -> Boolean,
   private val playing: () -> Boolean,
 ) : FrameProcessor.Factory {
   override fun create(
@@ -60,7 +63,9 @@ private class ScreenProcessors(
     listenerExecutor: Executor,
     listener: FrameProcessor.Listener,
   ): FrameProcessor {
-    val hides = { displayTimeNs: Long -> gate?.hides(displayTimeNs) == true }
+    val hides = { contentTimeUs: Long, displayTimeNs: Long ->
+      gate?.keepsBack(displayTimeNs, waitsForNext(contentTimeUs)) == true
+    }
     val screen = ScreenWriter(output, onScreen, screenOutput, hides, playing)
     val processor = processors.create(screen, listenerExecutor, listener)
     return gate?.let {
@@ -128,7 +133,7 @@ internal class ScreenWriter(
   private val writer: FrameWriter,
   private val onScreen: (Long, Long, Long) -> Unit,
   output: RouteOutput,
-  private val hides: (displayTimeNs: Long) -> Boolean,
+  private val hides: (contentTimeUs: Long, displayTimeNs: Long) -> Boolean,
   playing: () -> Boolean,
 ) : FrameWriter by writer {
   private val kept = KeptScreenFrame(writer, output)
@@ -152,7 +157,7 @@ internal class ScreenWriter(
     writeCompleteFence: SyncFenceWrapper?,
   ) {
     val handed = frame.displayTimeNs
-    if (hides(handed)) {
+    if (hides(frame.contentTimeUs, handed)) {
       kept.keep(frame, writeCompleteFence)
       return
     }

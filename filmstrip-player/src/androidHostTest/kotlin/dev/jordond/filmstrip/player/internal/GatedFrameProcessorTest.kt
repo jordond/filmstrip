@@ -137,6 +137,22 @@ class GatedFrameProcessorTest {
   }
 
   @Test
+  fun `a frame opens its stream until one of that stream reached the screen`() {
+    drawsToSurface = true
+    whileQueuing = { true }
+
+    processor.queue(packet(stream = 1))
+    gate.opensStream(RELEASED_NS) shouldBe true
+    gate.streamOf(RELEASED_NS)
+    processor.queue(packet(stream = 1))
+    gate.opensStream(RELEASED_NS) shouldBe false
+
+    gate.seekTo(restingPlayer(), LATER_MS)
+    processor.queue(packet(stream = 2))
+    gate.opensStream(RELEASED_NS) shouldBe true
+  }
+
+  @Test
   fun `frames the processor refuses are not left waiting to be drawn`() {
     drawsToSurface = true
     processor.queue(packet(stream = 1)) shouldBe false

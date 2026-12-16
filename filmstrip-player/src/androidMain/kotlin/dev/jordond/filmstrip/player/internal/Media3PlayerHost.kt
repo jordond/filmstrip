@@ -49,6 +49,8 @@ internal class Media3PlayerHost(
   private val onReleased: (CompositionPlayer) -> Unit,
   private val components: EngineComponents,
   private val onStream: (Int) -> Unit = {},
+  private val onPlaying: (Boolean) -> Unit = {},
+  private val waitsForNext: (contentTimeUs: Long) -> Boolean = { false },
   private val onStillLimit: (List<Adjustment>) -> Unit = {},
   private val tunePlayer: CompositionPlayer.Builder.() -> Unit = {},
   private val absorbs: (PlaybackException) -> Boolean = { false },
@@ -174,7 +176,7 @@ internal class Media3PlayerHost(
     val hold = SeekHold()
     val onPlayback: (Runnable) -> Unit = { checkNotNull(playback.get()).post(it) }
     val gate =
-      RouteSeekGate(hold, onPlayback, behindMedia3Release(onPlayback) { handler.post(it) })
+      RouteSeekGate(hold, onPlayback, seeks::keptBack, behindMedia3Release(onPlayback) { handler.post(it) })
         .takeIf { route == Media3Route.TwoInput }
     seekGate = gate
     val onScreen = { presentationTimeUs: Long, displayTimeNs: Long, releaseTimeNs: Long ->
@@ -198,9 +200,16 @@ internal class Media3PlayerHost(
           Media3Route.Single -> {}
           Media3Route.TwoInput -> {
             setFrameProcessorFactory(
-              previewProcessors(context, grade, onScreen, gate, drawsToSurface, onStream, surfaces.routeOutput) {
-                playing
-              },
+              previewProcessors(
+                context,
+                grade,
+                onScreen,
+                gate,
+                drawsToSurface,
+                onStream,
+                surfaces.routeOutput,
+                waitsForNext,
+              ) { playing },
             )
           }
         }
@@ -232,6 +241,7 @@ internal class Media3PlayerHost(
         override fun onIsPlayingChanged(isPlaying: Boolean) {
           if (generation != epoch) return
           playing = isPlaying
+          onPlaying(isPlaying)
           frameRateVote.playing(isPlaying)
         }
       },

@@ -221,10 +221,12 @@ internal class Media3SeekCoordinator(
    * again from the seek back, so it is stopped first and the seek only draws that slot. The last slot is drawn whatever
    * frame the play drew last, since a player too slow to keep up drops the frames late at the end and stops short of
    * it, while the playhead of an ended player reads the end.
+   * @param whilePaused Whether a player told to play since is left to play.
    */
   fun represent(
     surfaceLost: Boolean,
     ended: Boolean = false,
+    whilePaused: Boolean = surfaceLost,
   ) {
     handler.post {
       if (ended) player()?.playWhenReady = false
@@ -232,7 +234,7 @@ internal class Media3SeekCoordinator(
       playback.run {
         handler.post {
           val standing = player() ?: return@post
-          if (surfaceLost && !ended && (standing.playWhenReady || playPending)) return@post
+          if (whilePaused && !ended && (standing.playWhenReady || playPending)) return@post
           val restingMs = standing.currentPosition
           scope.launch { representFrom(restingMs, surfaceLost, ended) }
         }
@@ -307,8 +309,26 @@ internal class Media3SeekCoordinator(
   fun stopped() {
     playback().run {
       val drawnAfter = drawnSeeks.drawn
-      handler.post { pin.settle(drawnAfter, playerSerial) }
+      handler.post {
+        pin.settle(drawnAfter, playerSerial)
+        showKeptBack()
+      }
     }
+  }
+
+  /**
+   * Hears that the preview kept a frame back for the one after it. Called on the thread that draws.
+   *
+   * A player that was stopped by then draws no frame after it, so the slot on the surface is seeked back to, and media3
+   * holds that slot's frame again rather than the one kept back.
+   */
+  fun keptBack() {
+    handler.post { showKeptBack() }
+  }
+
+  private fun showKeptBack() {
+    if (player()?.playWhenReady != false || playPending) return
+    if (gate()?.takeKeptBack() == true) represent(surfaceLost = false, whilePaused = true)
   }
 
   /**
