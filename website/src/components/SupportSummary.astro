@@ -1,0 +1,153 @@
+---
+// Each platform's support counts, the key to the marks, and the switch that hides rows every platform agrees on.
+import { PLATFORMS, tally } from '../lib/platformSupport'
+
+const platforms = PLATFORMS.map((platform, index) => {
+  const counts = tally(index)
+  return { ...platform, counts, total: counts.yes + counts.partial + counts.no }
+})
+---
+
+<div class="summary not-content">
+  <ul class="cards">
+    {
+      platforms.map(({ name, backend, counts, total }) => (
+        <li class="card">
+          <span class="name osd">{name}</span>
+          <span class="backend">{backend}</span>
+          <span class="bar" aria-hidden="true">
+            <span class="yes" style={`width: ${(counts.yes / total) * 100}%`} />
+            <span class="partial" style={`width: ${(counts.partial / total) * 100}%`} />
+          </span>
+          <span class="counts">
+            {counts.yes} full, {counts.partial} partial, {counts.no} no
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="controls">
+    <ul class="key">
+      <li><span class="yes" aria-hidden="true">✓</span> Supported</li>
+      <li><span class="partial" aria-hidden="true">~</span> Partial, see the note</li>
+      <li><span class="no" aria-hidden="true">✗</span> Not supported</li>
+    </ul>
+    <label data-support-filter hidden><input type="checkbox" /> Only show differences</label>
+  </div>
+</div>
+
+<script>
+  const label = document.querySelector<HTMLElement>('[data-support-filter]')
+  const box = label?.querySelector('input')
+  if (label && box) {
+    const apply = () => {
+      for (const row of document.querySelectorAll<HTMLElement>('[data-support-same]')) row.hidden = box.checked
+    }
+    label.hidden = false
+    box.addEventListener('change', apply)
+    apply()
+  }
+</script>
+
+<style>
+  .summary {
+    margin-block: 1.5rem;
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    padding: 0.875rem 1rem;
+    background: var(--panel);
+    font-size: 13px;
+  }
+
+  .name {
+    font-size: 24px;
+    line-height: 1.1;
+    color: var(--amber);
+  }
+
+  .backend,
+  .counts {
+    color: var(--muted-strong);
+  }
+
+  .bar {
+    display: flex;
+    height: 8px;
+    margin-block: 0.75rem 0.5rem;
+    background: var(--line-strong);
+  }
+
+  .bar .yes {
+    background: var(--cyan);
+  }
+
+  .bar .partial {
+    background: var(--amber);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1rem;
+    font-size: 14px;
+  }
+
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+  }
+
+  .key span {
+    font-weight: 700;
+  }
+
+  .key .yes {
+    color: var(--cyan);
+  }
+
+  .key .partial {
+    color: var(--amber);
+  }
+
+  .key .no {
+    color: var(--muted);
+  }
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+
+  label[hidden] {
+    display: none;
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--amber);
+  }
+</style>

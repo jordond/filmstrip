@@ -113,6 +113,7 @@ export default defineConfig({
           items: [
             { label: 'Installation', slug: 'start/installation' },
             { label: 'Requirements', slug: 'start/requirements' },
+            { label: 'Platform support', slug: 'start/platform-support' },
             { label: 'Quick start', slug: 'start/quick-start' },
           ],
         },
