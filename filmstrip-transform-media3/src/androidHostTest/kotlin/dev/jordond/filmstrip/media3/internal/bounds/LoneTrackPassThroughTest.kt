@@ -98,21 +98,26 @@ class LoneTrackPassThroughTest : LoneTrackCase() {
   fun `tables the plain extractor cannot read fail the way it fails`() {
     val media = video(movieDuration = 6000, mediaDuration = 180_000)
     val brokenChild = boxOf("free", ByteArray(0)).copyOf(Int.SIZE_BYTES)
+    val rawSound = audio().copy(entry = "sowt", channels = 0, movieDuration = 6000, mediaDuration = 48_000)
     mapOf(
       "sample sizes cut short" to media.copy(shortSizes = true),
       "no chunk runs" to media.copy(chunkRuns = 0),
       "chunk runs that start past the first chunk" to media.copy(firstChunk = 2),
       "a sample time with its top bit set" to media.copy(firstTicks = Int.MIN_VALUE),
       "a malformed box after the media" to media.copy(edits = 2000 to 0, afterMedia = boxOf("meta", brokenChild)),
-    ).forEach { (name, hidden) ->
-      val bytes = mp4Of(hidden, audio())
-      val plain = runCatching { Run(bytes, null).seekTo(0) }.exceptionOrNull()
-      val narrowed = runCatching { Run(bytes, LoneTrack.Audio).seekTo(0) }.exceptionOrNull()
+      "a media timescale of zero" to media.copy(timescale = 0, mediaDuration = 0),
+      "compact sizes with a top bit set" to media.copy(compactSizes = true, compactTopBit = true),
+    ).mapValues { (_, hidden) -> mp4Of(hidden, audio()) to LoneTrack.Audio }
+      .plus("raw sound with no channels" to (mp4Of(video(), rawSound) to LoneTrack.Video))
+      .forEach { (name, file) ->
+        val (bytes, lone) = file
+        val plain = runCatching { Run(bytes, null).seekTo(0) }.exceptionOrNull()
+        val narrowed = runCatching { Run(bytes, lone).seekTo(0) }.exceptionOrNull()
 
-      (name to narrowed?.javaClass) shouldBe (name to plain?.javaClass)
-      (name to narrowed?.message) shouldBe (name to plain?.message)
-      (name to (plain != null)) shouldBe (name to true)
-    }
+        (name to narrowed?.javaClass) shouldBe (name to plain?.javaClass)
+        (name to narrowed?.message) shouldBe (name to plain?.message)
+        (name to (plain != null)) shouldBe (name to true)
+      }
   }
 
   @Test

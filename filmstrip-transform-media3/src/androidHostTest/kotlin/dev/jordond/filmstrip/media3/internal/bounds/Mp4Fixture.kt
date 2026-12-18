@@ -39,6 +39,8 @@ internal data class Mp4TrackSpec(
   val shortSizes: Boolean = false,
   val firstTicks: Int = sampleTicks,
   val afterMedia: ByteArray = ByteArray(0),
+  val channels: Int = 1,
+  val compactTopBit: Boolean = false,
 ) {
   val movieTicks: Int get() = movieDuration ?: (samples.toLong() * sampleTicks * MOVIE_TIMESCALE / timescale).toInt()
   val mediaTicks: Int get() = mediaDuration ?: (samples * sampleTicks)
@@ -208,7 +210,7 @@ private fun Mp4TrackSpec.sizes(): ByteArray {
   if (shortSizes) return box("stsz") { int(0).int(0).int(countedSamples).int(sampleBytes) }
   if (!compactSizes) return box("stsz", largeTables) { int(0).int(sampleBytes).int(countedSamples) }
   return box("stz2") {
-    int(0).int(COMPACT_SIZE_BITS).int(countedSamples)
+    int(0).int(if (compactTopBit) Int.MIN_VALUE or COMPACT_SIZE_BITS else COMPACT_SIZE_BITS).int(countedSamples)
     repeat(countedSamples) { bytes(byteArrayOf((sampleBytes shr Byte.SIZE_BITS).toByte(), sampleBytes.toByte())) }
   }
 }
@@ -219,7 +221,7 @@ private fun Mp4TrackSpec.sampleEntry(): ByteArray =
     if (handler == "vide") {
       bytes(ByteArray(16)).int((176 shl 16) or 144).bytes(ByteArray(50))
     } else {
-      bytes(ByteArray(8)).int((1 shl 16) or 16).int(0).int(8000 shl 16)
+      bytes(ByteArray(8)).int((channels shl 16) or 16).int(0).int(8000 shl 16)
     }
   }
 

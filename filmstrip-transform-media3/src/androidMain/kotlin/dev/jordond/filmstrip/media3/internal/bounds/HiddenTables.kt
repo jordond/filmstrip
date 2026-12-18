@@ -11,11 +11,13 @@ import androidx.media3.extractor.mp4.Track
 @UnstableApi
 internal class HiddenTables(
   val from: Long,
-  private val ends: List<Long>,
+  ends: List<Long>,
   private val track: Track,
   private val trackUs: Long,
 ) {
-  val end: Long get() = ends.last()
+  val end: Long = ends.last()
+  private val tablesEnd = ends.first()
+  private val bounds = ends.toMutableList()
   var lengthUs: Long? = null
     private set
   var loads = false
@@ -29,10 +31,11 @@ internal class HiddenTables(
     scratch: ParsableByteArray,
   ): Long {
     if (at < covered) return covered
-    val tables = at < ends.first()
+    val tables = at < tablesEnd
     if (!tables) decide()
-    covered = at + boxAt(at, ends.first { it > at }, tables, input, scratch)
-    if (tables && covered >= ends.first()) decide()
+    bounds.removeAll { it <= at && it != tablesEnd }
+    covered = at + boxAt(at, bounds.first { it > at }, tables, input, scratch)
+    if (tables && covered >= tablesEnd) decide()
     return covered
   }
 
@@ -47,7 +50,9 @@ internal class HiddenTables(
     if (scratch.limit() < Mp4Box.HEADER_SIZE) throw KeptVisible()
     val size = scratch.readUnsignedInt()
     val type = scratch.readInt()
-    if (size < Mp4Box.HEADER_SIZE || size > bound - at || type in PLAIN_CONTAINERS) throw KeptVisible()
+    if (size < Mp4Box.HEADER_SIZE || size > bound - at) throw KeptVisible()
+    if (type == Mp4Box.TYPE_meta && !tables) return metaHeadAt(at, size, input, scratch)
+    if (type in PLAIN_CONTAINERS) throw KeptVisible()
     loads = type in PLAIN_LEAVES
     if (loads && size > Int.MAX_VALUE) throw KeptVisible()
     if (tables && loads && type !in heads) {
@@ -55,6 +60,24 @@ internal class HiddenTables(
       heads[type] = TableHead(size, scratch)
     }
     return size
+  }
+
+  private fun metaHeadAt(
+    at: Long,
+    size: Long,
+    input: ExtractorInput,
+    scratch: ParsableByteArray,
+  ): Long {
+    loads = false
+    if (size == Mp4Box.HEADER_SIZE.toLong()) return size
+    input.peekHead(scratch, META_PEEK_BYTES)
+    if (scratch.limit() < META_PEEK_BYTES || bounds.size > MAX_BOUNDS) throw KeptVisible()
+    scratch.position = META_PEEK_BYTES - Int.SIZE_BYTES
+    val head = if (scratch.readInt() == Mp4Box.TYPE_hdlr) Mp4Box.HEADER_SIZE else Mp4Box.FULL_HEADER_SIZE
+    if (head >= size) throw KeptVisible()
+    bounds += at + size
+    bounds.sort()
+    return head.toLong()
   }
 
   private fun decide() {
@@ -76,7 +99,7 @@ internal class HiddenTables(
       return count
     }
     val sizes = heads[Mp4Box.TYPE_stz2] ?: throw KeptVisible()
-    val bits = (sizes.word(ENTRIES) ?: throw KeptVisible()) and FIELD_SIZE_MASK
+    val bits = sizes.whole(ENTRIES) and FIELD_SIZE_MASK
     val count = sizes.whole(FIRST)
     val bytes =
       when (bits) {
@@ -160,6 +183,8 @@ private class TableHead(
 internal class KeptVisible : RuntimeException()
 
 private const val WORDS = 4
+private const val META_PEEK_BYTES = 2 * Mp4Box.HEADER_SIZE
+private const val MAX_BOUNDS = 8
 internal const val TABLE_HEAD_BYTES = Mp4Box.HEADER_SIZE + WORDS * Int.SIZE_BYTES
 private const val UNREAD = -1L
 private const val ENTRIES = 1

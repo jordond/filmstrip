@@ -1,10 +1,12 @@
 package dev.jordond.filmstrip.media3.internal.bounds
 
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.container.Mp4Box
 import androidx.media3.extractor.ExtractorInput
 import androidx.media3.extractor.mp4.BoxParser
@@ -144,6 +146,7 @@ internal class MovieBoxes(
         null
       } ?: return null
     if (MimeTypes.getTrackType(track.format.sampleMimeType) != track.type) return null
+    if (track.timescale == 0L || !track.format.framesPcm()) return null
     val lengthUs = track.lengthUs() ?: return null
     val ends = listOf(head.tablesEnd, head.minfEnd, head.mediaEnd, size).map { box.start + it }
     return HiddenTables(box.start + head.tablesAt, ends, track, lengthUs)
@@ -281,6 +284,15 @@ private fun Track.lengthUs(): Long? {
       else -> mediaDurationUs
     }
   return length.takeIf { it != C.TIME_UNSET }
+}
+
+private fun Format.framesPcm(): Boolean {
+  if (sampleMimeType != MimeTypes.AUDIO_RAW) return true
+  return try {
+    Util.getPcmFrameSize(pcmEncoding, channelCount) > 0
+  } catch (unknown: IllegalArgumentException) {
+    false
+  }
 }
 
 private fun Track.movieTickUs(): Long = (C.MICROS_PER_SECOND + movieTimescale - 1) / movieTimescale
