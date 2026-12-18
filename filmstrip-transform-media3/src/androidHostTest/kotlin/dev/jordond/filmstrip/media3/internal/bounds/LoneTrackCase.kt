@@ -4,6 +4,7 @@ import android.text.TextUtils
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.Log
 import androidx.media3.common.util.UnstableApi
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -15,15 +16,19 @@ import kotlin.test.BeforeTest
 
 @UnstableApi
 abstract class LoneTrackCase {
+  private val logLevel = Log.getLogLevel()
+
   @BeforeTest
   fun stubTextUtils() {
     mockkStatic(TextUtils::class)
     every { TextUtils.isEmpty(any()) } answers { firstArg<CharSequence?>().isNullOrEmpty() }
+    Log.setLogLevel(Log.LOG_LEVEL_OFF)
   }
 
   @AfterTest
   fun unstubTextUtils() {
     unmockkStatic(TextUtils::class)
+    Log.setLogLevel(logLevel)
   }
 
   internal fun read(

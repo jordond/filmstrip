@@ -24,6 +24,8 @@ internal class HiddenTables(
   private var runs: Boolean? = null
   private var sizes: Long? = null
   private var compactSizes: Long? = null
+  private var chunks: Long? = null
+  private var longChunks: Long? = null
   private var offsets = false
   private var firstOffset: Long? = null
   private var firstSync: Long? = null
@@ -68,6 +70,8 @@ internal class HiddenTables(
       Mp4Box.TYPE_stts -> runs = runs ?: scratch.startsRuns(body)
       Mp4Box.TYPE_stsz -> sizes = sizes ?: scratch.countAt(body)
       Mp4Box.TYPE_stz2 -> compactSizes = compactSizes ?: scratch.countAt(body)
+      Mp4Box.TYPE_stco -> chunks = chunks ?: scratch.entriesAt(body)
+      Mp4Box.TYPE_co64 -> longChunks = longChunks ?: scratch.entriesAt(body)
       Mp4Box.TYPE_ctts -> if (!offsets) readOffsets(scratch, body)
       Mp4Box.TYPE_stss -> firstSync = firstSync ?: scratch.firstSyncAt(body)
     }
@@ -94,7 +98,8 @@ internal class HiddenTables(
   private fun decide() {
     if (lengthUs != null) return
     val count = sizes ?: compactSizes ?: throw KeptVisible()
-    if (count == 0L || runs != true || !keepsSamples()) throw KeptVisible()
+    val chunkCount = chunks ?: longChunks ?: throw KeptVisible()
+    if (count == 0L || chunkCount == 0L || runs != true || !keepsSamples()) throw KeptVisible()
     lengthUs = trackUs
   }
 
@@ -146,6 +151,8 @@ private fun ParsableByteArray.startsRuns(body: Int): Boolean =
   uintAt(body + ENTRIES_AT).positive() && uintAt(body + FIRST_AT).positive()
 
 private fun ParsableByteArray.countAt(body: Int): Long = uintAt(body + COUNT_AT) ?: throw KeptVisible()
+
+private fun ParsableByteArray.entriesAt(body: Int): Long = uintAt(body + ENTRIES_AT) ?: throw KeptVisible()
 
 private fun ParsableByteArray.firstSyncAt(body: Int): Long {
   val entries = uintAt(body + ENTRIES_AT) ?: return UNREADABLE
