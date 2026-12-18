@@ -93,11 +93,12 @@ internal class ShownFrames(
       }
 
       val last = runIndices[runs - 1].toInt()
+      val skips = inputs.size > runs
       return ShownFrames(
         opens = opens,
         closes = samples.getOrNull(last + 1) ?: bounds.end,
-        inputsUs = MicrosList(inputs.build()),
-        outputsUs = MicrosList(outputs.build()),
+        inputsUs = MicrosList(if (skips) inputs.build() else shownPositions),
+        outputsUs = MicrosList(if (skips) outputs.build() else shownWritten),
         lengthUs =
           (outputSlotTime(if (held.isEmpty()) slots.last + 1 else held.last + 1, frameRate) - writtenFrom)
             .inWholeMicroseconds,
@@ -113,14 +114,17 @@ internal class ShownFrames(
     if (leadUs == 0L) return this
 
     fun later(us: Long) = if (us == 0L) us else us + leadUs
-    val written = writtenUs
+    val outputs = outputsUs.packed()
+    val written = writtenUs.packed()
+    val ledOutputs = LongArray(outputs.size) { later(outputs[it]) }
+    val ledWritten = if (written === outputs) ledOutputs else LongArray(written.size) { later(written[it]) }
     return ShownFrames(
       opens,
       closes,
       inputsUs,
-      MicrosList(LongArray(outputsUs.size) { later(outputsUs[it]) }),
+      MicrosList(ledOutputs),
       lengthUs,
-      MicrosPairs(LongArray(written.size) { later(written[it]) }, positionsUs.packed()),
+      MicrosPairs(ledWritten, positionsUs.packed()),
       repeatsUs.entries.associate { (written, held) ->
         later(written) to MicrosList(LongArray(held.size) { later(held[it]) })
       },
