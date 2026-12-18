@@ -78,6 +78,10 @@ class LoneTrackPassThroughTest : LoneTrackCase() {
       "only empty edits" to mp4Of(video(edits = 6000 to -1, movieDuration = 6000), audio()),
       "edits from a zero count offset" to
         mp4Of(video(edits = 10 to 0, movieDuration = 6000).copy(firstOffset = 3000, zeroCountOffset = true), audio()),
+      "no samples in the first chunk" to
+        mp4Of(video(movieDuration = 6000, mediaDuration = 180_000).copy(chunkSamples = 0), audio()),
+      "a sample entry the handler does not name" to
+        mp4Of(video(entry = "text", movieDuration = 6000, mediaDuration = 180_000), audio()),
       "edits from a frame that is not a key frame" to mp4Of(video(edits = 1500 to 0).copy(firstSync = 2), audio()),
     ).forEach { (name, bytes) -> passes(name, bytes, LoneTrack.Audio) }
   }
@@ -88,6 +92,27 @@ class LoneTrackPassThroughTest : LoneTrackCase() {
 
     val plain = assertFailsWith<IndexOutOfBoundsException> { Run(bytes, null) }
     assertFailsWith<IndexOutOfBoundsException> { Run(bytes, LoneTrack.Audio) }.message shouldBe plain.message
+  }
+
+  @Test
+  fun `tables the plain extractor cannot read fail the way it fails`() {
+    val media = video(movieDuration = 6000, mediaDuration = 180_000)
+    val brokenChild = boxOf("free", ByteArray(0)).copyOf(Int.SIZE_BYTES)
+    mapOf(
+      "sample sizes cut short" to media.copy(shortSizes = true),
+      "no chunk runs" to media.copy(chunkRuns = 0),
+      "chunk runs that start past the first chunk" to media.copy(firstChunk = 2),
+      "a sample time with its top bit set" to media.copy(firstTicks = Int.MIN_VALUE),
+      "a malformed box after the media" to media.copy(edits = 2000 to 0, afterMedia = boxOf("meta", brokenChild)),
+    ).forEach { (name, hidden) ->
+      val bytes = mp4Of(hidden, audio())
+      val plain = runCatching { Run(bytes, null).seekTo(0) }.exceptionOrNull()
+      val narrowed = runCatching { Run(bytes, LoneTrack.Audio).seekTo(0) }.exceptionOrNull()
+
+      (name to narrowed?.javaClass) shouldBe (name to plain?.javaClass)
+      (name to narrowed?.message) shouldBe (name to plain?.message)
+      (name to (plain != null)) shouldBe (name to true)
+    }
   }
 
   @Test

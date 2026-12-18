@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3.internal.bounds
 
 import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.ParserException
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.common.util.UnstableApi
@@ -142,8 +143,10 @@ internal class MovieBoxes(
       } catch (malformed: RuntimeException) {
         null
       } ?: return null
+    if (MimeTypes.getTrackType(track.format.sampleMimeType) != track.type) return null
     val lengthUs = track.lengthUs() ?: return null
-    return HiddenTables(box.start + head.tablesAt, box.start + head.tablesEnd, box.end, track, lengthUs)
+    val ends = listOf(head.tablesEnd, head.minfEnd, head.mediaEnd, size).map { box.start + it }
+    return HiddenTables(box.start + head.tablesAt, ends, track, lengthUs)
   }
 }
 
@@ -193,7 +196,10 @@ private class TrackHead(
   private val handler: Int,
 ) {
   private val trak = Mp4Box.ContainerBox(Mp4Box.TYPE_trak, size)
-  private var mediaEnd = UNKNOWN
+  var mediaEnd = UNKNOWN
+    private set
+  var minfEnd = UNKNOWN
+    private set
   var tablesAt = 0L
     private set
   var tablesEnd = 0L
@@ -222,16 +228,20 @@ private class TrackHead(
       val type = window.intAt(at + Int.SIZE_BYTES)
       if (end < at + Mp4Box.HEADER_SIZE || end > to) return false
       when (type) {
-        Mp4Box.TYPE_edts, Mp4Box.TYPE_mdia, Mp4Box.TYPE_minf, Mp4Box.TYPE_stbl -> {
+        Mp4Box.TYPE_edts, Mp4Box.TYPE_mdia, Mp4Box.TYPE_minf, Mp4Box.TYPE_stbl, Mp4Box.TYPE_tref -> {
           val box = Mp4Box.ContainerBox(type, end)
           parent.add(box)
           if (type == Mp4Box.TYPE_mdia) mediaEnd = end
+          if (type == Mp4Box.TYPE_minf) minfEnd = end
           if (!readInto(box, at + Mp4Box.HEADER_SIZE, end, depth + 1)) return false
         }
         Mp4Box.TYPE_tkhd, Mp4Box.TYPE_elst, Mp4Box.TYPE_mdhd, Mp4Box.TYPE_hdlr, Mp4Box.TYPE_stsd -> {
           if (!window.reaches(end)) return false
           if (type == Mp4Box.TYPE_hdlr && parent.type == Mp4Box.TYPE_mdia && !namesHandler(at, end)) return false
           parent.add(Mp4Box.LeafBox(type, ParsableByteArray(window.data.copyOfRange(at.toInt(), end.toInt()))))
+        }
+        Mp4Box.TYPE_moov, Mp4Box.TYPE_trak, Mp4Box.TYPE_meta, Mp4Box.TYPE_axte -> {
+          return false
         }
         else -> {
           if (parent.type == Mp4Box.TYPE_stbl) return startTables(at, to)

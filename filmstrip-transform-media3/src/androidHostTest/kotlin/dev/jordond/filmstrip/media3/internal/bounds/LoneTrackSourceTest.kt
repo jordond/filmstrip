@@ -25,7 +25,8 @@ import kotlin.test.Test
 class LoneTrackSourceTest : LoneTrackCase() {
   @Test
   fun `a source that is not a file opens no more often than before`() {
-    layouts().forEach { (name, bytes) ->
+    layouts().forEach { (name, layout) ->
+      val bytes = layout()
       val plain = Reading(bytes, null, CONTENT)
       listOf(CONTENT, HTTP, ASSET, RESOURCE).forEach { uri ->
         LoneTrack.entries.forEach { lone ->
@@ -42,7 +43,7 @@ class LoneTrackSourceTest : LoneTrackCase() {
 
   @Test
   fun `a file jumps over the video between its audio chunks`() {
-    val bytes = layouts().getValue("one second chunks")
+    val bytes = layouts().getValue("one second chunks")()
     val plain = Reading(bytes, null, FILE)
     val narrowed = Reading(bytes, LoneTrack.Audio, FILE)
 
@@ -53,35 +54,44 @@ class LoneTrackSourceTest : LoneTrackCase() {
 
   @Test
   fun `a source with no uri is read through`() {
-    val bytes = layouts().getValue("one second chunks")
+    val bytes = layouts().getValue("one second chunks")()
 
     Reading(bytes, LoneTrack.Audio, null).opens shouldBe 1
   }
 
-  private fun layouts(): Map<String, ByteArray> {
+  private fun layouts(): Map<String, () -> ByteArray> {
     val seconds = video(samples = CHUNKS * 30, sampleBytes = 20_000, perChunk = 30)
     val sound = audio(samples = CHUNKS * 50, perChunk = 50)
     return mapOf(
-      "one second chunks" to mp4Of(seconds, sound),
-      "one second chunks with the moov last" to mp4Of(seconds, sound, moovLast = true),
-      "chunks past the read ahead" to
-        mp4Of(video(samples = 180, sampleBytes = 200_000, perChunk = 60), audio(samples = 300, perChunk = 100)),
-      "no interleaving" to
-        mp4Of(video(samples = 90, sampleBytes = 200_000, perChunk = 90), audio(samples = 150, perChunk = 150)),
-      "a trak of many samples" to
-        mp4Of(video(samples = 90_000, sampleBytes = 3, perChunk = 30), audio(samples = 150_000, perChunk = 50)),
-      "a trak of many samples last" to
-        mp4Of(audio(samples = 150_000, perChunk = 50), video(samples = 90_000, sampleBytes = 3, perChunk = 30)),
-      "two sounds stored apart with the moov last" to
+      "one second chunks" to { mp4Of(seconds, sound) },
+      "one second chunks with the moov last" to { mp4Of(seconds, sound, moovLast = true) },
+      "chunks past the read ahead" to {
+        mp4Of(video(samples = 180, sampleBytes = 200_000, perChunk = 60), audio(samples = 300, perChunk = 100))
+      },
+      "no interleaving" to {
+        mp4Of(video(samples = 90, sampleBytes = 200_000, perChunk = 90), audio(samples = 150, perChunk = 150))
+      },
+      "a trak of many samples" to {
+        mp4Of(video(samples = 90_000, sampleBytes = 3, perChunk = 30), audio(samples = 150_000, perChunk = 50))
+      },
+      "a trak of many samples last" to {
+        mp4Of(audio(samples = 150_000, perChunk = 50), video(samples = 90_000, sampleBytes = 3, perChunk = 30))
+      },
+      "two sounds stored apart with the moov last" to {
         mp4Of(
           audio(samples = 150, sampleBytes = 80_000, perChunk = 150),
           video(samples = 90, sampleBytes = 200_000, perChunk = 90),
           audio(samples = 150, sampleBytes = 80_000, perChunk = 150),
           moovLast = true,
-        ),
-      "sound that jumps back and forth" to alternating(),
-      "a box plain media3 seeks past in the hidden tables" to
-        mp4Of(video().copy(boxBeforeSizes = SKIPPED_BOX_BYTES), audio().copy(boxBeforeSizes = SKIPPED_BOX_BYTES)),
+        )
+      },
+      "sound that jumps back and forth" to ::alternating,
+      "a box plain media3 seeks past in the hidden tables" to {
+        mp4Of(video().copy(boxBeforeSizes = SKIPPED_BOX_BYTES), audio().copy(boxBeforeSizes = SKIPPED_BOX_BYTES))
+      },
+      "a box plain media3 seeks past after the hidden media" to {
+        mp4Of(video(edits = 2000 to 0).copy(afterMedia = boxOf("junk", ByteArray(SKIPPED_BOX_BYTES))), audio())
+      },
     )
   }
 

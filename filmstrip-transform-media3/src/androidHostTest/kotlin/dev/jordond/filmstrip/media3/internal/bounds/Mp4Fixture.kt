@@ -33,6 +33,12 @@ internal data class Mp4TrackSpec(
   val moreEdits: List<Pair<Int, Int>> = emptyList(),
   val zeroCountOffset: Boolean = false,
   val emptyTimes: Boolean = false,
+  val chunkRuns: Int = 1,
+  val chunkSamples: Int = 1,
+  val firstChunk: Int = 1,
+  val shortSizes: Boolean = false,
+  val firstTicks: Int = sampleTicks,
+  val afterMedia: ByteArray = ByteArray(0),
 ) {
   val movieTicks: Int get() = movieDuration ?: (samples.toLong() * sampleTicks * MOVIE_TIMESCALE / timescale).toInt()
   val mediaTicks: Int get() = mediaDuration ?: (samples * sampleTicks)
@@ -146,6 +152,7 @@ private fun Mp4TrackSpec.trak(
     chapters?.let { id -> bytes(box("tref") { bytes(box("chap") { int(id) }) }) }
     bytes(padding).bytes(mdia)
     if (editsAfterMedia) bytes(edts)
+    bytes(afterMedia)
   }
 }
 
@@ -156,7 +163,21 @@ private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
     bytes(
       box("stts") {
         int(0)
-        if (samples == 0 || emptyTimes) int(0) else int(1).int(samples).int(sampleTicks)
+        when {
+          samples == 0 || emptyTimes -> {
+            int(0)
+          }
+          firstTicks == sampleTicks -> {
+            int(1).int(samples).int(sampleTicks)
+          }
+          else -> {
+            int(2)
+              .int(1)
+              .int(firstTicks)
+              .int(samples - 1)
+              .int(sampleTicks)
+          }
+        }
       },
     )
     firstOffset?.let { offset ->
@@ -174,11 +195,8 @@ private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
     }
     bytes(
       box("stsc") {
-        int(0)
-          .int(1)
-          .int(1)
-          .int(1)
-          .int(1)
+        int(0).int(chunkRuns)
+        if (chunkRuns > 0) int(firstChunk).int(chunkSamples).int(1)
       },
     )
     if (boxBeforeSizes > 0) bytes(box("junk") { bytes(ByteArray(boxBeforeSizes)) })
@@ -187,6 +205,7 @@ private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
   }
 
 private fun Mp4TrackSpec.sizes(): ByteArray {
+  if (shortSizes) return box("stsz") { int(0).int(0).int(countedSamples).int(sampleBytes) }
   if (!compactSizes) return box("stsz", largeTables) { int(0).int(sampleBytes).int(countedSamples) }
   return box("stz2") {
     int(0).int(COMPACT_SIZE_BITS).int(countedSamples)
@@ -203,6 +222,11 @@ private fun Mp4TrackSpec.sampleEntry(): ByteArray =
       bytes(ByteArray(8)).int((1 shl 16) or 16).int(0).int(8000 shl 16)
     }
   }
+
+internal fun boxOf(
+  type: String,
+  content: ByteArray,
+): ByteArray = box(type) { bytes(content) }
 
 private fun gaplessComment(value: String): ByteArray {
   val mean = box("mean") { int(0).text("com.apple.iTunes") }

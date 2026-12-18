@@ -11,24 +11,17 @@ import androidx.media3.extractor.mp4.Track
 @UnstableApi
 internal class HiddenTables(
   val from: Long,
-  private val to: Long,
-  val end: Long,
+  private val ends: List<Long>,
   private val track: Track,
   private val trackUs: Long,
 ) {
+  val end: Long get() = ends.last()
   var lengthUs: Long? = null
     private set
   var loads = false
     private set
   private var covered = from
-  private var runs: Boolean? = null
-  private var sizes: Long? = null
-  private var compactSizes: Long? = null
-  private var chunks: Long? = null
-  private var longChunks: Long? = null
-  private var offsets = false
-  private var firstOffset: Long? = null
-  private var firstSync: Long? = null
+  private val heads = mutableMapOf<Int, TableHead>()
 
   fun pieceEnd(
     at: Long,
@@ -36,19 +29,17 @@ internal class HiddenTables(
     scratch: ParsableByteArray,
   ): Long {
     if (at < covered) return covered
-    if (at < to) {
-      covered = at + tableAt(at, input, scratch)
-      if (covered >= to) decide()
-      return covered
-    }
-    decide()
-    loads = false
-    covered = end
+    val tables = at < ends.first()
+    if (!tables) decide()
+    covered = at + boxAt(at, ends.first { it > at }, tables, input, scratch)
+    if (tables && covered >= ends.first()) decide()
     return covered
   }
 
-  private fun tableAt(
+  private fun boxAt(
     at: Long,
+    bound: Long,
+    tables: Boolean,
     input: ExtractorInput,
     scratch: ParsableByteArray,
   ): Long {
@@ -56,55 +47,82 @@ internal class HiddenTables(
     if (scratch.limit() < Mp4Box.HEADER_SIZE) throw KeptVisible()
     val size = scratch.readUnsignedInt()
     val type = scratch.readInt()
-    if (size == Mp4Box.DEFINES_LARGE_SIZE.toLong()) throw KeptVisible()
-    val body = scratch.position
-    if (size < body || size > to - at) throw KeptVisible()
-    loads = type in LOADED_TABLES
+    if (size < Mp4Box.HEADER_SIZE || size > bound - at || type in PLAIN_CONTAINERS) throw KeptVisible()
+    loads = type in PLAIN_LEAVES
     if (loads && size > Int.MAX_VALUE) throw KeptVisible()
-    if (loads) input.peekHead(scratch, minOf(size, TABLE_HEAD_BYTES.toLong()).toInt())
-    when (type) {
-      Mp4Box.TYPE_stts -> runs = runs ?: scratch.startsRuns(body)
-      Mp4Box.TYPE_stsz -> sizes = sizes ?: scratch.countAt(body)
-      Mp4Box.TYPE_stz2 -> compactSizes = compactSizes ?: scratch.countAt(body)
-      Mp4Box.TYPE_stco -> chunks = chunks ?: scratch.entriesAt(body)
-      Mp4Box.TYPE_co64 -> longChunks = longChunks ?: scratch.entriesAt(body)
-      Mp4Box.TYPE_ctts -> if (!offsets) readOffsets(scratch, body)
-      Mp4Box.TYPE_stss -> firstSync = firstSync ?: scratch.firstSyncAt(body)
+    if (tables && loads && type !in heads) {
+      input.peekHead(scratch, minOf(size, TABLE_HEAD_BYTES.toLong()).toInt())
+      heads[type] = TableHead(size, scratch)
     }
     return size
   }
 
-  private fun readOffsets(
-    scratch: ParsableByteArray,
-    body: Int,
-  ) {
-    offsets = true
-    val entries = scratch.uintAt(body + ENTRIES_AT) ?: return
-    firstOffset =
-      when {
-        entries == 0L -> 0L
-        scratch
-          .uintAt(
-            body + FIRST_AT,
-          ).positive() -> scratch.uintAt(body + FIRST_AT + Int.SIZE_BYTES)?.toInt()?.toLong()
-        else -> null
-      }
-  }
-
   private fun decide() {
     if (lengthUs != null) return
-    val count = sizes ?: compactSizes ?: throw KeptVisible()
-    val chunkCount = chunks ?: longChunks ?: throw KeptVisible()
-    if (count == 0L || chunkCount == 0L || runs != true || !keepsSamples()) throw KeptVisible()
+    val samples = sampleCount()
+    val times = heads[Mp4Box.TYPE_stts] ?: throw KeptVisible()
+    val runs = times.entries(RUN_BYTES)
+    if (samples == 0L || runs == 0L || times.whole(FIRST) == 0L) throw KeptVisible()
+    times.whole(FIRST + 1)
+    if (chunkCount() == 0L || !chunksStartWithSamples() || !keepsSamples()) throw KeptVisible()
     lengthUs = trackUs
   }
 
+  private fun sampleCount(): Long {
+    heads[Mp4Box.TYPE_stsz]?.let { sizes ->
+      val fixed = sizes.whole(ENTRIES)
+      val count = sizes.whole(FIRST)
+      if (fixed == 0L) sizes.holds(SIZE_ENTRY_BYTES * count + Int.SIZE_BYTES)
+      return count
+    }
+    val sizes = heads[Mp4Box.TYPE_stz2] ?: throw KeptVisible()
+    val bits = (sizes.word(ENTRIES) ?: throw KeptVisible()) and FIELD_SIZE_MASK
+    val count = sizes.whole(FIRST)
+    val bytes =
+      when (bits) {
+        Byte.SIZE_BITS.toLong() -> count
+        Short.SIZE_BITS.toLong() -> count * Short.SIZE_BYTES
+        else -> (count + 1) / 2
+      }
+    sizes.holds(bytes + Int.SIZE_BYTES)
+    return count
+  }
+
+  private fun chunkCount(): Long {
+    heads[Mp4Box.TYPE_stco]?.let { return it.entries(Int.SIZE_BYTES.toLong()) }
+    return heads[Mp4Box.TYPE_co64]?.entries(Long.SIZE_BYTES.toLong()) ?: throw KeptVisible()
+  }
+
+  private fun chunksStartWithSamples(): Boolean {
+    val chunks = heads[Mp4Box.TYPE_stsc] ?: return false
+    chunks.entries(CHUNK_RUN_BYTES)
+    return chunks.word(FIRST) == FIRST_CHUNK && chunks.whole(FIRST + 1) != 0L
+  }
+
   private fun keepsSamples(): Boolean {
+    val firstSync =
+      heads[Mp4Box.TYPE_stss]?.let { syncs ->
+        if (syncs.entries(Int.SIZE_BYTES.toLong()) ==
+          0L
+        ) {
+          FIRST_SAMPLE
+        } else {
+          syncs.whole(FIRST)
+        }
+      }
+    val firstOffset =
+      heads[Mp4Box.TYPE_ctts]?.let { offsets ->
+        when {
+          offsets.entries(RUN_BYTES) == 0L -> 0L
+          offsets.whole(FIRST) == 0L -> null
+          else -> offsets.word(FIRST + 1)?.toInt()?.toLong()
+        }
+      }
     val durations = track.editListDurations ?: return true
     val times = track.editListMediaTimes ?: return false
     if (durations.length() == 1 && durations[0] == 0L) return true
     if ((firstSync ?: FIRST_SAMPLE) != FIRST_SAMPLE) return false
-    val first = maxOf(0L, (if (offsets) firstOffset else 0L) ?: return false)
+    val first = maxOf(0L, (if (heads.containsKey(Mp4Box.TYPE_ctts)) firstOffset else 0L) ?: return false)
     return (0 until durations.length()).any { edit ->
       val time = times[edit]
       val length = Util.scaleLargeTimestamp(durations[edit], track.timescale, track.movieTimescale)
@@ -113,48 +131,82 @@ internal class HiddenTables(
   }
 }
 
+private class TableHead(
+  private val size: Long,
+  scratch: ParsableByteArray,
+) {
+  private val words =
+    LongArray(WORDS) { index ->
+      val at = Mp4Box.HEADER_SIZE + index * Int.SIZE_BYTES
+      if (at + Int.SIZE_BYTES > scratch.limit()) {
+        UNREAD
+      } else {
+        scratch.position = at
+        scratch.readUnsignedInt()
+      }
+    }
+
+  fun word(index: Int): Long? = words[index].takeIf { it != UNREAD }
+
+  fun whole(index: Int): Long = word(index)?.takeIf { it <= Int.MAX_VALUE } ?: throw KeptVisible()
+
+  fun entries(entryBytes: Long): Long = whole(ENTRIES).also { holds(it * entryBytes) }
+
+  fun holds(bodyBytes: Long) {
+    if (size < Mp4Box.FULL_HEADER_SIZE + Int.SIZE_BYTES + bodyBytes) throw KeptVisible()
+  }
+}
+
 internal class KeptVisible : RuntimeException()
 
-internal const val TABLE_HEAD_BYTES = 2 * Mp4Box.LONG_HEADER_SIZE
-private const val ENTRIES_AT = 4
-private const val FIRST_AT = 8
-private const val COUNT_AT = 8
+private const val WORDS = 4
+internal const val TABLE_HEAD_BYTES = Mp4Box.HEADER_SIZE + WORDS * Int.SIZE_BYTES
+private const val UNREAD = -1L
+private const val ENTRIES = 1
+private const val FIRST = 2
+private const val RUN_BYTES = 8L
+private const val CHUNK_RUN_BYTES = 12L
+private const val SIZE_ENTRY_BYTES = 4L
+private const val FIELD_SIZE_MASK = 0xffL
+private const val FIRST_CHUNK = 1L
 private const val FIRST_SAMPLE = 1L
-private const val UNREADABLE = -1L
 private const val EMPTY_EDIT = -1L
-private val LOADED_TABLES =
+private val PLAIN_CONTAINERS =
   setOf(
+    Mp4Box.TYPE_moov,
+    Mp4Box.TYPE_trak,
+    Mp4Box.TYPE_mdia,
+    Mp4Box.TYPE_minf,
+    Mp4Box.TYPE_stbl,
+    Mp4Box.TYPE_edts,
+    Mp4Box.TYPE_meta,
+    Mp4Box.TYPE_axte,
+    Mp4Box.TYPE_tref,
+  )
+private val PLAIN_LEAVES =
+  setOf(
+    Mp4Box.TYPE_mdhd,
+    Mp4Box.TYPE_mvhd,
+    Mp4Box.TYPE_hdlr,
     Mp4Box.TYPE_stsd,
     Mp4Box.TYPE_stts,
     Mp4Box.TYPE_stss,
     Mp4Box.TYPE_ctts,
+    Mp4Box.TYPE_elst,
     Mp4Box.TYPE_stsc,
     Mp4Box.TYPE_stsz,
     Mp4Box.TYPE_stz2,
     Mp4Box.TYPE_stco,
     Mp4Box.TYPE_co64,
+    Mp4Box.TYPE_tkhd,
+    Mp4Box.TYPE_ftyp,
+    Mp4Box.TYPE_udta,
+    Mp4Box.TYPE_keys,
+    Mp4Box.TYPE_ilst,
+    Mp4Box.TYPE_chap,
+    Mp4Box.TYPE_cdsc,
+    Mp4Box.TYPE_rndr,
   )
-
-private fun Long?.positive(): Boolean = this != null && this > 0
-
-private fun ParsableByteArray.uintAt(at: Int): Long? {
-  if (at + Int.SIZE_BYTES > limit()) return null
-  position = at
-  return readUnsignedInt()
-}
-
-private fun ParsableByteArray.startsRuns(body: Int): Boolean =
-  uintAt(body + ENTRIES_AT).positive() && uintAt(body + FIRST_AT).positive()
-
-private fun ParsableByteArray.countAt(body: Int): Long = uintAt(body + COUNT_AT) ?: throw KeptVisible()
-
-private fun ParsableByteArray.entriesAt(body: Int): Long = uintAt(body + ENTRIES_AT) ?: throw KeptVisible()
-
-private fun ParsableByteArray.firstSyncAt(body: Int): Long {
-  val entries = uintAt(body + ENTRIES_AT) ?: return UNREADABLE
-  if (entries == 0L) return FIRST_SAMPLE
-  return uintAt(body + FIRST_AT) ?: UNREADABLE
-}
 
 private fun ExtractorInput.peekHead(
   scratch: ParsableByteArray,
