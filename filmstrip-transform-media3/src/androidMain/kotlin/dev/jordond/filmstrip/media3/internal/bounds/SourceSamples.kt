@@ -22,9 +22,9 @@ internal suspend fun frameBoundsOf(
   source: MediaSource,
   start: Duration,
   end: Duration,
-): FrameBounds? =
+): WindowRead? =
   source.readExtractor {
-    val track = videoTrackIndex() ?: return@readExtractor null
+    val track = videoTrackIndex() ?: return@readExtractor WindowRead(null)
     val trackEnd = getTrackFormat(track).durationUs()
     selectTrack(track)
 
@@ -37,13 +37,17 @@ internal suspend fun frameBoundsOf(
         read.add(it)
       }
     val samples = read.build().sortDistinctInPlace()
-    val last = samples.lastOrNull() ?: return@readExtractor null
+    val last = samples.lastOrNull() ?: return@readExtractor WindowRead(null)
     val interval = samples.getOrNull(samples.lastIndex - 1)?.let { last - it }
     val shownUntil =
       listOfNotNull(stoppedOn, trackEnd, interval?.let { last + it }).firstOrNull { it > last }
-        ?: return@readExtractor null
-    FrameBounds(DurationList(samples), shownUntil.microseconds)
+        ?: return@readExtractor WindowRead(null)
+    WindowRead(FrameBounds(DurationList(samples), shownUntil.microseconds))
   }
+
+internal class WindowRead(
+  val bounds: FrameBounds?,
+)
 
 internal suspend fun audioPrerollStartOf(
   source: MediaSource,

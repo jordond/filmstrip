@@ -6,7 +6,7 @@ import kotlin.test.Test
 class Media3ClipReadsTest {
   @Test
   fun `reads that left a window out say so`() {
-    Media3ClipReads(emptyMap(), missedWindows = 1).readsEveryWindow shouldBe false
+    Media3ClipReads(emptyMap(), unreadWindows = 1).readsEveryWindow shouldBe false
   }
 
   @Test
