@@ -90,6 +90,7 @@ internal class Run(
   baseLayer: Boolean = false,
   subtitles: SubtitleParser.Factory = SubtitleParser.Factory.UNSUPPORTED,
   private val knownLength: Boolean = true,
+  private val zeros: Long = 0,
 ) {
   private val mp4 = Mp4Extractor(subtitles)
   private val extractor: Extractor = wrapped(lone, baseLayer)
@@ -191,21 +192,24 @@ internal class Run(
   private fun inputAt(position: Long): ExtractorInput = Holding(readerAt(position)) { heldBytes = maxOf(heldBytes, it) }
 
   private fun readerAt(position: Long): ExtractorInput {
-    var at = position.toInt()
+    var at = position
+    val size = bytes.size + zeros
     return DefaultExtractorInput(
       { target, offset, length ->
         if (reads++ == failAt) throw Dropped()
-        val read = minOf(length, chunk, bytes.size - at)
+        val read = minOf(length.toLong(), chunk.toLong(), size - at).toInt()
         if (read <= 0) {
           C.RESULT_END_OF_INPUT
         } else {
-          bytes.copyInto(target, offset, at, at + read)
+          val stored = (bytes.size - at).coerceIn(0, read.toLong()).toInt()
+          if (stored > 0) bytes.copyInto(target, offset, at.toInt(), at.toInt() + stored)
+          target.fill(0, offset + stored, offset + read)
           at += read
           read
         }
       },
       position,
-      if (knownLength) bytes.size.toLong() else C.LENGTH_UNSET.toLong(),
+      if (knownLength) size else C.LENGTH_UNSET.toLong(),
     )
   }
 

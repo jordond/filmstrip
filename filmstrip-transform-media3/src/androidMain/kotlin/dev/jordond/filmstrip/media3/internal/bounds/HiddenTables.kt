@@ -60,6 +60,7 @@ internal class HiddenTables(
     val body = scratch.position
     if (size < body || size > to - at) throw KeptVisible()
     loads = type in LOADED_TABLES
+    if (loads && size > Int.MAX_VALUE) throw KeptVisible()
     if (loads) input.peekHead(scratch, minOf(size, TABLE_HEAD_BYTES.toLong()).toInt())
     when (type) {
       Mp4Box.TYPE_stts -> runs = runs ?: scratch.startsRuns(body)
