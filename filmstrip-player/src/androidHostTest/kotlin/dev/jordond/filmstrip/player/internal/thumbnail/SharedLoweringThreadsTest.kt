@@ -16,7 +16,7 @@ class SharedLoweringThreadsTest {
   @Test
   fun `threads asking for one key together wait for one lowering`() {
     val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    val lowerings = SharedLowering<String, Any>(scope, 10.seconds, 1) { true }
+    val lowerings = SharedLowering<String, Any>(scope, 10.seconds, 1, late = { Any() }) { true }
     val lowered = AtomicInteger()
     val start = CountDownLatch(1)
     val answers = arrayOfNulls<Any>(THREADS)
@@ -27,7 +27,7 @@ class SharedLoweringThreadsTest {
           start.await()
           answers[index] =
             runBlocking {
-              lowerings.using(KEY, late = { Any() }, lower = {
+              lowerings.using(KEY, lower = {
                 Thread.sleep(LOWER_MILLIS)
                 lowered.incrementAndGet()
                 Any()

@@ -29,7 +29,9 @@ internal class Media3ThumbnailPlanner(
       scope,
       THUMBNAIL_LOWERING_DEADLINE,
       IDLE_LOWERINGS,
-    ) { it is PlanResult.Ready && it.plan.bounds.readsEveryWindow }
+      late = { PlanResult.Refused(LOWERING_TIMED_OUT) },
+      keeps = ::keepsPlan,
+    )
 
   suspend fun <R> lowered(
     request: ThumbnailRequest,
@@ -37,7 +39,6 @@ internal class Media3ThumbnailPlanner(
   ): R =
     lowerings.using(
       Triple(request.composition, request.heightPx, request.exportSpec),
-      late = { PlanResult.Refused(LOWERING_TIMED_OUT) },
       lower = { lowerThumbnail { planOf(request) } },
       use = use,
     )
@@ -76,13 +77,16 @@ internal class Media3ThumbnailPlanners(
     }
 }
 
+internal fun keepsPlan(result: PlanResult<Media3ReadbackPlan, FilmstripError>): Boolean =
+  result is PlanResult.Ready && result.plan.bounds.readsEveryWindow
+
 internal val THUMBNAIL_LOWERING_DEADLINE: Duration = 60.seconds
 
 private const val IDLE_LOWERINGS = 2
 
-private val LOWERING_TIMED_OUT =
+internal val LOWERING_TIMED_OUT: FilmstripError.TimedOut =
   FilmstripError.TimedOut(
     operation = "thumbnail lowering",
     deadline = THUMBNAIL_LOWERING_DEADLINE,
-    message = "Reading the clips a thumbnail draws from ran past $THUMBNAIL_LOWERING_DEADLINE, so it was stopped.",
+    message = "Lowering the composition for a thumbnail ran past $THUMBNAIL_LOWERING_DEADLINE, so it was stopped.",
   )

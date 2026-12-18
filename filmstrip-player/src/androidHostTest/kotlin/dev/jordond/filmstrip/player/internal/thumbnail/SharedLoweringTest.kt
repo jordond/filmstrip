@@ -139,17 +139,21 @@ class SharedLoweringTest {
     }
 
   @Test
-  fun `a caller past the deadline gets the late answer and stops the lowering`() =
+  fun `a lowering past its deadline gives every caller the late answer and the next caller lowers again`() =
     runTest {
       val lowerings = sharedIn()
 
-      val waiting = async { lowerings.of(KEY) { held() } }
-      advanceTimeBy(DEADLINE + 1.seconds)
+      val first = async { lowerings.of(KEY) { held() } }
+      advanceTimeBy(DEADLINE / 2)
+      val second = async { lowerings.of(KEY) { held() } }
+      advanceTimeBy(DEADLINE / 2 + 1.seconds)
       runCurrent()
 
-      waiting.await() shouldBe LATE
-      runCurrent()
+      first.await() shouldBe LATE
+      second.await() shouldBe LATE
       stopped shouldBe 1
+      lowerings.of(KEY) { counted(LOWERED) } shouldBe LOWERED
+      lowered shouldBe 2
     }
 
   @Test
@@ -160,7 +164,7 @@ class SharedLoweringTest {
 
       val using =
         async {
-          lowerings.using(KEY, late = { LATE }, lower = { counted(LOWERED) }) { done.await() }
+          lowerings.using(KEY, lower = { counted(LOWERED) }) { done.await() }
         }
       runCurrent()
       lowerings.of(OTHER) { counted(LOWERED) }
@@ -177,12 +181,13 @@ class SharedLoweringTest {
       backgroundScope + SupervisorJob(backgroundScope.coroutineContext[Job]),
       DEADLINE,
       IDLE_KEPT,
+      late = { LATE },
     ) { it != REFUSED }
 
   private suspend fun SharedLowering<String, String>.of(
     key: String,
     lower: suspend () -> String,
-  ): String = using(key, late = { LATE }, lower = lower) { it }
+  ): String = using(key, lower = lower) { it }
 
   private suspend fun gated(gate: CompletableDeferred<Unit>): String {
     lowered++

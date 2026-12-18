@@ -121,6 +121,12 @@ internal class Media3ThumbnailSource(
         planner.readbacksAt(plan, group.map { it.position }, group.first().effectsRevision)
       } catch (refused: Media3LoweringFailure) {
         return run.failAll(group, offset, refused.error)
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (
+        @Suppress("TooGenericExceptionCaught") broken: Exception,
+      ) {
+        return run.failAll(group, offset, broken.asFailure())
       } ?: return run.failAll(group, offset, FilmstripError.Underlying(null, NO_CLIP))
 
     var from = 0

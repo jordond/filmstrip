@@ -11,6 +11,7 @@ internal class SharedLowering<K : Any, V : Any>(
   private val scope: CoroutineScope,
   private val deadline: Duration,
   private val idleKept: Int,
+  private val late: () -> V,
   private val keeps: (V) -> Boolean,
 ) {
   private val lock = Any()
@@ -19,13 +20,12 @@ internal class SharedLowering<K : Any, V : Any>(
 
   suspend fun <R> using(
     key: K,
-    late: () -> V,
     lower: suspend () -> V,
     use: suspend (V) -> R,
   ): R {
     val flight = synchronized(lock) { joined(key, lower) }
     try {
-      return use(withTimeoutOrNull(deadline) { flight.result.await() } ?: late())
+      return use(flight.result.await())
     } finally {
       synchronized(lock) { left(key, flight) }
     }
@@ -41,7 +41,7 @@ internal class SharedLowering<K : Any, V : Any>(
           scope.async(start = CoroutineStart.LAZY) {
             var kept = false
             try {
-              lower().also { kept = keeps(it) }
+              withTimeoutOrNull(deadline) { lower() }?.also { kept = keeps(it) } ?: late()
             } finally {
               if (!kept) synchronized(lock) { forget(key, fresh) }
             }
