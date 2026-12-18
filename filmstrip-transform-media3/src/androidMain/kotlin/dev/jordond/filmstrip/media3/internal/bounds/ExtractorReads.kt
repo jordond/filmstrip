@@ -1,6 +1,14 @@
 package dev.jordond.filmstrip.media3.internal.bounds
 
 import android.media.MediaExtractor
+import androidx.media3.exoplayer.source.BundledExtractorsAdapter
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ExtractorsFactory
+import androidx.media3.extractor.flac.FlacExtractor
+import androidx.media3.extractor.mp3.Mp3Extractor
+import androidx.media3.extractor.mp4.FragmentedMp4Extractor
+import androidx.media3.extractor.mp4.Mp4Extractor
+import androidx.media3.extractor.ts.AdtsExtractor
 import androidx.media3.inspector.MediaExtractorCompat
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
@@ -8,8 +16,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-internal suspend fun <T> MediaSource.readExtractor(read: suspend MediaExtractorCompat.() -> T?): T? =
-  readOpened(::MediaExtractorCompat, { open(it) }, { release() }, read)
+internal suspend fun <T> MediaSource.readExtractor(
+  lone: LoneTrack?,
+  read: suspend MediaExtractorCompat.() -> T?,
+): T? = readOpened({ extractorOf(lone) }, { open(it) }, { release() }, read)
+
+internal fun extractorOf(lone: LoneTrack?): MediaExtractorCompat =
+  if (lone == null) {
+    MediaExtractorCompat()
+  } else {
+    MediaExtractorCompat(BundledExtractorsAdapter(LoneTrackExtractors(inspectedExtractors(), lone)))
+  }
+
+internal fun inspectedExtractors(): ExtractorsFactory =
+  DefaultExtractorsFactory()
+    .setMp4ExtractorFlags(Mp4Extractor.FLAG_EMIT_RAW_MEBX_DATA)
+    .setFragmentedMp4ExtractorFlags(FragmentedMp4Extractor.FLAG_EMIT_RAW_MEBX_DATA)
+    .setDisableArtworkMetadata(true)
+    .setMp3ExtractorFlags(Mp3Extractor.FLAG_DISABLE_ID3_METADATA)
+    .setFlacExtractorFlags(FlacExtractor.FLAG_DISABLE_ID3_METADATA)
+    .setAdtsExtractorFlags(AdtsExtractor.FLAG_DISABLE_ID3_METADATA)
 
 internal suspend fun <T> MediaSource.readPlatformExtractor(read: suspend MediaExtractor.() -> T?): T? =
   readOpened(::MediaExtractor, { open(it) }, { release() }, read)

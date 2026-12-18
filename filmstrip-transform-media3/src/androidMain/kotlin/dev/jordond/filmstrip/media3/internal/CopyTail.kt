@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrack
 import dev.jordond.filmstrip.media3.internal.bounds.readExtractor
 import dev.jordond.filmstrip.media3.internal.bounds.videoTrackIndex
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
@@ -30,7 +31,7 @@ private suspend fun videoTrackEndOf(
 ): Duration? {
   if (source.heldFor != null) return null
 
-  return source.readExtractor {
+  return source.readExtractor(LoneTrack.Video) {
     val track = videoTrackIndex() ?: return@readExtractor null
     val format = getTrackFormat(track)
     val declared = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L

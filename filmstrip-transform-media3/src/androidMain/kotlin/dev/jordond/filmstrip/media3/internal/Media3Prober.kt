@@ -49,7 +49,7 @@ private suspend fun media3AudioTracksOf(
   source: MediaSource,
   core: MediaInfo,
 ): List<AudioTrackInfo>? =
-  source.readExtractor {
+  source.readExtractor(lone = null) {
     val isMovie = metrics.getString(METRICS_CONTAINER_MIME) in MOVIE_CONTAINERS
     val formats = (0 until trackCount).map { getTrackFormat(it) }
     trackIndicesOf(formats, C.TRACK_TYPE_AUDIO).mapIndexed { ordinal, index ->

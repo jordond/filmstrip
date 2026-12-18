@@ -1,12 +1,16 @@
 package dev.jordond.filmstrip.media3.internal.bounds
 
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.inspector.MediaExtractorCompat
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
+import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
+import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
@@ -86,4 +90,21 @@ class ExtractorReadsTest {
     runTest {
       assertFailsWith<CancellationException> { FakeExtractor().reading<Int> { throw CancellationException("stop") } }
     }
+
+  @Test
+  fun `a read of one kind opens extractors set the way the inspector sets its own`() {
+    val own =
+      MediaExtractorCompat::class.java
+        .getDeclaredMethod("createDefaultExtractorsFactory")
+        .apply { isAccessible = true }
+        .invoke(null) as DefaultExtractorsFactory
+
+    own.settings().shouldNotBeEmpty()
+    (inspectedExtractors() as DefaultExtractorsFactory).settings() shouldBe own.settings()
+  }
+
+  private fun DefaultExtractorsFactory.settings(): Map<String, Any?> =
+    javaClass.declaredFields
+      .filter { !Modifier.isStatic(it.modifiers) && it.type.isPrimitive }
+      .associate { it.name to it.apply { isAccessible = true }.get(this) }
 }
