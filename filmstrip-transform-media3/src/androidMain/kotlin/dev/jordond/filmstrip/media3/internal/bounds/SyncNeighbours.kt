@@ -49,7 +49,7 @@ internal fun MediaExtractorCompat.syncNeighbours(
 @InternalFilmstripApi
 public suspend fun MediaSource.syncNeighbours(ask: KeyAsk): SyncNeighbours? {
   if (heldFor != null) return null
-  return readExtractor {
+  return readExtractor(LoneTrack.Video) {
     val track = videoTrackIndex() ?: return@readExtractor null
     syncNeighbours(track, ask)
   }
@@ -71,7 +71,7 @@ private class HeldExtractor(
 }
 
 private fun openHeld(source: MediaSource): KeyExtractor? {
-  val extractor = MediaExtractorCompat()
+  val extractor = extractorFor(source, LoneTrack.Video)
   var track: Int? = null
   try {
     track = if (extractor.open(source)) extractor.videoTrackIndex() else null

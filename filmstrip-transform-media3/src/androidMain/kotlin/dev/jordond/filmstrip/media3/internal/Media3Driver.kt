@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.heldFor
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrack
 import dev.jordond.filmstrip.media3.internal.bounds.gainmapLimit
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
 import dev.jordond.filmstrip.media3.internal.bounds.readExtractor
@@ -92,7 +93,7 @@ internal class Media3Driver(
   ): Duration? {
     if (source.heldFor != null) return null
 
-    return source.readExtractor {
+    return source.readExtractor(LoneTrack.Video) {
       val track = videoTrackIndex() ?: return@readExtractor null
       syncBefore(track, cut)
     }

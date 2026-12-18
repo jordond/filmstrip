@@ -26,6 +26,8 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -33,7 +35,9 @@ import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
 import dev.jordond.filmstrip.media.trackCodecOf
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrack
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
+import dev.jordond.filmstrip.media3.internal.bounds.chosenTracks
 import dev.jordond.filmstrip.media3.internal.fill.FillCoverBlur
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
 import dev.jordond.filmstrip.transform.internal.geometry.ClipPlacement
@@ -293,6 +297,30 @@ class Media3CompositionTest {
     }
   }
 
+  @Test
+  fun `every item names the one kind of track its sequence reads`() {
+    mockkStatic(Uri::class)
+    every { Uri.fromFile(any()) } returns mockk(relaxed = true)
+    try {
+      ExportPath.entries.forEach { path ->
+        val composition =
+          composition(clips = listOf(clip(audioTracks = listOf(AUDIO))), path = path)
+            .toMedia3OnDeviceRoute(Media3ClipReads.None)
+
+        composition.sequences.associate { sequence ->
+          sequence.trackTypes.toSet() to
+            sequence.editedMediaItems.map { it.mediaItem.chosenTracks?.lone }
+        } shouldBe
+          mapOf(
+            setOf(C.TRACK_TYPE_VIDEO) to listOf(LoneTrack.Video),
+            setOf(C.TRACK_TYPE_AUDIO) to listOf(LoneTrack.Audio),
+          )
+      }
+    } finally {
+      unmockkAll()
+    }
+  }
+
   private fun matrix(): RgbMatrix =
     RgbMatrix { _, _ -> floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f) }
 
@@ -304,6 +332,7 @@ class Media3CompositionTest {
     looping: Boolean = false,
     trackStart: Duration = Duration.ZERO,
     content: TrackContent = TrackContent.AudioAndVideo,
+    path: ExportPath = ExportPath.Transcode,
   ): ResolvedComposition =
     ResolvedComposition(
       tracks =
@@ -336,7 +365,7 @@ class Media3CompositionTest {
       hdrTransfer = hdrTransfer,
       audio = AudioSpec.Keep,
       adjustments = emptyList(),
-      path = ExportPath.Transcode,
+      path = path,
     )
 
   private fun barred(): ResolvedClip =
@@ -347,6 +376,7 @@ class Media3CompositionTest {
     effects: List<ResolvedEffect> = emptyList(),
     placement: ClipPlacement = ClipPlacement.Filling,
     canvasEffectIndices: List<Int> = emptyList(),
+    audioTracks: List<AudioTrackInfo> = emptyList(),
   ): ResolvedClip =
     ResolvedClip(
       source = MediaSource.ofPath("clip.mp4"),
@@ -367,7 +397,7 @@ class Media3CompositionTest {
               bitrate = null,
               hasAlpha = false,
             ),
-          audioTracks = emptyList(),
+          audioTracks = audioTracks,
           isExportable = true,
         ),
       start = Duration.ZERO,
@@ -390,6 +420,7 @@ class Media3CompositionTest {
 
 private val OUTPUT = Size(320, 180)
 private val PORTRAIT = Size(360, 640)
+private val AUDIO = AudioTrackInfo(AudioTrackId(1), trackCodecOf("mp4a"), 48_000, 2, null, null, true)
 
 private const val QUIET_SAMPLE: Short = 1_001
 private const val FRAMES_PER_SECOND = 8

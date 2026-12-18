@@ -6,10 +6,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.transformer.CompositionPlayer
+import androidx.media3.transformer.ExoPlayerAssetLoader
 import com.google.common.base.Supplier
 import dev.jordond.filmstrip.media3.Media3ExportProbe
 import dev.jordond.filmstrip.media3.internal.bounds.BaseLayerExtractors
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrack
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrackExtractors
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -38,6 +41,23 @@ class ChosenTrackSourcesTest {
   }
 
   @Test
+  fun anExportReadsThroughTheFactoryTheAssetLoaderBuildsItsOwn() {
+    val own =
+      settingsOf(
+        ExoPlayerAssetLoader.Factory::class.java
+          .getDeclaredMethod("createMediaSourceFactory", Context::class.java, Boolean::class.javaPrimitiveType)
+          .apply { isAccessible = true }
+          .invoke(null, context, false)!!,
+      )
+
+    own.shouldNotBeEmpty()
+    (LoneTrack.entries + null).forEach { lone ->
+      settingsOf(copyFactory(context, lone)) shouldBe own
+      settingsOf(exportFactory(context, lone)) shouldBe own
+    }
+  }
+
+  @Test
   fun aSettingHandedToTheFactoryReachesTheSourceOfAnItemWithAChosenTrack() {
     val factory = ChosenTrackMediaSourceFactory(context)
     factory.setDrmSessionManagerProvider { item -> throw ProviderAsked(item.localConfiguration?.uri) }
@@ -46,7 +66,7 @@ class ChosenTrackSourcesTest {
       MediaItem
         .Builder()
         .setUri(uri)
-        .setTag(ChosenTracks(audioOrdinal = 0, track = 0))
+        .setTag(ChosenTracks(audioOrdinal = 0, track = 0, lone = LoneTrack.Video))
         .build()
 
     assertFailsWith<ProviderAsked> { factory.createMediaSource(item) }.uri shouldBe uri
@@ -73,7 +93,7 @@ class ChosenTrackSourcesTest {
     MediaItem
       .Builder()
       .setUri(Uri.fromFile(probe.fixtureFile()))
-      .setTag(ChosenTracks(audioOrdinal = 0, track = 0))
+      .setTag(ChosenTracks(audioOrdinal = 0, track = 0, lone = LoneTrack.Video))
       .setClippingConfiguration(
         MediaItem.ClippingConfiguration
           .Builder()
@@ -102,6 +122,9 @@ class ChosenTrackSourcesTest {
           settings[path] = value.toString()
         }
         value is BaseLayerExtractors -> {
+          walk(value.extractors, path, depth)
+        }
+        value is LoneTrackExtractors -> {
           walk(value.extractors, path, depth)
         }
         value is Map<*, *> -> {

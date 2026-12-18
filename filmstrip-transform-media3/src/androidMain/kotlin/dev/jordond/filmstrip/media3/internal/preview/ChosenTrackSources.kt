@@ -24,6 +24,8 @@ import com.google.common.base.Supplier
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media3.internal.bounds.BaseLayerExtractors
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrack
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrackExtractors
 import dev.jordond.filmstrip.media3.internal.bounds.chosenTracks
 
 /**
@@ -171,14 +173,32 @@ internal fun playerFactory(
   context: Context,
   chosen: ChosenTracks?,
 ): DefaultMediaSourceFactory {
+  val pictures = BaseLayerExtractors(containerExtractors(chosen?.lone))
+  return sourceFactory(context, chosen?.let { ChosenTrackExtractors(pictures, it) } ?: pictures)
+}
+
+internal fun exportFactory(
+  context: Context,
+  lone: LoneTrack?,
+): DefaultMediaSourceFactory = sourceFactory(context, BaseLayerExtractors(containerExtractors(lone)))
+
+internal fun copyFactory(
+  context: Context,
+  lone: LoneTrack?,
+): DefaultMediaSourceFactory = sourceFactory(context, containerExtractors(lone))
+
+private fun containerExtractors(lone: LoneTrack?): ExtractorsFactory {
   val extractors =
     DefaultExtractorsFactory()
       .setAdtsExtractorFlags(AdtsExtractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING)
       .setAmrExtractorFlags(AmrExtractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING)
-  val pictures = BaseLayerExtractors(extractors)
-  val narrowed = chosen?.let { ChosenTrackExtractors(pictures, it) } ?: pictures
-  return DefaultMediaSourceFactory(context, narrowed).setEnableClippingInMediaPeriod(true)
+  return if (lone == null) extractors else LoneTrackExtractors(extractors, lone)
 }
+
+private fun sourceFactory(
+  context: Context,
+  extractors: ExtractorsFactory,
+): DefaultMediaSourceFactory = DefaultMediaSourceFactory(context, extractors).setEnableClippingInMediaPeriod(true)
 
 private class ChosenTrackExtractors(
   private val extractors: ExtractorsFactory,
