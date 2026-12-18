@@ -108,7 +108,7 @@ internal class Media3ThumbnailSource(
       }
 
     val readbacks =
-      preview.readbacksAt(group.map { it.position }, head.effectsRevision)
+      withContext(Dispatchers.Default) { preview.readbacksAt(group.map { it.position }, head.effectsRevision) }
         ?: return run.failAll(group, offset, FilmstripError.Underlying(null, NO_CLIP))
 
     var from = 0
