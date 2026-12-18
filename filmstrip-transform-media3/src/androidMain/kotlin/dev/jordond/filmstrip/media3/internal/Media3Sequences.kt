@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.internal.alpha.alphaJoinHead
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrack
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.bounds.PictureGrade
 import dev.jordond.filmstrip.media3.internal.fill.SolidPaint
@@ -279,7 +280,7 @@ internal class Lowering(
     val closes = shown?.closes ?: if (end - start > played) start + played else end
     val pace = if (shown != null) SlotPace(shown, speed) else atSpeed(closes - opens, length)
 
-    return clippedItem(opens, closes, always = true)
+    return clippedItem(opens, closes, always = true, LoneTrack.Video)
       .setRemoveAudio(true)
       .apply {
         pace?.let { setSpeed(SpeedParameters(it, true)) }
@@ -342,7 +343,13 @@ internal class Lowering(
     if (ownsAudioSpeed && plan.path != ExportPath.Copy && removeVideo && !removeAudio) {
       return ownedAudioItem(mixesAudio)
     }
-    return clippedItem(start, copyEnd(removeVideo), always = speed.constantFactor != 1.0)
+    val lone =
+      when {
+        removeAudio == removeVideo -> null
+        removeAudio -> LoneTrack.Video
+        else -> LoneTrack.Audio
+      }
+    return clippedItem(start, copyEnd(removeVideo), always = speed.constantFactor != 1.0, lone)
       .setRemoveAudio(removeAudio)
       .setRemoveVideo(removeVideo)
       .apply {
@@ -374,7 +381,8 @@ internal class Lowering(
   private fun ResolvedClip.ownedAudioItem(mixesAudio: Boolean): EditedMediaItem {
     val preroll = bounds.audioPrerollOf(this)
     val opens = preroll?.opens ?: start
-    return clippedItem(preroll?.unit ?: start, end + (preroll?.encoderDelay ?: Duration.ZERO), always = true)
+    val closes = end + (preroll?.encoderDelay ?: Duration.ZERO)
+    return clippedItem(preroll?.unit ?: start, closes, always = true, LoneTrack.Audio)
       .setRemoveVideo(true)
       .setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
       .setEffects(
@@ -406,13 +414,14 @@ internal class Lowering(
     from: Duration,
     to: Duration,
     always: Boolean,
+    lone: LoneTrack?,
   ): EditedMediaItem.Builder {
     val clips = always || from > Duration.ZERO || to < info.duration
     val mediaItem =
       MediaItem
         .Builder()
         .setUri(source.toAndroidUri())
-        .setTag(ChosenTracks(audioTrack?.ordinal, trackIndex))
+        .setTag(ChosenTracks(audioTrack?.ordinal, trackIndex, lone))
         .apply {
           if (clips) {
             setClippingConfiguration(
