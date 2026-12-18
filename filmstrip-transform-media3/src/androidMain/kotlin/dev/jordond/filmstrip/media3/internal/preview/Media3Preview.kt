@@ -256,90 +256,12 @@ public class Media3Preview internal constructor(
   public fun readbacksAt(
     positions: List<Duration>,
     revision: Long,
-  ): List<Media3Readback>? {
-    val fresh =
-      try {
-        resolved.toMedia3(
-          UnwrappedEffects,
-          bounds,
-          ownsAudioSpeed = false,
-          exactLengths = false,
-          drawsFrames = true,
-          route = route,
-        )
-      } catch (refused: Media3LoweringFailure) {
-        return null
-      }
-
-    val laid = fresh.videoSpans(withGaps = true)
-    if (laid.isEmpty()) return null
-
-    val compositionEffects = fresh.effects.videoEffects
-    val lanes = fresh.videoCompositorSettings as? LaneCompositorSettings
-    val stamped =
-      laid.map { span ->
-        Media3Span(
-          start = span.start,
-          end = span.end,
-          item =
-            span.item
-              .buildUpon()
-              .setMediaId(revision.toString())
-              .build(),
-          effects = span.effects,
-          still = span.still,
-          shown = span.shown,
-          speed = span.speed,
-          lane = span.lane,
-        )
-      }
-
-    val rate = resolved.output.frameRate
-    val first = lanes?.sequenceOf(0, FIRST_LANE) ?: FIRST_LANE
-    val second = lanes?.sequenceOf(0, SECOND_LANE)
-    val primarySpans = if (lanes == null) stamped else stamped.filter { it.lane == first || it.lane == second }
-    return positions.map { position ->
-      val slot = outputSlotOf(position, rate)
-      val draw = lanes?.drawAt(slot, 1, 1)
-
-      fun onSequence(sequence: Int?): Media3Span? = stamped.firstOrNull { it.lane == sequence && it.covers(position) }
-      val upper = onSequence(first)
-      val lower = onSequence(second)
-      val layers =
-        lanes?.layers?.drawsAt(slot, lanes.transfer).orEmpty().mapNotNull { layer ->
-          layerReadbackOf(layer, lanes?.transfer, position, rate, ::onSequence)
-        }
-      val layerMixes = layers.map { it.mix }
-      if (lanes != null && draw?.mode != LaneDrawMode.Show && upper != null && lower != null) {
-        val picture = LanePicture()
-        val partner =
-          Media3Readback(
-            lower,
-            lower.readbackChain(listOf(LaneCapture(picture)), lower.restampOf(position, rate)),
-            emptyList(),
-          )
-        val mixed =
-          listOf(LaneMix(picture) { width, height -> lanes.drawAt(slot, width, height) }) + layerMixes +
-            compositionEffects
-        Media3Readback(
-          upper,
-          upper.readbackChain(mixed, upper.restampOf(position, rate)),
-          listOf(partner) + layers.flatMap { it.pictures },
-        )
-      } else {
-        val span =
-          (if (draw?.shownLane == SECOND_LANE) lower else upper)
-            ?: stamped.firstOrNull { it.lane == first && it.covers(position) }
-            ?: primarySpans.firstOrNull { it.covers(position) }
-            ?: primarySpans.last()
-        Media3Readback(
-          span,
-          span.readbackChain(layerMixes + compositionEffects, span.restampOf(position, rate)),
-          layers.flatMap { it.pictures },
-        )
-      }
+  ): List<Media3Readback>? =
+    try {
+      resolved.readbacksAt(bounds, route, positions, revision)
+    } catch (refused: Media3LoweringFailure) {
+      null
     }
-  }
 
   /**
    * Swaps in the effect parameters [next] carries, for every frame drawn from here on.
@@ -437,7 +359,7 @@ public fun ResolvedComposition.toMedia3Preview(
   return Media3Preview(composition, composition.videoSpans(), slots, this, bounds, slotPin, hidden, route)
 }
 
-private fun Composition.videoSpans(withGaps: Boolean = false): List<Media3Span> =
+internal fun Composition.videoSpans(withGaps: Boolean = false): List<Media3Span> =
   sequences.filter { it.carriesVideo }.flatMapIndexed { lane, sequence -> sequence.videoSpans(lane, withGaps) }
 
 private fun EditedMediaItemSequence.videoSpans(

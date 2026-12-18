@@ -27,7 +27,16 @@ public class Media3ClipReads internal constructor(
   private val windows: Map<ClipWindow, FrameBounds>,
   private val sdPrimaries: Map<MediaSource, Int> = emptyMap(),
   private val audioPrerolls: Map<AudioWindow, AudioPreroll> = emptyMap(),
+  private val missedWindows: Int = 0,
 ) {
+  /**
+   * Whether every clip window `readClips` set out to read was read.
+   *
+   * False when a container could not be read, such as a recording whose index is not written yet, and those clips
+   * are laid from their own start.
+   */
+  public val readsEveryWindow: Boolean get() = missedWindows == 0
+
   internal operator fun get(clip: ResolvedClip): FrameBounds? = windows[clip.window]
 
   internal fun audioPrerollOf(clip: ResolvedClip): AudioPreroll? = clip.audioWindow?.let(audioPrerolls::get)
@@ -97,15 +106,18 @@ internal suspend fun ResolvedComposition.readClips(ownsAudioSpeed: Boolean): Med
     }
 
   if (windows.isEmpty() && audioWindows.isEmpty()) return Media3ClipReads.None
-  return Media3ClipReads(
+  val read =
     windows
       .mapNotNull { (window, readFrom) -> frameBoundsOf(window.source, readFrom, window.end)?.let { window to it } }
-      .toMap(),
+      .toMap()
+  return Media3ClipReads(
+    read,
     windows.keys.map { it.source }.sdPrimaries(),
     audioWindows
       .mapNotNull { window ->
         audioPrerollStartOf(window.source, window.start, window.audioOrdinal)?.let { window to it }
       }.toMap(),
+    windows.size - read.size,
   )
 }
 
