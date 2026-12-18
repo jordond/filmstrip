@@ -4,12 +4,14 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
 internal class MicrosList(
-  val array: LongArray,
+  private val values: LongArray,
 ) : AbstractList<Long>(),
   RandomAccess {
-  override val size: Int get() = array.size
+  override val size: Int get() = values.size
 
-  override fun get(index: Int): Long = array[index]
+  override fun get(index: Int): Long = values[index]
+
+  fun sharedArray(): LongArray = values
 }
 
 internal class DurationList(
@@ -23,8 +25,8 @@ internal class DurationList(
 }
 
 internal class MicrosPairs(
-  val firstUs: LongArray,
-  val secondUs: LongArray,
+  private val firstUs: LongArray,
+  private val secondUs: LongArray,
 ) : AbstractList<Pair<Long, Long>>(),
   RandomAccess {
   init {
@@ -34,11 +36,15 @@ internal class MicrosPairs(
   override val size: Int get() = firstUs.size
 
   override fun get(index: Int): Pair<Long, Long> = firstUs[index] to secondUs[index]
+
+  fun firsts(): MicrosList = MicrosList(firstUs)
+
+  fun seconds(): MicrosList = MicrosList(secondUs)
 }
 
 internal class DurationPairs(
-  val firstUs: LongArray,
-  val secondUs: LongArray,
+  private val firstUs: LongArray,
+  private val secondUs: LongArray,
 ) : AbstractList<Pair<Duration, Duration>>(),
   RandomAccess {
   init {
@@ -48,6 +54,10 @@ internal class DurationPairs(
   override val size: Int get() = firstUs.size
 
   override fun get(index: Int): Pair<Duration, Duration> = firstUs[index].microseconds to secondUs[index].microseconds
+
+  fun sharedFirstUs(): LongArray = firstUs
+
+  fun sharedSecondUs(): LongArray = secondUs
 }
 
 internal class LongArrayBuilder {
@@ -76,6 +86,6 @@ internal class LongArrayBuilder {
   fun build(): LongArray = values.copyOf(size)
 }
 
-internal fun List<Long>.packed(): LongArray = if (this is MicrosList) array else toLongArray()
+internal fun List<Long>.packed(): LongArray = if (this is MicrosList) sharedArray() else toLongArray()
 
 private const val INITIAL_CAPACITY = 16

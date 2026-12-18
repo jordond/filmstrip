@@ -21,10 +21,10 @@ internal class ShownFrames(
   val decodedUs: Long get() = (closes - opens).inWholeMicroseconds
 
   val writtenUs: List<Long>
-    get() = (shown as? MicrosPairs)?.let { MicrosList(it.firstUs) } ?: shown.map { it.first }
+    get() = (shown as? MicrosPairs)?.firsts() ?: shown.map { it.first }
 
   val positionsUs: List<Long>
-    get() = (shown as? MicrosPairs)?.let { MicrosList(it.secondUs) } ?: shown.map { it.second }
+    get() = (shown as? MicrosPairs)?.seconds() ?: shown.map { it.second }
 
   companion object {
     fun of(

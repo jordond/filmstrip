@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.media3.internal
 
-import dev.jordond.filmstrip.media3.internal.bounds.sortedDistinct
+import dev.jordond.filmstrip.media3.internal.bounds.sortDistinctInPlace
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -11,7 +11,7 @@ import kotlin.time.Duration.Companion.microseconds
 class PackedFramesTest {
   @Test
   fun `samples read out of order come back sorted with each one once`() {
-    longArrayOf(40L, 0L, 20L, 20L, 60L, 40L, 80L).sortedDistinct().toList() shouldBe listOf(0L, 20L, 40L, 60L, 80L)
+    longArrayOf(40L, 0L, 20L, 20L, 60L, 40L, 80L).sortDistinctInPlace().toList() shouldBe listOf(0L, 20L, 40L, 60L, 80L)
   }
 
   @Test

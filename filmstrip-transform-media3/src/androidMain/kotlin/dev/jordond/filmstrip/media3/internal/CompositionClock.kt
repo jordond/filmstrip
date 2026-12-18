@@ -20,9 +20,9 @@ internal class CompositionClock(
   shown: List<Pair<Duration, Duration>> = emptyList(),
 ) : GlEffect {
   private val writtenUs =
-    (shown as? DurationPairs)?.firstUs ?: LongArray(shown.size) { shown[it].first.inWholeMicroseconds }
+    (shown as? DurationPairs)?.sharedFirstUs() ?: LongArray(shown.size) { shown[it].first.inWholeMicroseconds }
   private val positionsUs =
-    (shown as? DurationPairs)?.secondUs ?: LongArray(shown.size) { shown[it].second.inWholeMicroseconds }
+    (shown as? DurationPairs)?.sharedSecondUs() ?: LongArray(shown.size) { shown[it].second.inWholeMicroseconds }
 
   val itemClock: GlEffect = GlEffect { _, _ -> RestampShaderProgram(::itemTimeUsOf) }
 

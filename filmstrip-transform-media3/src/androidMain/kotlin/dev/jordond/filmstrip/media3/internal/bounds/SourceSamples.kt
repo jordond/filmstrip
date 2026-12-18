@@ -36,7 +36,7 @@ internal suspend fun frameBoundsOf(
         currentCoroutineContext().ensureActive()
         read.add(it)
       }
-    val samples = read.build().sortedDistinct()
+    val samples = read.build().sortDistinctInPlace()
     val last = samples.lastOrNull() ?: return@readExtractor null
     val interval = samples.getOrNull(samples.lastIndex - 1)?.let { last - it }
     val shownUntil =
@@ -102,7 +102,7 @@ private inline fun MediaExtractorCompat.walkUntilSecondSyncFrom(
   return null
 }
 
-internal fun LongArray.sortedDistinct(): LongArray {
+internal fun LongArray.sortDistinctInPlace(): LongArray {
   if (isEmpty()) return this
   sort()
   var kept = 1
