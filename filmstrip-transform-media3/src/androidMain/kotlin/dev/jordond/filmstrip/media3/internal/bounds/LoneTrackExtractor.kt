@@ -59,12 +59,16 @@ internal class LoneTrackExtractor(
   private val extractor: Mp4Extractor,
   private val lone: LoneTrack,
 ) : Extractor by extractor {
+  private lateinit var output: ExtractorOutput
   private val movie = MovieBoxes(lone.hiddenHandler)
   private var parsing = true
   private var hides = true
   private var rereads = false
 
-  override fun init(output: ExtractorOutput) = extractor.init(HeldTracks(output))
+  override fun init(output: ExtractorOutput) {
+    this.output = output
+    extractor.init(HeldTracks(output))
+  }
 
   override fun read(
     input: ExtractorInput,
@@ -76,6 +80,7 @@ internal class LoneTrackExtractor(
       if (!rereads) return result
     }
     rereads = false
+    extractor.init(HeldTracks(output))
     seek(0, 0)
     seekPosition.position = 0
     return Extractor.RESULT_SEEK

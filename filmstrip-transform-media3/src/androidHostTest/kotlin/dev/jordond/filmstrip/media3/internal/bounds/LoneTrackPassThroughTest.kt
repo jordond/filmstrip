@@ -65,6 +65,12 @@ class LoneTrackPassThroughTest : LoneTrackCase() {
   }
 
   @Test
+  fun `text tracks survive the read that puts the hidden track back`() {
+    passes("text first", mp4Of(text(), video()), LoneTrack.Audio)
+    passes("text last", mp4Of(audio(), text()), LoneTrack.Video)
+  }
+
+  @Test
   fun `a trak nested deeper than any sample table is left alone on a small stack`() {
     val bytes = mp4Of(video(nestedEdits = NESTED_BOXES), audio())
     var failure: Throwable? = null
