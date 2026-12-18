@@ -13,7 +13,9 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.PlatformImage
+import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
+import dev.jordond.filmstrip.media3.internal.preview.Media3ReadbackPlan
 import dev.jordond.filmstrip.media3.internal.preview.mixedInReadbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
 import dev.jordond.filmstrip.media3.internal.still.StillLimits
@@ -26,7 +28,6 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
@@ -100,16 +101,27 @@ internal class Media3ThumbnailSource(
     offset: Int,
     run: Media3ThumbnailRun,
   ) {
-    val head = group.first()
-    val preview =
-      when (val plan = withContext(Dispatchers.Default) { lowerThumbnail { planner.lower(head) } }) {
-        is PlanResult.Refused -> return run.failAll(group, offset, plan.error)
-        is PlanResult.Ready -> plan.plan
+    planner.lowered(group.first()) { plan ->
+      when (plan) {
+        is PlanResult.Refused -> run.failAll(group, offset, plan.error)
+        is PlanResult.Ready -> serveReadbacks(reader, plan.plan, group, offset, run)
       }
+    }
+  }
 
+  private suspend fun serveReadbacks(
+    reader: CoroutineDispatcher,
+    plan: Media3ReadbackPlan,
+    group: List<ThumbnailRequest>,
+    offset: Int,
+    run: Media3ThumbnailRun,
+  ) {
     val readbacks =
-      withContext(Dispatchers.Default) { preview.readbacksAt(group.map { it.position }, head.effectsRevision) }
-        ?: return run.failAll(group, offset, FilmstripError.Underlying(null, NO_CLIP))
+      try {
+        planner.readbacksAt(plan, group.map { it.position }, group.first().effectsRevision)
+      } catch (refused: Media3LoweringFailure) {
+        return run.failAll(group, offset, refused.error)
+      } ?: return run.failAll(group, offset, FilmstripError.Underlying(null, NO_CLIP))
 
     var from = 0
     while (from < group.size && !run.isCancelled) {

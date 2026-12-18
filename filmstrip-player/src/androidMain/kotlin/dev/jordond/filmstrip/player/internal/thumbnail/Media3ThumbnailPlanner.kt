@@ -3,9 +3,8 @@ package dev.jordond.filmstrip.player.internal.thumbnail
 import dev.jordond.filmstrip.FilmstripComponents
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
-import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
-import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
+import dev.jordond.filmstrip.media3.internal.preview.Media3ReadbackPlan
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.internal.route.exportRouteOf
 import dev.jordond.filmstrip.media3.media3ExportEngine
@@ -15,6 +14,8 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal class Media3ThumbnailPlanner(
   val components: FilmstripComponents,
@@ -22,13 +23,32 @@ internal class Media3ThumbnailPlanner(
   scope: CoroutineScope = CoroutineScope(Dispatchers.Default + SupervisorJob()),
 ) {
   private val engine = media3ExportEngine(components, routes = routes)
+  private val readbacks = SerialReadbacks()
   private val lowerings =
-    SharedLowering<Any, PlanResult<Media3Preview, FilmstripError>>(scope) { it is PlanResult.Ready }
+    SharedLowering<Any, PlanResult<Media3ReadbackPlan, FilmstripError>>(
+      scope,
+      THUMBNAIL_LOWERING_DEADLINE,
+      IDLE_LOWERINGS,
+    ) { it is PlanResult.Ready && it.plan.bounds.readsEveryWindow }
 
-  suspend fun lower(request: ThumbnailRequest): PlanResult<Media3Preview, FilmstripError> =
-    lowerings.of(Triple(request.composition, request.heightPx, request.exportSpec)) { lowered(request) }
+  suspend fun <R> lowered(
+    request: ThumbnailRequest,
+    use: suspend (PlanResult<Media3ReadbackPlan, FilmstripError>) -> R,
+  ): R =
+    lowerings.using(
+      Triple(request.composition, request.heightPx, request.exportSpec),
+      late = { PlanResult.Refused(LOWERING_TIMED_OUT) },
+      lower = { lowerThumbnail { planOf(request) } },
+      use = use,
+    )
 
-  private suspend fun lowered(request: ThumbnailRequest): PlanResult<Media3Preview, FilmstripError> {
+  suspend fun readbacksAt(
+    plan: Media3ReadbackPlan,
+    positions: List<Duration>,
+    revision: Long,
+  ): List<Media3Readback>? = readbacks.run { plan.readbacksAt(positions, revision) }
+
+  private suspend fun planOf(request: ThumbnailRequest): PlanResult<Media3ReadbackPlan, FilmstripError> {
     val lowering =
       when (
         val result =
@@ -39,11 +59,7 @@ internal class Media3ThumbnailPlanner(
       }
 
     val resolved = lowering.resolved
-    return try {
-      PlanResult.Ready(resolved.toMedia3Preview(resolved.readClips(), routes.exportRouteOf(resolved)))
-    } catch (refused: Media3LoweringFailure) {
-      PlanResult.Refused(refused.error)
-    }
+    return PlanResult.Ready(Media3ReadbackPlan(resolved, resolved.readClips(), routes.exportRouteOf(resolved)))
   }
 }
 
@@ -59,3 +75,14 @@ internal class Media3ThumbnailPlanners(
         ?: Media3ThumbnailPlanner(components, routes.value).also { latest = it }
     }
 }
+
+internal val THUMBNAIL_LOWERING_DEADLINE: Duration = 60.seconds
+
+private const val IDLE_LOWERINGS = 2
+
+private val LOWERING_TIMED_OUT =
+  FilmstripError.TimedOut(
+    operation = "thumbnail lowering",
+    deadline = THUMBNAIL_LOWERING_DEADLINE,
+    message = "Reading the clips a thumbnail draws from ran past $THUMBNAIL_LOWERING_DEADLINE, so it was stopped.",
+  )

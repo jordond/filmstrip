@@ -4,64 +4,83 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
 
 internal class SharedLowering<K : Any, V : Any>(
   private val scope: CoroutineScope,
+  private val deadline: Duration,
+  private val idleKept: Int,
   private val keeps: (V) -> Boolean,
 ) {
   private val lock = Any()
-  private var latest: Flight<K, V>? = null
+  private val flights = mutableMapOf<K, Flight<V>>()
+  private val idle = ArrayDeque<K>()
 
-  suspend fun of(
+  suspend fun <R> using(
     key: K,
+    late: () -> V,
     lower: suspend () -> V,
-  ): V {
+    use: suspend (V) -> R,
+  ): R {
     val flight = synchronized(lock) { joined(key, lower) }
     try {
-      return flight.result.await()
+      return use(withTimeoutOrNull(deadline) { flight.result.await() } ?: late())
     } finally {
-      synchronized(lock) { leave(flight) }
+      synchronized(lock) { left(key, flight) }
     }
   }
 
   private fun joined(
     key: K,
     lower: suspend () -> V,
-  ): Flight<K, V> {
+  ): Flight<V> {
     val flight =
-      latest?.takeIf { it.key == key } ?: Flight<K, V>(key).also { fresh ->
+      flights[key] ?: Flight<V>().also { fresh ->
         fresh.result =
           scope.async(start = CoroutineStart.LAZY) {
             var kept = false
             try {
               lower().also { kept = keeps(it) }
             } finally {
-              if (!kept) forget(fresh)
+              if (!kept) synchronized(lock) { forget(key, fresh) }
             }
           }
-        latest = fresh
+        flights[key] = fresh
         fresh.result.start()
       }
-    flight.waiters++
+    idle.remove(key)
+    flight.users++
     return flight
   }
 
-  private fun leave(flight: Flight<K, V>) {
-    flight.waiters--
-    if (flight.waiters == 0 && !flight.result.isCompleted) {
-      flight.result.cancel()
-      if (latest === flight) latest = null
-    }
-  }
-
-  private fun forget(flight: Flight<K, V>) {
-    synchronized(lock) { if (latest === flight) latest = null }
-  }
-
-  private class Flight<K, V>(
-    val key: K,
+  private fun left(
+    key: K,
+    flight: Flight<V>,
   ) {
+    flight.users--
+    if (flight.users > 0) return
+    if (!flight.result.isCompleted) {
+      flight.result.cancel()
+      forget(key, flight)
+      return
+    }
+    if (flights[key] !== flight) return
+    idle.addLast(key)
+    while (idle.size > idleKept) flights.remove(idle.removeFirst())
+  }
+
+  private fun forget(
+    key: K,
+    flight: Flight<V>,
+  ) {
+    if (flights[key] !== flight) return
+    flights.remove(key)
+    idle.remove(key)
+  }
+
+  private class Flight<V> {
     lateinit var result: Deferred<V>
-    var waiters = 0
+    var users = 0
   }
 }
