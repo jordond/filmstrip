@@ -1,0 +1,207 @@
+package dev.jordond.filmstrip.media3.internal.bounds
+
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
+
+internal class Mp4TrackSpec(
+  val handler: String,
+  val samples: Int,
+  val timescale: Int,
+  val sampleTicks: Int,
+  val sampleBytes: Int,
+  val syncEvery: Int = 1,
+  val movieDuration: Int? = null,
+  val mediaDuration: Int? = null,
+  val edits: Pair<Int, Int>? = null,
+  val editsAfterMedia: Boolean = false,
+  val handlerLast: Boolean = false,
+  val largeSize: Boolean = false,
+  val entry: String = if (handler == "vide") "H263" else "samr",
+  val paddingBeforeMedia: Int = 0,
+  val brokenMediaSize: Boolean = false,
+) {
+  val movieTicks: Int get() = movieDuration ?: (samples.toLong() * sampleTicks * MOVIE_TIMESCALE / timescale).toInt()
+  val mediaTicks: Int get() = mediaDuration ?: (samples * sampleTicks)
+}
+
+internal fun mp4Of(
+  vararg tracks: Mp4TrackSpec,
+  brand: String = "isom",
+  moovLast: Boolean = false,
+  headerLast: Boolean = false,
+  largeMovie: Boolean = false,
+): ByteArray {
+  val ftyp = box("ftyp") { text(brand).int(0).text(brand) }
+
+  fun moov(dataAt: Int): ByteArray {
+    val offsets = tracks.map { IntArray(it.samples) }
+    var at = dataAt
+    for (index in 0 until tracks.maxOf { it.samples }) {
+      tracks.forEachIndexed { track, spec ->
+        if (index < spec.samples) {
+          offsets[track][index] = at
+          at += spec.sampleBytes
+        }
+      }
+    }
+    val traks = tracks.mapIndexed { index, spec -> spec.trak(index + 1, offsets[index]) }
+    val header = mvhd(tracks.maxOf { it.movieTicks })
+    return box("moov", largeMovie) { (if (headerLast) traks + header else listOf(header) + traks).forEach(::bytes) }
+  }
+
+  val media = ByteArrayOutputStream()
+  for (index in 0 until tracks.maxOf { it.samples }) {
+    tracks.forEachIndexed { track, spec ->
+      if (index < spec.samples) media.write(ByteArray(spec.sampleBytes) { (track * 101 + index * 7 + it).toByte() })
+    }
+  }
+  val mdat = box("mdat") { bytes(media.toByteArray()) }
+  return if (moovLast) {
+    ftyp + mdat + moov(ftyp.size + BOX_HEADER)
+  } else {
+    val moovSize = moov(0).size
+    ftyp + moov(ftyp.size + moovSize + BOX_HEADER) + mdat
+  }
+}
+
+private fun Mp4TrackSpec.trak(
+  id: Int,
+  offsets: IntArray,
+): ByteArray {
+  val tkhd =
+    box("tkhd") {
+      int(1)
+        .int(0)
+        .int(0)
+        .int(id)
+        .int(0)
+        .int(movieTicks)
+      int(0).int(0).int(0).int(0)
+      listOf(0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000).forEach(::int)
+      int(176 shl 16).int(144 shl 16)
+    }
+  val edts =
+    edits?.let { (duration, mediaTime) ->
+      box("edts") {
+        bytes(
+          box("elst") {
+            int(0)
+              .int(1)
+              .int(duration)
+              .int(mediaTime)
+              .int(0x10000)
+          },
+        )
+      }
+    } ?: ByteArray(0)
+  val mdhd =
+    box("mdhd") {
+      int(0)
+        .int(0)
+        .int(0)
+        .int(timescale)
+        .int(mediaTicks)
+        .int(0x55c40000)
+    }
+  val hdlr =
+    box("hdlr") {
+      int(0)
+        .int(0)
+        .text(handler)
+        .int(0)
+        .int(0)
+        .int(0)
+        .int(0)
+    }
+  val minf = box("minf") { bytes(tables(offsets)) }
+  val mdia = box("mdia") { (if (handlerLast) listOf(mdhd, minf, hdlr) else listOf(mdhd, hdlr, minf)).forEach(::bytes) }
+  if (brokenMediaSize) byteArrayOf(0, 0, 0, 5).copyInto(mdia)
+  val padding = if (paddingBeforeMedia > 0) box("free") { bytes(ByteArray(paddingBeforeMedia)) } else ByteArray(0)
+  return box("trak", largeSize) {
+    bytes(tkhd)
+    if (!editsAfterMedia) bytes(edts)
+    bytes(padding).bytes(mdia)
+    if (editsAfterMedia) bytes(edts)
+  }
+}
+
+private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
+  box("stbl") {
+    bytes(box("stsd") { int(0).int(1).bytes(sampleEntry()) })
+    bytes(
+      box("stts") {
+        int(0)
+        if (samples == 0) int(0) else int(1).int(samples).int(sampleTicks)
+      },
+    )
+    if (syncEvery > 1) {
+      val syncs = (0 until samples step syncEvery).map { it + 1 }
+      bytes(box("stss") { int(0).int(syncs.size).also { syncs.forEach(::int) } })
+    }
+    bytes(
+      box("stsc") {
+        int(0)
+          .int(1)
+          .int(1)
+          .int(1)
+          .int(1)
+      },
+    )
+    bytes(box("stsz") { int(0).int(sampleBytes).int(samples) })
+    bytes(box("stco") { int(0).int(samples).also { offsets.forEach(::int) } })
+  }
+
+private fun Mp4TrackSpec.sampleEntry(): ByteArray =
+  box(entry) {
+    int(0).int(1)
+    if (handler == "vide") {
+      bytes(ByteArray(16)).int((176 shl 16) or 144).bytes(ByteArray(50))
+    } else {
+      bytes(ByteArray(8)).int((1 shl 16) or 16).int(0).int(8000 shl 16)
+    }
+  }
+
+private fun mvhd(duration: Int): ByteArray =
+  box("mvhd") {
+    int(0)
+      .int(0)
+      .int(0)
+      .int(MOVIE_TIMESCALE)
+      .int(duration)
+      .bytes(ByteArray(80))
+  }
+
+private class Boxed {
+  private val written = ByteArrayOutputStream()
+  private val output = DataOutputStream(written)
+
+  fun int(value: Int): Boxed = apply { output.writeInt(value) }
+
+  fun text(value: String): Boxed = apply { output.writeBytes(value) }
+
+  fun bytes(value: ByteArray): Boxed = apply { output.write(value) }
+
+  fun toByteArray(): ByteArray = written.toByteArray()
+}
+
+private fun box(
+  type: String,
+  large: Boolean = false,
+  body: Boxed.() -> Unit,
+): ByteArray {
+  val content = Boxed().apply(body).toByteArray()
+  val head = Boxed()
+  if (large) {
+    head
+      .int(1)
+      .text(type)
+      .int(0)
+      .int(content.size + BOX_HEADER * 2)
+  } else {
+    head.int(content.size + BOX_HEADER).text(type)
+  }
+  return head.bytes(content).toByteArray()
+}
+
+internal const val MOVIE_TIMESCALE = 1000
+private const val BOX_HEADER = 8
