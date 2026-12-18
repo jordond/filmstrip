@@ -12,7 +12,7 @@ import dev.jordond.filmstrip.player.internal.MissingContextPlayerEngine
 import dev.jordond.filmstrip.player.internal.MissingContextThumbnailSource
 import dev.jordond.filmstrip.player.internal.MonotonicPreviewClock
 import dev.jordond.filmstrip.player.internal.NEAREST_KEY_READ_DEADLINE
-import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailPlanner
+import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailPlanners
 import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.coroutines.CoroutineScope
@@ -21,9 +21,10 @@ import kotlinx.coroutines.SupervisorJob
 
 internal class Media3Playback(
   val routes: Lazy<Media3RoutePicker>,
+  planners: Media3ThumbnailPlanners = Media3ThumbnailPlanners(routes),
 ) : PlatformPlayback(
     createPlayerEngine = { config, components -> media3PlayerEngine(config, components, routes.value) },
-    createThumbnailSource = { _, components -> media3ThumbnailSource(components, routes.value) },
+    createThumbnailSource = { _, components -> media3ThumbnailSource(components, planners) },
   )
 
 internal actual fun platformPlayback(builder: FilmstripBuilder): PlatformPlayback =
@@ -49,12 +50,12 @@ internal fun media3PlayerEngine(
 
 internal fun media3ThumbnailSource(
   components: FilmstripComponents,
-  routes: Media3RoutePicker,
+  planners: Media3ThumbnailPlanners,
 ): ThumbnailSource {
   val context = FilmstripContext.get() ?: return MissingContextThumbnailSource
   return Media3ThumbnailSource(
     scope = CoroutineScope(Dispatchers.Main + SupervisorJob()),
     context = context,
-    planner = Media3ThumbnailPlanner(components, routes),
+    planner = planners.of(components),
   )
 }

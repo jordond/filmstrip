@@ -12,19 +12,23 @@ import dev.jordond.filmstrip.media3.media3ExportEngine
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.lowerAtHeight
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 internal class Media3ThumbnailPlanner(
-  components: FilmstripComponents,
+  val components: FilmstripComponents,
   private val routes: Media3RoutePicker,
+  scope: CoroutineScope = CoroutineScope(Dispatchers.Default + SupervisorJob()),
 ) {
   private val engine = media3ExportEngine(components, routes = routes)
-  private val last = AtomicReference<Pair<Any, Media3Preview>?>(null)
+  private val lowerings =
+    SharedLowering<Any, PlanResult<Media3Preview, FilmstripError>>(scope) { it is PlanResult.Ready }
 
-  suspend fun lower(request: ThumbnailRequest): PlanResult<Media3Preview, FilmstripError> {
-    val key = Triple(request.composition, request.heightPx, request.exportSpec)
-    last.get()?.takeIf { (lowered, _) -> lowered == key }?.let { (_, preview) -> return PlanResult.Ready(preview) }
+  suspend fun lower(request: ThumbnailRequest): PlanResult<Media3Preview, FilmstripError> =
+    lowerings.of(Triple(request.composition, request.heightPx, request.exportSpec)) { lowered(request) }
 
+  private suspend fun lowered(request: ThumbnailRequest): PlanResult<Media3Preview, FilmstripError> {
     val lowering =
       when (
         val result =
@@ -36,11 +40,22 @@ internal class Media3ThumbnailPlanner(
 
     val resolved = lowering.resolved
     return try {
-      val preview = resolved.toMedia3Preview(resolved.readClips(), routes.exportRouteOf(resolved))
-      last.set(key to preview)
-      PlanResult.Ready(preview)
+      PlanResult.Ready(resolved.toMedia3Preview(resolved.readClips(), routes.exportRouteOf(resolved)))
     } catch (refused: Media3LoweringFailure) {
       PlanResult.Refused(refused.error)
     }
   }
+}
+
+internal class Media3ThumbnailPlanners(
+  private val routes: Lazy<Media3RoutePicker>,
+) {
+  private val lock = Any()
+  private var latest: Media3ThumbnailPlanner? = null
+
+  fun of(components: FilmstripComponents): Media3ThumbnailPlanner =
+    synchronized(lock) {
+      latest?.takeIf { it.components === components }
+        ?: Media3ThumbnailPlanner(components, routes.value).also { latest = it }
+    }
 }
