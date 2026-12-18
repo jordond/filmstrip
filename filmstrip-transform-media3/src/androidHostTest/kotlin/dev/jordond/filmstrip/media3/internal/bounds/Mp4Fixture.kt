@@ -9,6 +9,7 @@ internal class Mp4TrackSpec(
   val timescale: Int,
   val sampleTicks: Int,
   val sampleBytes: Int,
+  val entry: String,
   val syncEvery: Int = 1,
   val movieDuration: Int? = null,
   val mediaDuration: Int? = null,
@@ -16,13 +17,28 @@ internal class Mp4TrackSpec(
   val editsAfterMedia: Boolean = false,
   val handlerLast: Boolean = false,
   val largeSize: Boolean = false,
-  val entry: String = if (handler == "vide") "H263" else "samr",
   val paddingBeforeMedia: Int = 0,
   val brokenMediaSize: Boolean = false,
+  val perChunk: Int = 1,
+  val countedSamples: Int = samples,
+  val nestedEdits: Int = 0,
+  val chapters: Int? = null,
 ) {
   val movieTicks: Int get() = movieDuration ?: (samples.toLong() * sampleTicks * MOVIE_TIMESCALE / timescale).toInt()
   val mediaTicks: Int get() = mediaDuration ?: (samples * sampleTicks)
+
+  fun sample(seed: Int): ByteArray {
+    if (handler != "text") return ByteArray(sampleBytes) { (seed + it).toByte() }
+    return byteArrayOf(0, (sampleBytes - 2).toByte()) + ByteArray(sampleBytes - 2) { ('a' + seed % 20).code.toByte() }
+  }
 }
+
+private fun storedOrder(tracks: Array<out Mp4TrackSpec>): List<Pair<Int, Int>> =
+  (0 until tracks.maxOf { (it.samples + it.perChunk - 1) / it.perChunk }).flatMap { chunk ->
+    tracks.flatMapIndexed { track, spec ->
+      (chunk * spec.perChunk until minOf((chunk + 1) * spec.perChunk, spec.samples)).map { track to it }
+    }
+  }
 
 internal fun mp4Of(
   vararg tracks: Mp4TrackSpec,
@@ -30,31 +46,28 @@ internal fun mp4Of(
   moovLast: Boolean = false,
   headerLast: Boolean = false,
   largeMovie: Boolean = false,
+  gapless: String? = null,
 ): ByteArray {
+  val order = storedOrder(tracks)
   val ftyp = box("ftyp") { text(brand).int(0).text(brand) }
 
   fun moov(dataAt: Int): ByteArray {
     val offsets = tracks.map { IntArray(it.samples) }
     var at = dataAt
-    for (index in 0 until tracks.maxOf { it.samples }) {
-      tracks.forEachIndexed { track, spec ->
-        if (index < spec.samples) {
-          offsets[track][index] = at
-          at += spec.sampleBytes
-        }
-      }
+    order.forEach { (track, index) ->
+      offsets[track][index] = at
+      at += tracks[track].sampleBytes
     }
     val traks = tracks.mapIndexed { index, spec -> spec.trak(index + 1, offsets[index]) }
     val header = mvhd(tracks.maxOf { it.movieTicks })
-    return box("moov", largeMovie) { (if (headerLast) traks + header else listOf(header) + traks).forEach(::bytes) }
+    return box("moov", largeMovie) {
+      (if (headerLast) traks + header else listOf(header) + traks).forEach(::bytes)
+      gapless?.let { bytes(gaplessComment(it)) }
+    }
   }
 
   val media = ByteArrayOutputStream()
-  for (index in 0 until tracks.maxOf { it.samples }) {
-    tracks.forEachIndexed { track, spec ->
-      if (index < spec.samples) media.write(ByteArray(spec.sampleBytes) { (track * 101 + index * 7 + it).toByte() })
-    }
-  }
+  order.forEach { (track, index) -> media.write(tracks[track].sample(track * 101 + index * 7)) }
   val mdat = box("mdat") { bytes(media.toByteArray()) }
   return if (moovLast) {
     ftyp + mdat + moov(ftyp.size + BOX_HEADER)
@@ -120,6 +133,8 @@ private fun Mp4TrackSpec.trak(
   return box("trak", largeSize) {
     bytes(tkhd)
     if (!editsAfterMedia) bytes(edts)
+    if (nestedEdits > 0) bytes((1..nestedEdits).fold(ByteArray(0)) { inner, _ -> box("edts") { bytes(inner) } })
+    chapters?.let { id -> bytes(box("tref") { bytes(box("chap") { int(id) }) }) }
     bytes(padding).bytes(mdia)
     if (editsAfterMedia) bytes(edts)
   }
@@ -147,7 +162,7 @@ private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
           .int(1)
       },
     )
-    bytes(box("stsz") { int(0).int(sampleBytes).int(samples) })
+    bytes(box("stsz") { int(0).int(sampleBytes).int(countedSamples) })
     bytes(box("stco") { int(0).int(samples).also { offsets.forEach(::int) } })
   }
 
@@ -160,6 +175,14 @@ private fun Mp4TrackSpec.sampleEntry(): ByteArray =
       bytes(ByteArray(8)).int((1 shl 16) or 16).int(0).int(8000 shl 16)
     }
   }
+
+private fun gaplessComment(value: String): ByteArray {
+  val mean = box("mean") { int(0).text("com.apple.iTunes") }
+  val name = box("name") { int(0).text("iTunSMPB") }
+  val data = box("data") { int(1).int(0).text(value) }
+  val list = box("ilst") { bytes(box("----") { bytes(mean).bytes(name).bytes(data) }) }
+  return box("udta") { bytes(box("meta") { int(0).bytes(list) }) }
+}
 
 private fun mvhd(duration: Int): ByteArray =
   box("mvhd") {

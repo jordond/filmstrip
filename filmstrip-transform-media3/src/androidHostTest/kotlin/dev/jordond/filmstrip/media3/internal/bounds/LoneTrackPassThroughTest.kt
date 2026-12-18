@@ -1,0 +1,83 @@
+package dev.jordond.filmstrip.media3.internal.bounds
+
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import java.io.IOException
+import kotlin.test.Test
+import kotlin.test.assertFailsWith
+
+@UnstableApi
+class LoneTrackPassThroughTest : LoneTrackCase() {
+  @Test
+  fun `an odd size fails the way the plain extractor fails`() {
+    val bytes = mp4Of(video(brokenMediaSize = true), audio())
+
+    val plain = assertFailsWith<IOException> { Run(bytes, null) }
+    assertFailsWith<IOException> { Run(bytes, LoneTrack.Audio) }.message shouldBe plain.message
+  }
+
+  @Test
+  fun `a file cut inside a hidden trak fails the way the plain extractor fails`() {
+    val whole = mp4Of(audio(), video())
+    val bytes = whole.copyOf(whole.decodeToString(throwOnInvalidSequence = false).indexOf("vide") + 40)
+
+    val plain = assertFailsWith<IOException> { Run(bytes, null) }
+    assertFailsWith<IOException> { Run(bytes, LoneTrack.Audio) }::class shouldBe plain::class
+  }
+
+  @Test
+  fun `a file with no track of the wanted kind keeps the tracks it has`() {
+    val videoOnly = mp4Of(video())
+    val audioOnly = mp4Of(audio(), audio(samples = 40))
+
+    passes("video only", videoOnly, LoneTrack.Audio)
+    passes("audio only", audioOnly, LoneTrack.Video)
+    passes("video only at the end", mp4Of(video(), moovLast = true), LoneTrack.Audio)
+    Run(videoOnly, LoneTrack.Video).matches(Run(videoOnly, null), LoneTrack.Video)
+    Run(audioOnly, LoneTrack.Audio).matches(Run(audioOnly, null), LoneTrack.Audio)
+  }
+
+  @Test
+  fun `tracks are announced once when a file is read again to keep them`() {
+    val run = Run(mp4Of(video()), LoneTrack.Audio)
+
+    run.announced shouldContainExactly listOf(0 to C.TRACK_TYPE_VIDEO)
+    run.ends shouldBe 1
+    run.maps shouldBe 1
+  }
+
+  @Test
+  fun `a trak that cannot be read for certain passes through`() {
+    mapOf(
+      "late handler" to mp4Of(video(handlerLast = true), audio()),
+      "late edits" to mp4Of(video(edits = 1500 to 0, editsAfterMedia = true), audio()),
+      "late movie header" to mp4Of(video(), audio(), headerLast = true),
+      "far handler" to mp4Of(video(paddingBeforeMedia = 20_000), audio()),
+      "short media duration" to mp4Of(video(mediaDuration = 10), audio()),
+      "no duration" to mp4Of(video(mediaDuration = 0, movieDuration = 0), audio()),
+      "unknown codec" to mp4Of(video(entry = "zzzz"), audio()),
+      "no counted samples" to mp4Of(video(samples = 180, countedSamples = 0), audio(samples = 200)),
+      "no samples" to mp4Of(video(samples = 0, movieDuration = 5000, mediaDuration = 150_000), audio()),
+    ).forEach { (name, bytes) -> passes(name, bytes, LoneTrack.Audio) }
+  }
+
+  @Test
+  fun `a trak nested deeper than any sample table is left alone on a small stack`() {
+    val bytes = mp4Of(video(nestedEdits = NESTED_BOXES), audio())
+    var failure: Throwable? = null
+    val thread = Thread(null, { passes("nested", bytes, LoneTrack.Audio) }, "small stack", SMALL_STACK_BYTES)
+    thread.setUncaughtExceptionHandler { _, thrown -> failure = thrown }
+    thread.start()
+    thread.join()
+
+    failure.shouldBeNull()
+  }
+
+  private companion object {
+    const val NESTED_BOXES = 1_900
+    const val SMALL_STACK_BYTES = 256L * 1024
+  }
+}
