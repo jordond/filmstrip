@@ -6,7 +6,6 @@ import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import kotlin.math.ceil
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.microseconds
 
 internal sealed class ClipPace(
   val steps: SpeedSteps,
@@ -15,7 +14,7 @@ internal sealed class ClipPace(
   decodedUs: Long,
   lengthUs: Long,
 ) : SpeedProvider {
-  private val starts = inputsUs.toLongArray()
+  private val starts = inputsUs.packed()
   private val speeds = FloatArray(starts.size)
 
   init {
@@ -58,8 +57,9 @@ internal class SlotPace(
   val frames: ShownFrames,
   steps: SpeedSteps,
 ) : ClipPace(steps, frames.inputsUs, frames.outputsUs, frames.decodedUs, frames.lengthUs) {
-  val shown: List<Pair<Duration, Duration>>
-    get() = frames.shown.map { (written, position) -> written.microseconds to position.microseconds }
+  val shown: List<Pair<Duration, Duration>> by lazy {
+    DurationPairs(frames.writtenUs.packed(), frames.positionsUs.packed())
+  }
 }
 
 internal val UNIT_SPEED_STEPS: SpeedSteps = steadySpeedSteps(1.0, Duration.ZERO)

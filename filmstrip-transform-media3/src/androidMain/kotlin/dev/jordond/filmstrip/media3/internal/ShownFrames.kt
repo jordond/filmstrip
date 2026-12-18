@@ -20,6 +20,12 @@ internal class ShownFrames(
 ) {
   val decodedUs: Long get() = (closes - opens).inWholeMicroseconds
 
+  val writtenUs: List<Long>
+    get() = (shown as? MicrosPairs)?.let { MicrosList(it.firstUs) } ?: shown.map { it.first }
+
+  val positionsUs: List<Long>
+    get() = (shown as? MicrosPairs)?.let { MicrosList(it.secondUs) } ?: shown.map { it.second }
+
   companion object {
     fun of(
       clip: ResolvedClip,
@@ -32,51 +38,70 @@ internal class ShownFrames(
       if (slots.isEmpty()) return null
       val samples = bounds.samples
 
-      val slotsShowing = LinkedHashMap<Int, MutableList<Long>>()
+      val runIndices = LongArrayBuilder()
+      val runFirsts = LongArrayBuilder()
+      val runLasts = LongArrayBuilder()
       slots.forEach { slot ->
         val time = sourceTimeOfSlot(clip.start, clip.span.start, clip.speed, slot, frameRate, clip.runStart)
-        slotsShowing.getOrPut(checkNotNull(nearestSourceFrame(samples, time))) { mutableListOf() } += slot
+        val index = checkNotNull(nearestSourceFrame(samples, time)).toLong()
+        if (runIndices.size > 0 && runIndices.last() == index) {
+          runLasts.setLast(slot)
+        } else {
+          runIndices.add(index)
+          runFirsts.add(slot)
+          runLasts.add(slot)
+        }
       }
-      val indices = slotsShowing.keys.toList()
-      slotsShowing.getValue(indices.last()) += held
-      val opens = samples[indices.first()]
+      val runs = runIndices.size
+      val opens = samples[runIndices[0].toInt()]
       val writtenFrom = outputSlotTime(slots.first, frameRate)
 
-      val inputs = mutableListOf<Long>()
-      val outputs = mutableListOf<Long>()
-      val shown = mutableListOf<Pair<Long, Long>>()
+      val inputs = LongArrayBuilder()
+      val outputs = LongArrayBuilder()
+      val shownWritten = LongArray(runs)
+      val shownPositions = LongArray(runs)
       val repeats = mutableMapOf<Long, List<Long>>()
 
       fun intoItem(slot: Long) = (outputSlotTime(slot, frameRate) - writtenFrom).inWholeMicroseconds
-      indices.forEachIndexed { order, index ->
+      for (order in 0..<runs) {
+        val index = runIndices[order].toInt()
         val position = (samples[index] - opens).inWholeMicroseconds
-        val showing = slotsShowing.getValue(index)
-        val written = intoItem(showing.first())
-        if (showing.size > 1) repeats[written] = showing.drop(1).map(::intoItem)
-        inputs += position
-        outputs += written
-        shown += written to position
-        val skipped = (indices.getOrNull(order + 1) ?: return@forEachIndexed) - index - 1
+        val written = intoItem(runFirsts[order])
+        val tail = if (order == runs - 1) held else LongRange.EMPTY
+        val repeatCount = (runLasts[order] - runFirsts[order]).toInt() + tail.count()
+        if (repeatCount > 0) {
+          val repeated = LongArray(repeatCount)
+          var at = 0
+          for (slot in runFirsts[order] + 1..runLasts[order]) repeated[at++] = intoItem(slot)
+          for (slot in tail) repeated[at++] = intoItem(slot)
+          repeats[written] = MicrosList(repeated)
+        }
+        inputs.add(position)
+        outputs.add(written)
+        shownWritten[order] = written
+        shownPositions[order] = position
+        if (order == runs - 1) break
+        val skipped = runIndices[order + 1].toInt() - index - 1
         if (skipped > 0 && skipAfterUs > 1L) {
-          inputs += (samples[index + 1] - opens).inWholeMicroseconds
-          outputs += written + skipAfterUs
+          inputs.add((samples[index + 1] - opens).inWholeMicroseconds)
+          outputs.add(written + skipAfterUs)
         }
         if (skipped > 1 || (skipped > 0 && skipAfterUs <= 1L)) {
-          inputs += (samples[index + skipped] - opens).inWholeMicroseconds
-          outputs += written + skipAfterUs + skipped - 1
+          inputs.add((samples[index + skipped] - opens).inWholeMicroseconds)
+          outputs.add(written + skipAfterUs + skipped - 1)
         }
       }
 
-      val last = indices.last()
+      val last = runIndices[runs - 1].toInt()
       return ShownFrames(
         opens = opens,
         closes = samples.getOrNull(last + 1) ?: bounds.end,
-        inputsUs = inputs,
-        outputsUs = outputs,
+        inputsUs = MicrosList(inputs.build()),
+        outputsUs = MicrosList(outputs.build()),
         lengthUs =
           (outputSlotTime(if (held.isEmpty()) slots.last + 1 else held.last + 1, frameRate) - writtenFrom)
             .inWholeMicroseconds,
-        shown = shown,
+        shown = MicrosPairs(shownWritten, shownPositions),
         repeatsUs = repeats,
       )
     }
@@ -88,14 +113,17 @@ internal class ShownFrames(
     if (leadUs == 0L) return this
 
     fun later(us: Long) = if (us == 0L) us else us + leadUs
+    val written = writtenUs
     return ShownFrames(
       opens,
       closes,
       inputsUs,
-      outputsUs.map(::later),
+      MicrosList(LongArray(outputsUs.size) { later(outputsUs[it]) }),
       lengthUs,
-      shown.map { (written, position) -> later(written) to position },
-      repeatsUs.entries.associate { (written, held) -> later(written) to held.map(::later) },
+      MicrosPairs(LongArray(written.size) { later(written[it]) }, positionsUs.packed()),
+      repeatsUs.entries.associate { (written, held) ->
+        later(written) to MicrosList(LongArray(held.size) { later(held[it]) })
+      },
     )
   }
 
