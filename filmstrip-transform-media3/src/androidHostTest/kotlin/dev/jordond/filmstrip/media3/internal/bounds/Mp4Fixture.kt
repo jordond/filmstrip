@@ -29,6 +29,7 @@ internal data class Mp4TrackSpec(
   val firstOffset: Int? = null,
   val firstSync: Int = 1,
   val emptyChunks: Boolean = false,
+  val largeTables: Boolean = false,
 ) {
   val movieTicks: Int get() = movieDuration ?: (samples.toLong() * sampleTicks * MOVIE_TIMESCALE / timescale).toInt()
   val mediaTicks: Int get() = mediaDuration ?: (samples * sampleTicks)
@@ -178,7 +179,7 @@ private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
   }
 
 private fun Mp4TrackSpec.sizes(): ByteArray {
-  if (!compactSizes) return box("stsz") { int(0).int(sampleBytes).int(countedSamples) }
+  if (!compactSizes) return box("stsz", largeTables) { int(0).int(sampleBytes).int(countedSamples) }
   return box("stz2") {
     int(0).int(COMPACT_SIZE_BITS).int(countedSamples)
     repeat(countedSamples) { bytes(byteArrayOf((sampleBytes shr Byte.SIZE_BITS).toByte(), sampleBytes.toByte())) }

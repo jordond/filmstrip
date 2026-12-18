@@ -54,14 +54,9 @@ internal class HiddenTables(
   ): Long {
     input.peekHead(scratch, Mp4Box.HEADER_SIZE)
     if (scratch.limit() < Mp4Box.HEADER_SIZE) throw KeptVisible()
-    var size = scratch.readUnsignedInt()
+    val size = scratch.readUnsignedInt()
     val type = scratch.readInt()
-    if (size == Mp4Box.DEFINES_LARGE_SIZE.toLong()) {
-      input.peekHead(scratch, Mp4Box.LONG_HEADER_SIZE)
-      if (scratch.limit() < Mp4Box.LONG_HEADER_SIZE) throw KeptVisible()
-      scratch.position = Mp4Box.HEADER_SIZE
-      size = scratch.readLong()
-    }
+    if (size == Mp4Box.DEFINES_LARGE_SIZE.toLong()) throw KeptVisible()
     val body = scratch.position
     if (size < body || size > to - at) throw KeptVisible()
     loads = type in LOADED_TABLES

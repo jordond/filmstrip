@@ -30,6 +30,14 @@ class LoneTrackPassThroughTest : LoneTrackCase() {
   }
 
   @Test
+  fun `a table with a long box header fails the way the plain extractor fails`() {
+    val bytes = mp4Of(video().copy(largeTables = true), audio())
+
+    val plain = assertFailsWith<IllegalStateException> { Run(bytes, null) }
+    assertFailsWith<IllegalStateException> { Run(bytes, LoneTrack.Audio) }.message shouldBe plain.message
+  }
+
+  @Test
   fun `a file with no track of the wanted kind keeps the tracks it has`() {
     val videoOnly = mp4Of(video())
     val audioOnly = mp4Of(audio(), audio(samples = 40))
