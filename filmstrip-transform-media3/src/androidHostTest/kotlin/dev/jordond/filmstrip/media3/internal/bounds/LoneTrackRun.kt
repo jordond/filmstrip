@@ -96,6 +96,8 @@ internal class Run(
   private val holder = PositionHolder()
   private var input: ExtractorInput = inputAt(0)
   private var reads = 0
+  var heldBytes = 0L
+    private set
   val announced = mutableListOf<Pair<Int, Int>>()
   var ends = 0
   var maps = 0
@@ -185,7 +187,9 @@ internal class Run(
     return result != Extractor.RESULT_END_OF_INPUT
   }
 
-  private fun inputAt(position: Long): ExtractorInput {
+  private fun inputAt(position: Long): ExtractorInput = Holding(readerAt(position)) { heldBytes = maxOf(heldBytes, it) }
+
+  private fun readerAt(position: Long): ExtractorInput {
     var at = position.toInt()
     return DefaultExtractorInput(
       { target, offset, length ->
@@ -208,3 +212,37 @@ internal class Run(
 }
 
 private class Dropped : IOException()
+
+@UnstableApi
+private class Holding(
+  private val input: ExtractorInput,
+  private val held: (Long) -> Unit,
+) : ExtractorInput by input {
+  override fun peek(
+    target: ByteArray,
+    offset: Int,
+    length: Int,
+  ): Int = input.peek(target, offset, length).also { measure() }
+
+  override fun peekFully(
+    target: ByteArray,
+    offset: Int,
+    length: Int,
+    allowEndOfInput: Boolean,
+  ): Boolean = input.peekFully(target, offset, length, allowEndOfInput).also { measure() }
+
+  override fun peekFully(
+    target: ByteArray,
+    offset: Int,
+    length: Int,
+  ) = input.peekFully(target, offset, length).also { measure() }
+
+  override fun advancePeekPosition(
+    length: Int,
+    allowEndOfInput: Boolean,
+  ): Boolean = input.advancePeekPosition(length, allowEndOfInput).also { measure() }
+
+  override fun advancePeekPosition(length: Int) = input.advancePeekPosition(length).also { measure() }
+
+  private fun measure() = held(input.peekPosition - input.position)
+}

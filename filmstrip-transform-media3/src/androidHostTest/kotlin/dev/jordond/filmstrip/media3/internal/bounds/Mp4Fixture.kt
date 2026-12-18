@@ -3,7 +3,7 @@ package dev.jordond.filmstrip.media3.internal.bounds
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 
-internal class Mp4TrackSpec(
+internal data class Mp4TrackSpec(
   val handler: String,
   val samples: Int,
   val timescale: Int,
@@ -23,6 +23,9 @@ internal class Mp4TrackSpec(
   val countedSamples: Int = samples,
   val nestedEdits: Int = 0,
   val chapters: Int? = null,
+  val sizesFirst: Boolean = false,
+  val compactSizes: Boolean = false,
+  val boxBeforeSizes: Int = 0,
 ) {
   val movieTicks: Int get() = movieDuration ?: (samples.toLong() * sampleTicks * MOVIE_TIMESCALE / timescale).toInt()
   val mediaTicks: Int get() = mediaDuration ?: (samples * sampleTicks)
@@ -145,6 +148,7 @@ private fun Mp4TrackSpec.trak(
 private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
   box("stbl") {
     bytes(box("stsd") { int(0).int(1).bytes(sampleEntry()) })
+    if (sizesFirst) bytes(sizes())
     bytes(
       box("stts") {
         int(0)
@@ -164,9 +168,18 @@ private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
           .int(1)
       },
     )
-    bytes(box("stsz") { int(0).int(sampleBytes).int(countedSamples) })
+    if (boxBeforeSizes > 0) bytes(box("junk") { bytes(ByteArray(boxBeforeSizes)) })
+    if (!sizesFirst) bytes(sizes())
     bytes(box("stco") { int(0).int(samples).also { offsets.forEach(::int) } })
   }
+
+private fun Mp4TrackSpec.sizes(): ByteArray {
+  if (!compactSizes) return box("stsz") { int(0).int(sampleBytes).int(countedSamples) }
+  return box("stz2") {
+    int(0).int(COMPACT_SIZE_BITS).int(countedSamples)
+    repeat(countedSamples) { bytes(byteArrayOf((sampleBytes shr Byte.SIZE_BITS).toByte(), sampleBytes.toByte())) }
+  }
+}
 
 private fun Mp4TrackSpec.sampleEntry(): ByteArray =
   box(entry) {
@@ -230,4 +243,5 @@ private fun box(
 
 internal const val MOVIE_TIMESCALE = 1000
 private const val TEXT_LENGTH_BYTES = 2
+private const val COMPACT_SIZE_BITS = 16
 private const val BOX_HEADER = 8

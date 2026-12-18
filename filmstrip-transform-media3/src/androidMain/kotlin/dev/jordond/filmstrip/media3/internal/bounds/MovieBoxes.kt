@@ -17,23 +17,39 @@ internal class MovieBoxes(
     private set
   var hiddenUs = C.TIME_UNSET
     private set
-  var hiddenEnd = 0L
+  var pieceEnd = 0L
     private set
   private var typed = false
   private var quickTime = false
   private var header: Mp4Box.LeafBox? = null
   private var end = UNKNOWN
   private var nextChild = UNKNOWN
+  private var tables: HiddenTables? = null
+  private val scratch = ParsableByteArray(TABLE_HEAD_BYTES)
 
   fun clear() {
     hidden = false
     hiddenUs = C.TIME_UNSET
-    hiddenEnd = 0
+    pieceEnd = 0
+    tables = null
     typed = false
     quickTime = false
     header = null
     end = UNKNOWN
     nextChild = UNKNOWN
+  }
+
+  fun freeAt(input: ExtractorInput): Long? {
+    val tables = tables ?: return null
+    val at = input.position
+    if (at >= tables.end) {
+      this.tables = null
+      return null
+    }
+    val to = tables.pieceEnd(at, input, scratch)
+    tables.lengthUs?.let { hiddenUs = maxOf(hiddenUs, it) }
+    pieceEnd = minOf(to, at + MAX_FREE_SIZE)
+    return pieceEnd - at
   }
 
   fun boxAt(input: ExtractorInput): MovieBox? {
@@ -61,7 +77,7 @@ internal class MovieBoxes(
         box.window = input.peeked(size.toInt()).takeIf { it.limit().toLong() == size }
       }
       start == nextChild && type == Mp4Box.TYPE_trak && boxEnd <= end && input.holds(boxEnd) -> {
-        box.hiddenUs = header?.let { hiddenUsOf(input, box, it) }
+        box.tables = header?.let { tablesOf(input, box, it) }
       }
     }
     return box
@@ -91,29 +107,32 @@ internal class MovieBoxes(
     if (box.type == Mp4Box.TYPE_mvhd && header == null) {
       header = box.window?.let { Mp4Box.LeafBox(Mp4Box.TYPE_mvhd, it) }
     }
-    val us = box.hiddenUs ?: return false
+    val tables = box.tables ?: return false
     hidden = true
-    hiddenUs = maxOf(hiddenUs, us)
-    hiddenEnd = box.end
+    this.tables = tables
+    pieceEnd = tables.from
     return true
   }
 
-  private fun hiddenUsOf(
+  private fun tablesOf(
     input: ExtractorInput,
     box: MovieBox,
     movieHeader: Mp4Box.LeafBox,
-  ): Long? {
+  ): HiddenTables? {
     val size = box.end - box.start
     val head = TrackHead(input.peeked(minOf(size, WINDOW_BYTES).toInt()), size, hiddenHandler)
     val trak = head.read(box.headerSize) ?: return null
-    if (!input.holdsSamples(head.tablesAt, head.tablesEnd)) return null
-    return try {
-      BoxParser.parseTrak(trak, movieHeader, C.TIME_UNSET, null, false, quickTime)?.lengthUs()
-    } catch (malformed: ParserException) {
-      null
-    } catch (malformed: RuntimeException) {
-      null
-    }
+    if (head.tablesAt == head.tablesEnd) return null
+    val track =
+      try {
+        BoxParser.parseTrak(trak, movieHeader, C.TIME_UNSET, null, false, quickTime)
+      } catch (malformed: ParserException) {
+        null
+      } catch (malformed: RuntimeException) {
+        null
+      } ?: return null
+    val lengthUs = track.lengthUs() ?: return null
+    return HiddenTables(box.start + head.tablesAt, box.start + head.tablesEnd, box.end, lengthUs)
   }
 }
 
@@ -124,7 +143,7 @@ internal class MovieBox(
   val end: Long,
 ) {
   var window: ParsableByteArray? = null
-  var hiddenUs: Long? = null
+  var tables: HiddenTables? = null
 }
 
 @UnstableApi
@@ -135,7 +154,6 @@ private class TrackHead(
 ) {
   private val trak = Mp4Box.ContainerBox(Mp4Box.TYPE_trak, size)
   private var mediaEnd = UNKNOWN
-  private var runsSamples = false
   var tablesAt = 0L
     private set
   var tablesEnd = 0L
@@ -144,7 +162,7 @@ private class TrackHead(
   fun read(headerSize: Int): Mp4Box.ContainerBox? {
     readInto(trak, headerSize.toLong(), size, depth = 0)
     val editsKnown = mediaEnd == size || trak.getContainerBoxOfType(Mp4Box.TYPE_edts) != null
-    return trak.takeIf { runsSamples && editsKnown }
+    return trak.takeIf { tablesEnd != 0L && editsKnown }
   }
 
   private fun readInto(
@@ -156,7 +174,10 @@ private class TrackHead(
     if (depth > SAMPLE_TABLE_DEPTH) return false
     var at = from
     while (at < to) {
-      if (at + Mp4Box.HEADER_SIZE > window.limit()) return false
+      if (at + Mp4Box.HEADER_SIZE > window.limit()) {
+        if (parent.type == Mp4Box.TYPE_stbl) startTables(at, to)
+        return false
+      }
       window.position = at.toInt()
       val end = at + window.readUnsignedInt()
       val type = window.readInt()
@@ -173,27 +194,28 @@ private class TrackHead(
           if (type == Mp4Box.TYPE_hdlr && parent.type == Mp4Box.TYPE_mdia && !namesHandler(at, end)) return false
           parent.add(Mp4Box.LeafBox(type, ParsableByteArray(window.data.copyOfRange(at.toInt(), end.toInt()))))
         }
-        Mp4Box.TYPE_stts -> {
-          runsSamples = parent.type == Mp4Box.TYPE_stbl && startsWithSamples(at, end)
-          tablesAt = at
-          tablesEnd = to
-          return false
+        else -> {
+          if (parent.type == Mp4Box.TYPE_stbl) return startTables(at, to)
         }
       }
       at = end
     }
-    return true
+    return parent.type != Mp4Box.TYPE_stbl || startTables(to, to)
+  }
+
+  private fun startTables(
+    at: Long,
+    to: Long,
+  ): Boolean {
+    tablesAt = at
+    tablesEnd = to
+    return false
   }
 
   private fun namesHandler(
     at: Long,
     end: Long,
   ): Boolean = intAt(at + HANDLER_AT, end) == handler
-
-  private fun startsWithSamples(
-    at: Long,
-    end: Long,
-  ): Boolean = (intAt(at + RUNS_AT, end) ?: 0) != 0 && (intAt(at + FIRST_RUN_AT, end) ?: 0) != 0
 
   private fun intAt(
     at: Long,
@@ -207,8 +229,6 @@ private class TrackHead(
   private companion object {
     const val SAMPLE_TABLE_DEPTH = 3
     const val HANDLER_AT = 16
-    const val RUNS_AT = 12
-    const val FIRST_RUN_AT = 16
   }
 }
 
@@ -239,38 +259,6 @@ private fun ParsableByteArray.namesQuickTime(): Boolean {
 
 private fun ExtractorInput.holds(end: Long): Boolean = length == C.LENGTH_UNSET.toLong() || end <= length
 
-private fun ExtractorInput.holdsSamples(
-  from: Long,
-  to: Long,
-): Boolean {
-  if (to > TABLE_PEEK_BYTES) return false
-  val box = ParsableByteArray(Mp4Box.HEADER_SIZE)
-  resetPeekPosition()
-  try {
-    advancePeekPosition(from.toInt())
-    var at = from
-    while (at + Mp4Box.HEADER_SIZE <= to) {
-      peekFully(box.data, 0, Mp4Box.HEADER_SIZE)
-      box.position = 0
-      val size = box.readUnsignedInt()
-      val type = box.readInt()
-      if (size < Mp4Box.HEADER_SIZE || at + size > to) return false
-      if (type == Mp4Box.TYPE_stsz) {
-        if (size < STSZ_COUNT_AT + Int.SIZE_BYTES) return false
-        advancePeekPosition(STSZ_COUNT_AT - Mp4Box.HEADER_SIZE)
-        peekFully(box.data, 0, Int.SIZE_BYTES)
-        box.position = 0
-        return box.readInt() > 0
-      }
-      advancePeekPosition((size - Mp4Box.HEADER_SIZE).toInt())
-      at += size
-    }
-    return false
-  } finally {
-    resetPeekPosition()
-  }
-}
-
 private fun ExtractorInput.peeked(length: Int): ParsableByteArray {
   val bytes = ByteArray(length)
   var size = 0
@@ -289,6 +277,5 @@ private fun ExtractorInput.peeked(length: Int): ParsableByteArray {
 
 private const val UNKNOWN = -1L
 private const val WINDOW_BYTES = 16L * 1024
-private const val TABLE_PEEK_BYTES = 64L * 1024 * 1024
-private const val STSZ_COUNT_AT = 16
+private const val MAX_FREE_SIZE = 0xFFFF_FFFFL
 private const val QUICKTIME_BRAND = 0x71742020

@@ -95,6 +95,10 @@ internal class LoneTrackExtractor(
       val result =
         try {
           extractor.read(shown, seekPosition)
+        } catch (kept: KeptVisible) {
+          hides = false
+          rereads = true
+          Extractor.RESULT_CONTINUE
         } catch (discarded: RuntimeException) {
           if (!rereads) throw discarded
           Extractor.RESULT_CONTINUE
@@ -134,7 +138,7 @@ internal class LoneTrackExtractor(
     to: Long,
   ): Boolean {
     if (reopensCheaply || !movie.hidden || to <= from) return false
-    return if (parsing) to == movie.hiddenEnd else from >= passed && to - from <= MEDIA3_READ_AHEAD_BYTES
+    return if (parsing) to == movie.pieceEnd else from >= passed && to - from <= MEDIA3_READ_AHEAD_BYTES
   }
 
   private inner class HeldTracks(
@@ -182,10 +186,24 @@ private class MovieInput(
     allowEndOfInput: Boolean,
   ): Boolean {
     if (offset != 0 || length != Mp4Box.HEADER_SIZE) return input.readFully(target, offset, length, allowEndOfInput)
+    val free = movie.freeAt(input)
+    if (free != null) {
+      val read = input.readFully(target, offset, length, allowEndOfInput)
+      if (read) target.free(free)
+      return read
+    }
     val box = movie.boxAt(input)
     val read = input.readFully(target, offset, length, allowEndOfInput)
-    if (read && box != null && movie.enter(box)) FREE.copyInto(target, TYPE_AT)
+    if (read && box != null && movie.enter(box)) target.free(movie.pieceEnd - box.start)
     return read
+  }
+
+  private fun ByteArray.free(size: Long) {
+    for (index in 0 until Int.SIZE_BYTES) {
+      this[index] =
+        (size shr (Byte.SIZE_BITS * (Int.SIZE_BYTES - 1 - index))).toByte()
+    }
+    FREE.copyInto(this, TYPE_AT)
   }
 
   private companion object {
