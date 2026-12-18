@@ -306,7 +306,7 @@ internal class Lowering(
                 wrapper.wrap(
                   SlotHold(
                     startsAt.inWholeMicroseconds,
-                    it.shown.map { (written, _) -> written },
+                    it.writtenUs,
                     slotRepeatToleranceUs(rate),
                     handsOn ?: HeldFrame(),
                     handsOn != null,

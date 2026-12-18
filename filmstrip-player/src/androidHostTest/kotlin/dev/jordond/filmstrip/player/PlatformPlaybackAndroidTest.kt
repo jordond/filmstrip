@@ -10,10 +10,13 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media3.internal.route.Media3RoutePicker
 import dev.jordond.filmstrip.media3.media3Backend
+import dev.jordond.filmstrip.player.internal.thumbnail.Media3ThumbnailPlanners
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -74,6 +77,15 @@ class PlatformPlaybackAndroidTest {
     engine.setComposition(SetCompositionRequest(Composition(tracks = emptyList()))) { result = it }
 
     result shouldBe SetCompositionResult.Superseded
+  }
+
+  @Test
+  fun `thumbnail sources for one registry share one planner`() {
+    val planners = Media3ThumbnailPlanners(lazy { Media3RoutePicker.SingleInput })
+    val planner = planners.of(components)
+
+    planners.of(components) shouldBeSameInstanceAs planner
+    planners.of(ComponentRegistry.Builder().build()) shouldNotBeSameInstanceAs planner
   }
 
   @Test

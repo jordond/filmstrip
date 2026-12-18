@@ -47,7 +47,8 @@ class Media3SpeedFrameGridTest : Media3FrameGridCase() {
         "the stretch at $start us",
       ) { pace.getSpeed(start).toDouble() shouldBe (1.0 plusOrMinus SPEED_ONE_SLACK) }
     }
-    starts.last() shouldBe sampleBefore(2.seconds).inWholeMicroseconds
+    pace.getSpeed(sampleBefore(2.seconds).inWholeMicroseconds).toDouble() shouldBe (1.0 plusOrMinus SPEED_ONE_SLACK)
+    pace.getNextSpeedChangeTimeUs(sampleBefore(2.seconds).inWholeMicroseconds) shouldBe C.TIME_UNSET
   }
 
   @Test

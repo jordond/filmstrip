@@ -21,9 +21,12 @@ import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.comparables.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.longs.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
@@ -104,6 +107,27 @@ class ShownFramesTest {
     frames.shown shouldBe plain.shown
     frames.repeatsUs shouldBe mapOf(plain.shown.last().first to held.map(::into))
     frames.lengthUs shouldBe into(held.last + 1)
+  }
+
+  @Test
+  fun `a clip that skips no sample lays its stretches on the frames it shows`() {
+    val frames = framesOf(sourceRate = 30, rate = FrameRate.of(30), speed = 1.0).first
+    val led = frames.leading(LEAD_US)
+
+    frames.inputsUs.packed() shouldBeSameInstanceAs frames.positionsUs.packed()
+    frames.outputsUs.packed() shouldBeSameInstanceAs frames.writtenUs.packed()
+    led.outputsUs.packed() shouldBeSameInstanceAs led.writtenUs.packed()
+    led.writtenUs shouldBe frames.writtenUs.map { if (it == 0L) it else it + LEAD_US }
+    led.inputsUs shouldBe frames.positionsUs
+  }
+
+  @Test
+  fun `a clip that skips samples lays a stretch on each one it skips`() {
+    val frames = framesOf(sourceRate = 30, rate = FrameRate.of(30), speed = 2.0).first
+
+    frames.inputsUs.size shouldBeGreaterThan frames.shown.size
+    frames.inputsUs.packed() shouldNotBeSameInstanceAs frames.positionsUs.packed()
+    frames.shown.map { it.second } shouldBe frames.positionsUs
   }
 
   @Test
@@ -191,6 +215,7 @@ class ShownFramesTest {
 
   private companion object {
     const val HELD_SLOTS = 12L
+    const val LEAD_US = 500L
     const val SPEED = 2.0
     const val SKIP_EVERY = 2L
     const val SKIPPED = 1L
