@@ -63,6 +63,10 @@ class LoneTrackPassThroughTest : LoneTrackCase() {
       "unknown codec" to mp4Of(video(entry = "zzzz"), audio()),
       "no counted samples" to mp4Of(video(samples = 180, countedSamples = 0), audio(samples = 200)),
       "no samples" to mp4Of(video(samples = 0, movieDuration = 5000, mediaDuration = 150_000), audio()),
+      "edits before the first sample" to mp4Of(video(edits = 6000 to -200_000, movieDuration = 6000), audio()),
+      "edits before the first shown sample" to
+        mp4Of(video(edits = 10 to 0, movieDuration = 6000).copy(firstOffset = 3000), audio()),
+      "edits from a frame that is not a key frame" to mp4Of(video(edits = 1500 to 0).copy(firstSync = 2), audio()),
     ).forEach { (name, bytes) -> passes(name, bytes, LoneTrack.Audio) }
   }
 

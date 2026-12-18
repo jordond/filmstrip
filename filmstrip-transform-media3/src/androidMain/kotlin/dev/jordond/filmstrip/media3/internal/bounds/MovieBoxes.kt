@@ -132,7 +132,7 @@ internal class MovieBoxes(
         null
       } ?: return null
     val lengthUs = track.lengthUs() ?: return null
-    return HiddenTables(box.start + head.tablesAt, box.start + head.tablesEnd, box.end, lengthUs)
+    return HiddenTables(box.start + head.tablesAt, box.start + head.tablesEnd, box.end, track, lengthUs)
   }
 }
 

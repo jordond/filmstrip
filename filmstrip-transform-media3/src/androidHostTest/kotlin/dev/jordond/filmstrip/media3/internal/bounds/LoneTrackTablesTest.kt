@@ -24,6 +24,11 @@ class LoneTrackTablesTest : LoneTrackCase() {
     narrows(mp4Of(video(), audio().copy(boxBeforeSizes = LARGE_BOX_BYTES), moovLast = true), LoneTrack.Video)
   }
 
+  @Test
+  fun `edits that start at the first shown frame still hide the track`() {
+    narrows(mp4Of(video(edits = 1900 to 2000, movieDuration = 4000).copy(firstOffset = 2000), audio()), LoneTrack.Audio)
+  }
+
   private companion object {
     const val LARGE_BOX_BYTES = 2_000_000
     const val HELD_BYTES = 64L * 1024
