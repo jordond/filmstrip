@@ -80,6 +80,8 @@ class LoneTrackSourceTest : LoneTrackCase() {
           moovLast = true,
         ),
       "sound that jumps back and forth" to alternating(),
+      "a box plain media3 seeks past in the hidden tables" to
+        mp4Of(video().copy(boxBeforeSizes = SKIPPED_BOX_BYTES), audio().copy(boxBeforeSizes = SKIPPED_BOX_BYTES)),
     )
   }
 
@@ -165,6 +167,7 @@ class LoneTrackSourceTest : LoneTrackCase() {
 
   private companion object {
     const val CHUNKS = 20
+    const val SKIPPED_BOX_BYTES = 2_000_000
     const val FILE = "file:///clip.mp4"
     const val ASSET = "file:///android_asset/clip.mp4"
     const val CONTENT = "content://provider/clip"

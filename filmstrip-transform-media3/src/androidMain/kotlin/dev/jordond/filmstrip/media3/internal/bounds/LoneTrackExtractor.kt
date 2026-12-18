@@ -138,7 +138,12 @@ internal class LoneTrackExtractor(
     to: Long,
   ): Boolean {
     if (reopensCheaply || !movie.hidden || to <= from) return false
-    return if (parsing) to == movie.pieceEnd else from >= passed && to - from <= MEDIA3_READ_AHEAD_BYTES
+    return if (parsing) {
+      to == movie.pieceEnd && movie.pieceLoaded
+    } else {
+      from >= passed &&
+        to - from <= MEDIA3_READ_AHEAD_BYTES
+    }
   }
 
   private inner class HeldTracks(

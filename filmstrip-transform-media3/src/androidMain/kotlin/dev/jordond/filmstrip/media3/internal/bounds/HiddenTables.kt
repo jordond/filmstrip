@@ -18,6 +18,8 @@ internal class HiddenTables(
 ) {
   var lengthUs: Long? = null
     private set
+  var loads = false
+    private set
   private var covered = from
   private var runs: Boolean? = null
   private var sizes: Long? = null
@@ -32,11 +34,14 @@ internal class HiddenTables(
     scratch: ParsableByteArray,
   ): Long {
     if (at < covered) return covered
-    if (at < to) covered = at + tableAt(at, input, scratch)
-    if (covered >= to) {
-      decide()
-      covered = end
+    if (at < to) {
+      covered = at + tableAt(at, input, scratch)
+      if (covered >= to) decide()
+      return covered
     }
+    decide()
+    loads = false
+    covered = end
     return covered
   }
 
@@ -45,17 +50,20 @@ internal class HiddenTables(
     input: ExtractorInput,
     scratch: ParsableByteArray,
   ): Long {
-    input.peekHead(scratch)
+    input.peekHead(scratch, Mp4Box.HEADER_SIZE)
     if (scratch.limit() < Mp4Box.HEADER_SIZE) throw KeptVisible()
     var size = scratch.readUnsignedInt()
     val type = scratch.readInt()
     if (size == Mp4Box.DEFINES_LARGE_SIZE.toLong()) {
-      if (scratch.bytesLeft() < Long.SIZE_BYTES) throw KeptVisible()
+      input.peekHead(scratch, Mp4Box.LONG_HEADER_SIZE)
+      if (scratch.limit() < Mp4Box.LONG_HEADER_SIZE) throw KeptVisible()
+      scratch.position = Mp4Box.HEADER_SIZE
       size = scratch.readLong()
     }
     val body = scratch.position
     if (size < body || size > to - at) throw KeptVisible()
-    scratch.setLimit(minOf(scratch.limit().toLong(), size).toInt())
+    loads = type in LOADED_TABLES
+    if (loads) input.peekHead(scratch, minOf(size, TABLE_HEAD_BYTES.toLong()).toInt())
     when (type) {
       Mp4Box.TYPE_stts -> runs = runs ?: scratch.startsRuns(body)
       Mp4Box.TYPE_stsz -> sizes = sizes ?: scratch.countAt(body)
@@ -113,6 +121,18 @@ private const val COUNT_AT = 8
 private const val FIRST_SAMPLE = 1L
 private const val UNREADABLE = -1L
 private const val EMPTY_EDIT = -1L
+private val LOADED_TABLES =
+  setOf(
+    Mp4Box.TYPE_stsd,
+    Mp4Box.TYPE_stts,
+    Mp4Box.TYPE_stss,
+    Mp4Box.TYPE_ctts,
+    Mp4Box.TYPE_stsc,
+    Mp4Box.TYPE_stsz,
+    Mp4Box.TYPE_stz2,
+    Mp4Box.TYPE_stco,
+    Mp4Box.TYPE_co64,
+  )
 
 private fun Long?.positive(): Boolean = this != null && this > 0
 
@@ -133,12 +153,15 @@ private fun ParsableByteArray.firstSyncAt(body: Int): Long {
   return uintAt(body + FIRST_AT) ?: UNREADABLE
 }
 
-private fun ExtractorInput.peekHead(scratch: ParsableByteArray) {
+private fun ExtractorInput.peekHead(
+  scratch: ParsableByteArray,
+  length: Int,
+) {
   var size = 0
   resetPeekPosition()
   try {
-    while (size < TABLE_HEAD_BYTES) {
-      val read = peek(scratch.data, size, TABLE_HEAD_BYTES - size)
+    while (size < length) {
+      val read = peek(scratch.data, size, length - size)
       if (read == C.RESULT_END_OF_INPUT) break
       size += read
     }
