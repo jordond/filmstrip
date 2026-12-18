@@ -1,10 +1,12 @@
 package dev.jordond.filmstrip.player.internal.thumbnail
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 
 internal class SharedLowering<K : Any, V : Any>(
@@ -25,7 +27,7 @@ internal class SharedLowering<K : Any, V : Any>(
   ): R {
     val flight = synchronized(lock) { joined(key, lower) }
     try {
-      return use(flight.result.await())
+      return use(flight.answer.await())
     } finally {
       synchronized(lock) { left(key, flight) }
     }
@@ -35,22 +37,45 @@ internal class SharedLowering<K : Any, V : Any>(
     key: K,
     lower: suspend () -> V,
   ): Flight<V> {
-    val flight =
-      flights[key] ?: Flight<V>().also { fresh ->
-        fresh.result =
-          scope.async(start = CoroutineStart.LAZY) {
-            var kept = false
-            try {
-              withTimeoutOrNull(deadline) { lower() }?.also { kept = keeps(it) } ?: late()
-            } finally {
-              if (!kept) synchronized(lock) { forget(key, fresh) }
-            }
-          }
-        flights[key] = fresh
-        fresh.result.start()
-      }
+    val flight = flights[key] ?: started(key, lower)
     idle.remove(key)
     flight.users++
+    return flight
+  }
+
+  private fun started(
+    key: K,
+    lower: suspend () -> V,
+  ): Flight<V> {
+    val flight = Flight<V>()
+    flight.work =
+      scope.launch(start = CoroutineStart.LAZY) {
+        var kept = false
+        try {
+          val value = lower()
+          kept = flight.answer.complete(value) && keeps(value)
+        } catch (cancelled: CancellationException) {
+          throw cancelled
+        } catch (
+          @Suppress("TooGenericExceptionCaught") broken: Throwable,
+        ) {
+          flight.answer.completeExceptionally(broken)
+        } finally {
+          flight.timer.cancel()
+          if (!kept) synchronized(lock) { forget(key, flight) }
+        }
+      }
+    flight.timer =
+      scope.launch(start = CoroutineStart.LAZY) {
+        delay(deadline)
+        if (flight.answer.complete(late())) {
+          synchronized(lock) { forget(key, flight) }
+          flight.work.cancel()
+        }
+      }
+    flights[key] = flight
+    flight.work.start()
+    flight.timer.start()
     return flight
   }
 
@@ -60,8 +85,9 @@ internal class SharedLowering<K : Any, V : Any>(
   ) {
     flight.users--
     if (flight.users > 0) return
-    if (!flight.result.isCompleted) {
-      flight.result.cancel()
+    if (!flight.answer.isCompleted) {
+      flight.work.cancel()
+      flight.timer.cancel()
       forget(key, flight)
       return
     }
@@ -80,7 +106,9 @@ internal class SharedLowering<K : Any, V : Any>(
   }
 
   private class Flight<V> {
-    lateinit var result: Deferred<V>
+    val answer = CompletableDeferred<V>()
+    lateinit var work: Job
+    lateinit var timer: Job
     var users = 0
   }
 }
