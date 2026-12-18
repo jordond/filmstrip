@@ -92,7 +92,13 @@ internal class LoneTrackExtractor(
     readsThroughTo = 0
     if (!rereads) {
       val shown = if (parsing && hides) MovieInput(input, movie) else input
-      val result = extractor.read(shown, seekPosition)
+      val result =
+        try {
+          extractor.read(shown, seekPosition)
+        } catch (discarded: RuntimeException) {
+          if (!rereads) throw discarded
+          Extractor.RESULT_CONTINUE
+        }
       if (!rereads) {
         if (result != Extractor.RESULT_SEEK || !readsThrough(input.position, seekPosition.position)) return result
         readsThroughTo = seekPosition.position

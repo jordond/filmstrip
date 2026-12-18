@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.media3.internal.bounds
 
 import androidx.media3.common.C
+import androidx.media3.common.util.Log
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -68,6 +70,25 @@ class LoneTrackPassThroughTest : LoneTrackCase() {
   fun `text tracks survive the read that puts the hidden track back`() {
     passes("text first", mp4Of(text(), video()), LoneTrack.Audio)
     passes("text last", mp4Of(audio(), text()), LoneTrack.Video)
+  }
+
+  @Test
+  fun `a text sample the plain extractor skips does not fail the read that puts the hidden track back`() {
+    val bytes = mp4Of(text(sampleBytes = 1), video())
+    val level = Log.getLogLevel()
+    Log.setLogLevel(Log.LOG_LEVEL_OFF)
+    try {
+      val plain = Run(bytes, null, subtitles = DefaultSubtitleParserFactory())
+      val narrowed = Run(bytes, LoneTrack.Audio, subtitles = DefaultSubtitleParserFactory())
+      plain.seekTo(0)
+      narrowed.seekTo(0)
+
+      narrowed.announced shouldBe plain.announced
+      narrowed.map.durationUs shouldBe plain.map.durationUs
+      narrowed.texts().map { it.samples } shouldBe plain.texts().map { it.samples }
+    } finally {
+      Log.setLogLevel(level)
+    }
   }
 
   @Test

@@ -88,8 +88,9 @@ internal class Run(
   private val chunk: Int = Int.MAX_VALUE,
   private val failAt: Int = -1,
   baseLayer: Boolean = false,
+  subtitles: SubtitleParser.Factory = SubtitleParser.Factory.UNSUPPORTED,
 ) {
-  private val mp4 = Mp4Extractor(SubtitleParser.Factory.UNSUPPORTED)
+  private val mp4 = Mp4Extractor(subtitles)
   private val extractor: Extractor = wrapped(lone, baseLayer)
   private val byId = sortedMapOf<Int, Recorder>()
   private val holder = PositionHolder()

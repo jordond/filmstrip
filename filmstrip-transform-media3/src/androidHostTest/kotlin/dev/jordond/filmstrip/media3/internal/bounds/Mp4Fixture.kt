@@ -29,6 +29,7 @@ internal class Mp4TrackSpec(
 
   fun sample(seed: Int): ByteArray {
     if (handler != "text") return ByteArray(sampleBytes) { (seed + it).toByte() }
+    if (sampleBytes < TEXT_LENGTH_BYTES) return ByteArray(sampleBytes)
     return byteArrayOf(0, (sampleBytes - 2).toByte()) + ByteArray(sampleBytes - 2) { ('a' + seed % 20).code.toByte() }
   }
 }
@@ -228,4 +229,5 @@ private fun box(
 }
 
 internal const val MOVIE_TIMESCALE = 1000
+private const val TEXT_LENGTH_BYTES = 2
 private const val BOX_HEADER = 8

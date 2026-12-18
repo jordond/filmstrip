@@ -139,12 +139,14 @@ internal fun audio(
   chapters = chapters,
 )
 
-internal fun text(entry: String = "tx3g") =
-  Mp4TrackSpec(
-    handler = "text",
-    samples = 4,
-    timescale = 1000,
-    sampleTicks = 500,
-    sampleBytes = 10,
-    entry = entry,
-  )
+internal fun text(
+  entry: String = "tx3g",
+  sampleBytes: Int = 10,
+) = Mp4TrackSpec(
+  handler = "text",
+  samples = 4,
+  timescale = 1000,
+  sampleTicks = 500,
+  sampleBytes = sampleBytes,
+  entry = entry,
+)
