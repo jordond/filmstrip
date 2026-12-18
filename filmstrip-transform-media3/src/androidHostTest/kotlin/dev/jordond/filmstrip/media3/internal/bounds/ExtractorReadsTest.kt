@@ -1,5 +1,8 @@
 package dev.jordond.filmstrip.media3.internal.bounds
 
+import android.content.Context
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.FileDataSource
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.inspector.MediaExtractorCompat
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
@@ -7,6 +10,9 @@ import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.maps.shouldNotBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
@@ -101,6 +107,15 @@ class ExtractorReadsTest {
 
     own.settings().shouldNotBeEmpty()
     (inspectedExtractors() as DefaultExtractorsFactory).settings() shouldBe own.settings()
+  }
+
+  @Test
+  fun `a read of one kind opens a path as a file and a uri through the context`() {
+    val context = mockk<Context>(relaxed = true).also { every { it.applicationContext } returns it }
+
+    dataSourcesFor(source, context).shouldBeInstanceOf<FileDataSource.Factory>()
+    dataSourcesFor(source, null).shouldBeInstanceOf<FileDataSource.Factory>()
+    dataSourcesFor(MediaSource.Uri("content://clips/1"), context).shouldBeInstanceOf<DefaultDataSource.Factory>()
   }
 
   private fun DefaultExtractorsFactory.settings(): Map<String, Any?> =

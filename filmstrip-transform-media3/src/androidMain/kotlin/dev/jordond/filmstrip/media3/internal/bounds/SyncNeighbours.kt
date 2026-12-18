@@ -71,7 +71,7 @@ private class HeldExtractor(
 }
 
 private fun openHeld(source: MediaSource): KeyExtractor? {
-  val extractor = extractorOf(LoneTrack.Video)
+  val extractor = extractorFor(source, LoneTrack.Video)
   var track: Int? = null
   try {
     track = if (extractor.open(source)) extractor.videoTrackIndex() else null
