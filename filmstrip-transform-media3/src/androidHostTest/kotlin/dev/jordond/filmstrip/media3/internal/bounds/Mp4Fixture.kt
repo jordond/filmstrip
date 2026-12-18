@@ -30,6 +30,9 @@ internal data class Mp4TrackSpec(
   val firstSync: Int = 1,
   val emptyChunks: Boolean = false,
   val largeTables: Boolean = false,
+  val moreEdits: List<Pair<Int, Int>> = emptyList(),
+  val zeroCountOffset: Boolean = false,
+  val emptyTimes: Boolean = false,
 ) {
   val movieTicks: Int get() = movieDuration ?: (samples.toLong() * sampleTicks * MOVIE_TIMESCALE / timescale).toInt()
   val mediaTicks: Int get() = mediaDuration ?: (samples * sampleTicks)
@@ -107,11 +110,8 @@ private fun Mp4TrackSpec.trak(
       box("edts") {
         bytes(
           box("elst") {
-            int(0)
-              .int(1)
-              .int(duration)
-              .int(mediaTime)
-              .int(0x10000)
+            int(0).int(1 + moreEdits.size)
+            (listOf(duration to mediaTime) + moreEdits).forEach { (length, time) -> int(length).int(time).int(0x10000) }
           },
         )
       }
@@ -156,10 +156,18 @@ private fun Mp4TrackSpec.tables(offsets: IntArray): ByteArray =
     bytes(
       box("stts") {
         int(0)
-        if (samples == 0) int(0) else int(1).int(samples).int(sampleTicks)
+        if (samples == 0 || emptyTimes) int(0) else int(1).int(samples).int(sampleTicks)
       },
     )
-    firstOffset?.let { offset -> bytes(box("ctts") { int(0).int(1).int(samples).int(offset) }) }
+    firstOffset?.let { offset ->
+      bytes(
+        box("ctts") {
+          int(0).int(if (zeroCountOffset) 2 else 1)
+          if (zeroCountOffset) int(0).int(0)
+          int(samples).int(offset)
+        },
+      )
+    }
     if (syncEvery > 1) {
       val syncs = (firstSync - 1 until samples step syncEvery).map { it + 1 }
       bytes(box("stss") { int(0).int(syncs.size).also { syncs.forEach(::int) } })

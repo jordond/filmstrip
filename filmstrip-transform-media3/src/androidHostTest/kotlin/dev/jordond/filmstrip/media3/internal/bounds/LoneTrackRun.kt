@@ -89,6 +89,7 @@ internal class Run(
   private val failAt: Int = -1,
   baseLayer: Boolean = false,
   subtitles: SubtitleParser.Factory = SubtitleParser.Factory.UNSUPPORTED,
+  private val knownLength: Boolean = true,
 ) {
   private val mp4 = Mp4Extractor(subtitles)
   private val extractor: Extractor = wrapped(lone, baseLayer)
@@ -204,7 +205,7 @@ internal class Run(
         }
       },
       position,
-      bytes.size.toLong(),
+      if (knownLength) bytes.size.toLong() else C.LENGTH_UNSET.toLong(),
     )
   }
 

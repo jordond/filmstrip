@@ -75,8 +75,36 @@ class LoneTrackPassThroughTest : LoneTrackCase() {
         mp4Of(video(edits = 10 to 0, movieDuration = 6000).copy(firstOffset = 3000), audio()),
       "no chunk offsets" to
         mp4Of(video(movieDuration = 6000, mediaDuration = 180_000).copy(emptyChunks = true), audio()),
+      "only empty edits" to mp4Of(video(edits = 6000 to -1, movieDuration = 6000), audio()),
+      "edits from a zero count offset" to
+        mp4Of(video(edits = 10 to 0, movieDuration = 6000).copy(firstOffset = 3000, zeroCountOffset = true), audio()),
       "edits from a frame that is not a key frame" to mp4Of(video(edits = 1500 to 0).copy(firstSync = 2), audio()),
     ).forEach { (name, bytes) -> passes(name, bytes, LoneTrack.Audio) }
+  }
+
+  @Test
+  fun `sample times with no runs fail the way the plain extractor fails`() {
+    val bytes = mp4Of(video(movieDuration = 6000, mediaDuration = 180_000).copy(emptyTimes = true), audio())
+
+    val plain = assertFailsWith<IndexOutOfBoundsException> { Run(bytes, null) }
+    assertFailsWith<IndexOutOfBoundsException> { Run(bytes, LoneTrack.Audio) }.message shouldBe plain.message
+  }
+
+  @Test
+  fun `hidden sound whose edits are all empty in length passes through`() {
+    val sound = audio(edits = 0 to 160).copy(moreEdits = listOf(0 to 160), movieDuration = 6000)
+
+    passes("zero length edits", mp4Of(video(), sound), LoneTrack.Video)
+  }
+
+  @Test
+  fun `a file of unknown length cut inside a hidden sample table fails the way the plain extractor fails`() {
+    val whole = mp4Of(video(), audio())
+    val bytes = whole.copyOf(whole.decodeToString(throwOnInvalidSequence = false).indexOf("stss") - 2)
+
+    val plain = assertFailsWith<IOException> { Run(bytes, null, knownLength = false).seekTo(0) }
+    assertFailsWith<IOException> { Run(bytes, LoneTrack.Audio, knownLength = false).seekTo(0) }::class shouldBe
+      plain::class
   }
 
   @Test
