@@ -47,8 +47,9 @@ internal fun mp4Of(
   headerLast: Boolean = false,
   largeMovie: Boolean = false,
   gapless: String? = null,
+  stored: List<Pair<Int, Int>>? = null,
 ): ByteArray {
-  val order = storedOrder(tracks)
+  val order = stored ?: storedOrder(tracks)
   val ftyp = box("ftyp") { text(brand).int(0).text(brand) }
 
   fun moov(dataAt: Int): ByteArray {

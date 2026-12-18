@@ -72,7 +72,26 @@ class LoneTrackSourceTest : LoneTrackCase() {
         mp4Of(video(samples = 90_000, sampleBytes = 3, perChunk = 30), audio(samples = 150_000, perChunk = 50)),
       "a trak of many samples last" to
         mp4Of(audio(samples = 150_000, perChunk = 50), video(samples = 90_000, sampleBytes = 3, perChunk = 30)),
+      "two sounds stored apart with the moov last" to
+        mp4Of(
+          audio(samples = 150, sampleBytes = 80_000, perChunk = 150),
+          video(samples = 90, sampleBytes = 200_000, perChunk = 90),
+          audio(samples = 150, sampleBytes = 80_000, perChunk = 150),
+          moovLast = true,
+        ),
+      "sound that jumps back and forth" to alternating(),
     )
+  }
+
+  private fun alternating(): ByteArray {
+    val frames = video(samples = 60, sampleBytes = 100_000)
+    val sound = audio(samples = 100)
+    val near =
+      (0 until frames.samples).flatMap { frame ->
+        listOf(0 to frame) + listOf(1 to frame * 2).filter { it.second < sound.samples }
+      }
+    val far = (1 until sound.samples step 2).map { 1 to it }
+    return mp4Of(frames, sound, stored = near + far)
   }
 
   private class Reading(

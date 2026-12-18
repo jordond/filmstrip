@@ -73,6 +73,7 @@ internal class LoneTrackExtractor(
   private var hides = true
   private var rereads = false
   private var readsThroughTo = 0L
+  private var passed = 0L
 
   override fun init(output: ExtractorOutput) {
     this.output = output
@@ -83,6 +84,7 @@ internal class LoneTrackExtractor(
     input: ExtractorInput,
     seekPosition: PositionHolder,
   ): Int {
+    if (!parsing) passed = maxOf(passed, input.position)
     if (readsThroughTo > input.position) {
       input.skipFully(minOf(readsThroughTo - input.position, SKIP_BYTES).toInt())
       return Extractor.RESULT_CONTINUE
@@ -109,6 +111,7 @@ internal class LoneTrackExtractor(
     timeUs: Long,
   ) {
     readsThroughTo = 0
+    passed = 0
     if (position == 0L) {
       parsing = true
       movie.clear()
@@ -125,7 +128,7 @@ internal class LoneTrackExtractor(
     to: Long,
   ): Boolean {
     if (reopensCheaply || !movie.hidden || to <= from) return false
-    return if (parsing) to == movie.hiddenEnd else to - maxOf(from, movie.hiddenEnd) <= MEDIA3_READ_AHEAD_BYTES
+    return if (parsing) to == movie.hiddenEnd else from >= passed && to - from <= MEDIA3_READ_AHEAD_BYTES
   }
 
   private inner class HeldTracks(
