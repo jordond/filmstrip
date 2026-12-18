@@ -6,6 +6,7 @@ import androidx.media3.common.DataReader
 import androidx.media3.common.Format
 import androidx.media3.common.util.ParsableByteArray
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.container.Mp4Box
 import androidx.media3.extractor.DiscardingTrackOutput
 import androidx.media3.extractor.Extractor
@@ -33,12 +34,12 @@ internal class LoneTrackExtractors(
   val extractors: ExtractorsFactory,
   private val lone: LoneTrack,
 ) : ExtractorsFactory {
-  override fun createExtractors(): Array<Extractor> = extractors.createExtractors().lone()
+  override fun createExtractors(): Array<Extractor> = extractors.createExtractors().lone(reopensCheaply = false)
 
   override fun createExtractors(
     uri: Uri,
     responseHeaders: Map<String, List<String>>,
-  ): Array<Extractor> = extractors.createExtractors(uri, responseHeaders).lone()
+  ): Array<Extractor> = extractors.createExtractors(uri, responseHeaders).lone(uri.opensAsFile())
 
   override fun setSubtitleParserFactory(subtitleParserFactory: SubtitleParser.Factory): ExtractorsFactory =
     apply { extractors.setSubtitleParserFactory(subtitleParserFactory) }
@@ -50,20 +51,28 @@ internal class LoneTrackExtractors(
   override fun setParseHagcMetadata(parseHagcMetadata: Boolean): ExtractorsFactory =
     apply { extractors.setParseHagcMetadata(parseHagcMetadata) }
 
-  private fun Array<Extractor>.lone(): Array<Extractor> =
-    map { if (it is Mp4Extractor) LoneTrackExtractor(it, lone) else it }.toTypedArray()
+  private fun Array<Extractor>.lone(reopensCheaply: Boolean): Array<Extractor> =
+    map { if (it is Mp4Extractor) LoneTrackExtractor(it, lone, reopensCheaply) else it }.toTypedArray()
+
+  private fun Uri.opensAsFile(): Boolean = Util.isLocalFileUri(this) && path?.startsWith(ASSET_PATH) != true
+
+  private companion object {
+    const val ASSET_PATH = "/android_asset/"
+  }
 }
 
 @UnstableApi
 internal class LoneTrackExtractor(
   private val extractor: Mp4Extractor,
   private val lone: LoneTrack,
+  private val reopensCheaply: Boolean,
 ) : Extractor by extractor {
   private lateinit var output: ExtractorOutput
   private val movie = MovieBoxes(lone.hiddenHandler)
   private var parsing = true
   private var hides = true
   private var rereads = false
+  private var readsThroughTo = 0L
 
   override fun init(output: ExtractorOutput) {
     this.output = output
@@ -74,10 +83,19 @@ internal class LoneTrackExtractor(
     input: ExtractorInput,
     seekPosition: PositionHolder,
   ): Int {
+    if (readsThroughTo > input.position) {
+      input.skipFully(minOf(readsThroughTo - input.position, SKIP_BYTES).toInt())
+      return Extractor.RESULT_CONTINUE
+    }
+    readsThroughTo = 0
     if (!rereads) {
       val shown = if (parsing && hides) MovieInput(input, movie) else input
       val result = extractor.read(shown, seekPosition)
-      if (!rereads) return result
+      if (!rereads) {
+        if (result != Extractor.RESULT_SEEK || !readsThrough(input.position, seekPosition.position)) return result
+        readsThroughTo = seekPosition.position
+        return Extractor.RESULT_CONTINUE
+      }
     }
     rereads = false
     extractor.init(HeldTracks(output))
@@ -90,6 +108,7 @@ internal class LoneTrackExtractor(
     position: Long,
     timeUs: Long,
   ) {
+    readsThroughTo = 0
     if (position == 0L) {
       parsing = true
       movie.clear()
@@ -100,6 +119,14 @@ internal class LoneTrackExtractor(
   override fun getSniffFailureDetails(): List<SniffFailure> = extractor.sniffFailureDetails
 
   override fun getUnderlyingImplementation(): Extractor = extractor.underlyingImplementation
+
+  private fun readsThrough(
+    from: Long,
+    to: Long,
+  ): Boolean {
+    if (reopensCheaply || !movie.hidden || to <= from) return false
+    return if (parsing) to == movie.hiddenEnd else to - maxOf(from, movie.hiddenEnd) <= MEDIA3_READ_AHEAD_BYTES
+  }
 
   private inner class HeldTracks(
     private val output: ExtractorOutput,
@@ -130,6 +157,9 @@ internal class LoneTrackExtractor(
     }
   }
 }
+
+private const val SKIP_BYTES = 64L * 1024
+private const val MEDIA3_READ_AHEAD_BYTES = 10L * 1024 * 1024
 
 @UnstableApi
 private class MovieInput(
