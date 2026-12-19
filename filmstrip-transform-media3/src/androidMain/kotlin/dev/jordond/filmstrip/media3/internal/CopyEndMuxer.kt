@@ -57,8 +57,8 @@ internal class CopyEndMuxerFactory(
     private var video: Int? = null
     private var audio: Int? = null
     private var audioUnit: Long? = null
-    private val videoTimes = mutableListOf<Long>()
-    private val audioTimes = mutableListOf<Long>()
+    private val videoTimes = LatestTimes()
+    private val audioTimes = LatestTimes()
 
     private val priming = mutableListOf<Pair<ByteBuffer, BufferInfo>>()
     private var heard = false
@@ -82,10 +82,10 @@ internal class CopyEndMuxerFactory(
       check(!closed) { "CopyEndMuxer is closed." }
       when (trackId) {
         video -> {
-          videoTimes += bufferInfo.presentationTimeUs
+          videoTimes.add(bufferInfo.presentationTimeUs)
         }
         audio -> {
-          audioTimes += bufferInfo.presentationTimeUs
+          audioTimes.add(bufferInfo.presentationTimeUs)
           if (end == CopyEnd.Mp4 && !heard && bufferInfo.presentationTimeUs < 0) {
             priming += byteBuffer.copied() to bufferInfo
             return
@@ -104,12 +104,14 @@ internal class CopyEndMuxerFactory(
       if (closed) return
       closed = true
       try {
-        if (end == CopyEnd.Webm) webmEnd = media3WebmEndReport(plannedEnd, videoTimes)
+        if (end == CopyEnd.Webm) webmEnd = media3WebmEndReport(plannedEnd, videoTimes.toList())
         if (end == CopyEnd.Mp4) {
-          video?.let { track -> gridEnd?.let { copiedVideoEndOf(videoTimes, it) }?.let { endTrack(track, it) } }
+          video?.let { track ->
+            gridEnd?.let { copiedVideoEndOf(videoTimes.toList(), it) }?.let { endTrack(track, it) }
+          }
         }
         audio?.let { track ->
-          when (val audioEnd = copiedAudioEndOf(audioTimes, audioUnit)) {
+          when (val audioEnd = copiedAudioEndOf(audioTimes.toList(), audioUnit)) {
             is CopiedAudioEnd.At -> if (end == CopyEnd.Mp4) endTrack(track, audioEnd.time)
             CopiedAudioEnd.Silent -> leftAudioOut = true
             CopiedAudioEnd.Unstamped -> Unit
