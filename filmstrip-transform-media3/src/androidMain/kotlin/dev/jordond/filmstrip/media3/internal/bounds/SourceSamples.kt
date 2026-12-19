@@ -10,6 +10,8 @@ import dev.jordond.filmstrip.color.EBU_PRIMARIES
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.internal.AndroidScratch
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.media3.internal.DurationList
+import dev.jordond.filmstrip.media3.internal.LongArrayBuilder
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.File
@@ -20,28 +22,32 @@ internal suspend fun frameBoundsOf(
   source: MediaSource,
   start: Duration,
   end: Duration,
-): FrameBounds? =
+): WindowRead? =
   source.readExtractor {
-    val track = videoTrackIndex() ?: return@readExtractor null
+    val track = videoTrackIndex() ?: return@readExtractor WindowRead(null)
     val trackEnd = getTrackFormat(track).durationUs()
     selectTrack(track)
 
     val cut = end.inWholeMicroseconds
     seekTo(start.inWholeMicroseconds, MediaExtractorCompat.SEEK_TO_PREVIOUS_SYNC)
-    val read = mutableListOf<Long>()
+    val read = LongArrayBuilder()
     val stoppedOn =
       walkUntilSecondSyncFrom(cut) {
         currentCoroutineContext().ensureActive()
-        read += it
+        read.add(it)
       }
-    val samples = read.distinct().sorted()
-    val last = samples.lastOrNull() ?: return@readExtractor null
+    val samples = read.build().sortDistinctInPlace()
+    val last = samples.lastOrNull() ?: return@readExtractor WindowRead(null)
     val interval = samples.getOrNull(samples.lastIndex - 1)?.let { last - it }
     val shownUntil =
       listOfNotNull(stoppedOn, trackEnd, interval?.let { last + it }).firstOrNull { it > last }
-        ?: return@readExtractor null
-    FrameBounds(samples.map { it.microseconds }, shownUntil.microseconds)
+        ?: return@readExtractor WindowRead(null)
+    WindowRead(FrameBounds(DurationList(samples), shownUntil.microseconds))
   }
+
+internal class WindowRead(
+  val bounds: FrameBounds?,
+)
 
 internal suspend fun audioPrerollStartOf(
   source: MediaSource,
@@ -98,6 +104,16 @@ private inline fun MediaExtractorCompat.walkUntilSecondSyncFrom(
     if (!advance()) return null
   }
   return null
+}
+
+internal fun LongArray.sortDistinctInPlace(): LongArray {
+  if (isEmpty()) return this
+  sort()
+  var kept = 1
+  for (index in 1..lastIndex) {
+    if (this[index] != this[kept - 1]) this[kept++] = this[index]
+  }
+  return copyOf(kept)
 }
 
 private fun MediaFormat.durationUs(): Long? =

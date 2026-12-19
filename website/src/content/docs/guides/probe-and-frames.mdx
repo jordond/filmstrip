@@ -76,6 +76,11 @@ close it.
 Leave `heightPx` null to render at the composition's own output height. A height at or above that height renders at that
 height too, since a frame is never scaled up. Zero or less fails with `InvalidComposition`.
 
+On Android a frame can fail with `TimedOut` when the composition isn't lowered for it within 60 seconds, such as
+when a very long clip's samples are still being read. The request is stopped and a later one lowers again. When the
+composition can't be lowered for reading a frame back, the frame fails with the error the lowering gave rather than
+saying the timeline draws nothing there.
+
 For one source with no edit, pass the source directly.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/ProbeAndFrames.kt" region="frame-source" />

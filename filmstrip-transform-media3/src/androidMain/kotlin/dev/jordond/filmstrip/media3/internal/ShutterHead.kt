@@ -127,8 +127,8 @@ internal fun ResolvedClip.shutterHead(
   val frames =
     Media3HandedFrames(
       startUs = startsAt.inWholeMicroseconds,
-      writtenUs = shown.shown.map { (written, _) -> written },
-      times = shown.shown.map { (_, position) -> shown.opens + position.microseconds },
+      writtenUs = shown.writtenUs,
+      times = DurationList(shown.positionsUs.packed(), shown.opens),
       clipStart = start,
       toleranceUs = toleranceUs,
       singleInputHiddenFrames = SINGLE_INPUT_HIDDEN_FRAMES.takeIf { hidden != null },

@@ -6,7 +6,6 @@ import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import kotlin.math.ceil
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.microseconds
 
 internal sealed class ClipPace(
   val steps: SpeedSteps,
@@ -15,17 +14,22 @@ internal sealed class ClipPace(
   decodedUs: Long,
   lengthUs: Long,
 ) : SpeedProvider {
-  private val starts = inputsUs.toLongArray()
-  private val speeds = FloatArray(starts.size)
+  private val starts: LongArray
+  private val speeds: FloatArray
 
   init {
+    val laid = inputsUs.packed()
+    val each = FloatArray(laid.size)
     var played = 0.0
-    starts.indices.forEach { index ->
-      val input = (starts.getOrNull(index + 1) ?: decodedUs) - starts[index]
+    laid.indices.forEach { index ->
+      val input = (laid.getOrNull(index + 1) ?: decodedUs) - laid[index]
       val output = outputsUs.getOrNull(index + 1) ?: lengthUs
-      speeds[index] = speedFor(input, output - played)
-      played += input / speeds[index].toDouble()
+      each[index] = speedFor(input, output - played)
+      played += input / each[index].toDouble()
     }
+    val changes = each.changes()
+    starts = if (changes.size == laid.size) laid else LongArray(changes.size) { laid[changes[it]] }
+    speeds = if (changes.size == each.size) each else FloatArray(changes.size) { each[changes[it]] }
   }
 
   override fun getSpeed(timeUs: Long): Float = speeds[stretchAt(timeUs)]
@@ -58,8 +62,17 @@ internal class SlotPace(
   val frames: ShownFrames,
   steps: SpeedSteps,
 ) : ClipPace(steps, frames.inputsUs, frames.outputsUs, frames.decodedUs, frames.lengthUs) {
-  val shown: List<Pair<Duration, Duration>>
-    get() = frames.shown.map { (written, position) -> written.microseconds to position.microseconds }
+  val shown: List<Pair<Duration, Duration>> by lazy {
+    DurationPairs(frames.writtenUs.packed(), frames.positionsUs.packed())
+  }
+}
+
+private fun FloatArray.changes(): IntArray {
+  fun changesAt(index: Int) = index == 0 || this[index] != this[index - 1]
+  val changes = IntArray(indices.count(::changesAt))
+  var at = 0
+  indices.forEach { if (changesAt(it)) changes[at++] = it }
+  return changes
 }
 
 internal val UNIT_SPEED_STEPS: SpeedSteps = steadySpeedSteps(1.0, Duration.ZERO)
