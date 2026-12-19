@@ -23,7 +23,7 @@ internal suspend fun frameBoundsOf(
   start: Duration,
   end: Duration,
 ): WindowRead? =
-  source.readExtractor {
+  source.readExtractor(LoneTrack.Video) {
     val track = videoTrackIndex() ?: return@readExtractor WindowRead(null)
     val trackEnd = getTrackFormat(track).durationUs()
     selectTrack(track)
@@ -54,7 +54,7 @@ internal suspend fun audioPrerollStartOf(
   start: Duration,
   audioOrdinal: Int,
 ): AudioPreroll? =
-  source.readExtractor {
+  source.readExtractor(LoneTrack.Audio) {
     val track = audioTrackIndex(audioOrdinal) ?: return@readExtractor null
     val delay = getTrackFormat(track).encoderDelay()
     selectTrack(track)

@@ -25,13 +25,15 @@ import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.encoder.carriesVpcC
 import dev.jordond.filmstrip.media3.internal.encoder.vp9CodecPrivateOf
 import dev.jordond.filmstrip.media3.internal.encoder.vp9MatroskaPrivateOf
-import dev.jordond.filmstrip.media3.internal.preview.playerFactory
+import dev.jordond.filmstrip.media3.internal.preview.copyFactory
+import dev.jordond.filmstrip.media3.internal.preview.exportFactory
 import dev.jordond.filmstrip.media3.internal.still.StillBitmapLoader
 import dev.jordond.filmstrip.media3.internal.still.StillLimits
 
 internal data class ChosenTracks(
   val audioOrdinal: Int?,
   val track: Int,
+  val lone: LoneTrack?,
 )
 
 internal val MediaItem.isStill: Boolean
@@ -75,7 +77,7 @@ internal class ChosenTrackAssetLoaderFactory(
     val chosen =
       editedMediaItem.mediaItem.chosenTracks
         ?: return fallback.createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
-    val sources = if (copy == null) playerFactory(context, null) else null
+    val sources = if (copy == null) exportFactory(context, chosen.lone) else copyFactory(context, chosen.lone)
     return ExoPlayerAssetLoader
       .Factory(context, decoders, Clock.DEFAULT, sources, { ChosenTrackSelector(it, chosen) }, null, null)
       .createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
