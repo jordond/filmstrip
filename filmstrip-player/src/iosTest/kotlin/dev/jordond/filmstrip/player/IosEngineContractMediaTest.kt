@@ -36,19 +36,6 @@ class IosEngineContractMediaTest : PlayerEngineContractTest() {
     pumpMainRunLoopDuringContracts()
   }
 
-  @Test
-  @IgnoreOnSimulator
-  override fun aSurfaceReadingAPausedPlayerGetsTheFirstFrameThenAParameterEdit() =
-    super.aSurfaceReadingAPausedPlayerGetsTheFirstFrameThenAParameterEdit()
-
-  @Test
-  @IgnoreOnSimulator
-  override fun aPlayingShuttleEndsPlayingFromTheFrameShowing() = super.aPlayingShuttleEndsPlayingFromTheFrameShowing()
-
-  @Test
-  @IgnoreOnSimulator
-  override fun aFrameReadBackAtAPositionIsOfTheSlotItNames() = super.aFrameReadBackAtAPositionIsOfTheSlotItNames()
-
   override fun createEngine(scope: CoroutineScope): EngineUnderTest =
     AppleEngineUnderTest(scope) { engine, occasion -> postInterruption(engine, occasion) }
 
