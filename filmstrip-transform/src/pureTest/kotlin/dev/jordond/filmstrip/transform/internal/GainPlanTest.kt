@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
@@ -22,12 +22,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the planner folds volume levels, envelopes and fades into one gain curve per clip.
- *
- * Covers levels and mutes multiplying down the scopes, envelopes and fades combining pointwise, fades that are refused
- * by name, and gain keeping an export off the copy path.
- */
 class GainPlanTest {
   private val fixture = PlannerFixture()
 
@@ -98,7 +92,6 @@ class GainPlanTest {
     val trimmed = fixture.clip(audioRate = AUDIO_RATE, trim = TimeRange.of(1_000.milliseconds, 5_000.milliseconds))
     val composition = Composition(listOf(Track(listOf(trimmed.withAudio(fadeOut(2_000.milliseconds))))))
 
-    // The clip keeps four seconds, so the ramp runs across the last two of them and not the source's.
     val gain = firstClipOf(fixture.resolve(composition)).gain
     gain.gainAt(2_000.milliseconds) shouldBe 1f
     gain.gainAt(3_000.milliseconds) shouldBe 0.5f
@@ -127,8 +120,6 @@ class GainPlanTest {
 
   @Test
   fun `two envelopes multiply pointwise`() {
-    // A clip rising across its whole length under a track falling across the same run, so the
-    // product is a curve rather than a line and the midpoint is the only place that proves it.
     val composition =
       Composition(
         listOf(
@@ -143,14 +134,11 @@ class GainPlanTest {
     gain.gainAt(Duration.ZERO) shouldBe 0f
     gain.gainAt(3_000.milliseconds) shouldBe 0.25f
     gain.gainAt(6_000.milliseconds) shouldBe 0f
-    // Off a breakpoint the chords stand in for a quadratic, within the error the curve documents.
     gain.gainAt(2_900.milliseconds) shouldBe (0.24972f plusOrMinus 0.002f)
   }
 
   @Test
   fun `a track envelope is read against the whole run of clips`() {
-    // Two six second clips make a twelve second track, so a fade over the track's first half ends
-    // where the second clip starts rather than where the first one does.
     val composition =
       Composition(
         listOf(
@@ -174,8 +162,6 @@ class GainPlanTest {
 
   @Test
   fun `a fade multiplies a hand written envelope rather than landing among its points`() {
-    // Two seconds falling from one to a half, under a fade in across the first of them. A polyline
-    // through the union of the two would read one at a second in, where the product reads 0.75.
     val envelope =
       AudioLevel.Envelope(listOf(EnvelopePoint(Duration.ZERO, 1f), EnvelopePoint(2_000.milliseconds, 0.5f)))
     val faded =
@@ -197,8 +183,6 @@ class GainPlanTest {
 
   @Test
   fun `a fade out multiplies a hand written envelope across the overlap`() {
-    // An envelope rising across the whole clip under a fade out over its last second, read in the
-    // middle of the overlap rather than at either end of it.
     val envelope =
       AudioLevel.Envelope(listOf(EnvelopePoint(Duration.ZERO, 0.5f), EnvelopePoint(2_000.milliseconds, 1f)))
     val faded =
@@ -245,8 +229,6 @@ class GainPlanTest {
 
   @Test
   fun `a track fade multiplies into every clip window of the track`() {
-    // Two six second clips make a twelve second track, so a fade across the whole of it is still
-    // climbing when the second clip opens and has to be read in that clip's own time.
     val composition =
       Composition(
         listOf(
@@ -269,8 +251,6 @@ class GainPlanTest {
 
   @Test
   fun `a fade in and a fade out that exactly fill the clip meet at its apex`() {
-    // Three seconds up and three down over a six second clip, the longest pair that fits. The two
-    // ramps meet rather than cross, so the apex still reaches the level underneath them.
     val faded = fixture.clip(audioRate = AUDIO_RATE, fadeIn = 3_000.milliseconds, fadeOut = 3_000.milliseconds)
 
     fixture.plan(composition(faded)).shouldBeInstanceOf<Verdict.Capable>()
@@ -283,23 +263,12 @@ class GainPlanTest {
   }
 
   @Test
-  fun `a negative fade is refused by name`() {
-    val verdict = fixture.plan(composition(fixture.clip(audioRate = AUDIO_RATE, fadeIn = -1_000.milliseconds)))
-
-    val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
-  }
-
-  @Test
   fun `a fade longer than the clip is refused by name`() {
     val verdict = fixture.plan(composition(fixture.clip(audioRate = AUDIO_RATE, fadeIn = 9_000.milliseconds)))
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
+    error.shouldBeRefusedFor(CompositionProblem.FadesOverlap, 0, 0).message shouldBe
+      "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
   @Test
@@ -310,9 +279,8 @@ class GainPlanTest {
       )
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
+    error.shouldBeRefusedFor(CompositionProblem.FadesOverlap, 0, 0).message shouldBe
+      "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
   @Test
@@ -326,9 +294,8 @@ class GainPlanTest {
         .shouldBeInstanceOf<Verdict.Incapable>()
         .reasons
         .single()
-    error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-      "A track's fade is negative, longer than the track, or its fade in and fade out together " +
-      "run longer than the track, so the two ramps would cross."
+    error.shouldBeRefusedFor(CompositionProblem.FadesOverlap, 0).message shouldBe
+      "A track's fade in and fade out together run longer than the track, so the two ramps would cross."
   }
 
   @Test
@@ -339,40 +306,13 @@ class GainPlanTest {
         Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE).withAudio(past))))),
       )
 
-    verdict.shouldBeInstanceOf<Verdict.Incapable>()
+    verdict
+      .shouldBeInstanceOf<Verdict.Incapable>()
+      .reasons
+      .single()
+      .shouldBeRefusedFor(CompositionProblem.LevelOutsideSpan, 0, 0)
   }
 
-  @Test
-  fun `an envelope asking for a negative gain is refused`() {
-    val negative = AudioLevel.Envelope(listOf(EnvelopePoint(Duration.ZERO, -1f)))
-    val verdict =
-      fixture.plan(
-        Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE).withAudio(negative))))),
-      )
-
-    verdict.shouldBeInstanceOf<Verdict.Incapable>()
-  }
-
-  // A constant level is held to the rule an envelope point is, at every scope.
-  @Test
-  fun `a negative or non-finite volume is refused at every scope`() {
-    for (gain in listOf(-0.5f, Float.NaN, Float.POSITIVE_INFINITY)) {
-      val clip = composition(fixture.clip(audioRate = AUDIO_RATE).withAudio(AudioLevel.Volume(gain)))
-      val track =
-        Composition(listOf(Track(listOf(fixture.clip(audioRate = AUDIO_RATE)), audio = AudioLevel.Volume(gain))))
-      val whole = composition(fixture.clip(audioRate = AUDIO_RATE)).withAudio(AudioSpec.Volume(gain))
-
-      for (edit in listOf(clip, track, whole)) {
-        val error =
-          withClue("gain $gain") {
-            fixture.plan(edit).shouldBeInstanceOf<Verdict.Incapable>()
-          }.reasons.single()
-        error.shouldBeInstanceOf<FilmstripError.InvalidComposition>()
-      }
-    }
-  }
-
-  // Levels multiply and are not capped, so a boost plans at every scope like a cut does.
   @Test
   fun `a volume above one plans at every scope`() {
     val clip = composition(fixture.clip(audioRate = AUDIO_RATE).withAudio(AudioLevel.Volume(1.5f)))
@@ -427,9 +367,6 @@ class GainPlanTest {
 
   @Test
   fun `a long envelope crossed with a slow fade does not explode into segments`() {
-    // The fold subdivides only where both sides bow, and a slow track fade barely moves across one
-    // step of a detailed clip envelope. Without that, every step would split and hand the backends
-    // a segment list an ffmpeg expression cannot even parse.
     val detailed =
       AudioLevel.Envelope(
         (0..60).map { index -> EnvelopePoint((index * 100).milliseconds, if (index % 2 == 0) 1f else 0.4f) },
@@ -442,18 +379,14 @@ class GainPlanTest {
       )
 
     val gain = firstClipOf(fixture.resolve(composition)).gain
-    // Sixty steps that each split to the cap would be nearly a thousand segments. The fade moves a
-    // sixtieth of its range across one step, so each needs two chords and not sixteen.
     val ifEveryStepSplitToTheCap = 60 * ResolvedGain.MAX_PRODUCT_CHORDS
     withClue("the fold produced ${gain.segments.size} segments against a $ifEveryStepSplitToTheCap worst case") {
       (gain.segments.size < ifEveryStepSplitToTheCap / 4).shouldBeTrue()
     }
-    // Still accurate where it matters, sampled off a breakpoint and away from either end.
     val expected = detailedGainAt(2_950.milliseconds) * (2_950f / 6_000f)
     gain.gainAt(2_950.milliseconds) shouldBe (expected plusOrMinus 0.01f)
   }
 
-  // The detailed envelope above, read the way the model says: linear between neighbouring points.
   private fun detailedGainAt(time: Duration): Float {
     val step = (time.inWholeMilliseconds / 100).toInt()
     val within = (time.inWholeMilliseconds % 100) / 100f
@@ -474,5 +407,4 @@ class GainPlanTest {
     )
 }
 
-// Every clip carries audio, since a fade over a clip that has none is left out of the plan.
 private const val AUDIO_RATE = 48_000

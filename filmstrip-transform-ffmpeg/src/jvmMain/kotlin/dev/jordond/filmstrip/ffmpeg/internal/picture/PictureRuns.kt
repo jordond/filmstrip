@@ -5,49 +5,25 @@ import dev.jordond.filmstrip.picture.heif.HeifCodedImage
 import java.io.OutputStream
 import java.util.IdentityHashMap
 
-/**
- * Coded images that share one decoder configuration, framed as one elementary stream ffmpeg reads with `-f [format]`
- * and decodes to one frame an image, in order.
- *
- * The stream is never held whole. [writeTo] writes [header] and then each image's [framed] writer, which writes
- * straight out of the image's own arrays, and an image named more than once shares one writer.
- *
- * @property format The name of the ffmpeg demuxer that reads the stream.
- */
 internal class PictureRun(
   val format: String,
   private val header: (OutputStream) -> Unit,
   private val framed: List<(OutputStream) -> Unit>,
 ) {
-  /**
-   * How many images the stream holds.
-   */
   val images: Int get() = framed.size
 
-  /**
-   * Writes the stream to [out], part by part.
-   */
   fun writeTo(out: OutputStream) {
     header(out)
     for (image in framed) image(out)
   }
 }
 
-/**
- * The [length] bytes of [bytes] from [offset], one part of a [PictureRun]'s stream.
- */
 internal class Span(
   val bytes: ByteArray,
   val offset: Int = 0,
   val length: Int = bytes.size - offset,
 )
 
-/**
- * [images] split into runs of the same codec and configuration, in order, each framed by [pictureRun], or null when
- * one of them does not frame.
- *
- * A change of codec or configuration starts a new run, so a run never needs a decoder set up twice.
- */
 internal fun pictureRuns(images: List<HeifCodedImage>): List<PictureRun>? {
   val runs = mutableListOf<MutableList<HeifCodedImage>>()
   for (image in images) {
@@ -61,17 +37,6 @@ internal fun pictureRuns(images: List<HeifCodedImage>): List<PictureRun>? {
   return runs.map { pictureRun(it) ?: return null }
 }
 
-/**
- * [images], which share the first one's codec and configuration, framed as one elementary stream, or null when a
- * configuration or sample does not parse.
- *
- * HEVC is written as Annex B: every parameter set the `hvcC` arrays hold, then each sample's length prefixed NAL units,
- * each behind a four byte start code. AV1 is written as a low overhead OBU stream: each image is a temporal unit of a
- * temporal delimiter, the `av1C` configOBUs and the sample's OBUs, and a last OBU that runs to the end of its sample
- * without a size field is written with one, since the stream has no sample to end it. JPEG images are written one
- * after another. Each distinct image is checked once, however many times [images] holds it, and the parts it is
- * written from are walked again as it is written rather than held.
- */
 internal fun pictureRun(images: List<HeifCodedImage>): PictureRun? {
   val first = images.first()
   val header: (OutputStream) -> Unit
@@ -112,7 +77,6 @@ internal fun pictureRun(images: List<HeifCodedImage>): PictureRun? {
   return PictureRun(format, header, framed)
 }
 
-// Where the parts of a stream go as it is walked, kept to plain ints so a walk boxes nothing.
 private fun interface Parts {
   fun part(
     bytes: ByteArray,
@@ -121,7 +85,6 @@ private fun interface Parts {
   )
 
   companion object {
-    // Parts only checked, never written.
     val UNWRITTEN = Parts { _, _, _ -> }
   }
 }
@@ -129,8 +92,6 @@ private fun interface Parts {
 private fun spansWriter(spans: List<Span>): (OutputStream) -> Unit =
   { out -> for (span in spans) out.write(span.bytes, span.offset, span.length) }
 
-// Hands each parameter set [hvcc] lists to [each] behind a start code, giving back how wide its samples' NAL lengths
-// are, or null when it does not parse.
 private fun hevcParameterSets(
   hvcc: ByteArray,
   each: Parts,
@@ -156,8 +117,6 @@ private fun hevcParameterSets(
   return lengthBytes
 }
 
-// Hands each NAL unit of [sample], length prefixed by [lengthBytes] bytes, to [each] behind a start code, false when
-// one runs past the sample's end.
 private fun hevcUnits(
   sample: ByteArray,
   lengthBytes: Int,
@@ -176,8 +135,6 @@ private fun hevcUnits(
   return true
 }
 
-// The OBUs of [bytes] from [from], or null when one runs past the end. A last OBU with no size field, which runs to the
-// end, is written with its header marked as sized and its size behind it.
 private fun av1Units(
   bytes: ByteArray,
   from: Int,
@@ -207,7 +164,6 @@ private fun av1Units(
   return listOf(Span(bytes, from))
 }
 
-// [value] as the fewest leb128 bytes that hold it.
 private fun leb128(value: Int): ByteArray {
   val bytes = mutableListOf<Byte>()
   var left = value
@@ -219,7 +175,6 @@ private fun leb128(value: Int): ByteArray {
   return bytes.toByteArray()
 }
 
-// The big-endian number of [bytes] bytes at [at], negative when four bytes pass an Int.
 private fun ByteArray.unsigned(
   at: Int,
   bytes: Int,
@@ -235,17 +190,14 @@ private const val HEVC_FORMAT = "hevc"
 private const val AV1_FORMAT = "obu"
 private const val JPEG_FORMAT = "mjpeg"
 
-// Where lengthSizeMinusOne and numOfArrays sit in an hvcC record, and each array's type and count ahead of its units.
 private const val HVCC_LENGTH_SIZE = 21
 private const val HVCC_ARRAY_COUNT = 22
 private const val ARRAY_HEADER = 3
 private const val LENGTH_SIZE_MASK = 3
 private const val UNUSED_LENGTH_BYTES = 3
 
-// The av1C fields ahead of its configOBUs.
 private const val AV1C_FIELDS = 4
 
-// The bits of an OBU header byte, and how leb128 spends each byte, seven bits of value and one that says more follow.
 private const val OBU_FORBIDDEN_BIT = 0x80
 private const val OBU_EXTENSION_FLAG = 0x04
 private const val OBU_SIZE_FLAG = 0x02

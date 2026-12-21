@@ -80,7 +80,6 @@ private fun linearUp(
   return DoubleArray(size) { x -> line.linearAt((x + 0.5) / share - 0.5) }
 }
 
-// Read linearly at [at], counted in pixels from the centre of the first, and held at both ends.
 private fun DoubleArray.linearAt(at: Double): Double {
   val left = floor(at)
   val t = at - left

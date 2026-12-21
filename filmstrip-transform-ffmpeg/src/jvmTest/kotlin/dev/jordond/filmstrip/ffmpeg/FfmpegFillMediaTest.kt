@@ -46,17 +46,9 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports with a fill in the bars a taller frame leaves, read back from the written file.
- *
- * Covers solid and blurred fills, an authored fill color, and composition overlays drawn over a bar or a gap.
- */
 class FfmpegFillMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // Portrait-cropping a landscape source with Fit.Contain leaves it far short of the output
-  // height, so the bars land top and bottom, wide enough that a sample near either edge sits well
-  // clear of the frame's own pixels.
   @Test
   fun `writes a solid fill into the bars a taller frame leaves`() =
     runTest(timeout = TIMEOUT) {
@@ -65,7 +57,7 @@ class FfmpegFillMediaTest {
       val output = File.createTempFile("filmstrip-fill-solid", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath))
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath))
           effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
           fill(Fill.Solid(RED))
         }
@@ -80,7 +72,7 @@ class FfmpegFillMediaTest {
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -93,10 +85,6 @@ class FfmpegFillMediaTest {
       output.delete()
     }
 
-  // A composition-scope grade must not reach a bar it was not given a color for. Comparing the
-  // dimmed export's bars against undimmed red, rather than only asserting reddish, is what
-  // separates "the fill is untouched" from "nothing ran at all". The centre comparison is the
-  // other half, proving the brightness did run somewhere.
   @Test
   fun `a composition brightness leaves a solid fill's bars untouched`() =
     runTest(timeout = TIMEOUT) {
@@ -120,8 +108,6 @@ class FfmpegFillMediaTest {
       }
     }
 
-  // A brightness under the fill holds the fill back until after the join, so the lead and the concat both run ahead
-  // of the flatten that paints it.
   @Test
   fun `a fill held back for a brightness writes every slot of joined clips after a gap`() =
     runTest(timeout = TIMEOUT) {
@@ -131,8 +117,8 @@ class FfmpegFillMediaTest {
       val composition =
         compositionOf {
           track {
-            repeat(2) { clip(MediaSource.of(fixture.landscape.absolutePath)) }
-            startAt(GAP_LEAD)
+            repeat(2) { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
+            start(GAP_LEAD)
           }
           effects {
             crop(AspectRatio.Portrait, fit = Fit.Contain)
@@ -148,7 +134,7 @@ class FfmpegFillMediaTest {
         }
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -160,8 +146,6 @@ class FfmpegFillMediaTest {
       assertOnTheGrid(frames, outputSlotOf(plan.duration, rate), rate, "two joined clips after a gap")
     }
 
-  // Read as whole ticks of the stream's own time base rather than as ffprobe's rounded seconds, so a frame stamped a
-  // tick off its slot fails.
   @Test
   fun `a fill painted straight in writes every pts of joined clips after a gap exactly on the grid`() =
     runTest(timeout = TIMEOUT) {
@@ -171,8 +155,8 @@ class FfmpegFillMediaTest {
       val composition =
         compositionOf {
           track {
-            repeat(2) { clip(MediaSource.of(fixture.landscape.absolutePath)) }
-            startAt(GAP_LEAD)
+            repeat(2) { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
+            start(GAP_LEAD)
           }
           effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
           fill(Fill.Solid(RED))
@@ -188,15 +172,12 @@ class FfmpegFillMediaTest {
         ticks.size shouldBe outputSlotOf(plan.duration, rate).toInt()
         ticks.forEachIndexed { slot, tick ->
           withClue("frame $slot is stamped at tick $tick") {
-            (tick * numerator * rate == slot * denominator).shouldBeTrue()
+            (tick * numerator * rate.numerator == slot * denominator * rate.denominator).shouldBeTrue()
           }
         }
       }
     }
 
-  // The three points this test reads back: two bars far enough from the clip's own pixels to read
-  // the fill cleanly, and the centre the clip itself draws. The centre is a square's mean, since the
-  // fixture's seeded noise moves any one pixel further than the drift the ratio is held to.
   private class FillSample(
     val top: Triple<Int, Int, Int>,
     val bottom: Triple<Int, Int, Int>,
@@ -211,7 +192,7 @@ class FfmpegFillMediaTest {
     val output = File.createTempFile("filmstrip-fill-solid-brightness-$factor", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        clip(MediaSource.of(fixture.landscape.absolutePath))
+        clip(MediaSource.ofPath(fixture.landscape.absolutePath))
         effects {
           crop(AspectRatio.Portrait, fit = Fit.Contain)
           if (factor != 1f) brightness(factor)
@@ -229,7 +210,7 @@ class FfmpegFillMediaTest {
 
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -250,8 +231,6 @@ class FfmpegFillMediaTest {
     ).also { output.delete() }
   }
 
-  // A blurred fill is not asserted pixel for pixel, just that the bars carry the frame's own
-  // detail rather than the flat color a solid fill would leave.
   @Test
   fun `writes a blurred fill into the bars, not a flat color`() =
     runTest(timeout = TIMEOUT) {
@@ -260,20 +239,18 @@ class FfmpegFillMediaTest {
       val output = File.createTempFile("filmstrip-fill-blur", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath))
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath))
           effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
           fill(Fill.Blur)
         }
 
       val verdict = fixture.filmstrip.plan(composition, ExportSpec())
-      // Skip rather than fail on a build with no gblur, the same way the VP9 and ALAC tests skip
-      // rather than fail on a build with no encoder for them.
       if (verdict is Verdict.Incapable) return@runTest
       val plan = if (verdict is Verdict.Degraded) verdict.plan else (verdict as Verdict.Capable).plan
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -287,9 +264,6 @@ class FfmpegFillMediaTest {
       output.delete()
     }
 
-  // A composition overlay is placed on the output frame, so one placed in a bar draws there, and the fill keeps its
-  // own color everywhere the overlay does not cover. A brightness ahead of it is what holds the fill back, and it
-  // reaches neither the bar nor the overlay drawn over it.
   @Test
   fun `draws a composition overlay over a solid fill's bar`() =
     runTest(timeout = TIMEOUT) {
@@ -304,7 +278,7 @@ class FfmpegFillMediaTest {
       val bar = lowerBarOf(size)
       listOf(probe, lowerEdge, bar).forEach { point ->
         val frames = writtenFrames(bare.file.absolutePath, probe = point)
-        assertReads(frames, channelsOf(BAR_FILL), "the bare bar at $point")
+        assertReads(frames, channelsOf(BAR_FILL.argb), "the bare bar at $point")
       }
 
       listOf(false, true).forEach { underFill ->
@@ -313,7 +287,7 @@ class FfmpegFillMediaTest {
         val path = marked.file.absolutePath
         withClue(if (underFill) "under a brightness" else "alone") {
           assertReads(writtenFrames(path, probe = probe), channelsOf(OVERLAY_COLOR), "the overlay in the bar")
-          assertReads(writtenFrames(path, probe = bar), channelsOf(BAR_FILL), "the bar outside the overlay")
+          assertReads(writtenFrames(path, probe = bar), channelsOf(BAR_FILL.argb), "the bar outside the overlay")
         }
         marked.file.delete()
       }
@@ -321,8 +295,6 @@ class FfmpegFillMediaTest {
       bare.file.delete()
     }
 
-  // Half an overlay's opacity over the bar is the fill moved half way to the overlay's own color, which only holds if
-  // the fill is under it when it draws.
   @Test
   fun `blends a half opaque composition overlay with a solid fill's bar`() =
     runTest(timeout = TIMEOUT) {
@@ -332,7 +304,7 @@ class FfmpegFillMediaTest {
       val marked = fixture.exportedOverFill("filmstrip-overlay-bar-half", half)
       val size = marked.plan.output.size
       val probe = centreOf(half.placedOn(size, OVERLAY_SIZE).rectOn(size), size)
-      val fill = channelsOf(BAR_FILL).toList()
+      val fill = channelsOf(BAR_FILL.argb).toList()
       val over = channelsOf(OVERLAY_COLOR).toList()
       val (red, green, blue) =
         fill.indices.map { channel -> fill[channel] + half.opacity * (over[channel] - fill[channel]) }
@@ -343,7 +315,6 @@ class FfmpegFillMediaTest {
       marked.file.delete()
     }
 
-  // A late primary leaves every slot ahead of it to the fill, and a composition overlay draws over those too.
   @Test
   fun `draws a composition overlay over a late primary's leading gap`() =
     runTest(timeout = TIMEOUT) {
@@ -357,13 +328,15 @@ class FfmpegFillMediaTest {
       val path = marked.file.absolutePath
 
       assertReads(writtenFrames(path, probe = probe).take(gap), channelsOf(OVERLAY_COLOR), "the overlay over the gap")
-      assertReads(writtenFrames(path, probe = pointIn(HALF, HALF, size)).take(gap), channelsOf(BAR_FILL), "the gap")
+      assertReads(
+        writtenFrames(path, probe = pointIn(HALF, HALF, size)).take(gap),
+        channelsOf(BAR_FILL.argb),
+        "the gap",
+      )
 
       marked.file.delete()
     }
 
-  // An authored fill color lands in the bar as its own codes, not as the codes a color-managed pipeline would move it
-  // to by reading it as sRGB.
   @Test
   fun `writes an authored fill color into the bar as its own codes`() =
     runTest(timeout = TIMEOUT) {
@@ -375,8 +348,8 @@ class FfmpegFillMediaTest {
 
         assertReads(
           writtenFrames(filled.file.absolutePath, probe = bar),
-          channelsOf(color),
-          "the bar filled with ${channelsOf(color)}",
+          channelsOf(color.argb),
+          "the bar filled with ${channelsOf(color.argb)}",
           drift = AuthoredColors.TOLERANCE.toInt(),
         )
 
@@ -384,12 +357,9 @@ class FfmpegFillMediaTest {
       }
     }
 
-  // Far enough up from the bottom edge that the probe square sits inside the lower bar, and centred, so it is clear of
-  // an overlay in any top corner.
   private fun lowerBarOf(frame: Size): Pair<Int, Int> =
     pointIn(HALF, 1f, frame).let { (x, y) -> x to y - 2 * PROBE_SIDE }
 
-  // Every video frame's pts in presentation order, with the stream time base it counts in, both read by ffprobe.
   private fun presentationTicks(path: String): Pair<List<Long>, Pair<Long, Long>> {
     fun probe(vararg entries: String): List<String> {
       val process =
@@ -407,20 +377,14 @@ class FfmpegFillMediaTest {
     return ticks to (numerator to denominator)
   }
 
-  // A flat red region survives H264 losslessly enough that only rounding at the YUV boundary is
-  // expected, never a shift toward another color.
   private fun assertReddish(pixel: Triple<Int, Int, Int>) {
     val (red, green, blue) = pixel
     withClue("expected a red pixel, got $pixel") { (red > 200 && green < 60 && blue < 60).shouldBeTrue() }
   }
 
   private companion object {
-    // Comfortably above half of RED's own red channel and comfortably below assertReddish's own
-    // floor, so a bar that read halved fails here rather than by accident of a bound written for a
-    // different purpose.
     const val HALVED_RED_CEILING = 180
 
-    // Long enough that the fill holds a run of slots, not one frame.
     val GAP_LEAD = 1.seconds
   }
 }

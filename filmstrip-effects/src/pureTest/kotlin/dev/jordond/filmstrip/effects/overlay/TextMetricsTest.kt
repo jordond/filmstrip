@@ -1,15 +1,12 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.style.TextStyle
 import io.kotest.matchers.shouldBe
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * The text metrics every platform's rasteriser reads, pinned at a style off the ends of both ranges so a
- * formula that only agrees at zero or one still fails.
- */
 class TextMetricsTest {
   @Test
   fun capHeightIsTheFontSizeAsAFractionOfFrameHeight() {
@@ -40,6 +37,6 @@ class TextMetricsTest {
 
   private companion object {
     val FRAME = Size(1920, 1080)
-    val PLATED = TextStyle(fontSize = 0.06f, backgroundColor = 0x80000000.toInt(), maxWidth = 0.55f)
+    val PLATED = TextStyle(fontSize = 0.06f, backgroundColor = ArgbColor(0x80000000), maxWidth = 0.55f)
   }
 }

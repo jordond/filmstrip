@@ -1,12 +1,14 @@
 package dev.jordond.filmstrip.docs.guides
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -19,37 +21,48 @@ import dev.jordond.filmstrip.still.encodeStill
 import dev.jordond.filmstrip.still.still
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun photoOnTimeline(): Composition {
   // region timeline
   val composition =
     compositionOf {
-      image(ImageSource.of("/path/to/title.jpg"), duration = 3.seconds)
-      clip(MediaSource.of("/path/to/clip.mp4"))
+      image(ImageSource.ofPath("/path/to/title.jpg"), duration = 3.seconds)
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
     }
   // endregion
   return composition
 }
 
-@OptIn(ExperimentalFilmstripApi::class)
+internal fun photoAsLayer(): Composition {
+  // region still-layer
+  val composition =
+    compositionOf {
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
+      track {
+        placement(NormalizedRect(0.6f, 0.05f, 0.95f, 0.35f))
+        image(ImageSource.ofPath("/path/to/badge.png"), duration = 3.seconds)
+      }
+    }
+  // endregion
+  return composition
+}
+
 internal fun solidOnTimeline(): Composition {
   // region solid
   val composition =
     compositionOf {
-      solid(0xFF000000.toInt(), duration = 1.seconds)
-      clip(MediaSource.of("/path/to/clip.mp4"))
-      solid(0xFF1E3A5F.toInt(), duration = 2.seconds)
+      solid(ArgbColor(0xFF000000), duration = 1.seconds)
+      clip(MediaSource.ofPath("/path/to/clip.mp4"))
+      solid(ArgbColor(0xFF1E3A5F), duration = 2.seconds)
     }
   // endregion
   return composition
 }
 
-@OptIn(ExperimentalFilmstripApi::class)
 internal fun solidsAlone(): Composition {
   // region solids-alone
   val composition =
     compositionOf {
-      solid(0xFF1E3A5F.toInt(), duration = 3.seconds)
+      solid(ArgbColor(0xFF1E3A5F), duration = 3.seconds)
       frame(OutputFrame.Fixed(Size(1920, 1080)))
     }
   // endregion
@@ -58,7 +71,7 @@ internal fun solidsAlone(): Composition {
 
 internal fun photoSpec(): ExportSpec {
   // region timeline-spec
-  val spec = ExportSpec(heightPx = 1080, frameRate = 30)
+  val spec = ExportSpec(heightPx = 1080, frameRate = FrameRate.of(30))
   // endregion
   return spec
 }
@@ -72,7 +85,7 @@ internal suspend fun writeStill(
     filmstrip.still(
       composition = composition,
       at = 3.seconds,
-      to = MediaSink.of("/path/to/poster.jpg"),
+      to = MediaSink.ofPath("/path/to/poster.jpg"),
       spec = StillSpec(format = StillFormat.Jpeg, quality = 85, heightPx = 720),
     )
 
@@ -85,7 +98,7 @@ internal suspend fun writeStill(
 
 internal suspend fun stillOfASource(filmstrip: Filmstrip) {
   // region still-source
-  filmstrip.still(MediaSource.of("/path/to/clip.mp4"), at = 1.seconds, to = MediaSink.Temporary)
+  filmstrip.still(MediaSource.ofPath("/path/to/clip.mp4"), at = 1.seconds, to = MediaSink.Temporary)
   // endregion
 }
 

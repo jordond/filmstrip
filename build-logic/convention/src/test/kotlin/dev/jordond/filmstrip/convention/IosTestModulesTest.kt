@@ -5,10 +5,6 @@ import org.gradle.testkit.runner.GradleRunner
 import java.nio.file.Files
 import kotlin.test.Test
 
-/**
- * Builds a stub with modules that have an iOS simulator target and an iOS-only test, a shared canary test, only a
- * shared test or no test, and one with only jvm, then reads what `printIosTestModules` prints from the root.
- */
 class IosTestModulesTest {
   private val project = Files.createTempDirectory("ios-modules-project").toFile()
 

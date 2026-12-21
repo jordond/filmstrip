@@ -12,10 +12,6 @@ import dev.jordond.filmstrip.geometry.FlipAxis
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 
-// Where one clip's pixels land in the output frame, derived once. A crop that letterboxes or stretches makes a canvas
-// the clip's frame is placed in, and the clip's own fit then places the frame the chain leaves in the output frame.
-// Every backend draws from these rects and none of them works the placement out again.
-
 /**
  * Where one clip's pixels land, worked out from its own chain of geometry.
  *
@@ -106,7 +102,6 @@ public fun placementOf(
 ): ClipPlacement {
   val chain = stages.flatMap { canonicalOrder(it) }
   val canvases = mutableListOf<CanvasPlacement>()
-  // The frame the planner measures, the frame a backend really holds, and the canvas no effect has read yet.
   var measured = MeasuredFrame(sourceSize)
   var held = MeasuredFrame(sourceSize)
   var open: CanvasPlacement? = null
@@ -181,7 +176,6 @@ public fun NormalizedRect.placedIn(outer: NormalizedRect): NormalizedRect =
     bottom = outer.top + bottom * outer.height,
   )
 
-// Whether this rect leaves under one pixel of a frame of [frame] uncovered on each axis.
 internal fun NormalizedRect.covers(frame: Size): Boolean {
   val openWidth = (left.coerceAtLeast(0f) + (1f - right).coerceAtLeast(0f)) * frame.width
   val openHeight = (top.coerceAtLeast(0f) + (1f - bottom).coerceAtLeast(0f)) * frame.height
@@ -196,8 +190,6 @@ internal fun NormalizedRect.flipped(axis: FlipAxis): NormalizedRect =
 
 internal fun EffectSpec.makesCanvas(): Boolean = this is Crop && fit != Fit.Crop
 
-// Whether this effect lands somewhere different on a canvas than on the frame inside it. A flip of a centred frame
-// and a scale of the whole canvas move nothing relative to the canvas, and a color effect reads no position.
 internal fun EffectSpec.readsCanvas(): Boolean =
   when (stage) {
     EffectStage.Geometry -> this !is Flip && this !is Scale

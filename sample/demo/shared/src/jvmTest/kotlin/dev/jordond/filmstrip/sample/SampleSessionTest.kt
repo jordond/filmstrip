@@ -1,35 +1,22 @@
 package dev.jordond.filmstrip.sample
 
-import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.capability.EffectParity
-import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.TrackCodec
 import dev.jordond.filmstrip.media.VideoTrackInfo
-import dev.jordond.filmstrip.player.EngineListener
 import dev.jordond.filmstrip.player.PlaybackError
-import dev.jordond.filmstrip.player.PlayerEngine
-import dev.jordond.filmstrip.player.PlayerEngineId
-import dev.jordond.filmstrip.player.PlayerFeatures
-import dev.jordond.filmstrip.player.PreviewFrameReadback
-import dev.jordond.filmstrip.player.PreviewInfo
-import dev.jordond.filmstrip.player.PreviewQualityPolicy
-import dev.jordond.filmstrip.player.SeekAccuracy
-import dev.jordond.filmstrip.player.SetCompositionCallback
-import dev.jordond.filmstrip.player.SetCompositionRequest
-import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.testing.testExportSuccess
+import dev.jordond.filmstrip.testing.testObjectUrlOutput
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -40,12 +27,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlin.test.Test
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a session moves between the start screen and the editor, and what the stage reads off it.
- */
 @OptIn(InternalFilmstripApi::class)
 class SampleSessionTest {
   private val state =
@@ -68,14 +51,14 @@ class SampleSessionTest {
   fun `a pick opens the editor over the start screen`() {
     state.backStack.toList() shouldBe listOf(SampleRoute.Start)
 
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
 
     state.backStack.toList() shouldBe listOf(SampleRoute.Start, SampleRoute.Editor)
   }
 
   @Test
   fun `back from the editor closes the clip and lands on the start screen`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
 
     state.navigateBack()
 
@@ -85,7 +68,7 @@ class SampleSessionTest {
 
   @Test
   fun `back from an overlay stays in the editor`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
     state.openExport()
 
     state.navigateBack()
@@ -104,7 +87,7 @@ class SampleSessionTest {
         PlaybackError.DecoderUnavailable(dump),
         PlaybackError.SourceNotExportable(dump),
         PlaybackError.BackendMissing("filmstrip-player", dump),
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, dump),
+        PlaybackError.Underlying(null, dump),
       )
 
     errors.forEach { it.stageSentence() shouldNotContain "format=" }
@@ -127,7 +110,7 @@ class SampleSessionTest {
       )
     state.compositionFrameLabel().shouldBeNull()
 
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
 
     state.compositionFrameLabel() shouldBe "1280 x 720"
     state.options.targetHeight shouldBe 1080
@@ -175,7 +158,7 @@ class SampleSessionTest {
 
   @Test
   fun `an export is released once the session moves past it`() {
-    val released = mutableListOf<MediaSink>()
+    val released = mutableListOf<MediaOutput>()
     val state =
       SampleAppState(
         filmstrip =
@@ -192,26 +175,26 @@ class SampleSessionTest {
         scope = CoroutineScope(Dispatchers.Unconfined),
         release = { released += it },
       )
-    val output = MediaSink.ofUri("blob:one")
+    val output = testObjectUrlOutput("blob:one")
 
-    fun finished() = ExportStatus.Success(output, MediaInfo(5.seconds, null, emptyList(), true), emptyList())
+    fun finished() = testExportSuccess(output, MediaInfo(5.seconds, null, emptyList(), true))
     state.onPicked(FIRST, "first.mp4")
 
     state.exports.exported = finished()
     state.onEditChanged()
-    released shouldBe listOf<MediaSink>(output)
+    released shouldBe listOf<MediaOutput>(output)
     state.exports.exported.shouldBeNull()
 
     state.onEditChanged()
-    released shouldBe listOf<MediaSink>(output)
+    released shouldBe listOf<MediaOutput>(output)
 
     state.exports.exported = finished()
     state.onPicked(SECOND, "second.mp4")
-    released shouldBe listOf<MediaSink>(output, output)
+    released shouldBe listOf<MediaOutput>(output, output)
 
     state.exports.exported = finished()
     state.closeProject()
-    released shouldBe listOf<MediaSink>(output, output, output)
+    released shouldBe listOf<MediaOutput>(output, output, output)
   }
 
   @Test
@@ -293,7 +276,6 @@ class SampleSessionTest {
           }
         },
       scope = CoroutineScope(Dispatchers.Unconfined),
-      // Ignores its own cancellation the way a platform read past the point of no return does.
       download = { preset -> withContext(NonCancellable) { gates.getValue(preset).await() } },
     )
 
@@ -404,7 +386,6 @@ class SampleSessionTest {
         Filmstrip {
           autoRegister(false)
           addMediaProberFactory {
-            // Ignores its own cancellation the way a platform read past the point of no return does.
             MediaProber { source -> withContext(NonCancellable) { gates.getValue(source).await() } }
           }
         },
@@ -412,8 +393,8 @@ class SampleSessionTest {
     )
 
   internal companion object {
-    val FIRST = MediaSource.of("/tmp/first.mp4")
-    val SECOND = MediaSource.of("/tmp/second.mp4")
+    val FIRST = MediaSource.ofPath("/tmp/first.mp4")
+    val SECOND = MediaSource.ofPath("/tmp/second.mp4")
     val PRESET = SamplePreset("First", "held", "first.mp4", 1L, 5.seconds)
     val NEXT_PRESET = SamplePreset("Next", "held", "next.mp4", 1L, 5.seconds)
 
@@ -423,7 +404,7 @@ class SampleSessionTest {
         displaySize = Size(1280, 720),
         rotationDegrees = 0,
         pixelAspectRatio = 1f,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         codec = TrackCodec("avc1", CodecKind.Other),
         bitDepth = null,
         colorSpace = ColorSpace.Bt709,
@@ -432,64 +413,4 @@ class SampleSessionTest {
         hasAlpha = false,
       )
   }
-}
-
-/**
- * An engine with no pipeline under it, which reports [outputSize] as the frame its preview delivers.
- */
-@OptIn(InternalFilmstripApi::class)
-private class ReportingEngine(
-  private val outputSize: Size,
-) : PlayerEngine {
-  override val id: PlayerEngineId = PlayerEngineId("reporting")
-
-  override val features: PlayerFeatures = PlayerFeatures(emptySet())
-
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
-
-  override val nativePlayer: Any? = null
-
-  override fun setComposition(
-    request: SetCompositionRequest,
-    callback: SetCompositionCallback,
-  ): Cancellable {
-    callback.onResult(SetCompositionResult.Success(5.seconds))
-    return Cancellable { }
-  }
-
-  override fun addListener(listener: EngineListener): Cancellable {
-    listener.onPreviewInfo(PreviewInfo(outputSize, 1f, EffectParity.Exact, emptyList(), emptyList()))
-    return Cancellable { }
-  }
-
-  override fun setExportSpec(spec: ExportSpec): Unit = Unit
-
-  override fun dispose(): Unit = Unit
-
-  override fun play(): Unit = Unit
-
-  override fun pause(): Unit = Unit
-
-  override fun seekTo(
-    position: Duration,
-    accuracy: SeekAccuracy,
-  ): Unit = Unit
-
-  override fun stepFrames(frames: Int): Unit = Unit
-
-  override fun beginScrub(): Unit = Unit
-
-  override fun endScrub(): Unit = Unit
-
-  override fun beginShuttle(rate: Float): Unit = Unit
-
-  override fun endShuttle(): Unit = Unit
-
-  override fun setVolume(volume: Float): Unit = Unit
-
-  override fun setLoopRange(range: TimeRange?): Unit = Unit
-
-  override fun setPlaybackRange(range: TimeRange?): Unit = Unit
-
-  override fun setQualityPolicy(policy: PreviewQualityPolicy): Unit = Unit
 }

@@ -6,14 +6,16 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.internal.period
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SetCompositionResult
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -25,14 +27,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The short clip cells around a single slot.
- *
- * A primary run under a slot is refused, one slot alone shows a frame with or without one in its trim, a slot inside a
- * run shows its nearest frame when that is not the one at or before it, a clip covers no slot or one slot inside a
- * longer run, a run of clips covers one slot between them, one slot under longer audio holds into the slots after it,
- * and a clip covers a slot only at a faster output rate.
- */
 abstract class ShortClipSlotContractTest(
   backend: ShortClipBackend,
 ) : ShortClipCellReader(backend) {
@@ -87,8 +81,6 @@ abstract class ShortClipSlotContractTest(
   @Test
   fun cellETrimHoldingNoFrameInARunAtTheSlowEnd() = assertOneSlotInARun(NO_FRAME_AT_SLOW_END)
 
-  // The three clips cut one source in turn at one speed, so they play on from one another and the slot, which sits
-  // before the middle clip's span, reads the run's own opening, frame 0, as one clip over the three would.
   @Test
   fun cellFThreeClipsCoveringOneSlotBetweenThem() =
     assertCell { source ->
@@ -126,14 +118,14 @@ abstract class ShortClipSlotContractTest(
 
   @Test
   fun cellHAClipThatCoversOneSlotOnlyAtAFasterRate() =
-    assertCell(FAST_RATE, { sourceAt(FAST_RATE) }) { source ->
+    assertCell(FrameRate.of(FAST_RATE), { sourceAt(FrameRate.of(FAST_RATE)) }) { source ->
       val cut = Cut(TimeRange.of(Duration.ZERO, HALF_SECOND), CLIP_SPEED_RANGE.endInclusive)
       val run = runOf(cut)
       withClue("the clip covers a slot at the fixture's rate") {
         outputSlotsOf(run.single().span, frameRate).isEmpty().shouldBeTrue()
       }
-      val slot = outputSlotsOf(run.single().span, FAST_RATE).single()
-      Cell(editOf(source, run), listOf(readOf(run.single(), slot, FAST_RATE)))
+      val slot = outputSlotsOf(run.single().span, FrameRate.of(FAST_RATE)).single()
+      Cell(editOf(source, run), listOf(readOf(run.single(), slot, FrameRate.of(FAST_RATE))))
     }
 
   private fun assertRefused(
@@ -173,8 +165,6 @@ abstract class ShortClipSlotContractTest(
       Cell(editOf(source, run), listOf(readOf(run.single(), slot)))
     }
 
-  // The middle clip reads from further into the source than either neighbour reaches, so a frame of theirs in its slot
-  // reads differently from its own.
   private fun assertOneSlotInARun(cut: PlacedCut) =
     assertCell { source ->
       val run = runOf(OPENING, cut.at(outputSlotTime(MIDDLE_CLIP_FRAME, frameRate)), CLOSING)
@@ -182,16 +172,13 @@ abstract class ShortClipSlotContractTest(
       Cell(editOf(source, run), neighbourReads(run) + readOf(run[1], slot))
     }
 
-  // The opening ends three quarters of a slot ahead of a slot, so that slot sits that far into the middle clip, and the
-  // trim opens where the slot reads three quarters of a frame past a frame the trim holds. The frame at or before that
-  // time is the one the trim holds, and the nearest is the one after it.
   private fun assertNearestFrameInARun(speed: Double) =
     assertCell { source ->
-      val frame = 1.seconds / frameRate
+      val frame = frameRate.period
       val slot = outputSlotOf(HALF_SECOND, frameRate)
       val into = frame * 3 / 4
       val opening = Cut(TimeRange.of(Duration.ZERO, outputSlotTime(slot, frameRate) - into), 1.0)
-      val start = outputSlotTime(MIDDLE_CLIP_FRAME, frameRate) + into - sourceOffsetAt(into, speed)
+      val start = outputSlotTime(MIDDLE_CLIP_FRAME, frameRate) + into - sourceLengthOf(into, speed)
       val middle = Cut(TimeRange.of(start, start + sourceLengthOf(frame * 3 / 2, speed)), speed)
       val run = runOf(opening, middle, CLOSING)
       withClue("the middle clip no longer covers slot $slot") {
@@ -212,7 +199,6 @@ abstract class ShortClipSlotContractTest(
     val ONE_SLOT_AT_1_5 = PlacedCut(Duration.ZERO, 30.milliseconds, 1.5)
     val ONE_SLOT_AT_1 = PlacedCut(Duration.ZERO, 20.milliseconds, 1.0)
 
-    // A third of a frame in to most of a frame in at 30 fps, so neither end of the trim reaches a frame.
     val NO_FRAME_AT_1 = PlacedCut(10.milliseconds, 30.milliseconds, 1.0)
     val NO_FRAME_AT_SLOW_END = PlacedCut(10.milliseconds, 10.625.milliseconds, CLIP_SPEED_RANGE.start)
   }

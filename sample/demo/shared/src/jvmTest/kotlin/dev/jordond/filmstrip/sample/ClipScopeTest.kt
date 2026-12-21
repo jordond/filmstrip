@@ -23,9 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The grade and the transform set on one clip against the ones set on the whole edit.
- */
 class ClipScopeTest {
   @Test
   fun `a clip grade lands on the clip and leaves the edit's effects alone`() {
@@ -122,8 +119,8 @@ class ClipScopeTest {
   }
 
   private companion object {
-    val FIRST = MediaSource.of("/tmp/first.mp4")
-    val SECOND = MediaSource.of("/tmp/second.mp4")
-    val PICTURE = ImageSource.of("/tmp/picture.png")
+    val FIRST = MediaSource.ofPath("/tmp/first.mp4")
+    val SECOND = MediaSource.ofPath("/tmp/second.mp4")
+    val PICTURE = ImageSource.ofPath("/tmp/picture.png")
   }
 }

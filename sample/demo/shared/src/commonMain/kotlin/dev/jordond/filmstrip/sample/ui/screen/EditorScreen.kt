@@ -28,6 +28,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -39,9 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.asSeconds
 import dev.jordond.filmstrip.sample.ui.EditorLayout
@@ -61,26 +65,16 @@ import dev.jordond.filmstrip.sample.ui.scanlinesFaint
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
-/**
- * The editor.
- *
- * Three arrangements of the same four regions, picked by [currentEditorLayout]: stacked down a
- * phone, split across a horizontal fold, or spread across a wide window with the tools in a rail
- * and the selected tool's controls in their own column.
- */
 @Composable
 public fun EditorScreen(
   state: SampleAppState,
+  overlays: ComposedOverlayState,
   onAddClip: () -> Unit,
   onAddImage: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val layout = currentEditorLayout()
 
-  // Hoisted above the layout arrangement below, so switching between them (a fold, an unfold, a
-  // window resize) only moves the viewport rather than tearing its player down and losing the
-  // playhead. Restarts once a pick's probe has settled rather than on every step of it, so a probe
-  // still in flight never opens a player the next step immediately replaces.
   LaunchedEffect(state.probing) {
     if (!state.probing && state.preview.player == null) state.preview.start()
   }
@@ -99,30 +93,22 @@ public fun EditorScreen(
   ) { insets ->
     Box(Modifier.fillMaxSize().padding(insets)) {
       when (layout) {
-        EditorLayout.TwoPane -> TwoPaneEditor(state, onAddClip, onAddImage)
-        EditorLayout.Tabletop -> StackedEditor(state, onAddClip, onAddImage, splitEvenly = true)
-        EditorLayout.Stacked -> StackedEditor(state, onAddClip, onAddImage, splitEvenly = false)
+        EditorLayout.TwoPane -> TwoPaneEditor(state, overlays, onAddClip, onAddImage)
+        EditorLayout.Tabletop -> StackedEditor(state, overlays, onAddClip, onAddImage, splitEvenly = true)
+        EditorLayout.Stacked -> StackedEditor(state, overlays, onAddClip, onAddImage, splitEvenly = false)
       }
     }
   }
 }
 
-/**
- * Viewport on top, then transport, timeline and tools, which is the order every phone editor lands
- * on because the frame has to stay visible while a control under the thumb is being dragged.
- *
- * @param splitEvenly Give the viewport exactly half the height, which on a folded-flat device puts
- *   it above the hinge and everything the user touches below it.
- */
 @Composable
 private fun StackedEditor(
   state: SampleAppState,
+  overlays: ComposedOverlayState,
   onAddClip: () -> Unit,
   onAddImage: () -> Unit,
   splitEvenly: Boolean,
 ) {
-  // The keyboard leaves nothing like enough room for a viewport and a timeline, so the editor drops
-  // to the tool it is being typed into and puts everything back when the keyboard goes away.
   val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
   val cornerRoom = LocalScreenInsets.current.bottom
@@ -131,7 +117,7 @@ private fun StackedEditor(
     val panelMax = (maxHeight * PANEL_SHARE).coerceIn(PANEL_MIN, PANEL_MAX)
     Column(Modifier.fillMaxSize()) {
       if (!typing) {
-        PreviewStage(state, Modifier.fillMaxWidth().weight(1f))
+        PreviewStage(state, overlays, Modifier.fillMaxWidth().weight(1f))
         PlaybackControls(state, onAddClip, onAddImage)
       }
 
@@ -158,13 +144,10 @@ private fun StackedEditor(
   }
 }
 
-/**
- * Tools down one edge, viewport in the middle, the selected tool's controls in a column of their
- * own. Nothing has to be dismissed to see the frame it is changing.
- */
 @Composable
 private fun TwoPaneEditor(
   state: SampleAppState,
+  overlays: ComposedOverlayState,
   onAddClip: () -> Unit,
   onAddImage: () -> Unit,
 ) {
@@ -175,7 +158,7 @@ private fun TwoPaneEditor(
     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
     Column(Modifier.weight(1f).fillMaxHeight()) {
-      PreviewStage(state, Modifier.fillMaxWidth().weight(1f))
+      PreviewStage(state, overlays, Modifier.fillMaxWidth().weight(1f))
       PlaybackControls(state, onAddClip, onAddImage)
     }
 
@@ -189,9 +172,6 @@ private fun TwoPaneEditor(
   }
 }
 
-/**
- * The strip across the top of the editor, on a wide window also the deck's status beside the file.
- */
 @Composable
 private fun EditorTopBar(
   state: SampleAppState,
@@ -244,9 +224,6 @@ private fun EditorTopBar(
   }
 }
 
-/**
- * Why the export key is off, under the strip it sits on.
- */
 @Composable
 private fun ExportRefusalLine(reason: String) {
   val colors = MaterialTheme.colorScheme
@@ -280,9 +257,6 @@ private fun DeckStatus(state: SampleAppState) {
   }
 }
 
-/**
- * The transport and the timeline, which always travel together.
- */
 @Composable
 private fun PlaybackControls(
   state: SampleAppState,
@@ -295,15 +269,12 @@ private fun PlaybackControls(
       Transport(state)
       if (state.preview.canShuttle) ShuttleKeys(state)
       SequenceBar(state, onAddClip, onAddImage, Modifier.padding(horizontal = 12.dp))
-      Timeline(state, Modifier.excludeBackGesture().padding(horizontal = 12.dp))
+      EditorTimeline(state, Modifier.excludeBackGesture().padding(horizontal = 12.dp))
       Spacer(Modifier.height(10.dp))
     }
   }
 }
 
-/**
- * Picture search, both ways at two speeds. Each key shuttles for as long as it is held.
- */
 @Composable
 private fun ShuttleKeys(
   state: SampleAppState,
@@ -371,6 +342,14 @@ private fun Transport(
 
     Spacer(Modifier.weight(1f))
 
+    if (state.preview.canMonitor) {
+      Slider(
+        value = state.preview.monitorVolume,
+        onValueChange = state.preview::changeMonitorVolume,
+        modifier = Modifier.width(MONITOR_VOLUME_WIDTH.dp).semantics { contentDescription = "Monitor volume" },
+      )
+    }
+
     IconKey(
       icon = SampleIcons.Loop,
       contentDescription = "Loop",
@@ -416,7 +395,7 @@ private fun SampleAppState.sourceSummary(): String {
   if (sourceFailure != null) return "Can't read this file"
   val video = info?.video ?: return if (probing) "Reading the file" else "No video track"
   val size = "${video.displaySize.width} x ${video.displaySize.height}"
-  val fps = video.frameRate?.let { "${it.toInt()} fps" }
+  val fps = video.frameRate?.toString()
   val hdr = if (video.hdrTransfer != null) "HDR" else null
   return listOfNotNull(size, video.codec.name, fps, hdr, info?.duration?.asClock()).joinToString(" · ")
 }
@@ -426,3 +405,5 @@ private val PANEL_MIN = 150.dp
 private val PANEL_MAX = 260.dp
 private const val DECK_WIDTH = 104
 private const val PLAY_KEY_WIDTH = 52
+
+private const val MONITOR_VOLUME_WIDTH = 96

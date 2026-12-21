@@ -38,9 +38,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A buffer holding a clip behaves as the file it came from, at every place this backend reads a source.
- */
 class FfmpegBytesSourceMediaTest {
   private val fixture = FfmpegExportFixture()
   private val outputs = mutableListOf<File>()
@@ -52,19 +49,18 @@ class FfmpegBytesSourceMediaTest {
 
   private fun output(): File = File.createTempFile("filmstrip-bytes", ".mp4").also { it.delete() }.also(outputs::add)
 
-  private fun bytesOf(file: File): MediaSource.Bytes = MediaSource.Bytes(file.readBytes())
+  private fun bytesOf(file: File): MediaSource.Bytes = MediaSource.ofOwnedBytes(file.readBytes())
 
   @Test
   fun `a buffer probes the same as the file it came from`() =
     runTest(timeout = TIMEOUT) {
-      val fromFile = fixture.filmstrip.probe(MediaSource.of(fixture.landscape.path))
+      val fromFile = fixture.filmstrip.probe(MediaSource.ofPath(fixture.landscape.path))
       val fromBytes = fixture.filmstrip.probe(bytesOf(fixture.landscape))
 
       fromBytes.shouldBeInstanceOf<ProbeResult.Success>().info shouldBe
         fromFile.shouldBeInstanceOf<ProbeResult.Success>().info
     }
 
-  // The name a buffer with no ftyp lands under is for AVFoundation. ffmpeg sniffs, so a Matroska buffer still reads.
   @Test
   fun `a buffer in a container the neutral name does not claim still probes`() =
     runTest(timeout = TIMEOUT) {
@@ -83,7 +79,7 @@ class FfmpegBytesSourceMediaTest {
         .info.video
         ?.displaySize shouldBe
         fixture.filmstrip
-          .probe(MediaSource.of(fixture.landscape.path))
+          .probe(MediaSource.ofPath(fixture.landscape.path))
           .shouldBeInstanceOf<ProbeResult.Success>()
           .info.video
           ?.displaySize
@@ -96,7 +92,7 @@ class FfmpegBytesSourceMediaTest {
       val fromBytes = output()
 
       fixture.exported(
-        fixture.plannedRun(compositionOf { clip(MediaSource.of(fixture.landscape.path)) }, ExportSpec()),
+        fixture.plannedRun(compositionOf { clip(MediaSource.ofPath(fixture.landscape.path)) }, ExportSpec()),
         fromFile,
       )
       fixture.exported(fixture.plannedRun(compositionOf { clip(bytesOf(fixture.landscape)) }, ExportSpec()), fromBytes)
@@ -107,7 +103,7 @@ class FfmpegBytesSourceMediaTest {
   @Test
   fun `a transcoded export of a buffer runs the graph the file's runs and lands the same`() =
     runTest(timeout = TIMEOUT) {
-      val file = MediaSource.of(fixture.landscape.path)
+      val file = MediaSource.ofPath(fixture.landscape.path)
       val bytes = bytesOf(fixture.landscape)
       val spec = ExportSpec(heightPx = TRANSCODED_HEIGHT)
       val fromFile = compositionOf { clip(file) }
@@ -126,7 +122,7 @@ class FfmpegBytesSourceMediaTest {
   @Test
   fun `a trim on a buffer reads the sync sample the file reads`() =
     runTest(timeout = TIMEOUT) {
-      val file = MediaSource.of(fixture.long.path)
+      val file = MediaSource.ofPath(fixture.long.path)
       val bytes = bytesOf(fixture.long)
       val opensAt: suspend (MediaSource) -> Duration = { source ->
         fixture
@@ -178,7 +174,7 @@ class FfmpegBytesSourceMediaTest {
         )
       val bytes = bytesOf(fixture.landscape)
       val fromBytes = compositionOf { clip(bytes) }
-      val fromFile = compositionOf { clip(MediaSource.of(fixture.landscape.path)) }
+      val fromFile = compositionOf { clip(MediaSource.ofPath(fixture.landscape.path)) }
       val written = File(readablePath(bytes).shouldNotBeNull()).toPath()
 
       suspend fun frameAt(
@@ -208,11 +204,14 @@ class FfmpegBytesSourceMediaTest {
       seeked.contentEquals(frameAt(fromFile, SEEK)) shouldBe true
     }
 
-  // A registered prober answers for the buffer, so the read of the copy opening is the first thing to reach the root.
   @Test
   fun `a buffer the snap or the lowering cannot write is refused as unreadable`() =
     runTest(timeout = TIMEOUT) {
-      val info = fixture.filmstrip.probe(MediaSource.of(fixture.long.path)).shouldBeInstanceOf<ProbeResult.Success>()
+      val info =
+        fixture.filmstrip
+          .probe(
+            MediaSource.ofPath(fixture.long.path),
+          ).shouldBeInstanceOf<ProbeResult.Success>()
       val blocked = output().also { it.writeBytes(ByteArray(1)) }
       val engine =
         FfmpegExportEngine(
@@ -225,7 +224,7 @@ class FfmpegBytesSourceMediaTest {
         )
       val composition =
         compositionOf {
-          clip(MediaSource.Bytes(ByteArray(16))) {
+          clip(MediaSource.ofOwnedBytes(ByteArray(16))) {
             trim(TimeRange.of(TRIM_START, TRIM_END))
             snapWithin(SNAP_WITHIN)
           }

@@ -26,11 +26,6 @@ import platform.Foundation.NSSelectorFromString
 import platform.darwin.NSObjectProtocol
 import kotlin.time.DurationUnit
 
-/**
- * Compiled once and shared by every frame of every plan.
- *
- * Empty when this device cannot compile the kernels, which is what [digicamKernelLimit] reports.
- */
 @OptIn(ExperimentalForeignApi::class)
 private val KERNELS: Map<String, CIKernel> by lazy {
   DIGICAM_KERNELS
@@ -42,9 +37,6 @@ private val KERNELS: Map<String, CIKernel> by lazy {
     }.associateBy { it.name }
 }
 
-/**
- * [digicam] as a Core Image step, or refused by name with [limit] when this device has one.
- */
 internal fun digicamResolution(
   digicam: Digicam,
   limit: String?,
@@ -55,15 +47,6 @@ internal fun digicamResolution(
     EffectResolution.Resolved(PlatformEffect(digicamStep(digicam)))
   }
 
-/**
- * The Core Image step that draws [digicam], on the frame's own codes.
- *
- * A frame's look comes from its composition time and its extent alone, so a seek or a smaller render shows the same
- * one. The frame is boxed down to the size [DigicamSignal.blurPlan] picks, blurred across and then up by the plan's
- * own weights, and the last kernel sharpens the frame against that, clips it and adds the noise.
- *
- * @throws IllegalStateException When a kernel will not run, which [digicamKernelLimit] refused at plan time.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun digicamStep(digicam: Digicam): CoreImageEffect {
   val params = DigicamParams.of(digicam)
@@ -115,10 +98,6 @@ internal fun digicamStep(digicam: Digicam): CoreImageEffect {
   }
 }
 
-/**
- * This image over [small] blurred by [plan]'s weights along the axis [stepX], [stepY] steps one pixel of, with its
- * edge held.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun CIImage.blurredAlong(
   plan: BlurPlan,
@@ -139,15 +118,6 @@ private fun CIImage.blurredAlong(
   ) ?: error(DIGICAM_KERNEL_LIMIT)
 }
 
-/**
- * Why this device cannot draw a [Digicam], or null when it can.
- *
- * A compile is what settles it, since a device's GPU family and its dynamic library support do not agree with what the
- * simulator really renders.
- *
- * @param kernelsExist Whether this OS has the call that compiles a Metal kernel from source.
- * @param compiles Whether the kernels really compile, only asked when [kernelsExist].
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun digicamKernelLimit(
   kernelsExist: Boolean =
@@ -157,9 +127,6 @@ internal fun digicamKernelLimit(
   compiles: () -> Boolean = { DIGICAM_KERNELS.all { it in KERNELS } },
 ): String? = DIGICAM_KERNEL_LIMIT.takeUnless { kernelsExist && compiles() }
 
-/**
- * What a plan is refused with on a device that cannot run the kernels.
- */
 internal const val DIGICAM_KERNEL_LIMIT: String =
   "Digicam on Apple runs a Core Image Metal kernel, which takes an Apple6 GPU on iOS or on macOS 12, and this device " +
     "cannot compile one."

@@ -8,7 +8,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
 class CubeLutTest {
-  // A curve on red and a cross-talk of blue into green, so no read here is linear in its input.
   private val curved =
     cubeText(3) { red, green, blue ->
       floatArrayOf(red * red, green * 0.5f + blue * blue * 0.5f, 1f - blue)
@@ -72,9 +71,6 @@ class CubeLutTest {
   fun atMatchesAHandWorkedTrilinear() {
     val table = CubeLut.parse(curved)
 
-    // Red 0.3 sits at 0.6 of the first cell, whose ends are 0 and 0.25: 0.15.
-    // Green 0.7 at 0.4 of the second, blue 0.2 at 0.4 of the first: green reads 0.25 then 0.5 near, 0.375 then 0.625
-    // far, so 0.35 near and 0.475 far, and 0.4 at blue 0.2. Blue reads 1 - 0.2 = 0.8.
     val read = table.at(0.3f, 0.7f, 0.2f)
 
     read[0] shouldBe (0.15f plusOrMinus TOLERANCE)
@@ -91,7 +87,6 @@ class CubeLutTest {
 
   @Test
   fun aDomainIsAppliedAtMidRange() {
-    // The file spans 0 to 2 on every channel, so code 0.5 sits a quarter of the way up the file's 3-point grid.
     val table =
       CubeLut.parse(
         "DOMAIN_MIN 0 0 0\nDOMAIN_MAX 2 2 2\n" +
@@ -100,10 +95,8 @@ class CubeLutTest {
 
     val read = table.at(0.5f, 0.25f, 0.75f)
 
-    // Half a cell up the file's first cell, whose entries are 0 and 0.5.
     read[0] shouldBe (0.25f plusOrMinus TOLERANCE)
     read[1] shouldBe (0.125f plusOrMinus TOLERANCE)
-    // Three quarters up the file's first blue cell, whose entries are 0 and 0.25.
     read[2] shouldBe (0.1875f plusOrMinus TOLERANCE)
   }
 
@@ -115,7 +108,6 @@ class CubeLutTest {
           cubeText(2) { red, green, blue -> floatArrayOf(red, green, blue) },
       )
 
-    // Code 0.75 is halfway through a domain of 0.5 to 1, and anything under 0.5 holds the floor.
     table.at(0.75f, 0.75f, 0.25f)[0] shouldBe (0.5f plusOrMinus TOLERANCE)
     table.at(0.75f, 0.75f, 0.25f)[2] shouldBe (0f plusOrMinus TOLERANCE)
   }
@@ -136,7 +128,6 @@ class CubeLutTest {
 
     table.at(1f, 0f, 0f)[0] shouldBe 1f
     table.at(0f, 0f, 0f)[0] shouldBe 0f
-    // The clamp sits on the entries, so a read between them mixes the held ends.
     table.at(0.5f, 0f, 0f)[0] shouldBe (0.5f plusOrMinus TOLERANCE)
   }
 
@@ -273,9 +264,6 @@ class CubeLutTest {
 
 internal const val TOLERANCE = 1e-5f
 
-/**
- * The text of a `.cube` file at [size], with each row worked out by [entry] from its grid position in `0f..1f`.
- */
 internal fun cubeText(
   size: Int,
   entry: (red: Float, green: Float, blue: Float) -> FloatArray,

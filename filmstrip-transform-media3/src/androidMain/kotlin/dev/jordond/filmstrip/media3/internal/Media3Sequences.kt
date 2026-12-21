@@ -1,235 +1,340 @@
 package dev.jordond.filmstrip.media3.internal
 
-import android.net.Uri
+import android.os.Build
 import androidx.media3.common.C
+import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.SpeedParameters
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.export.ExportPath
-import dev.jordond.filmstrip.geometry.NormalizedRect
-import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.describe
-import dev.jordond.filmstrip.media3.internal.bounds.AudioPreroll
+import dev.jordond.filmstrip.media3.internal.alpha.alphaJoinHead
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrack
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.bounds.PictureGrade
 import dev.jordond.filmstrip.media3.internal.fill.SolidPaint
+import dev.jordond.filmstrip.media3.internal.route.LaneCompositorSettings
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.layersSecond
+import dev.jordond.filmstrip.media3.internal.route.primaryHeldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import dev.jordond.filmstrip.transform.internal.videoSlots
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Lays one plan's tracks onto media3 sequences, holding what every item of them is lowered against.
- *
- * With [ownsAudioSpeed] set, a clip's audio outside a copy opens on its trim start and runs at its speed through
- * filmstrip's own [clipAudioSpeed]. Without it media3 changes the speed, which is what a player needs, since it refuses
- * a processor that changes an item's length.
- *
- * With [exactLengths] set, an export lays a still or a gap by its exact length, where a player holds it for whole
- * milliseconds and lays the clips after it by that.
- *
- * With [liveGain] set, every clip's level sits on a [ClipGainProcessor] that a standing graph can hand a new curve.
- *
- * With [writesEverySlot] set, a clip's video opens on a [SlotRepeat] so every slot it covers is drawn. Without it a
- * sample is drawn once, on the first slot that shows it. Each of them reads [slotPin].
- *
- * With [drawsFrames] set, the lowering is one that draws a copy's frames itself, as a preview does, so a copied SD clip
- * opens on [SdPrimariesHead]. Without it a copy's video item carries no effect and its samples are written as they are.
- */
 internal class Lowering(
-  private val plan: ResolvedComposition,
-  private val wrapper: EffectWrapper,
-  private val bounds: Media3ClipReads,
+  internal val plan: ResolvedComposition,
+  internal val wrapper: EffectWrapper,
+  internal val bounds: Media3ClipReads,
   private val ownsAudioSpeed: Boolean,
   private val exactLengths: Boolean,
   private val liveGain: Boolean,
   private val writesEverySlot: Boolean = false,
   private val slotPin: SlotPin? = null,
+  private val hidden: HiddenFrames? = null,
   private val drawsFrames: Boolean = false,
+  private val route: Media3Route = Media3Route.Single,
+  private val lanes: LaneCompositorSettings? = null,
+  private val sdkInt: Int = Build.VERSION.SDK_INT,
 ) {
-  /**
-   * The video of [track] on the output frame grid, or null when none of its clips covers a slot.
-   *
-   * The track waits for the slot its start lands on, and each clip runs from the slot its span opens on to the one its
-   * span closes on. Every item therefore opens where the one before it ended, and every boundary sits on a slot. A clip
-   * covering no slot lays nothing. The wait, and the slots of a clip with no picture of its own, hold [gapItem]s.
-   */
-  fun gridSequence(track: ResolvedTrack): EditedMediaItemSequence? {
+  internal fun tail(layer: Int?): List<Effect> = plan.itemVideoTail(route, layer).map(wrapper::wrap)
+
+  val holdsSlots: Boolean =
+    route == Media3Route.TwoInput &&
+      sdkInt >= MEDIA3_TWO_LANE_MIN_SDK &&
+      writesEverySlot &&
+      exactLengths &&
+      slotPin == null &&
+      plan.path != ExportPath.Copy
+
+  fun videoSequences(): List<EditedMediaItemSequence> {
+    if (lanes == null) {
+      return plan.tracks
+        .filter { it.clips.isNotEmpty() && it.content != TrackContent.Audio }
+        .mapNotNull { gridSequence(it) }
+    }
     val rate = plan.output.frameRate
+    val primary = plan.tracks.first()
+    val held = plan.primaryHeldTail
+    val end =
+      maxOf(primary.clips.maxOf { outputSlotsOf(it.span, rate).last + 1 }, if (held.isEmpty()) 0L else held.last + 1)
+    return lanes.roles.map { role ->
+      val layer = plan.tracks[role.trackIndex]
+      when {
+        role.trackIndex == 0 -> {
+          laneSequence(primary, role.lane, end, held, null)
+        }
+        plan.layersSecond(role.trackIndex) -> {
+          val lastSlot =
+            layer.clips.maxOf { clip ->
+              outputSlotsOf(clip.span, rate).let { if (it.isEmpty()) -1L else it.last }
+            }
+          laneSequence(layer, role.lane, end, lastSlot + 1 until end, role.trackIndex)
+        }
+        else -> {
+          checkNotNull(gridSequence(layer, end)) { "Layer track ${role.trackIndex} lays no sequence." }
+        }
+      }
+    }
+  }
+
+  private fun gridSequence(
+    track: ResolvedTrack,
+    end: Long? = null,
+  ): EditedMediaItemSequence? {
+    val rate = plan.output.frameRate
+    val layer = plan.tracks.indexOf(track).takeIf { track.layer != null }
     val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
-    val lead = outputSlotTime(outputSlotOf(track.start, rate), rate)
-    if (lead > Duration.ZERO) builder.addItem(gapItem(lead, rate))
+    val leadSlots = outputSlotOf(track.start, rate)
+    val lead = outputSlotTime(leadSlots, rate)
+    if (lead > Duration.ZERO) {
+      builder.addItem(gapItem(lead, rate, PictureSlots(0L, 0L, leadSlots.toInt(), rate), layer))
+    }
     var at = if (lead > Duration.ZERO) lead.laidBy() else lead
 
     var laid = false
+    val holding = track.clips.lastOrNull { !outputSlotsOf(it.span, rate).isEmpty() }
     track.clips.forEach { clip ->
       val slots = outputSlotsOf(clip.span, rate)
       if (slots.isEmpty()) return@forEach
-      val length = outputSlotTime(slots.last + 1, rate) - outputSlotTime(slots.first, rate)
-      val picture = clip.picture()
-      when {
-        picture != null -> {
-          builder.addItem(clip.pictureItem(picture, length, removeAudio = true, removeVideo = false))
-          at += length.laidBy()
-        }
-        clip.info.video == null -> {
-          builder.addItem(gapItem(length, rate))
-          at += length.laidBy()
-        }
-        else -> {
-          builder.addItem(clip.gridItem(length, rate, at))
-          at += length
-        }
-      }
+      val tail = if (clip === holding && layer != null && end != null) slots.last + 1 until end else LongRange.EMPTY
+      at = builder.lay(clip, slots, at, tail, layer = layer, endsSequence = clip === holding)
       laid = true
     }
     return if (laid) builder.build() else null
   }
 
-  /**
-   * Where the item after a still or a gap this long starts, which a [SlotRepeat] keys its frames by.
-   *
-   * An export lays by the exact length, which is [exactLengths]. A player holds the item for [heldMilliseconds], so
-   * many of them in a row put the clips after them off the exact lengths.
-   */
-  private fun Duration.laidBy(): Duration = if (exactLengths) this else heldMilliseconds().milliseconds
-
-  /**
-   * [track] laid at the exact times the plan resolved, carrying only [trackTypes].
-   *
-   * This is the audio of a track whose video went on the grid, and each of a copied track's kinds. A clip with
-   * nothing to contribute to an audio-only sequence, a still or a source with no sound, holds its span with silence.
-   * Every gap here is media3's own, since a copy writes no frame of its own and has no fill to show through one.
-   */
-  fun exactSequence(
+  private fun laneSequence(
     track: ResolvedTrack,
-    trackTypes: Set<Int>,
-  ): EditedMediaItemSequence? {
-    if (trackTypes.isEmpty()) return null
-    val removeAudio = C.TRACK_TYPE_AUDIO !in trackTypes
-    val removeVideo = C.TRACK_TYPE_VIDEO !in trackTypes
-    val builder = EditedMediaItemSequence.Builder(trackTypes)
-    if (track.start > Duration.ZERO) builder.addGap(track.start.inWholeMicroseconds)
+    lane: Int,
+    end: Long,
+    held: LongRange,
+    layer: Int?,
+  ): EditedMediaItemSequence {
+    val rate = plan.output.frameRate
+    val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
+    val holding = track.clips.last()
+    var next = 0L
+    var at = Duration.ZERO
 
-    // A lone clip at full volume is already the format the sequence outputs, so it doesn't need mixing.
-    val mixesAudio = track.clips.size > 1
-    track.clips.forEach { clip ->
-      val picture = clip.picture()
-      when {
-        removeVideo && (picture != null || clip.info.audio == null) -> {
-          builder.addGap(clip.outputDuration.inWholeMicroseconds)
-        }
-        picture != null -> {
-          builder.addItem(clip.pictureItem(picture, clip.outputDuration, removeAudio, removeVideo))
-        }
-        else -> {
-          builder.addItem(clip.exactItem(removeAudio, removeVideo, mixesAudio))
-        }
-      }
+    fun gapUntil(slot: Long) {
+      if (slot <= next) return
+      val length = outputSlotTime(slot, rate) - outputSlotTime(next, rate)
+      builder.addItem(
+        gapItem(
+          length,
+          rate,
+          PictureSlots(at.inWholeMicroseconds, next, (slot - next).toInt(), rate),
+          layer,
+          endsSequence = slot >= end,
+        ),
+      )
+      at += length.laidBy()
+      next = slot
     }
+
+    track.clips.filter { it.lane == lane && track.content != TrackContent.Audio }.forEach { clip ->
+      val slots = outputSlotsOf(clip.span, rate)
+      if (slots.isEmpty()) return@forEach
+      gapUntil(slots.first)
+      val tail = if (clip === holding) held else LongRange.EMPTY
+      val laidTo = if (tail.isEmpty()) slots.last + 1 else tail.last + 1
+      at = builder.lay(clip, slots, at, tail, layer, endsSequence = laidTo >= end)
+      next = laidTo
+    }
+    gapUntil(end)
     return builder.build()
   }
 
-  /**
-   * A fully transparent still held for [length] and stretched over the output frame, which the flatten pass paints the
-   * fill across edge to edge.
-   *
-   * An overlay after that pass draws over the fill. The item carries [GAP_MEDIA_ID] so a preview can tell it from a
-   * clip.
-   */
-  private fun gapItem(
-    length: Duration,
-    rate: Int,
-  ): EditedMediaItem {
-    val mediaItem =
-      MediaItem
-        .Builder()
-        .setMediaId(GAP_MEDIA_ID)
-        .setUri(GAP_FRAME_URI)
-        .setMimeType(GAP_FRAME_MIME)
-        .setImageDurationMs(length.heldMilliseconds())
-        .build()
-
-    return EditedMediaItem
-      .Builder(mediaItem)
-      .setRemoveAudio(true)
-      .setDurationUs(length.inWholeMicroseconds)
-      .setFrameRate(rate)
-      .setEffects(Effects(emptyList(), listOf(wrapper.wrap(gapPlacement))))
-      .build()
+  private fun EditedMediaItemSequence.Builder.lay(
+    clip: ResolvedClip,
+    slots: LongRange,
+    at: Duration,
+    held: LongRange = LongRange.EMPTY,
+    layer: Int? = null,
+    endsSequence: Boolean = false,
+  ): Duration {
+    val rate = plan.output.frameRate
+    val laidTo = if (held.isEmpty()) slots.last + 1 else held.last + 1
+    val length = outputSlotTime(laidTo, rate) - outputSlotTime(slots.first, rate)
+    val picture = clip.picture()
+    val placed = PictureSlots(at.inWholeMicroseconds, slots.first, (laidTo - slots.first).toInt(), rate)
+    return when {
+      picture != null -> {
+        addItem(
+          clip.pictureItem(picture, length, removeAudio = true, removeVideo = false, placed, layer, endsSequence),
+        )
+        at + length.laidBy()
+      }
+      clip.info.video == null -> {
+        addItem(gapItem(length, rate, placed, layer, endsSequence))
+        at + length.laidBy()
+      }
+      else -> {
+        val shown =
+          bounds[clip]
+            ?.let { ShownFrames.of(clip, it, rate, held, if (holdsSlots) LANE_SKIP_AFTER_US else 1L) }
+            ?.leading(if (holdsSlots) LANE_LEAD_US else 0L)
+        val holdsFrom =
+          shown?.let {
+            outputSlotOf(outputSlotTime(slots.first, rate) + it.lastShownUs.microseconds, rate) +
+              1
+          }
+        if (holdsSlots && endsSequence && shown != null && holdsFrom != null && holdsFrom < laidTo) {
+          val own = outputSlotTime(holdsFrom, rate) - outputSlotTime(slots.first, rate)
+          val holder = HeldFrame()
+          addItem(clip.gridItem(shown.endingAt(own.inWholeMicroseconds), own, rate, at, layer, holder))
+          val heldLength = length - own
+          addItem(heldTailItem(clip, heldLength, rate, at + own, layer, holder))
+          at + own + heldLength
+        } else if (shown == null && !held.isEmpty()) {
+          val own = outputSlotTime(slots.last + 1, rate) - outputSlotTime(slots.first, rate)
+          addItem(clip.gridItem(null, own, rate, at, layer))
+          val heldLength = length - own
+          val gapAt = at + own
+          addItem(
+            gapItem(
+              heldLength,
+              rate,
+              PictureSlots(gapAt.inWholeMicroseconds, held.first, (held.last + 1 - held.first).toInt(), rate),
+              layer,
+              endsSequence,
+            ),
+          )
+          gapAt + heldLength.laidBy()
+        } else {
+          addItem(clip.gridItem(shown, length, rate, at, layer))
+          at + length
+        }
+      }
+    }
   }
 
-  // Every clip reaches the composition's chain already placed in the output frame, so the gap's still is stretched
-  // over the whole of it the same way.
-  private val gapPlacement = PlacedFrame(NormalizedRect.Full, plan.output.size)
+  private val ResolvedClip.trackIndex: Int
+    get() = plan.tracks.indexOfFirst { track -> track.clips.any { it === this } }
 
-  /**
-   * A clip's video, written for exactly [length] with each of its slots showing the frame nearest that slot's source
-   * time.
-   *
-   * With the samples its window decodes read, the item is laid by [ShownFrames] and played through a [SlotPace], so
-   * every sample a slot shows is written on the first slot showing it and media3's frame rate cap drops the rest. With
-   * [writesEverySlot] set a [SlotRepeat] then writes it again on each later slot that shows it. A clip whose samples
-   * were never read is clipped from its own start, cut to what its speed plays in [length], and run at that speed.
-   * The item starts [startsAt] into the timeline.
-   */
+  private fun Duration.laidBy(): Duration = if (exactLengths) this else heldMilliseconds().milliseconds
+
+  fun exactSequences(
+    track: ResolvedTrack,
+    trackTypes: Set<Int>,
+  ): List<EditedMediaItemSequence> {
+    if (trackTypes.isEmpty()) return emptyList()
+    val removeAudio = C.TRACK_TYPE_AUDIO !in trackTypes
+    val removeVideo = C.TRACK_TYPE_VIDEO !in trackTypes
+    val mixesAudio = track.clips.size > 1
+    return track.clips
+      .groupBy { it.lane }
+      .toSortedMap()
+      .values
+      .map { laid ->
+        val builder = EditedMediaItemSequence.Builder(trackTypes)
+        var laidTo = Duration.ZERO
+        laid.forEach { clip ->
+          val gapUs = clip.span.start.inWholeMicroseconds - laidTo.inWholeMicroseconds
+          if (gapUs > 0L) builder.addGap(gapUs)
+          laidTo = clip.span.start + clip.outputDuration
+          val picture = clip.picture()
+          when {
+            removeVideo && (picture != null || clip.info.audio == null) -> {
+              builder.addGap(clip.outputDuration.inWholeMicroseconds)
+            }
+            picture != null -> {
+              builder.addItem(clip.pictureItem(picture, clip.outputDuration, removeAudio, removeVideo))
+            }
+            else -> {
+              builder.addItem(clip.exactItem(removeAudio, removeVideo, mixesAudio))
+            }
+          }
+        }
+        builder.build()
+      }
+  }
+
+  internal fun fillUnder(layer: Int?): Fill = if (layer != null) LAYER_SURROUND else plan.fill
+
   private fun ResolvedClip.gridItem(
+    shown: ShownFrames?,
     length: Duration,
-    rate: Int,
+    rate: FrameRate,
     startsAt: Duration,
+    layer: Int?,
+    handsOn: HeldFrame? = null,
   ): EditedMediaItem {
-    val shown = bounds[this]?.let { ShownFrames.of(this, it, rate) }
-    val played = sourceLengthOf(length, speed)
+    val played = speed.sourceOffsetAt(length)
     val opens = shown?.opens ?: start
     val closes = shown?.closes ?: if (end - start > played) start + played else end
-    // media3's limit: with no samples read there is no sample to name a slot for, so the item is cut from its own start
-    // and run at its speed, and no frame is written on a slot of its own.
     val pace = if (shown != null) SlotPace(shown, speed) else atSpeed(closes - opens, length)
 
-    return EditedMediaItem
-      .Builder(clipped(opens, closes, always = true))
+    return clippedItem(opens, closes, always = true, LoneTrack.Video)
       .setRemoveAudio(true)
       .apply {
-        sourceDuration(info)
         pace?.let { setSpeed(SpeedParameters(it, true)) }
-      }
-      // A maximum rather than a target: a higher-rate source has frames dropped, a lower-rate one is left alone.
-      .setFrameRate(rate)
+      }.setFrameRate(rate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
           emptyList(),
           listOfNotNull(
+            alphaJoinHead(
+              CompositionClock(startsAt, speed, (pace as? SlotPace)?.shown.orEmpty()),
+              opens,
+            )?.let(wrapper::wrap),
+            shutterHead(
+              shown = shown,
+              startsAt = startsAt,
+              toleranceUs = slotRepeatToleranceUs(rate),
+              hidden = hidden.takeIf { route == Media3Route.Single },
+              drawsSkipped = hidden != null,
+              waiting = hidden.takeIf { route == Media3Route.TwoInput },
+            )?.let(wrapper::wrap),
+            shown
+              ?.takeIf { holdsSlots && (it.repeatsUs.isNotEmpty() || handsOn != null) }
+              ?.let {
+                wrapper.wrap(
+                  SlotHold(
+                    startsAt.inWholeMicroseconds,
+                    it.writtenUs,
+                    slotRepeatToleranceUs(rate),
+                    handsOn ?: HeldFrame(),
+                    handsOn != null,
+                  ),
+                )
+              },
             shown
               ?.takeIf {
-                writesEverySlot && it.repeatsUs.isNotEmpty()
+                !holdsSlots && writesEverySlot && it.repeatsUs.isNotEmpty()
               }?.let {
                 wrapper.wrap(
                   SlotRepeat(it.repeatsUs, startsAt.inWholeMicroseconds, slotRepeatToleranceUs(rate), slotPin),
                 )
               },
           ) +
-            clipVideoEffects(plan.fill, plan.output.size, wrapper, bounds.sdPrimariesOf(this), plan.hdrTransfer),
+            clipVideoEffects(
+              fillUnder(layer),
+              plan.output.size,
+              wrapper,
+              bounds.sdPrimariesOf(this),
+              plan.hdrTransfer,
+            ) +
+            tail(layer),
         ),
       ).build()
   }
 
-  /**
-   * A clip over the exact window the plan resolved it to, with its audio pinned to its span when it runs at a speed.
-   *
-   * When a copy's video ends before its source does, it ends on the plan's grid instead, so it writes the prefix
-   * [dev.jordond.filmstrip.transform.internal.copy.copyPrefixOf] counts. The copy's audio rides in a sequence of its
-   * own and ends on the clip's end.
-   */
   private fun ResolvedClip.exactItem(
     removeAudio: Boolean,
     removeVideo: Boolean,
@@ -238,49 +343,48 @@ internal class Lowering(
     if (ownsAudioSpeed && plan.path != ExportPath.Copy && removeVideo && !removeAudio) {
       return ownedAudioItem(mixesAudio)
     }
-    return EditedMediaItem
-      .Builder(clipped(start, copyEnd(removeVideo), always = speed != 1.0))
+    val lone =
+      when {
+        removeAudio == removeVideo -> null
+        removeAudio -> LoneTrack.Video
+        else -> LoneTrack.Audio
+      }
+    return clippedItem(start, copyEnd(removeVideo), always = speed.constantFactor != 1.0, lone)
       .setRemoveAudio(removeAudio)
       .setRemoveVideo(removeVideo)
       .apply {
-        sourceDuration(info)
-        setFrameRate(plan.output.frameRate)
+        setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
         atSpeed(sourceDuration, outputDuration)?.let { setSpeed(SpeedParameters(it, true)) }
       }.setEffects(
         Effects(
           if (removeAudio) {
             emptyList()
           } else {
-            listOfNotNull(AudioLengthPin(outputDuration, reportsLength = false).takeIf { speed != 1.0 }) +
-              clipAudioProcessors(mixesAudio, liveGain)
+            listOfNotNull(
+              AudioLengthPin(outputDuration, reportsLength = false, pads = exactLengths)
+                .takeIf { speed.constantFactor != 1.0 },
+            ) +
+              clipAudioProcessors(mixesAudio, liveGain, copies = plan.path == ExportPath.Copy)
           },
-          // A copy writes the source's own samples, so a clip carrying video here has no frame to place.
-          if (removeVideo) emptyList() else listOfNotNull(drawnSdHead()) + effects.toMedia3Effects().map(wrapper::wrap),
+          if (removeVideo) {
+            emptyList()
+          } else {
+            listOfNotNull(drawnSdHead()) + effects.toMedia3Effects().map(wrapper::wrap) + tail(null)
+          },
         ),
       ).build()
   }
 
-  // Ahead of everything the wrapper sees, as on the grid.
   private fun ResolvedClip.drawnSdHead(): SdPrimariesHead? =
     if (drawsFrames) bounds.sdPrimariesOf(this)?.let(::SdPrimariesHead) else null
 
-  /**
-   * A clip's audio clipped from the access unit before the one holding its trim start, which media3 then decodes whole,
-   * and run through [clipAudioSpeed] from the trim start for exactly its span.
-   *
-   * A clip whose unit was never read is clipped from its trim start itself.
-   *
-   * The source's units are timed with its encoder delay included, so the item is clipped the delay past the clip's end
-   * and drops from where [AudioPreroll.opens] puts its first decoded frame up to the trim start.
-   */
   private fun ResolvedClip.ownedAudioItem(mixesAudio: Boolean): EditedMediaItem {
     val preroll = bounds.audioPrerollOf(this)
     val opens = preroll?.opens ?: start
-    return EditedMediaItem
-      .Builder(clipped(preroll?.unit ?: start, end + (preroll?.encoderDelay ?: Duration.ZERO), always = true))
+    val closes = end + (preroll?.encoderDelay ?: Duration.ZERO)
+    return clippedItem(preroll?.unit ?: start, closes, always = true, LoneTrack.Audio)
       .setRemoveVideo(true)
-      .apply { sourceDuration(info) }
-      .setFrameRate(plan.output.frameRate)
+      .setFrameRate(plan.output.frameRate.wholeRateAtOrAbove)
       .setEffects(
         Effects(
           clipAudioSpeed(start - opens, speed, outputDuration, clipAudioProcessors(mixesAudio, liveGain)),
@@ -289,8 +393,6 @@ internal class Lowering(
       ).build()
   }
 
-  // Where a copy carrying this clip's video ends, which is the end of the plan's grid when the window ends before the
-  // source does. Every other item, a copy's audio included, ends on the clip's own end.
   private fun ResolvedClip.copyEnd(removeVideo: Boolean): Duration =
     if (plan.path == ExportPath.Copy && !removeVideo && info.video != null && end < info.duration) {
       start + outputSlotTime(plan.videoSlots, plan.output.frameRate)
@@ -298,87 +400,54 @@ internal class Lowering(
       end
     }
 
-  // What runs this clip at its speed, or null at a speed of one, which is media3's own default.
   private fun ResolvedClip.atSpeed(
     decoded: Duration,
     length: Duration,
   ): ClipPace? =
-    if (speed == 1.0) {
+    if (speed.constantFactor == 1.0) {
       null
     } else {
-      ConstantClipSpeed(speed, decoded.inWholeMicroseconds, length.inWholeMicroseconds)
+      StepPace(speed, decoded.inWholeMicroseconds, length.inWholeMicroseconds)
     }
 
-  // The duration media3 wants is the source's, before any clipping.
-  private fun EditedMediaItem.Builder.sourceDuration(info: MediaInfo) {
-    if (info.duration > Duration.ZERO) setDurationUs(info.duration.inWholeMicroseconds)
-  }
-
-  /**
-   * This clip's source, windowed from [from] to [to] in whole microseconds and tagged with the [ChosenTracks] it plays.
-   *
-   * Unless [always] is set, a window that covers the whole source carries no clipping at all, since there is nothing to
-   * seek past. A probed duration is whole milliseconds and the source's own end can sit past it, so an item whose
-   * length has to come out exact is always clipped.
-   */
-  private fun ResolvedClip.clipped(
+  private fun ResolvedClip.clippedItem(
     from: Duration,
     to: Duration,
-    always: Boolean = false,
-  ): MediaItem =
-    MediaItem
-      .Builder()
-      .setUri(source.toAndroidUri())
-      .setTag(ChosenTracks(audioTrack?.ordinal))
-      .apply {
-        if (always || from > Duration.ZERO || to < info.duration) {
-          setClippingConfiguration(
-            MediaItem.ClippingConfiguration
-              .Builder()
-              .setStartPositionUs(from.inWholeMicroseconds)
-              .setEndPositionUs(to.inWholeMicroseconds)
-              .setStartsAtKeyFrame(startsAtKeyFrame)
-              .build(),
-          )
-        }
-      }.build()
-
-  /**
-   * The picture this clip holds for its span, or null when it is a clip with samples of its own.
-   *
-   * A still is read from where its source names, typed by the format the probe read out of the image's own header
-   * rather than a guess from the URI, because neither a cached copy of a byte buffer nor a `content://` reference is
-   * guaranteed to carry a file extension. A solid is a PNG of its colour at the size the plan laid it at.
-   */
-  private fun ResolvedClip.picture(): HeldPicture? =
-    when (val source = source) {
-      is MediaSource.Image -> {
-        HeldPicture(source.image.toAndroidUri(stillFormat), stillFormat?.let { "$IMAGE_MIME_PREFIX$it" })
-      }
-      is MediaSource.Solid -> {
-        HeldPicture(solidPngUri(source.color, checkNotNull(info.video).displaySize), PNG_MIME)
-      }
-      is MediaSource.Path, is MediaSource.Uri, is MediaSource.Bytes -> {
-        null
-      }
+    always: Boolean,
+    lone: LoneTrack?,
+  ): EditedMediaItem.Builder {
+    val clips = always || from > Duration.ZERO || to < info.duration
+    val mediaItem =
+      MediaItem
+        .Builder()
+        .setUri(source.toAndroidUri())
+        .setTag(ChosenTracks(audioTrack?.ordinal, trackIndex, lone))
+        .apply {
+          if (clips) {
+            setClippingConfiguration(
+              MediaItem.ClippingConfiguration
+                .Builder()
+                .setStartPositionUs(from.inWholeMicroseconds)
+                .setEndPositionUs(to.inWholeMicroseconds)
+                .setStartsAtKeyFrame(startsAtKeyFrame)
+                .build(),
+            )
+          }
+        }.build()
+    val media3ItemDuration = if (clips) maxOf(info.duration, to) else info.duration
+    return EditedMediaItem.Builder(mediaItem).apply {
+      if (info.duration > Duration.ZERO) setDurationUs(media3ItemDuration.inWholeMicroseconds)
     }
+  }
 
-  /**
-   * The item a held [picture] lowers to, held for [length].
-   *
-   * media3 chooses its image loader by MIME type, and the loader wants both a duration and a rate to hold the picture
-   * at, since a picture carries neither.
-   *
-   * The length comes from the resolved clip, whose trim the plan has already collapsed into its span. An image item has
-   * no samples to clip, so there is no clipping configuration here for one to reach.
-   *
-   * A solid on an HDR grade carries that grade as a [PictureGrade], so it can open the export without turning it SDR.
-   */
   private fun ResolvedClip.pictureItem(
     picture: HeldPicture,
     length: Duration,
     removeAudio: Boolean,
     removeVideo: Boolean,
+    placed: PictureSlots? = null,
+    layer: Int? = null,
+    endsSequence: Boolean = false,
   ): EditedMediaItem {
     val rate = plan.output.frameRate
 
@@ -391,83 +460,30 @@ internal class Lowering(
         .apply { plan.hdrTransfer?.takeIf { source is MediaSource.Solid }?.let { setTag(PictureGrade(it)) } }
         .build()
 
-    // A still carries no audio of its own, so removing it takes nothing away, and media3 ignores both
-    // flags on an image item. They are set anyway so an audio-only export drops a photo's video
-    // through the same reading that drops every other clip's.
     return EditedMediaItem
       .Builder(mediaItem)
       .setRemoveAudio(removeAudio)
       .setRemoveVideo(removeVideo)
       .setDurationUs(length.inWholeMicroseconds)
-      .setFrameRate(rate)
+      .setFrameRate(imageRate(rate, endsSequence))
       .setEffects(
         Effects(
           emptyList(),
           if (removeVideo) {
             emptyList()
           } else {
-            clipVideoEffects(
-              plan.fill,
-              plan.output.size,
-              wrapper,
-              transfer = plan.hdrTransfer,
-              paint = (source as? MediaSource.Solid)?.let { SolidPaint(it.color, plan.hdrTransfer) },
-            )
+            listOfNotNull(placedUnlessHeld(placed)) +
+              clipVideoEffects(
+                fillUnder(layer),
+                plan.output.size,
+                wrapper,
+                transfer = plan.hdrTransfer,
+                paint = (source as? MediaSource.Solid)?.let { SolidPaint(it.color, plan.hdrTransfer) },
+              ) + tail(layer)
           },
         ),
       ).build()
   }
 }
 
-/**
- * This length in the whole milliseconds media3's own image duration is counted in.
- *
- * media3 takes that field in milliseconds and rejects a zero, which is its limit and not the plan's. A length that is
- * not a whole number of them rounds to the nearest and is clamped to at least one. The field routes the item to the
- * image loader and is how long a player holds the picture. The exact length rides on the edited item's duration, which
- * is what an export lays the picture and the item after it out by, so the rounding never moves the next item.
- */
-private fun Duration.heldMilliseconds(): Long =
-  ((inWholeMicroseconds + MICROS_PER_MILLISECOND / 2) / MICROS_PER_MILLISECOND).coerceAtLeast(1)
-
-// The still format the probe read out of the image's header, or null when it named none.
-private val ResolvedClip.stillFormat: String?
-  get() =
-    info.video
-      ?.codec
-      ?.name
-      ?.lowercase()
-      ?.takeIf { it.isNotBlank() }
-
-/**
- * The media id a gap in the video grid carries, which a preview reads to leave it out of the clips a frame reader can
- * draw.
- */
-internal const val GAP_MEDIA_ID = "filmstrip:gap"
-
-/**
- * Whether this item holds a gap rather than a clip, either one media3 laid itself or the transparent still the video
- * grid lays in its place.
- */
-internal val EditedMediaItem.isGap: Boolean
-  get() = mediaItem.localConfiguration == null || mediaItem.mediaId == GAP_MEDIA_ID
-
-// A 16 by 16 PNG with every pixel at zero alpha. media3 reads a data URI through its default data source.
-private const val GAP_FRAME_URI =
-  "data:image/png;base64," +
-    "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAEklEQVR42mNgGAWjYBSMAggAAAQQAAGvRYgsAAAAAElFTkSuQmCC"
-
-// What media3 reads an item's MIME type for, which is only ever whether it starts with this.
-private const val IMAGE_MIME_PREFIX = "image/"
-
-private const val GAP_FRAME_MIME = "${IMAGE_MIME_PREFIX}png"
-
-private const val PNG_MIME = GAP_FRAME_MIME
-
-// Where a held picture is read from, and the type that routes it to media3's image loader when there is one.
-private class HeldPicture(
-  val uri: Uri,
-  val mimeType: String?,
-)
-
-private const val MICROS_PER_MILLISECOND = 1000L
+private val LAYER_SURROUND: Fill = Fill.Solid(ArgbColor.Transparent)

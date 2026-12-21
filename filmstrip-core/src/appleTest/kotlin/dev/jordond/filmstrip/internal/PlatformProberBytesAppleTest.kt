@@ -29,9 +29,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a probe of a buffer says when the buffer can't be written to a file, and where it waits while one is written.
- */
 @OptIn(
   ExperimentalForeignApi::class,
   ExperimentalAtomicApi::class,
@@ -47,7 +44,9 @@ class PlatformProberBytesAppleTest {
       NSFileManager.defaultManager.createFileAtPath(blocked, null, null) shouldBe true
       try {
         val failure =
-          PlatformProber(blocked).probe(MediaSource.Bytes(ByteArray(16))).shouldBeInstanceOf<ProbeResult.Failure>()
+          PlatformProber(
+            blocked,
+          ).probe(MediaSource.ofOwnedBytes(ByteArray(16))).shouldBeInstanceOf<ProbeResult.Failure>()
 
         failure.error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>().message shouldContain "temporary file"
       } finally {
@@ -55,12 +54,10 @@ class PlatformProberBytesAppleTest {
       }
     }
 
-  // The thread pool this test runs on is its own, so it can still report once every Default worker is parked. Default
-  // is Grand Central Dispatch here, which grows past the core count, so it takes more probes than its 64 thread width.
   @Test
   fun `probes waiting on a writer leave Default free`() =
     runTest(timeout = 2.minutes) {
-      val source = MediaSource.Bytes(ByteArray(16))
+      val source = MediaSource.ofOwnedBytes(ByteArray(16))
       val root = uniqueRoot()
       val elsewhere = uniqueRoot()
       val name = Path(MediaBytesFile.fileFor(elsewhere, source)).name
@@ -70,7 +67,12 @@ class PlatformProberBytesAppleTest {
         withContext(own) {
           val writer =
             launch {
-              MediaBytesFile.write(root, source.bytes, name.substringBefore('.'), name.substringAfter('.')) { _, _ ->
+              MediaBytesFile.write(
+                root,
+                source.toByteArray(),
+                name.substringBefore('.'),
+                name.substringAfter('.'),
+              ) { _, _ ->
                 entered.store(1)
                 while (released.load() == 0) usleep(POLL_MICROSECONDS)
               }

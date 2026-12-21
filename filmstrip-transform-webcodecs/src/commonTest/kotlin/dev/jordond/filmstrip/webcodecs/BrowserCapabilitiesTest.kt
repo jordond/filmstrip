@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.transform.internal.RESOLUTION_LADDER
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_AUDIO_ENCODERS
 import dev.jordond.filmstrip.webcodecs.internal.audioEncoderSupports
 import dev.jordond.filmstrip.webcodecs.internal.browserCanRenderFloat
@@ -18,6 +19,7 @@ import dev.jordond.filmstrip.webcodecs.internal.browserEncodesHdrVp9
 import dev.jordond.filmstrip.webcodecs.internal.encoderSupports
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
 import dev.jordond.filmstrip.webcodecs.internal.interop.OffscreenCanvas
+import dev.jordond.filmstrip.webcodecs.internal.interop.webCodecString
 import dev.jordond.filmstrip.webcodecs.internal.renderCapabilities
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeLessThan
@@ -31,11 +33,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 
-/**
- * The two facade entry points the export tests never reach, driven in a real browser.
- *
- * Everything else here plans or exports, which needs a clip. These two answer before there is one.
- */
 class BrowserCapabilitiesTest {
   @Test
   fun capabilitiesComeFromTheBrowser() =
@@ -54,10 +51,22 @@ class BrowserCapabilitiesTest {
       }
     }
 
-  // VP9 Profile 2, vp09.02.10.10, is the only HDR profile any browser encoder here reports. HEVC
-  // Main10, H.264 High10 and AV1 10-bit all read supported=false. Claiming it needs the compositor
-  // as well as the encoder, so the claim is checked against the same two questions the probe asks
-  // rather than pinned true: Firefox and Safari answer them differently.
+  @Test
+  fun vp8AndAv1AreReportedExactlyWhereTheBrowserEncodesThem() =
+    runTest {
+      val result = filmstrip().capabilities()
+      val reported =
+        result
+          .shouldBeInstanceOf<CapabilitiesResult.Success>()
+          .capabilities.video
+          .map { it.codec }
+
+      for (codec in listOf(VideoCodec.Vp8, VideoCodec.Av1)) {
+        val encodes = RESOLUTION_LADDER.any { size -> encoderSupports(webCodecString(codec, size), size) }
+        withClue("$codec reported $reported") { (codec in reported) shouldBe encodes }
+      }
+    }
+
   @Test
   fun hdrEncodingIsClaimedWhenTheEncoderAndTheFloatFramebufferAreBothThere() =
     runTest {
@@ -72,8 +81,6 @@ class BrowserCapabilitiesTest {
       }
     }
 
-  // Asked against the same encoder question the probe asks rather than pinned, since which audio codecs a browser
-  // encodes depends on the platform it runs on.
   @Test
   fun everyAudioEncoderTheBrowserTakesIsListedAacFirst() =
     runTest {
@@ -100,7 +107,6 @@ class BrowserCapabilitiesTest {
       }
     }
 
-  // The job is cancelled before the encoder is asked, so the probe's await is the first thing to see it.
   @Test
   fun aCancelledEncoderProbeCancelsRatherThanAnsweringNo() =
     runTest {
@@ -115,7 +121,6 @@ class BrowserCapabilitiesTest {
       withClue("a cancelled probe answered instead of cancelling") { answered.shouldBeNull() }
     }
 
-  // Read from a context of the test's own, so the planner's figure is checked against the page rather than itself.
   @Test
   fun theLongestTextureSideIsTheOneThisPageReports() {
     val gl =
@@ -133,7 +138,6 @@ class BrowserCapabilitiesTest {
     renderCapabilities(encodesHdr = true).maxTextureSize shouldBe reported
   }
 
-  // The tone curve runs on any page with WebGL2, whether or not the export keeps HDR.
   @Test
   fun theRenderCapabilitiesClaimAToneMapEitherWay() {
     renderCapabilities(encodesHdr = false).features.contains(RenderFeature.HdrToneMapping) shouldBe true
@@ -171,7 +175,7 @@ class BrowserCapabilitiesTest {
 
       missing.artifact shouldBe
         filmstrip()
-          .components.backends
+          .backends
           .single()
           .artifact
     }

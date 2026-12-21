@@ -29,7 +29,11 @@ still drawn after it.
 | `Geometry`  | Rotate, flip, crop and scale. This stage decides the frame size |
 | `Color`     | Per-pixel color effects                                         |
 | `Spatial`   | Effects that sample neighbouring pixels                         |
-| `Composite` | Overlays                                                        |
+| `Composite` | Overlays, and the looks drawn under or over them                |
+
+Inside `Composite`, a look like `vhs` or `camcorder` runs under the overlays of its own scope, so a caption added next to
+it stays clean. An effect that draws over them, like `camcorder { aboveOverlays() }`, runs after every overlay of its
+scope instead.
 
 ## Geometry
 
@@ -85,12 +89,13 @@ fills and cuts the overflow. `Stretch` fills each axis on its own.
 `scale` defaults to `Contain` and `crop(aspect)` defaults to `Crop`. Each clip gets its own fit, from the last `scale`
 across its clip, track and composition effects. A `crop` with `Fit.Contain` or `Fit.Stretch` makes a canvas of that
 aspect instead of cutting. A composition effect after it runs on the whole canvas, bars included. A clip effect after it
-leaves the bars clear until the fill lands, and only an effect that moves pixels, like [`vhs`](/guides/filters/), reaches
+leaves the bars clear until the fill lands, and only an effect that moves pixels, like [`vhs`](/guides/filters/vhs/), reaches
 into one.
 
 Whatever a clip leaves uncovered shows the composition's `fill`, which defaults to black. `Fill.Solid` takes a color and
 `Fill.Blur` draws a blurred copy of the clip behind it. A clip with transparent pixels shows the fill through them too,
 so a blurred fill is drawn behind it even when it covers the whole frame.
+Which sources keep their alpha on which backend is listed under [Source alpha](/reference/limits/#source-alpha).
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Effects.kt" region="fit" />
 
@@ -120,10 +125,10 @@ An effect that changes nothing, like a brightness of one, is left out of the pla
 
 ## Blur and vignette
 
-| Call       | What it does                                                                          |
-| ---------- | ------------------------------------------------------------------------------------- |
-| `blur`     | A Gaussian blur. `sigma` is a fraction of the frame width, from `0f` to `0.1f`        |
-| `vignette` | Darkens toward the edges by `strength`, with the falloff half way at `radius`         |
+| Call           | What it does                                                                   |
+| -------------- | ------------------------------------------------------------------------------ |
+| `gaussianBlur` | A Gaussian blur. `sigma` is a fraction of the frame width, from `0f` to `0.1f` |
+| `vignette`     | Darkens toward the edges by `intensity`, with the falloff half way at `radius` |
 
 Both measure from the frame they run on, the clip's own on a clip and the composed frame on the composition, so they
 look the same at any export size and in a preview. They run after the color effects and under every overlay at the same
@@ -134,17 +139,20 @@ the bars and any transparent part of the frame stay exactly as they are there to
 
 ## Pan and zoom
 
-`kenBurns` travels between two regions of the frame over the clip's length. It's marked `@ExperimentalFilmstripApi`.
+`kenBurns` travels between two regions of the frame over the clip's length.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Effects.kt" region="ken-burns" />
 
 A region whose shape differs from the frame's stretches to fill it. Its result depends on where a frame sits in the clip,
 so the effect is only valid on a clip. A plan refuses it on a track, on the composition and on a clip of a looping track.
+A pan from the whole frame to the whole frame shows the frame as it is, so the plan leaves it out and says so.
 
 ## Limits
 
-- The browser only turns a frame by whole quarter turns, and refuses any other `rotate` angle by name.
-- The ffmpeg backend refuses `kenBurns`, since it has no per-frame crop.
+- The corners a `rotate` uncovers are opaque black, so on a layer they cover whatever lies below it. A browser export
+  draws at most eight turns and canvases together, and refuses a ninth by name.
+- The ffmpeg backend draws `kenBurns` on the CPU, once for every frame, so a pan costs more there than on a GPU. See
+  [Filters are heavy on ffmpeg](/reference/limits/#filters).
 - An effect or a blurred fill on the ffmpeg backend is refused by name when the build lacks a filter it runs on, like
   `convolution` for `blur`, or `convolution`, `fillborders`, `pad` and `transpose` for `Fill.Blur`.
 - On Apple, `blur` and `vignette` run a Core Image Metal kernel, which takes an Apple6 GPU on iOS or macOS 12. A device

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
@@ -20,19 +21,12 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner carries a fill onto the negotiated composition.
- *
- * Covers which fits and track layouts leave a fill showing, when a fill is painted after effects or read from the
- * frame, and fills over an hdr source kept as hdr.
- */
 class FillPlanTest {
   private val fixture = PlannerFixture()
 
   @Test
   fun `a non-default fill lands on the negotiated composition`() {
     val fill = Fill.Blurred(radius = 0.1f, dim = 0.5f)
-    // The second clip is four by three, so it leaves bars for the fill to show in.
     val resolved = fixture.resolve(composition(fixture.clip(), fixture.clip(size = NARROW)).withFill(fill))
 
     resolved.fill shouldBe fill
@@ -77,7 +71,6 @@ class FillPlanTest {
     resolved.showsFill shouldBe true
   }
 
-  // The clip in the middle has sound and no picture, so the video between the other two is a gap the fill shows in.
   @Test
   fun `showsFill is true when a clip with no picture leaves a gap in the video`() {
     val resolved = fixture.resolve(composition(fixture.clip(), fixture.audioOnlyClip(), fixture.clip()))
@@ -88,7 +81,7 @@ class FillPlanTest {
 
   @Test
   fun `paintsFillAfterEffects holds back only a color a bar or a gap would otherwise show`() {
-    val red = Fill.Solid(0xFFFF0000.toInt())
+    val red = Fill.Solid(ArgbColor(0xFFFF0000))
 
     fixture.resolve(coveredComposition(Fit.Contain).withFill(red)).paintsFillAfterEffects shouldBe true
     fixture.resolve(coveredComposition(Fit.Contain).withFill(Fill.Blurred())).paintsFillAfterEffects shouldBe false
@@ -105,7 +98,6 @@ class FillPlanTest {
     fixture.resolve(lateContainedTrack.withFill(Fill.Blurred())).paintsFillAfterEffects shouldBe true
   }
 
-  // The music bed is a four by three video whose picture is never drawn, so its bars are nobody's.
   @Test
   fun `a clip on an audio track leaves no bars for the fill`() {
     val bed = Track(listOf(fixture.clip(size = NARROW)), content = TrackContent.Audio)
@@ -145,11 +137,10 @@ class FillPlanTest {
 
   @Test
   fun `derivesFromFrame is true only for a blurred fill`() {
-    Fill.Solid(0xFFFF0000.toInt()).derivesFromFrame shouldBe false
+    Fill.Solid(ArgbColor(0xFFFF0000)).derivesFromFrame shouldBe false
     Fill.Blurred().derivesFromFrame shouldBe true
   }
 
-  // A sixteen by nine clip followed by a four by three one, each fitted to the frame by its own scale.
   private fun coveredComposition(fit: Fit): Composition =
     composition(fixture.clip(), fixture.clip(size = NARROW, effects = listOf(Scale(480, fit))))
 
@@ -166,7 +157,7 @@ class FillPlanTest {
 
   @Test
   fun `an hdr source kept as hdr carries a solid fill through to the negotiated composition`() {
-    val fill = Fill.Solid(0xFFFF00FFL.toInt())
+    val fill = Fill.Solid(ArgbColor(0xFFFF00FF))
     val resolved =
       fixture.resolve(
         composition(

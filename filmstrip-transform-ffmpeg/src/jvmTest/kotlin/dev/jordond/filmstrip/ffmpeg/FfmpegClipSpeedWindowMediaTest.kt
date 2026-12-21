@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
@@ -14,6 +15,7 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.FIRST_BLUE
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.indexedClip
 import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -25,12 +27,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a preview window draws for a clip at speed, read through a real ffmpeg.
- *
- * A window opened on a slot has to hand over the frame the graph reaches on that slot when read forward from its head,
- * which runs the graph the export writes. The frames are compared byte for byte, since both come through one sink.
- */
 class FfmpegClipSpeedWindowMediaTest {
   private val frames = FilterFrames()
 
@@ -71,17 +67,20 @@ class FfmpegClipSpeedWindowMediaTest {
     trim: TimeRange,
     effects: (Duration) -> List<EffectSpec>,
   ) {
-    val source = indexedClip(RATE, SOURCE_LENGTH, FIRST_BLUE)
+    val source = indexedClip(FrameRate.of(RATE), SOURCE_LENGTH, FIRST_BLUE)
     try {
       val length = outputLengthOf(checkNotNull(trim.duration), speed)
-      val media = MediaSource.of(source.absolutePath)
+      val media = MediaSource.ofPath(source.absolutePath)
       val drawn = effects(length)
-      val composition = frames.composition(listOf(Clip(media, trim, effects = drawn, speed = speed)))
-      val slots = outputSlotOf(length, RATE).toInt()
+      val composition =
+        frames.composition(
+          listOf(Clip(media, trim, effects = drawn, speed = ClipSpeed.Constant(speed))),
+        )
+      val slots = outputSlotOf(length, FrameRate.of(RATE)).toInt()
       val forward = frames.frames(composition, Duration.ZERO, slots)
 
       for (slot in 0 until slots) {
-        val window = frames.frames(composition, outputSlotTime(slot.toLong(), RATE), 1).single()
+        val window = frames.frames(composition, outputSlotTime(slot.toLong(), FrameRate.of(RATE)), 1).single()
         withClue("the window at slot $slot of $slots at $speed drew another frame than reading forward did") {
           window.contentEquals(forward[slot]).shouldBeTrue()
         }
@@ -89,8 +88,8 @@ class FfmpegClipSpeedWindowMediaTest {
 
       if (drawn.isNotEmpty()) {
         val slot = slots / 2
-        val bare = frames.composition(listOf(Clip(media, trim, speed = speed)))
-        val unaffected = frames.frames(bare, outputSlotTime(slot.toLong(), RATE), 1).single()
+        val bare = frames.composition(listOf(Clip(media, trim, speed = ClipSpeed.Constant(speed))))
+        val unaffected = frames.frames(bare, outputSlotTime(slot.toLong(), FrameRate.of(RATE)), 1).single()
         withClue("the clip's effects drew nothing in the window at slot $slot at $speed") {
           unaffected.contentEquals(forward[slot]).shouldBeFalse()
         }
@@ -100,8 +99,6 @@ class FfmpegClipSpeedWindowMediaTest {
     }
   }
 
-  // A grade and a caption fading over the clip's whole length, so a window whose clock restarted draws the fade at its
-  // opening value.
   private fun clipEffects(length: Duration): List<EffectSpec> =
     listOf(
       Brightness(GAIN),

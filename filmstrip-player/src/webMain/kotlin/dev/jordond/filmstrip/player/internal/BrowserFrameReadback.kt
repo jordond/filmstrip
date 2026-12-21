@@ -1,7 +1,8 @@
 package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.Cancellable
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.FilmstripImplementation
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewFrameReadback
@@ -16,21 +17,7 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 
-/**
- * Reads one rendered preview frame back out of the compositor the encoder takes its frames from.
- *
- * This is the whole display path on this backend: nothing is presented anywhere, and the Compose
- * surface draws these bytes itself. That makes the parity claim unusually direct, because the
- * pixels on screen are the pixels an export composites.
- *
- * A position the playback decoder is not already sitting on lands on a decoder of its own, so a
- * read-back away from the playhead neither uses nor throws away what playback is holding.
- *
- * @param scope The engine's dispatcher, which every callback is delivered on.
- * @param preview The graph the player is showing, or null before one is loaded.
- * @param renderScale The preview-only downscale in force.
- * @param held The frame already drawn for a position, or null when that position has to be drawn.
- */
+@OptIn(FilmstripImplementation::class)
 internal class BrowserFrameReadback(
   private val scope: CoroutineScope,
   private val preview: () -> BrowserPreview?,
@@ -52,7 +39,7 @@ internal class BrowserFrameReadback(
           try {
             when (val frame = held(position) ?: target.frameAt(position)) {
               null -> {
-                ReadbackResult.Failure(FilmstripError.InvalidComposition(NO_READBACK_FRAME).toPlaybackError())
+                ReadbackResult.Failure(PlaybackError.Underlying(null, NO_READBACK_FRAME))
               }
               else -> {
                 ReadbackResult.Success(
@@ -60,8 +47,6 @@ internal class BrowserFrameReadback(
                     pixels = frame.pixels,
                     size = frame.size,
                     presentationTime = frame.presentationTime,
-                    // The canvas composites in standard range whatever the source carried, which is
-                    // the same reason this backend leaves HdrPreview unclaimed.
                     colorSpace = ColorSpace.Bt709,
                     renderScale = scale,
                   ),
@@ -75,8 +60,8 @@ internal class BrowserFrameReadback(
           ) {
             ReadbackResult.Failure(
               PlaybackError.Underlying(
-                PlaybackError.Underlying.NO_PLATFORM_CODE,
-                broken.message ?: broken.toString(),
+                null,
+                broken.failureDetail(),
               ),
             )
           }
@@ -101,7 +86,7 @@ internal class BrowserFrameReadback(
     return try {
       val read =
         target.codesAt(position)
-          ?: return HdrPreviewResult.Failure(FilmstripError.InvalidComposition(NO_READBACK_FRAME).toPlaybackError())
+          ?: return HdrPreviewResult.Failure(PlaybackError.Underlying(null, NO_READBACK_FRAME))
       HdrPreviewResult.Success(HdrPreviewFrame(read.codes, read.size, read.presentationTime, read.transfer))
     } catch (cancelled: CancellationException) {
       throw cancelled
@@ -109,7 +94,7 @@ internal class BrowserFrameReadback(
       @Suppress("TooGenericExceptionCaught") broken: Throwable,
     ) {
       HdrPreviewResult.Failure(
-        PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, broken.message ?: broken.toString()),
+        PlaybackError.Underlying(null, broken.failureDetail()),
       )
     }
   }
@@ -128,8 +113,4 @@ internal class BrowserFrameReadback(
   }
 }
 
-/**
- * What a read-back is told when the preview draws nothing at the position asked for, such as a composition with no
- * video track.
- */
 internal const val NO_READBACK_FRAME = "The composition has no frame at that position."

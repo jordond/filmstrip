@@ -37,12 +37,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/**
- * What a paused AVFoundation preview draws under a `Vhs`, counted by how often the tape reads the preview clock, which
- * it does once for every frame the chain draws.
- *
- * A hardware test, since the tape is a Core Image Metal kernel a simulator on CI cannot compile.
- */
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)
 class AppleHeldRedrawHardwareTest {
   init {
@@ -91,17 +85,22 @@ class AppleHeldRedrawHardwareTest {
         .addEffectResolver(BuiltInEffectResolver())
         .addEffectResolver(FilterEffectResolver())
         .build()
-    val engine = AvPlayerEngine(scope, AvPreviewPlanner(components, clock), PlayerConfig(), muted = true)
+    val engine =
+      AvPlayerEngine(
+        scope,
+        AvPreviewPlanner(components, clock),
+        PlayerConfig(),
+        muted = true,
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     withEngine(engine) { recorder ->
       engine.awaitComposition(edit(vhs)).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-      // A headless player decodes nothing, so the item is given an output to draw for.
       val item = engine.platformPlayer.currentItem ?: fail("the player holds no item")
       item.addOutput(bgraVideoOutput() as AVPlayerItemOutput)
       val completed = recorder.seekCompletions.size
       engine.seekTo(HELD_AT, SeekAccuracy.Exact)
       awaitContract("the seek to $HELD_AT to complete") { recorder.seekCompletions.size > completed }
-      // The seek completes as the frame is asked for, a moment before the chain draws it.
       if (vhs.clock == TapeClock.Wall) awaitContract("the seek's frame to be drawn") { draws.load() >= 1 }
       body(engine, recorder, draws)
     }
@@ -112,7 +111,9 @@ class AppleHeldRedrawHardwareTest {
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, LENGTH))),
+            listOf(
+              Clip(MediaSource.ofPath(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, LENGTH)),
+            ),
           ),
         ),
       effects = listOf(vhs),

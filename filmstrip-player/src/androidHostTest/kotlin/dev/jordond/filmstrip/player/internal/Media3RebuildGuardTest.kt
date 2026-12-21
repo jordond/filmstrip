@@ -8,6 +8,7 @@ import androidx.media3.common.Player
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
 import dev.jordond.filmstrip.player.SeekAccuracy
@@ -30,13 +31,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the old graph left queued when a rebuild runs, with the player's thread driven by hand so each report is raised
- * exactly where a case puts it.
- *
- * The engine's dispatcher only runs at `runCurrent`, which is what holds a report queued across the rebuild. The clock
- * is stubbed since a [PlaybackException] stamps itself with one the host's android.jar does not implement.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3RebuildGuardTest {
   @BeforeTest
@@ -161,7 +155,6 @@ class Media3RebuildGuardTest {
       rig.pins shouldBe listOf<Duration?>(HELD_MS.milliseconds)
     }
 
-  // No pause was asked for, so nothing else pins the slot the player stopped on.
   @Test
   fun `a player media3 stops itself is pinned to the frame it stopped on`() =
     runTest {
@@ -265,28 +258,30 @@ class Media3RebuildGuardTest {
       rig.recorded shouldBe listOf(READING_MS)
     }
 
-  // media3 can report ready with its clock already past the wrap, after running it while it reported buffering.
   @Test
   fun `a state reported past where the loop range wraps wraps before it is published`() =
     runTest {
       val rig = Rig(this)
-      val range = TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, RATE), outputSlotTime(LOOP_END_SLOT, RATE))
+      val range =
+        TimeRange.of(
+          outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(RATE)),
+          outputSlotTime(LOOP_END_SLOT, FrameRate.of(RATE)),
+        )
       rig.loops.setLoopRange(range)
-      rig.reading = outputSlotTime(LOOP_END_SLOT, RATE).inWholeMilliseconds + 7
+      rig.reading = outputSlotTime(LOOP_END_SLOT, FrameRate.of(RATE)).inWholeMilliseconds + 7
 
       rig.loads.handOver(rig.loads.issue())
       rig.listener.onPlaybackStateChanged(Player.STATE_READY)
       runCurrent()
 
-      rig.wraps shouldBe listOf(outputSlotTime(LOOP_FIRST_SLOT, RATE))
+      rig.wraps shouldBe listOf(outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(RATE)))
     }
 
-  // An end inside the loop range is read as a position past the wrap and then heard as an end, and laps once.
   @Test
   fun `an end inside the loop range wraps once and is not reported as an ending`() =
     runTest {
       val rig = Rig(this)
-      rig.loops.setLoopRange(TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, RATE), LENGTH))
+      rig.loops.setLoopRange(TimeRange.of(outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(RATE)), LENGTH))
       rig.reading = LENGTH.inWholeMilliseconds
 
       rig.loads.handOver(rig.loads.issue())
@@ -294,12 +289,10 @@ class Media3RebuildGuardTest {
       rig.listener.onPlaybackStateChanged(Player.STATE_ENDED)
       runCurrent()
 
-      rig.wraps shouldBe listOf(outputSlotTime(LOOP_FIRST_SLOT, RATE))
+      rig.wraps shouldBe listOf(outputSlotTime(LOOP_FIRST_SLOT, FrameRate.of(RATE)))
       rig.events.filterIsInstance<PlaybackEvent.Ended>().shouldBeEmpty()
     }
 
-  // The audio sequence can run the clock while the video sequence still buffers, so the mirror reads from the moment
-  // the transport is asked to run.
   @Test
   fun `a player asked to play while it buffers mirrors the playhead`() =
     runTest {
@@ -346,9 +339,6 @@ class Media3RebuildGuardTest {
   private fun position(positionMs: Long): Player.PositionInfo =
     Player.PositionInfo(null, 0, null, null, 0, positionMs, positionMs, C.INDEX_UNSET, C.INDEX_UNSET)
 
-  /**
-   * One listener and one mirror over a player reading [READING_MS], whose thread only runs what [runPosted] lets it.
-   */
   private class Rig(
     private val scope: TestScope,
   ) {
@@ -389,7 +379,7 @@ class Media3RebuildGuardTest {
     private val loaded =
       mockk<ResolvedComposition>().also {
         every { it.duration } returns LENGTH
-        every { it.frameRate } returns RATE
+        every { it.frameRate } returns FrameRate.of(RATE)
       }
     private val guard = WrapGuard()
 
@@ -408,7 +398,13 @@ class Media3RebuildGuardTest {
         emitEvent = { events += it },
       )
 
-    val pin = Media3HeldPin(player = { player }, frameRate = { RATE }, pinSlot = { pins += it }, drawn = { drawn })
+    val pin =
+      Media3HeldPin(
+        player = { player },
+        frameRate = { FrameRate.of(RATE) },
+        pinSlot = { pins += it },
+        drawn = { drawn },
+      )
 
     val seeks =
       Media3SeekCoordinator(

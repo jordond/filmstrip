@@ -10,20 +10,16 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The rows of the export menu, and the one place an [ExportSpec] is built from them.
- *
- * A spec that names both a bitrate and a quality tier is refused, so setting either one clears the other and the menu
- * never shows a value the export would not use.
- */
 @Stable
 public class ExportOptions {
   public var targetHeight: Int? by mutableStateOf(DEFAULT_HEIGHT)
   public var videoCodec: VideoCodec by mutableStateOf(VideoCodec.Auto)
   public var audioCodec: AudioCodec by mutableStateOf(AudioCodec.Auto)
-  public var frameRate: Int? by mutableStateOf(null)
+  public var frameRate: FrameRate? by mutableStateOf(null)
   public var hdr: HdrMode by mutableStateOf(HdrMode.Auto)
   public var strict: Boolean by mutableStateOf(false)
   public var keyFrameSeconds: Int? by mutableStateOf(null)
@@ -45,14 +41,10 @@ public class ExportOptions {
       if (value != null) bitrateState = null
     }
 
-  /**
-   * The spec the rows add up to.
-   */
   public fun spec(): ExportSpec =
     ExportSpec(
       heightPx = targetHeight,
-      bitrate = bitrateMbps?.let(Bitrate::mbps),
-      quality = quality,
+      videoRate = videoRate(),
       videoCodec = videoCodec,
       audioCodec = audioCodec,
       frameRate = frameRate,
@@ -61,9 +53,6 @@ public class ExportOptions {
       keyFrameInterval = keyFrameSeconds?.seconds,
     )
 
-  /**
-   * Copies a preset into the rows, so the rows stay the only source of [spec] and can be changed from there.
-   */
   public fun apply(preset: ExportSpec) {
     targetHeight = preset.heightPx
     videoCodec = preset.videoCodec
@@ -72,8 +61,19 @@ public class ExportOptions {
     hdr = preset.hdr
     strict = preset.strict
     keyFrameSeconds = preset.keyFrameInterval?.inWholeSeconds?.toInt()
-    bitrateState = preset.bitrate?.let { (it.bitsPerSecond / BITS_PER_MBPS).toInt() }
-    qualityState = preset.quality
+    val rate = preset.videoRate
+    bitrateState = (rate as? VideoRate.Fixed)?.let { (it.bitrate.bitsPerSecond / BITS_PER_MBPS).toInt() }
+    qualityState = (rate as? VideoRate.Quality)?.tier
+  }
+
+  private fun videoRate(): VideoRate {
+    val mbps = bitrateMbps
+    val tier = quality
+    return when {
+      mbps != null -> VideoRate.Fixed(Bitrate.mbps(mbps))
+      tier != null -> VideoRate.Quality(tier)
+      else -> VideoRate.Auto
+    }
   }
 
   public companion object {
@@ -81,9 +81,6 @@ public class ExportOptions {
     private const val DEFAULT_MBPS = 4
     private const val BITS_PER_MBPS = 1_000_000L
 
-    /**
-     * The library's presets under the names the menu shows.
-     */
     public val Presets: List<Pair<String, ExportSpec>> =
       listOf(
         "Upload" to ExportSpec.Upload,

@@ -7,9 +7,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 
 class TenBitCodesTest {
-  // Black and white pin the luma range, pure red pins how far chroma travels, and a signal past either
-  // end pins that end's clamp. The mid color is where a matrix reading the wrong channel would part
-  // from the right one.
   @Test
   fun `a signal lands on the ten-bit video range codes BT2020 defines`() {
     tenBitCodesFromSignal(floatArrayOf(0f, 0f, 0f)) shouldBe intArrayOf(64, 512, 512)
@@ -20,9 +17,6 @@ class TenBitCodesTest {
     tenBitCodesFromSignal(floatArrayOf(-1f, -1f, -1f)) shouldBe intArrayOf(0, 512, 512)
   }
 
-  // A round trip through the middle of the range, where a matrix reading the wrong channel parts
-  // from the right one. The ends come back under either reading, so they are not the case worth
-  // holding. Rounding to the nearest code is all the trip may cost.
   @Test
   fun `the ten-bit codes decode back to the signal they were made from`() {
     val signals =
@@ -53,7 +47,6 @@ class TenBitCodesTest {
     signalFromTenBitCodes(0, 512, 512) shouldBe floatArrayOf(0f, 0f, 0f)
   }
 
-  // Every ten-bit code widens onto its own sixteen-bit step and the top one stays inside sixteen bits.
   @Test
   fun `a ten-bit code widens onto sixteen bits without running past them`() {
     SIXTEEN_BIT_MAX shouldBe 65_535
@@ -62,7 +55,6 @@ class TenBitCodesTest {
   }
 
   private companion object {
-    // Half a ten-bit luma code plus half a chroma one, once chroma is scaled back into a channel.
     const val CODE_TOLERANCE = 0.002f
   }
 }

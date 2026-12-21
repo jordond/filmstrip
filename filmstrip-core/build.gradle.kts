@@ -1,5 +1,7 @@
 import dev.jordond.filmstrip.convention.androidDeviceTests
 import dev.jordond.filmstrip.convention.pureTests
+import dev.jordond.filmstrip.convention.testmedia.SharedFixtures
+import dev.jordond.filmstrip.convention.testmedia.testMedia
 
 plugins {
   id("filmstrip.library")
@@ -8,11 +10,9 @@ plugins {
 androidDeviceTests()
 pureTests()
 
-// The action body is inlined rather than calling a function declared in this script, since a
-// reference to the script object is one of the things the configuration cache cannot serialize.
 val generateVersionFile =
   tasks.register("generateVersionFile") {
-    description = "Create a object containing the version for diagnostics"
+    description = "Create the objects holding the version for diagnostics and the registrar version check"
     val version = providers.gradleProperty("VERSION_NAME")
     val output = layout.buildDirectory.dir("generated/version")
 
@@ -37,6 +37,20 @@ val generateVersionFile =
           public val name: String = "$name"
         }
 
+        /**
+         * The version of filmstrip as a constant, copied into every module that reads it when that module compiles.
+         *
+         * A registrar returns it so a builder can compare the version the registrar was built against with the core
+         * it runs on.
+         */
+        @InternalFilmstripApi
+        public object FilmstripBuild {
+          /**
+           * The published version, the same text as [FilmstripVersion.name] on the build that compiled the reader.
+           */
+          public const val COMPILED_VERSION: String = "$name"
+        }
+
         """.trimIndent(),
       )
     }
@@ -44,19 +58,15 @@ val generateVersionFile =
 
 kotlin {
   sourceSets {
-    // Everything that can open a file by path, which is every target but the browser.
     val filesMain = create("filesMain") { dependsOn(commonMain.get()) }
     val filesTest = create("filesTest") { dependsOn(commonTest.get()) }
     listOf("jvmMain", "androidMain", "appleMain").forEach { named(it) { dependsOn(filesMain) } }
     listOf("jvmTest", "appleTest").forEach { named(it) { dependsOn(filesTest) } }
 
-    // Reads a still's header through the platform decoder, on the targets that measure one off the host. Android
-    // decodes through BitmapFactory, which the device suite covers.
-    // The primed audio file sits with the shared test fixtures, which depend on core, so core compiles its source in.
-    // The animated pictures and the noisy PNGs sit there too, for the same reason.
     commonTest {
-      kotlin.srcDir("../filmstrip-test/src/primedAudio/kotlin")
-      kotlin.srcDir("../filmstrip-test/src/animatedPictures/kotlin")
+      kotlin.srcDir("../filmstrip-test-fixtures/src/primedAudio/kotlin")
+      kotlin.srcDir("../filmstrip-test-fixtures/src/animatedPictures/kotlin")
+      kotlin.srcDir("../filmstrip-test-fixtures/src/webmAlpha/kotlin")
     }
 
     val imageProbeTest = create("imageProbeTest") { dependsOn(commonTest.get()) }
@@ -83,7 +93,7 @@ kotlin {
 
     named("androidDeviceTest") {
       kotlin.srcDir("src/commonTest/kotlin/dev/jordond/filmstrip/media/probe")
-      kotlin.srcDir("../filmstrip-test/src/primedAudio/kotlin")
+      kotlin.srcDir("../filmstrip-test-fixtures/src/primedAudio/kotlin")
       dependencies {
         implementation(kotlin("test"))
         implementation(libs.kotest.assertions)
@@ -92,4 +102,32 @@ kotlin {
       }
     }
   }
+}
+
+val coreFixtures =
+  testMedia(
+    name = "core",
+    specs =
+      listOf(
+        SharedFixtures.ThreeAudio,
+        SharedFixtures.ThreeAudioMatroska,
+        SharedFixtures.ThreeAudioTs,
+        SharedFixtures.HevcOpusMatroska,
+        SharedFixtures.H264FlacMatroska,
+        SharedFixtures.Vp9OpusWebm,
+        SharedFixtures.Vp9Aac,
+        SharedFixtures.NtscBframesTs,
+        SharedFixtures.VorbisAacMatroska,
+        SharedFixtures.AudioCodecsMatroska,
+        SharedFixtures.Pcm96kMatroska,
+        SharedFixtures.Mpeg4AacMatroska,
+        SharedFixtures.Av1OpusMatroska,
+        SharedFixtures.RotatedMatroska,
+        SharedFixtures.RotatedMp4,
+      ),
+  )
+
+tasks.named<Test>("jvmTest") {
+  systemProperty("filmstrip.fixtures", coreFixtures.directory.absolutePath)
+  dependsOn(coreFixtures.download)
 }

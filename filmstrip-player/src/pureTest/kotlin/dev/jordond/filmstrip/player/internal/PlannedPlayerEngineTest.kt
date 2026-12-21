@@ -1,10 +1,18 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionDiff
+import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.TransitionKind
+import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SetCompositionRequest
@@ -19,7 +27,11 @@ import dev.jordond.filmstrip.player.internal.PlanFixtures.OTHER_EDIT
 import dev.jordond.filmstrip.player.internal.PlanFixtures.PARAMETERS_EDIT
 import dev.jordond.filmstrip.player.internal.PlanFixtures.PLAN
 import dev.jordond.filmstrip.player.internal.PlanFixtures.PLAN_LENGTH
+import dev.jordond.filmstrip.player.internal.PlanFixtures.RATE
+import dev.jordond.filmstrip.player.internal.PlanFixtures.RATE_PLAN
 import dev.jordond.filmstrip.player.internal.PlanFixtures.RECAPPED
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
+import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,8 +40,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalFilmstripApi::class)
 class PlannedPlayerEngineTest {
   private val scope = TestScope()
   private val planner = RecordingPlanner()
@@ -297,9 +312,10 @@ class PlannedPlayerEngineTest {
 
   @Test
   fun `a plan that throws is refused rather than left waiting`() {
-    planner.answer = { error(BROKEN) }
+    val thrown = IllegalStateException(BROKEN)
+    planner.answer = { throw thrown }
 
-    val expected = PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, BROKEN)
+    val expected = PlaybackError.Underlying(null, thrown.failureDetail())
     load(EDIT) shouldBe listOf(SetCompositionResult.Failure(expected))
 
     engine.failures shouldBe listOf(expected)
@@ -339,6 +355,21 @@ class PlannedPlayerEngineTest {
     engine.failures.shouldBeEmpty()
     load(EDIT) shouldBe listOf(SetCompositionResult.Success(PLAN_LENGTH))
     planner.specs shouldBe listOf(ExportSpec(), BITRATE)
+  }
+
+  @Test
+  fun `a spec that moves only the rate rebuilds and seeks land on the new grid`() {
+    load(EDIT)
+    engine.landingAt(BETWEEN_GRIDS) shouldBe outputSlotTime(31, FrameRate.of(30))
+
+    planner.answer = { PlanResult.Ready(RATE_PLAN) }
+    engine.setExportSpec(RATE)
+    scope.runCurrent()
+
+    planner.specs shouldBe listOf(ExportSpec(), RATE)
+    engine.changes shouldBe listOf(CompositionDiff.Structural, CompositionDiff.Structural)
+    engine.planOf() shouldBe RATE_PLAN
+    engine.landingAt(BETWEEN_GRIDS) shouldBe outputSlotTime(25, FrameRate.of(24))
   }
 
   @Test
@@ -466,10 +497,54 @@ class PlannedPlayerEngineTest {
     engine.planOf() shouldBe KEEP_PLAN
   }
 
+  @Test
+  fun `a parameters edit that keeps the timeline stays a parameters edit`() {
+    planner.answer = { PlanResult.Ready(PlanFixtures.planLaying(PlanFixtures.laidTrack())) }
+    load(EDIT)
+
+    load(PARAMETERS_EDIT)
+
+    engine.changes shouldBe listOf(CompositionDiff.Structural, CompositionDiff.ParametersOnly)
+  }
+
+  @Test
+  fun `a parameters edit that moves a span reaches the engine as structural`() {
+    planner.answer = { PlanResult.Ready(PlanFixtures.planLaying(PlanFixtures.laidTrack())) }
+    load(EDIT)
+
+    planner.answer = { PlanResult.Ready(PlanFixtures.planLaying(PlanFixtures.laidTrack(opens = 1.seconds))) }
+    load(PARAMETERS_EDIT)
+
+    engine.changes shouldBe listOf(CompositionDiff.Structural, CompositionDiff.Structural)
+  }
+
+  @Test
+  fun `a parameters edit that flips a fold reaches the engine as structural`() {
+    val edge =
+      ResolvedTransition(
+        kind = TransitionKind.Dissolve,
+        window = TimeRange.of(Duration.ZERO, 1.seconds),
+        slots = 0L..29L,
+        easing = Easing.Linear,
+        partner = TransitionPartner.Colour(ArgbColor.Black),
+      )
+    planner.answer = { PlanResult.Ready(PlanFixtures.planLaying(PlanFixtures.laidTrack())) }
+    load(EDIT)
+
+    planner.answer = { PlanResult.Ready(PlanFixtures.planLaying(PlanFixtures.laidTrack(transitionIn = edge))) }
+    load(PARAMETERS_EDIT)
+
+    engine.changes shouldBe listOf(CompositionDiff.Structural, CompositionDiff.Structural)
+  }
+
   private fun load(composition: Composition): List<SetCompositionResult> {
     val results = mutableListOf<SetCompositionResult>()
     engine.setComposition(SetCompositionRequest(composition)) { results += it }
     scope.runCurrent()
     return results
+  }
+
+  private companion object {
+    val BETWEEN_GRIDS = 1_030.milliseconds
   }
 }

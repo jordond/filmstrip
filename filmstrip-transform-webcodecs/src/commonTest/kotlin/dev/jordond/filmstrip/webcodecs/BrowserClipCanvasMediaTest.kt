@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -24,12 +25,14 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -55,14 +58,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A clip whose letterboxing crop is read by a later effect, drawn through a real browser export.
- *
- * The crop makes a four by five canvas out of a sixteen by nine frame, with the content letterboxed inside it, and a
- * Ken Burns region or a composition turn then reads that canvas, bars included. Every probe is worked back through the
- * effect to a point on the canvas, and from there through the shared [CanvasPlacement.contentInCanvas] to the content
- * or to a bar, so a clip whose content is stretched over the whole canvas reads the content where a bar belongs.
- */
 class BrowserClipCanvasMediaTest {
   @Test
   fun aPanOverALetterboxedCanvasShowsTheCanvasBarsInTheFill() =
@@ -76,7 +71,11 @@ class BrowserClipCanvasMediaTest {
 
       val preview = previewOf(composition)
       try {
-        val drawn = preview.frameAt(outputSlotTime(written.lastIndex.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val drawn =
+          preview
+            .frameAt(
+              outputSlotTime(written.lastIndex.toLong(), FrameRate.of(FRAME_RATE)),
+            ).shouldNotBeNull()
         for ((x, y) in PROBES) {
           assertReads(frame.at(x, y), drawn.at(x, y), "the preview at ($x, $y)", Rgb.DEFAULT_TOLERANCE.toFloat())
         }
@@ -85,8 +84,6 @@ class BrowserClipCanvasMediaTest {
       }
     }
 
-  // Under a blurred fill the canvas bars are black, part of the picture the clip's cover is blurred from, the way every
-  // backend builds them. The canvas fills the frame here, so nothing of the blur shows.
   @Test
   fun aPanOverALetterboxedCanvasShowsBlackCanvasBarsUnderABlurredFill() =
     runTest {
@@ -96,7 +93,6 @@ class BrowserClipCanvasMediaTest {
       assertCanvas(placement, frame, Rgb.Black) { x, y -> PAN.regionAt(Duration.ZERO, SPAN).pointAt(x, y) }
     }
 
-  // A clip's grade stops at the content, so a bar stays black under a blurred fill.
   @Test
   fun aClipGradeLeavesABlurredFillsCanvasBarsBlack() =
     runTest {
@@ -118,14 +114,12 @@ class BrowserClipCanvasMediaTest {
       }
     }
 
-  // The composition's turn runs after the clip's crop, so it turns the canvas and its bars with it. One
-  // counter-clockwise quarter turn brings the canvas's right edge to the top.
   @Test
   fun aCompositionTurnTurnsTheCanvasBarsWithTheContent() =
     runTest {
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(quadrantClip()), effects = listOf(CROP))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(quadrantClip()), effects = listOf(CROP))))),
           effects = listOf(Rotate(QUARTER_TURN)),
           audio = AudioSpec.Remove,
           fill = Fill.Solid(SLATE_ARGB),
@@ -137,8 +131,6 @@ class BrowserClipCanvasMediaTest {
       assertCanvas(placement, frame, SLATE, TURNED_PROBES) { x, y -> (1.0 - y) to x }
     }
 
-  // An overlay reads the canvas, so one in the corner is drawn on the square canvas, up in its top bar, rather than on
-  // the content below it. A pan between the crop and the overlay moves the canvas under it but not the overlay.
   @Test
   fun aClipOverlayAfterALetterboxingCropLandsOnTheCanvasWithOrWithoutAPan() =
     runTest {
@@ -162,14 +154,12 @@ class BrowserClipCanvasMediaTest {
       }
     }
 
-  // The composition's turn reads the clip's square canvas, and its crop then makes a portrait canvas around the turned
-  // square, so the content keeps the source's aspect turned on its side rather than stretching to either canvas.
   @Test
   fun aCanvasTurnedAndCroppedAgainKeepsTheContentsAspect() =
     runTest {
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(quadrantClip()), effects = listOf(SQUARE))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(quadrantClip()), effects = listOf(SQUARE))))),
           effects = listOf(Rotate(QUARTER_TURN), TALL),
           audio = AudioSpec.Remove,
           fill = Fill.Solid(SLATE_ARGB),
@@ -178,7 +168,6 @@ class BrowserClipCanvasMediaTest {
       val size = Size(frame.width, frame.height)
       val placement = placementOf(SOURCE, listOf(listOf(SQUARE), listOf(Rotate(QUARTER_TURN), TALL)), size)
       val square = placement.drawnRect
-      // Turned, the content's height on the canvas runs across the frame.
       val content = placement.canvases.single().contentInCanvas
       val aspect = content.height * square.width * size.width / (content.width * square.height * size.height)
       withClue("the turned content is ${SOURCE.height} by ${SOURCE.width}, and the placement made it $aspect") {
@@ -192,8 +181,6 @@ class BrowserClipCanvasMediaTest {
       }
     }
 
-  // On a kept grade the composite runs in linear light, so the canvas bars carry the fill's own signal on either
-  // transfer.
   @Test
   fun aPanOverALetterboxedCanvasShowsTheCanvasBarsOnAKeptGrade() =
     runTest {
@@ -204,11 +191,16 @@ class BrowserClipCanvasMediaTest {
           val bytes = makeHdrClip(transfer, SOURCE.width, SOURCE.height, frames = FRAMES) { CONTENT_NITS }
           val composition =
             Composition(
-              tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(CROP, PAN))))),
+              tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = listOf(CROP, PAN))))),
               audio = AudioSpec.Remove,
               fill = Fill.Solid(SLATE_ARGB),
             )
-          val spec = ExportSpec(bitrate = MEASURING_BITRATE, audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
+          val spec =
+            ExportSpec(
+              videoRate = VideoRate.Fixed(MEASURING_BITRATE),
+              audioCodec = AudioCodec.None,
+              hdr = HdrMode.KeepHdr,
+            )
           val frame =
             decodeTenBitFrames(outputOf(exportOf(composition, MediaSink.Uri(""), spec)), transfer)
               .lastOrNull()
@@ -239,8 +231,6 @@ class BrowserClipCanvasMediaTest {
       }
     }
 
-  // Reads every probe against the shared placement, through [toCanvas], and checks the probes reach a bar and the
-  // content both, so a placement that moved them all to one side would fail rather than pass on nothing.
   private fun assertCanvas(
     placement: ClipPlacement,
     frame: OutputFrame,
@@ -282,14 +272,19 @@ class BrowserClipCanvasMediaTest {
     fill: Fill,
   ): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(quadrantClip()), effects = effects)))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(quadrantClip()), effects = effects)))),
       audio = AudioSpec.Remove,
       fill = fill,
     )
 }
 
 private suspend fun quadrantClip(): ByteArray =
-  makePixelClip(width = SOURCE.width, height = SOURCE.height, frames = FRAMES, frameRate = FRAME_RATE) { _, x, y ->
+  makePixelClip(
+    width = SOURCE.width,
+    height = SOURCE.height,
+    frames = FRAMES,
+    frameRate = FrameRate.of(FRAME_RATE),
+  ) { _, x, y ->
     quadrantAt((x + 0.5) / SOURCE.width to (y + 0.5) / SOURCE.height)
   }
 
@@ -308,7 +303,6 @@ private fun NormalizedRect.pointAt(
   y: Double,
 ): Pair<Double, Double> = (left + x * width) to (top + y * height)
 
-// Where a canvas point lands on the content this rect places in the canvas, or null when it lands on a bar.
 private fun NormalizedRect.contentPointOf(
   x: Double,
   y: Double,
@@ -318,29 +312,21 @@ private fun NormalizedRect.contentPointOf(
   return if (contentX in 0.0..1.0 && contentY in 0.0..1.0) contentX to contentY else null
 }
 
-// Sixteen by nine into a four by five canvas leaves the content 0.45 of the canvas tall, and the off-centre region
-// shows part of each bar while keeping every probe several pixels clear of a bar or quadrant edge.
 private val SOURCE = Size(160, 90)
 private val CROP = Crop(AspectRatio(4, 5), Fit.Contain)
 private val REGION = NormalizedRect(0.05f, 0.1f, 0.85f, 0.9f)
 private val PAN = KenBurns(REGION, REGION)
 private val PROBES = listOf(0.25 to 0.1, 0.75 to 0.12, 0.25 to 0.35, 0.75 to 0.35, 0.25 to 0.65, 0.75 to 0.88)
 
-// The turn lays the canvas bars down the frame's left and right, so these probes run across it instead.
 private val TURNED_PROBES = listOf(0.1 to 0.3, 0.4 to 0.3, 0.6 to 0.7, 0.4 to 0.7, 0.9 to 0.7)
 
-// A square canvas turned and set in a portrait one leaves a bar above and below the square and down each side of the
-// content inside it, so these probes reach all of them and every quadrant.
 private val SQUARE = Crop(AspectRatio.Square, Fit.Contain)
 private val TALL = Crop(AspectRatio(9, 16), Fit.Contain)
 private val NESTED_PROBES =
   listOf(0.5 to 0.1, 0.1 to 0.5, 0.9 to 0.5, 0.35 to 0.35, 0.65 to 0.35, 0.35 to 0.65, 0.65 to 0.65, 0.5 to 0.9)
 
-// A placement read off a whole-pixel frame lands within this of the aspect it was asked for.
 private const val ASPECT_SLACK = 0.02f
 
-// A small flat overlay in a color no quadrant or the fill carries, set in so it sits wholly inside a square canvas's
-// top bar.
 private const val MARK_ARGB = 0xFFE67814.toInt()
 private val MARK_RGB = Rgb(0xE6, 0x78, 0x14)
 private val MARK_PICTURE = Size(16, 16)
@@ -354,12 +340,11 @@ private val MARK =
 private val SLATE = Rgb(0x20, 0x40, 0x60)
 private val CONTENT_NITS = floatArrayOf(120f, 180f, 75f)
 
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val QUARTER_TURN = 90
 private const val FRAMES = 6
 private const val FULL_CODE = 255
 private const val FRAME_RATE = 30
 private val SPAN = TimeRange(Duration.ZERO, FRAMES.seconds / FRAME_RATE)
 
-// A 4:2:0 encode carries a couple of codes of rounding on luma.
 private const val LUMA_TOLERANCE = 2

@@ -16,8 +16,10 @@ import dev.jordond.filmstrip.effects.MEDIA3_HDR_PEAK_NITS
 import dev.jordond.filmstrip.effects.StepShaderProgram
 import dev.jordond.filmstrip.effects.color.HdrColorMatrixUniforms
 import dev.jordond.filmstrip.effects.media3SignalUniforms
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
@@ -28,9 +30,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What media3 is handed for a blur and a vignette, and the figures their steps read a kept grade through.
- */
 class SpatialGlEffectHostTest {
   @Test
   fun aBlurAndAVignetteResolveToAPassCarryingTheKeptGrade() {
@@ -101,7 +100,6 @@ class SpatialGlEffectHostTest {
     uniforms.getValue("uCeiling").single() shouldBe domain.ceiling
   }
 
-  // The shader's toSignal, on the figures it is handed.
   private fun HdrColorMatrixUniforms.toSignal(light: Float): Double =
     (light.toDouble().pow(ootfGamma.toDouble()) / white).pow(1.0 / displayGamma)
 
@@ -121,8 +119,11 @@ class SpatialGlEffectHostTest {
       layoutSize = Size(WIDTH, HEIGHT),
       colorSpace = if (transfer == null) ColorSpace.Bt709 else ColorSpace.Bt2020,
       hdrTransfer = transfer,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange.of(Duration.ZERO, 1.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = Size(WIDTH, HEIGHT),
     )
 
   private companion object {

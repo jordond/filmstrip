@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -23,6 +24,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -44,13 +46,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * A [Glitch] drawn through the real browser compositor, read against [GlitchSignal].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Glitch], so what the fixture's encoder and the decoder did to it is
- * in the expected value as well. The seed is the first whose burst is rising at the read, found through the signal.
- */
 class BrowserGlitchMediaTest {
   @Test
   fun aCompositionGlitchLandsOnTheSignalMidAttack() =
@@ -135,7 +130,7 @@ class BrowserGlitchMediaTest {
       val preview = previewOf(edit(Clip(teethClip()), listOf(BURSTING)), SPEC)
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        val elsewhere = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        val elsewhere = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         withClue(
@@ -158,7 +153,7 @@ class BrowserGlitchMediaTest {
   @Test
   fun aClearBarBesideThePictureHoldsTheFillWhereTheSplitReadsPicture() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(HEIGHT, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> GREY })
+      val square = MediaSource.ofOwnedBytes(makeClip(HEIGHT, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
       val wide = Crop(AspectRatio(WIDTH, HEIGHT), Fit.Contain)
       val params = GlitchParams.of(BURSTING)
 
@@ -221,20 +216,18 @@ class BrowserGlitchMediaTest {
     audio = AudioSpec.Remove,
   )
 
-  // Grey teeth rising and falling across the width, steep enough that a split or a slide reads codes off.
   private suspend fun teethClip(): MediaSource.Bytes =
-    MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, _ ->
+    MediaSource.ofOwnedBytes(
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ ->
         val phase = x % TOOTH_PX
         val code = TOOTH_LOW + minOf(phase, TOOTH_PX - phase) * TOOTH_SLOPE
         Rgb(code, code, code)
       },
     )
 
-  // Teeth across the width in red and down the height in green, so a block read from another row or column shows.
   private suspend fun gridClip(): MediaSource.Bytes =
-    MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, y ->
+    MediaSource.ofOwnedBytes(
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(tooth(x), tooth(y), tooth(x + y))
       },
     )
@@ -245,7 +238,7 @@ class BrowserGlitchMediaTest {
   }
 
   private suspend fun greyClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> GREY })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -254,10 +247,6 @@ class BrowserGlitchMediaTest {
       scale = SWATCH_SCALE,
     )
 
-  // Holds the frame to the signal across rows top to bottom and columns edge to edge, in eight bit codes, with the
-  // picture bilinear over its columns and held at its edges the way the sampler reads it, each column read where
-  // GlitchBlocks sends it. Red and blue swapped, a burst's rows left still or its blocks left whole would have to read
-  // well past the tolerance somewhere, so the reads can tell.
   private fun assertLands(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -315,8 +304,6 @@ private const val RGB = 3
 private const val WIDTH = 320
 private const val HEIGHT = 240
 
-// A fifth of the height puts every smaller pixel on one source texel. A half lands between four, where the frame with
-// and without the glitch can round a tie a code apart, and the picture would no longer be what the pass reads.
 private const val SMALL_HEIGHT = 48
 private const val ROW_STEP = 7
 private const val COLUMN_STEP = 3
@@ -324,11 +311,10 @@ private const val HALF_PIXEL = 0.5
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private val TICK: Int = GlitchSignal.tickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private val MID_PARAMS = GlitchParams.at(MID.toDouble())
 
-// The first seed whose burst at the read is still rising, and the first with no burst there.
 private val BURSTING: Glitch =
   Glitch(
     MID,
@@ -350,7 +336,6 @@ private val QUIET: Glitch =
   )
 private const val SEED_SEARCH = 100_000
 
-// The first seed whose burst at the read is rising and breaks both a smeared and a displaced block on the frame.
 private val BLOCKED: Glitch =
   (1..SEED_SEARCH).asSequence().map { Glitch(MID, blocks = 1f, seed = it) }.first { glitch ->
     val params = GlitchParams.of(glitch)
@@ -359,7 +344,6 @@ private val BLOCKED: Glitch =
     now > 0.0 && next > now && damageOnFrame(glitch, params, now).containsAll(listOf(true, false))
   }
 
-// Whether each broken block inside the frame smears, true, or moves, false.
 private fun damageOnFrame(
   glitch: Glitch,
   params: GlitchParams,
@@ -383,7 +367,7 @@ private fun damageOnFrame(
 private const val TOOTH_PX = 32
 private const val TOOTH_LOW = 32
 private const val TOOTH_SLOPE = 12
-private const val BLACK_ARGB = 0xFF000000.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
 private const val SWATCH_CODE = 0x20
 private const val SWATCH_ARGB = 0xFF202020.toInt()
 private const val SWATCH_PX = 64
@@ -391,8 +375,6 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A read and the picture it is held against each round to one eight bit code.
 private const val SIGNAL_CODES = 1.0
 
-// The mean of three rounded channels on a flat area.
 private const val FLAT_CODES = 1.5

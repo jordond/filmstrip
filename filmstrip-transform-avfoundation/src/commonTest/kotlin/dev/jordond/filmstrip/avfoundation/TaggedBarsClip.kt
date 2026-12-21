@@ -21,17 +21,23 @@ import platform.AVFoundation.AVAssetWriterInput
 import platform.AVFoundation.AVAssetWriterInputPixelBufferAdaptor
 import platform.AVFoundation.AVFileTypeMPEG4
 import platform.AVFoundation.AVMediaTypeVideo
+import platform.AVFoundation.AVVideoAverageBitRateKey
 import platform.AVFoundation.AVVideoCodecKey
 import platform.AVFoundation.AVVideoCodecTypeH264
 import platform.AVFoundation.AVVideoColorPrimariesKey
+import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_709_2
 import platform.AVFoundation.AVVideoColorPrimaries_SMPTE_C
 import platform.AVFoundation.AVVideoColorPropertiesKey
+import platform.AVFoundation.AVVideoCompressionPropertiesKey
 import platform.AVFoundation.AVVideoHeightKey
 import platform.AVFoundation.AVVideoTransferFunctionKey
 import platform.AVFoundation.AVVideoTransferFunction_ITU_R_709_2
 import platform.AVFoundation.AVVideoWidthKey
 import platform.AVFoundation.AVVideoYCbCrMatrixKey
 import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_601_4
+import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_709_2
+import platform.AVFoundation.transform
+import platform.CoreGraphics.CGAffineTransformMakeRotation
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.kCMTimeZero
 import platform.CoreVideo.CVPixelBufferGetBaseAddress
@@ -55,13 +61,8 @@ import platform.darwin.DISPATCH_TIME_FOREVER
 import platform.darwin.dispatch_semaphore_create
 import platform.darwin.dispatch_semaphore_signal
 import platform.darwin.dispatch_semaphore_wait
+import kotlin.math.PI
 
-/**
- * Writes [frames] frames of H.264 to [path], [bars] side by side, tagged with [primaries] and [matrix].
- *
- * No published fixture carries these tags, and an H.264 writer runs on the simulator too. The default bars stay inside
- * BT.709 when read as BT.2020 or Display P3, and [OUT_OF_GAMUT_BARS] do not.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeTaggedBars(
   path: String,
@@ -69,11 +70,15 @@ internal fun writeTaggedBars(
   primaries: String,
   matrix: String,
   bars: List<Triple<Int, Int, Int>> = BARS,
+  width: Int = CLIP_WIDTH,
+  height: Int = CLIP_HEIGHT,
+  codec: String? = AVVideoCodecTypeH264,
+  turned: Boolean = false,
 ) = writeBars(
   path = path,
   frames = frames,
-  width = CLIP_WIDTH,
-  height = CLIP_HEIGHT,
+  width = width,
+  height = height,
   bars = bars,
   colorProperties =
     mapOf(
@@ -81,14 +86,10 @@ internal fun writeTaggedBars(
       AVVideoTransferFunctionKey to AVVideoTransferFunction_ITU_R_709_2,
       AVVideoYCbCrMatrixKey to matrix,
     ),
+  codec = codec,
+  turned = turned,
 )
 
-/**
- * Writes [frames] frames of H.264 to [path] carrying EBU primaries and a BT.601 matrix.
- *
- * The writer takes those primaries on macOS only, so this writes SMPTE C on every OS and rewrites the primaries in the
- * file's `colr` box, the one a reader takes a track's colour from.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun writeEbuBars(
   path: String,
@@ -111,9 +112,41 @@ private fun ByteArray.indexOfBox(name: String): Int {
   return (0..size - tag.size).firstOrNull { at -> tag.indices.all { this[at + it] == tag[it] } } ?: -1
 }
 
-/**
- * Writes [frames] frames of H.264 to [path] at [width] by [height], with no colour tags of its own.
- */
+@OptIn(ExperimentalForeignApi::class)
+internal fun writePatternClip(
+  path: String,
+  frames: Int,
+  width: Int,
+  height: Int,
+  colourAt: (Int, Int) -> Triple<Int, Int, Int>,
+) = writeMovingClip(path, frames, width, height) { _, x, y -> colourAt(x, y) }
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun writeMovingClip(
+  path: String,
+  frames: Int,
+  width: Int,
+  height: Int,
+  frameRate: Int = CLIP_FRAME_RATE,
+  turned: Boolean = false,
+  colourAt: (Int, Int, Int) -> Triple<Int, Int, Int>,
+) = writeFrames(
+  path = path,
+  frames = frames,
+  width = width,
+  height = height,
+  colourAt = colourAt,
+  colorProperties =
+    mapOf(
+      AVVideoColorPrimariesKey to AVVideoColorPrimaries_ITU_R_709_2,
+      AVVideoTransferFunctionKey to AVVideoTransferFunction_ITU_R_709_2,
+      AVVideoYCbCrMatrixKey to AVVideoYCbCrMatrix_ITU_R_709_2,
+    ),
+  turned = turned,
+  compression = mapOf(AVVideoAverageBitRateKey to PATTERN_BITRATE),
+  frameRate = frameRate,
+)
+
 @OptIn(ExperimentalForeignApi::class)
 internal fun writeUntaggedBars(
   path: String,
@@ -130,6 +163,22 @@ private fun writeBars(
   height: Int,
   bars: List<Triple<Int, Int, Int>>,
   colorProperties: Map<Any?, Any?>?,
+  codec: String? = AVVideoCodecTypeH264,
+  turned: Boolean = false,
+) = writeFrames(path, frames, width, height, { _, x, _ -> bars[x * bars.size / width] }, colorProperties, codec, turned)
+
+@OptIn(ExperimentalForeignApi::class)
+private fun writeFrames(
+  path: String,
+  frames: Int,
+  width: Int,
+  height: Int,
+  colourAt: (Int, Int, Int) -> Triple<Int, Int, Int>,
+  colorProperties: Map<Any?, Any?>?,
+  codec: String? = AVVideoCodecTypeH264,
+  turned: Boolean = false,
+  compression: Map<Any?, Any?>? = null,
+  frameRate: Int = CLIP_FRAME_RATE,
 ) {
   NSFileManager.defaultManager.removeItemAtPath(path, error = null)
   val writer =
@@ -140,13 +189,15 @@ private fun writeBars(
       mediaType = AVMediaTypeVideo,
       outputSettings =
         buildMap<Any?, Any?> {
-          put(AVVideoCodecKey, AVVideoCodecTypeH264)
+          put(AVVideoCodecKey, codec)
           put(AVVideoWidthKey, width)
           put(AVVideoHeightKey, height)
           colorProperties?.let { put(AVVideoColorPropertiesKey, it) }
+          compression?.let { put(AVVideoCompressionPropertiesKey, it) }
         },
     )
   input.expectsMediaDataInRealTime = false
+  if (turned) input.transform = CGAffineTransformMakeRotation(PI / 2)
   val adaptor =
     AVAssetWriterInputPixelBufferAdaptor(
       assetWriterInput = input,
@@ -162,8 +213,8 @@ private fun writeBars(
   writer.startSessionAtSourceTime(kCMTimeZero.readValue())
   repeat(frames) { index ->
     while (!input.readyForMoreMediaData) NSThread.sleepForTimeInterval(READY_POLL_SECONDS)
-    val buffer = barsBuffer(adaptor, width, height, bars)
-    check(adaptor.appendPixelBuffer(buffer, withPresentationTime = CMTimeMake(index.toLong(), CLIP_FRAME_RATE))) {
+    val buffer = framesBuffer(adaptor, width, height) { x, y -> colourAt(index, x, y) }
+    check(adaptor.appendPixelBuffer(buffer, withPresentationTime = CMTimeMake(index.toLong(), frameRate))) {
       "frame $index was refused: ${writer.error?.localizedDescription}"
     }
     CVPixelBufferRelease(buffer)
@@ -176,11 +227,11 @@ private fun writeBars(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun barsBuffer(
+private fun framesBuffer(
   adaptor: AVAssetWriterInputPixelBufferAdaptor,
   width: Int,
   height: Int,
-  bars: List<Triple<Int, Int, Int>>,
+  colourAt: (Int, Int) -> Triple<Int, Int, Int>,
 ): CVPixelBufferRef =
   memScoped {
     val out = alloc<CVPixelBufferRefVar>()
@@ -192,7 +243,7 @@ private fun barsBuffer(
     val row = CVPixelBufferGetBytesPerRow(buffer).toInt()
     for (y in 0 until height) {
       for (x in 0 until width) {
-        val (red, green, blue) = bars[x * bars.size / width]
+        val (red, green, blue) = colourAt(x, y)
         val offset = y * row + x * BGRA_BYTES
         base[offset] = blue.toUByte()
         base[offset + 1] = green.toUByte()
@@ -204,9 +255,6 @@ private fun barsBuffer(
     buffer
   }
 
-/**
- * Eight saturated bars that land outside BT.709 when read as BT.2020 or Display P3, each clipping at least one channel.
- */
 internal val OUT_OF_GAMUT_BARS =
   listOf(
     Triple(60, 220, 60),
@@ -232,10 +280,10 @@ private val BARS =
   )
 
 private const val CLIP_WIDTH = 640
+private const val PATTERN_BITRATE = 40_000_000
 private const val CLIP_HEIGHT = 360
 private const val CLIP_FRAME_RATE = 30
 private const val BGRA_BYTES = 4
 
-// From the box's name, its four byte colour type and then the primaries as a big endian 16 bit code point.
 private const val COLR_PRIMARIES_OFFSET = 8
 private const val READY_POLL_SECONDS = 0.005

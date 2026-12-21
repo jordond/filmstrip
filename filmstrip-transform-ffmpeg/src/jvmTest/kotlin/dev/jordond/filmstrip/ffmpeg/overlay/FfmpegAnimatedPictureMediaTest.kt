@@ -9,13 +9,12 @@ import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.overlay.DecodedPicture
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
-import dev.jordond.filmstrip.effects.overlay.OverlayPictureDecode
-import dev.jordond.filmstrip.effects.overlay.OverlayPictureDecoder
 import dev.jordond.filmstrip.effects.overlay.OverlayPictureRead
 import dev.jordond.filmstrip.effects.overlay.StoredSamples
 import dev.jordond.filmstrip.effects.overlay.drawnRangeWithin
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.picture.FfmpegPictureDecoder
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_BITRATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
@@ -29,7 +28,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
-import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.FrameTimeline
@@ -59,13 +58,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Animated GIF, APNG and WebP overlays exported through a real ffmpeg, with the frame on every written slot read back
- * and compared with the one the file's own timeline puts there.
- *
- * Every frame of a counter file writes its index as eight squares, so a slot is read by what the overlay shows and
- * never by a color an encoder moves.
- */
 class FfmpegAnimatedPictureMediaTest {
   private val fixture = FfmpegExportFixture()
   private val root: File = createTempDirectory("filmstrip-animated").toFile()
@@ -88,7 +80,7 @@ class FfmpegAnimatedPictureMediaTest {
         )
       for ((name, bytes) in files) {
         for (rate in RATES) {
-          withClue("$name at $rate fps") { assertCounters(overlayOf(bytes), rate) }
+          withClue("$name at $rate fps") { assertCounters(overlayOf(bytes), FrameRate.of(rate)) }
         }
       }
     }
@@ -99,17 +91,19 @@ class FfmpegAnimatedPictureMediaTest {
       val bytes = AnimatedGifs.bytes(AnimatedPictures.COUNTER_CANVAS, AnimatedPictures.counterOps(), loops = 0)
       val spec = overlayOf(bytes)
       for (rate in listOf(30, 60)) {
-        assertCounters(spec, rate, source = SheetReads.backdrop(30, CLIP_LENGTH * 2)) { source ->
+        assertCounters(
+          spec,
+          FrameRate.of(rate),
+          source = SheetReads.backdrop(FrameRate.of(30), CLIP_LENGTH * 2),
+        ) { source ->
           compositionOf {
-            clip(MediaSource.of(source.absolutePath)) { speed(2.0) }
+            clip(MediaSource.ofPath(source.absolutePath)) { speed(2.0) }
             effects { add(spec) }
           }
         }
       }
     }
 
-  // A frame is compared texel by texel against the painter's canvas, in the middle of the first play, of the second
-  // and of the hold on the last frame. The pictures play twice at 40 ms a frame, so the clip outlasts them.
   @Test
   fun `a hostile file draws the canvas the painter says on a slot in each play`() =
     runTest(timeout = TIMEOUT) {
@@ -132,13 +126,17 @@ class FfmpegAnimatedPictureMediaTest {
       val spec = overlayOf(bytes)
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.hdr.absolutePath))
+          clip(MediaSource.ofPath(fixture.hdr.absolutePath))
           effects { add(spec) }
         }
       val plan =
         fixture.plannedRun(
           composition,
-          ExportSpec(hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE, frameRate = 30),
+          ExportSpec(
+            hdr = HdrMode.KeepHdr,
+            videoRate = VideoRate.Fixed(COLOR_READ_BITRATE),
+            frameRate = FrameRate.of(30),
+          ),
         )
       val output = File(root, "pq.mp4")
       fixture.exported(plan, output)
@@ -148,10 +146,12 @@ class FfmpegAnimatedPictureMediaTest {
       val start = spec.drawnRangeWithin(span).start
       var read = 0
       SheetReads.forEachLuma(output.absolutePath, size, bytesPerSample = 2) { slot, luma ->
-        val rect = drawnRect(spec, size, span, outputSlotTime(slot.toLong(), 30), AnimatedPictures.COUNTER_CANVAS)
+        val rect =
+          drawnRect(spec, size, span, outputSlotTime(slot.toLong(), FrameRate.of(30)), AnimatedPictures.COUNTER_CANVAS)
         val cell = cellOf(rect, size) { x, y -> luma16(luma, y * size.width + x) }
         withClue("slot $slot on the PQ grade") {
-          CounterCells.indexOf(snapped(cell, PQ_DARK, PQ_LIGHT)) shouldBe timeline.frameOnSlot(start, slot.toLong(), 30)
+          CounterCells.indexOf(snapped(cell, PQ_DARK, PQ_LIGHT)) shouldBe
+            timeline.frameOnSlot(start, slot.toLong(), FrameRate.of(30))
         }
         read++
       }
@@ -163,11 +163,11 @@ class FfmpegAnimatedPictureMediaTest {
     val bytes = AnimatedWebps.bytes(AnimatedPictures.COUNTER_CANVAS, AnimatedPictures.counterOps(), loops = 0)
     val file = File(root, "counters.webp").apply { writeBytes(bytes) }
     val spawned = SpawnLog()
-    val a = ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SCALE)
-    val b = ImageOverlay(ImageSource.of(file.path), Corner.BottomEnd, scale = SCALE)
+    val a = ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SCALE)
+    val b = ImageOverlay(ImageSource.ofPath(file.path), Corner.BottomEnd, scale = SCALE)
     val composition =
       compositionOf {
-        clip(MediaSource.of("clip.mp4"))
+        clip(MediaSource.ofPath("clip.mp4"))
         effects {
           add(a)
           add(b)
@@ -227,8 +227,6 @@ class FfmpegAnimatedPictureMediaTest {
     refused.message shouldContain "an overlay may hold"
   }
 
-  // The straight samples of a lossy still are what dwebp writes for its planes, on every parity of width and height and
-  // with the last column of an odd width included.
   @Test
   fun `every lossy WebP still decodes to its dwebp truth exactly`() {
     val decoder = FfmpegPictureDecoder(hostFfmpeg)
@@ -264,7 +262,7 @@ class FfmpegAnimatedPictureMediaTest {
           .single()
           .image
           .shouldBeInstanceOf<ImageSource.Bytes>()
-          .bytes
+          .toByteArray()
       val image = ImageIO.read(ByteArrayInputStream(drawn))
       val read = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
       withClue(still.name) { read.toList() shouldBe packedTruth(still.truth()).toList() }
@@ -285,8 +283,11 @@ class FfmpegAnimatedPictureMediaTest {
       layoutSize = FRAME,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange.of(Duration.ZERO, CLIP_LENGTH),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   private fun overlayOf(bytes: ByteArray): ImageOverlay =
@@ -295,28 +296,24 @@ class FfmpegAnimatedPictureMediaTest {
   private fun timelineOf(bytes: ByteArray): FrameTimeline =
     animatedPictureOf(bytes).shouldBeInstanceOf<AnimatedRead.Animated>().picture.timeline
 
-  /**
-   * Exports [spec] at [rate] and reads the counter off every written slot, which must be the frame the file's timeline
-   * puts on it.
-   */
   private suspend fun assertCounters(
     spec: ImageOverlay,
-    rate: Int,
-    source: File = SheetReads.backdrop(SOURCE_RATE, CLIP_LENGTH),
+    rate: FrameRate,
+    source: File = SheetReads.backdrop(FrameRate.of(SOURCE_RATE), CLIP_LENGTH),
     build: (File) -> Composition = {
       compositionOf {
-        clip(MediaSource.of(it.absolutePath))
+        clip(MediaSource.ofPath(it.absolutePath))
         effects { add(spec) }
       }
     },
   ) {
-    val output = File(root, "counters-$rate-${System.nanoTime()}.mp4")
+    val output = File(root, "counters-${rate.numerator}-${rate.denominator}-${System.nanoTime()}.mp4")
     val plan = fixture.plannedRun(build(source), ExportSpec(frameRate = rate))
     fixture.exported(plan, output)
     source.delete()
     val size = plan.output.size
     val span = TimeRange.of(Duration.ZERO, plan.duration)
-    val timeline = timelineOf((spec.image as ImageSource.Bytes).bytes)
+    val timeline = timelineOf((spec.image as ImageSource.Bytes).toByteArray())
     val start = spec.drawnRangeWithin(span).start
     val seen = mutableSetOf<Int>()
     SheetReads.forEachFrame(output.absolutePath, size) { slot, rgb ->
@@ -333,22 +330,20 @@ class FfmpegAnimatedPictureMediaTest {
     output.delete()
   }
 
-  // Each texel of [spec]'s overlay at [canvas] size compared with the painter's, on a slot of each play. The overlay's
-  // own backdrop is flat, so a texel the painter leaves clear reads as the backdrop's own color on that frame.
   private suspend fun assertCanvases(
     bytes: ByteArray,
     ops: List<Op>,
   ) {
     val spec = overlayOf(bytes)
-    val source = SheetReads.backdrop(SOURCE_RATE, CLIP_LENGTH)
+    val source = SheetReads.backdrop(FrameRate.of(SOURCE_RATE), CLIP_LENGTH)
     val output = File(root, "hostile-${System.nanoTime()}.mp4")
     val plan =
       fixture.plannedRun(
         compositionOf {
-          clip(MediaSource.of(source.absolutePath))
+          clip(MediaSource.ofPath(source.absolutePath))
           effects { add(spec) }
         },
-        ExportSpec(frameRate = SOURCE_RATE, bitrate = COLOR_READ_BITRATE),
+        ExportSpec(frameRate = FrameRate.of(SOURCE_RATE), videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
       )
     fixture.exported(plan, output)
     source.delete()
@@ -360,10 +355,11 @@ class FfmpegAnimatedPictureMediaTest {
     val shown = mutableSetOf<Int>()
     var widest = 0
     SheetReads.forEachFrame(output.absolutePath, size) { slot, rgb ->
-      val frame = timeline.frameOnSlot(start, slot.toLong(), SOURCE_RATE)
+      val frame = timeline.frameOnSlot(start, slot.toLong(), FrameRate.of(SOURCE_RATE))
       shown += frame
       val texel = SheetReads.packed(rgb, size.width, RGB)
-      val rect = drawnRect(spec, size, span, outputSlotTime(slot.toLong(), SOURCE_RATE), AnimatedPictures.CANVAS)
+      val rect =
+        drawnRect(spec, size, span, outputSlotTime(slot.toLong(), FrameRate.of(SOURCE_RATE)), AnimatedPictures.CANVAS)
       val under = texel(size.width - 1, size.height - 1)
       val painted = canvases[frame]
       val worst = worstGap(painted, AnimatedPictures.CANVAS, rect, size, texel, under)
@@ -377,9 +373,6 @@ class FfmpegAnimatedPictureMediaTest {
     output.delete()
   }
 
-  // The largest channel gap between each interior texel of [painted] laid over [under] and the pixel read at its
-  // middle. A texel near a different one shares chroma with it in a 4:2:0 export and takes the scaler's blur, so only a
-  // texel whose 24 neighbours two out match it is read.
   private fun worstGap(
     painted: IntArray,
     canvas: Size,
@@ -409,8 +402,6 @@ class FfmpegAnimatedPictureMediaTest {
     return worst
   }
 
-  // The counter cell of [rect], 32 by 16 texels, each read a texel's width right and down of its own middle, so the
-  // top left texel of a square the counter writes reads the middle of the square, clear of the scaler's blur.
   private fun cellOf(
     rect: NormalizedRect,
     frame: Size,
@@ -447,7 +438,6 @@ class FfmpegAnimatedPictureMediaTest {
     index: Int,
   ): Int = (plane[index * 2].toInt() and 0xFF) or ((plane[index * 2 + 1].toInt() and 0xFF) shl 8)
 
-  // Hands each child it spawns to the real ffmpeg and counts the starts, so a count is of processes and not of calls.
   private inner class SpawnLog {
     private val log = File(root, "spawns-${System.nanoTime()}.log")
     val ffmpeg: String

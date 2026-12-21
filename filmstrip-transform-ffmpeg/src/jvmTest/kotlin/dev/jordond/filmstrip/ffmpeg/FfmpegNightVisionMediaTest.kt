@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.effects.filters.film.FilmSignal
@@ -47,14 +49,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the frames ffmpeg draws for a [NightVision] straight off the preview pump against [NightVisionSignal], with no
- * encoder in the way, and what it keeps at each scope.
- *
- * The picture is a ramp across the frame, which a lossless clip holds exactly. Luma is read pixel by pixel, and chroma
- * against the pixels swscale weighs into a 4:2:0 sample, since the grain moves every pixel's colour on its own. Both
- * hold to film's limits, since the look runs the same round trip through RGB.
- */
 class FfmpegNightVisionMediaTest {
   private val draw = FilterFrames()
 
@@ -79,7 +73,6 @@ class FfmpegNightVisionMediaTest {
       )
     }
 
-  // Mid range rather than half, where a mix read as kept plus intensity and one read as look plus its remainder agree.
   @Test
   fun `a clip look lands on the signal at a mid intensity`() =
     runBlocking<Unit> {
@@ -103,8 +96,6 @@ class FfmpegNightVisionMediaTest {
       withClue("$differing of ${drawn.size} samples differ") { differing shouldBe 0 }
     }
 
-  // swscale widens a code to about 256 times itself, so a read over 257 takes the kept frame a code low from 129 up.
-  // At a low intensity the kept frame is most of the read, which would sit that much under the signal on average.
   @Test
   fun `a frame that lands before zero still reads the vignette map`() {
     val frame = Size(WIDTH, HEIGHT)
@@ -150,7 +141,6 @@ class FfmpegNightVisionMediaTest {
       assertLanded(frame, draw.planesAt(draw.composition(listOf(clip)), 0, spec))
     }
 
-  // A 4K frame's grain cells are a whole number of pixels, so the map is drawn on the cells and widened.
   @Test
   fun `a 4K look lands on the signal`() =
     runBlocking<Unit> {
@@ -181,7 +171,6 @@ class FfmpegNightVisionMediaTest {
       looked.cr(x / 2, y / 2) shouldBe plain.cr(x / 2, y / 2)
     }
 
-  // Coded at half the width, so maps of the display size have to be met by a picture of the display size.
   @Test
   fun `a clip look on non-square pixels lands on the signal at the display size`() =
     runBlocking<Unit> {
@@ -269,7 +258,6 @@ class FfmpegNightVisionMediaTest {
     withClue("chroma of $width by $height") { chromaMiss shouldBeLessThan FILM_CHROMA_CODES }
   }
 
-  // The codes [NightVisionSignal.pixelAt] puts [look] at for each pixel of [plain] at [tick].
   private fun wantedOf(
     plain: Yuv420Frame,
     look: NightVision,
@@ -284,7 +272,6 @@ class FfmpegNightVisionMediaTest {
     }
   }
 
-  // Even rows and columns spread over the frame, so each read's chroma block sits inside it.
   private fun reads(size: Int): List<Int> = ((0 until size - 1 step READ_STRIDE) + (size / 2) + (size - 2)).distinct()
 
   private fun swatch(): ImageOverlay =
@@ -294,9 +281,6 @@ class FfmpegNightVisionMediaTest {
       scale = SWATCH_SCALE,
     )
 
-  // A luma and Cb ramp down a BT.709 picture stored half as wide as it shows, with pixels twice as wide as they are
-  // tall, all of it inside the RGB gamut. Each row is one code, so widening it lands on the same codes whichever way it
-  // scales.
   private fun anamorphicClip(vararg effects: EffectSpec): Clip {
     val stored = File.createTempFile("nightvision-anamorphic", ".mkv").apply { deleteOnExit() }
     val encode =
@@ -322,13 +306,11 @@ class FfmpegNightVisionMediaTest {
         stored.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return Clip(MediaSource.of(stored.path), effects = effects.toList())
+    return Clip(MediaSource.ofPath(stored.path), effects = effects.toList())
   }
 
-  // A column's codes, from the fraction of the width it sits at, all of it inside the RGB gamut.
   private fun rampAt(x: Double): DoubleArray = doubleArrayOf(0.2 + 0.6 * x, 0.45, 0.6 - 0.4 * x)
 
-  // A ramp of every channel through the codes from 129 up, so rounding lands as far over as under across a row.
   private fun lightRampAt(x: Double): DoubleArray = doubleArrayOf(0.55 + 0.4 * x, 0.6 + 0.3 * x, 0.9 - 0.35 * x)
 
   private companion object {
@@ -336,7 +318,6 @@ class FfmpegNightVisionMediaTest {
     val FAINT = NightVision(intensity = 0.2f, seed = 7)
     val MID = NightVision(intensity = 0.37f, seed = 7)
 
-    // Rounding lands as far over as under, so a frame's reads average out well inside this.
     const val BIAS_CODES = 0.3
     const val GRAY_LUMA = 126
     const val WIDTH = 640
@@ -354,13 +335,11 @@ class FfmpegNightVisionMediaTest {
     const val READ_STRIDE = 22
     const val BAR_READ = 16
     const val BAR_CODES = 3.0
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     val SLATE_CODES = listOf(0x2F.toDouble(), 0x4F.toDouble(), 0x6F.toDouble())
 
-    // The step down to 4:2:0 weighs the two columns and the two rows a chroma sample covers evenly.
     val CHROMA_ROWS = listOf(0 to 0.5, 1 to 0.5)
 
-    // Well past the tolerances, so a read landing inside them says the look is there.
     const val EFFECT_CODES = 6.0
   }
 }

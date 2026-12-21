@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -32,13 +33,6 @@ import platform.Foundation.NSFileManager
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Color described overlay pictures drawn onto a kept HDR grade and read back out of the written file.
- *
- * A described badge is held to the codes [pictureLight] of its texel blends to over the fill, and the untagged badge to
- * [HdrOverlayCells.Cell.codes]. The light a described picture enters an HDR frame at is asserted with no encoder in the
- * effects module's Apple tests.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
   @Test
@@ -83,10 +77,6 @@ class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  /**
-   * Exports a clip of [source] cropped square over a fill of [BAR] with [badges] on the composition, keeping its
-   * [transfer] grade, and returns the written file and its size.
-   */
   private suspend fun exportedHdr(
     source: String,
     transfer: HdrTransfer,
@@ -94,7 +84,7 @@ class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
   ): Pair<String, Size> {
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, CLIP) }
         fill(Fill.Solid(BAR))
         effects {
           crop(AspectRatio.Square, Fit.Contain)
@@ -114,11 +104,11 @@ class AppleOverlayIccHdrHardwareTest : AppleOverlayIccCase() {
       finished
         .shouldBeInstanceOf<ExportStatus.Success>()
         .output
-        .shouldBeInstanceOf<MediaSink.Path>()
+        .shouldBeInstanceOf<MediaOutput.File>()
         .path
     val written =
       filmstrip
-        .probe(MediaSource.of(path))
+        .probe(MediaSource.ofPath(path))
         .shouldBeInstanceOf<ProbeResult.Success>()
         .info.video
     written?.hdrTransfer shouldBe transfer

@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.picture
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 
@@ -59,12 +60,12 @@ public class FrameTimeline private constructor(
   /**
    * The frame shown on [slot] at [frameRate], for a sequence whose first frame starts at [drawnStart].
    *
-   * @throws IllegalArgumentException when [frameRate] is zero or negative.
+   * A frame is shown on the slot its start lands on, and stays until the next frame's start lands.
    */
   public fun frameOnSlot(
     drawnStart: Duration,
     slot: Long,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Int {
     val startNanos = drawnStart.inWholeNanoseconds
 
@@ -94,13 +95,11 @@ public class FrameTimeline private constructor(
    * The frame shown at [compositionTime], for a backend handed a timestamp rather than a slot.
    *
    * The time is put on its output slot first, so no backend floors it.
-   *
-   * @throws IllegalArgumentException when [frameRate] is zero or negative.
    */
   public fun frameAt(
     drawnStart: Duration,
     compositionTime: Duration,
-    frameRate: Int,
+    frameRate: FrameRate,
   ): Int = frameOnSlot(drawnStart, outputSlotOf(compositionTime, frameRate), frameRate)
 
   private fun startOf(

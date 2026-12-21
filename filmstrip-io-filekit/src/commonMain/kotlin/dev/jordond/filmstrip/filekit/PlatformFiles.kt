@@ -40,7 +40,7 @@ public expect fun PlatformFile.toMediaSink(): MediaSink
  *
  * @param source A source [toMediaSource] returned.
  */
-public expect fun releasePicked(source: MediaSource)
+public expect fun revokePickedUrl(source: MediaSource)
 
 /**
  * Frees what [toImageSource] minted for [source], the way it does for a video source.
@@ -49,4 +49,4 @@ public expect fun releasePicked(source: MediaSource)
  *
  * @param source A source [toImageSource] returned.
  */
-public expect fun releasePicked(source: ImageSource)
+public expect fun revokePickedUrl(source: ImageSource)

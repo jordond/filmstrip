@@ -13,9 +13,6 @@ import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What each tape format at each speed hands [TapePictureParams.at], and what comes out at the middle of the range.
- */
 class PictureStocksTest {
   @Test
   fun `every VHS speed draws with the strengths of the VHS table`() {
@@ -154,7 +151,6 @@ class PictureStocksTest {
     }
   }
 
-  // The first tick and row that hold a dropout which ends inside the frame.
   private fun dropoutIn(params: TapePictureParams): Pair<Int, Int> {
     for (tick in 0 until TICKS) {
       for (row in 0 until VIRTUAL_ROWS) {

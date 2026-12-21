@@ -18,10 +18,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the browser preview draws at one position as its clock moves, which is what a paused surface pulls each time
- * the engine reports the held frame as redrawn.
- */
 class BrowserHeldRedrawTest {
   @Test
   fun `a wall tape drawn twice at one position moves with the preview clock`() =
@@ -45,7 +41,7 @@ class BrowserHeldRedrawTest {
       Filmstrip {
         webCodecsBackend()
         filters()
-      }.components
+      }.components()
     val planner = BrowserPreviewPlanner(components, previewClock = PreviewClock { now })
     val plan =
       when (val result = planner.plan(webFixtureComposition(listOf(vhs)), PreviewQualityPolicy.Full, ExportSpec())) {
@@ -65,7 +61,6 @@ class BrowserHeldRedrawTest {
   }
 
   private companion object {
-    // Many ticks of the tape's clock, so the two draws cannot share one.
     val CLOCK_STEP: Duration = 500.milliseconds
   }
 }

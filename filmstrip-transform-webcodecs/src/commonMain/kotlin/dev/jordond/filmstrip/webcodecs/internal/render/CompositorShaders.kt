@@ -20,26 +20,21 @@ import dev.jordond.filmstrip.effects.color.glsl
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlin.js.ExperimentalWasmJsInterop
 
-// The quad is a fixed unit square and the letterbox is a uniform, so the texture coordinates always
-// span the whole frame. Deriving them from a shrunken quad instead would sample a centre crop out
-// of every clip that had to be letterboxed.
 internal val COMPOSITE_VERTEX_SHADER =
   """
   #version 300 es
   in vec2 aPosition;
   uniform mat3 uTexMatrix;
   uniform vec2 uQuadScale;
+  uniform vec2 uQuadOffset;
   out vec2 vTexCoord;
   void main() {
     vec2 uv = aPosition * 0.5 + 0.5;
     vTexCoord = (uTexMatrix * vec3(uv, 1.0)).xy;
-    gl_Position = vec4(aPosition * uQuadScale, 0.0, 1.0);
+    gl_Position = vec4(aPosition * uQuadScale + uQuadOffset, 0.0, 1.0);
   }
   """.trimIndent()
 
-// A full-screen quad with no letterbox and no texture matrix: the blur, unpack, pack and present
-// passes all read a texture that already covers the whole viewport, so there is nothing left to
-// scale or warp.
 internal val FULLSCREEN_VERTEX_SHADER =
   """
   #version 300 es
@@ -51,16 +46,6 @@ internal val FULLSCREEN_VERTEX_SHADER =
   }
   """.trimIndent()
 
-/**
- * The composite pass, on the signal an eight-bit frame carries or on the light a kept grade holds.
- *
- * The clip's grade and the composition's are two matrices with a clamp between them rather than one
- * product, because the planner folds a run of color effects per stage and every backend writes the
- * clip's stage into a frame before the composition's runs. On SDR the color arithmetic is highp:
- * mediump is fp16 on a mobile GPU, and a matrix with a bias moves an eight-bit code by one there. A
- * grade is highp throughout instead, since the light it carries runs past one and the shared body
- * takes its arguments at the default precision.
- */
 internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
   if (transfer == null) {
     """
@@ -69,6 +54,7 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
     uniform sampler2D uTexSampler;
     uniform highp mat4 uColorMatrix;
     uniform highp mat4 uCompositionColorMatrix;
+    uniform highp float uOpacity;
     in highp vec2 vTexCoord;
     out vec4 outColor;
     $CLIP_TEXEL_GLSL
@@ -76,7 +62,7 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
       vec4 c = clipTexel(vTexCoord);
       highp vec3 graded = clamp((uColorMatrix * vec4(c.rgb, 1.0)).rgb, 0.0, 1.0);
       graded = clamp((uCompositionColorMatrix * vec4(graded, 1.0)).rgb, 0.0, 1.0);
-      outColor = vec4(graded, c.a);
+      outColor = vec4(graded, c.a * uOpacity);
     }
     """.trimIndent()
   } else {
@@ -90,6 +76,7 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
     uniform float uDisplayGamma;
     uniform float uOotfGamma;
     uniform float uCeiling;
+    uniform float uOpacity;
     in vec2 vTexCoord;
     out vec4 outColor;
     $HDR_COLOR_MATRIX_GLSL
@@ -101,40 +88,32 @@ internal fun compositeFragmentShader(transfer: HdrTransfer?): String =
         filmstripGradeHdr(toGradeLight(c.rgb), uColorMatrix, uWhite, uDisplayGamma, uOotfGamma, uCeiling);
       graded =
         filmstripGradeHdr(graded, uCompositionColorMatrix, uWhite, uDisplayGamma, uOotfGamma, uCeiling);
-      outColor = vec4(fromGradeLight(graded), c.a);
+      outColor = vec4(fromGradeLight(graded), c.a * uOpacity);
     }
     """.trimIndent()
   }
 
-// What the composite reads at a point of the quad. A clip with a canvas lands that point on the canvas, where it either
-// falls inside the content, read through the matrix that takes it to the source, or on a bar. A clip without one reads
-// its source straight through the identity.
 private val CLIP_TEXEL_GLSL =
   """
-  uniform highp mat3 uContentMatrix[$MAX_CANVASES];
-  uniform highp vec4 uContent[$MAX_CANVASES];
-  uniform highp vec4 uBars;
-  uniform int uCanvasCount;
+  uniform highp mat3 uLevelMatrix[$MAX_LEVELS];
+  uniform highp vec4 uLevelBox[$MAX_LEVELS];
+  uniform highp vec4 uOutside[$MAX_LEVELS];
+  uniform int uLevelCount;
+  uniform bool uCornersTested;
   vec4 clipTexel(highp vec2 at) {
     highp vec2 point = at;
-    bool onBar = false;
-    for (int i = $MAX_CANVASES - 1; i >= 0; --i) {
-      if (i >= uCanvasCount) continue;
-      onBar = onBar || any(lessThan(point, uContent[i].xy)) || any(greaterThan(point, uContent[i].zw));
-      point = (uContentMatrix[i] * vec3(point, 1.0)).xy;
+    for (int i = $MAX_LEVELS - 1; i >= 0; --i) {
+      if (i >= uLevelCount) continue;
+      if (any(lessThan(point, uLevelBox[i].xy)) || any(greaterThan(point, uLevelBox[i].zw))) return uOutside[i];
+      point = (uLevelMatrix[i] * vec3(point, 1.0)).xy;
     }
-    vec4 texel = texture(uTexSampler, point);
-    return onBar ? uBars : texel;
+    if (uCornersTested && (any(lessThan(point, vec2(0.0))) || any(greaterThan(point, vec2(1.0))))) {
+      return vec4(0.0, 0.0, 0.0, 1.0);
+    }
+    return texture(uTexSampler, point);
   }
   """.trimIndent()
 
-/**
- * Ten-bit limited-range BT.2020 NCL planes to linear display light, with one at
- * [HDR_REFERENCE_WHITE_NITS].
- *
- * HLG's opto-optical transfer is driven by the color's luminance, the one `hlgSceneFromNits`
- * inverts, so a blend in the buffer is a blend in display light for any color.
- */
 internal fun unpackShader(transfer: HdrTransfer): String =
   """
   #version 300 es
@@ -148,10 +127,6 @@ internal fun unpackShader(transfer: HdrTransfer): String =
   }
   """.trimIndent()
 
-/**
- * Ten-bit limited-range BT.2020 NCL planes of this transfer through the shared tone curve, to the eight-bit BT.709
- * SDR signal an uploaded SDR frame carries.
- */
 internal fun toneMapShader(transfer: HdrTransfer): String =
   """
   #version 300 es
@@ -164,7 +139,6 @@ internal fun toneMapShader(transfer: HdrTransfer): String =
   }
   """.trimIndent()
 
-// The planes arrive top-down where every texture here is +Y-up, so the sample is flipped on the way in.
 private val PLANE_SIGNAL_GLSL =
   """
   uniform usampler2D uY;
@@ -186,18 +160,6 @@ private val PLANE_SIGNAL_GLSL =
   }
   """.trimIndent()
 
-/**
- * Linear display light back to ten-bit limited-range BT.2020 NCL planes, packed as the bytes of an
- * `I420P10` frame.
- *
- * The framebuffer is half the output's width and twice its height: one row per plane row, luma
- * first, then Cb, then Cr, two samples to an `RGBA8` texel written little-endian. Chroma is
- * averaged over the two by two block of re-derived samples rather than taken from one of them, and
- * fills half of its row, which the layout the frame is built with accounts for.
- *
- * A read back row is bottom-up, so a buffer row maps to its own framebuffer row directly and the
- * flip happens where the linear texture is sampled instead.
- */
 internal fun packShader(transfer: HdrTransfer): String =
   """
   #version 300 es
@@ -260,8 +222,6 @@ internal fun packShader(transfer: HdrTransfer): String =
   }
   """.trimIndent()
 
-// What a preview draws: the same picture the browser's own upload of an HDR frame produces, which
-// is reference white clipped at one through the SDR display curve.
 internal val PRESENT_FRAGMENT_SHADER =
   """
   #version 300 es
@@ -272,5 +232,60 @@ internal val PRESENT_FRAGMENT_SHADER =
   void main() {
     vec3 light = clamp(texture(uTexSampler, vTexCoord).rgb, 0.0, 1.0);
     outColor = vec4(pow(light, vec3(1.0 / ${SDR_DISPLAY_GAMMA.glsl()})), 1.0);
+  }
+  """.trimIndent()
+
+internal val MIX_FRAGMENT_SHADER =
+  """
+  #version 300 es
+  precision highp float;
+  uniform sampler2D uFrame;
+  uniform vec3 uColour;
+  uniform float uProgress;
+  uniform float uColourIsLater;
+  in vec2 vTexCoord;
+  out vec4 outColor;
+  void main() {
+    vec3 frame = texture(uFrame, vTexCoord).rgb;
+    vec3 from = uColourIsLater > 0.5 ? frame : uColour;
+    vec3 to = uColourIsLater > 0.5 ? uColour : frame;
+    outColor = vec4(from + (to - from) * uProgress, 1.0);
+  }
+  """.trimIndent()
+
+internal val EDGE_FRAGMENT_SHADER =
+  """
+  #version 300 es
+  precision highp float;
+  precision highp int;
+  uniform sampler2D uFrom;
+  uniform sampler2D uTo;
+  uniform vec3 uColour;
+  uniform int uColourSide;
+  uniform int uMotion;
+  uniform int uAcross;
+  uniform int uReversed;
+  uniform int uExtent;
+  uniform int uPx;
+  out vec4 outColor;
+  ivec2 texelAt(ivec2 at, int distance) {
+    int along = uReversed == 1 ? uExtent - 1 - distance : distance;
+    return uAcross == 1 ? ivec2(along, at.y) : ivec2(at.x, along);
+  }
+  void main() {
+    ivec2 at = ivec2(gl_FragCoord.xy);
+    int coord = uAcross == 1 ? at.x : at.y;
+    int distance = uReversed == 1 ? uExtent - 1 - coord : coord;
+    vec3 picked;
+    if (distance < uPx) {
+      int read = uMotion == ${EdgeMotion.Wipe.ordinal} ? distance : distance + uExtent - uPx;
+      bool colour = uColourSide == ${ColourSide.Later.ordinal};
+      picked = colour ? uColour : texelFetch(uTo, texelAt(at, read), 0).rgb;
+    } else {
+      int read = uMotion == ${EdgeMotion.Push.ordinal} ? distance - uPx : distance;
+      bool colour = uColourSide == ${ColourSide.Earlier.ordinal};
+      picked = colour ? uColour : texelFetch(uFrom, texelAt(at, read), 0).rgb;
+    }
+    outColor = vec4(picked, 1.0);
   }
   """.trimIndent()

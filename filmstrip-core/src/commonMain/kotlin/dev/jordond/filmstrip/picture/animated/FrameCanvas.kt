@@ -111,7 +111,6 @@ private fun StoredFrame.rgbaOrNull(decodeStill: (ByteArray) -> FrameSamples?): S
   }
 }
 
-// Writes every texel of the turned picture from the stored one it reads, and hands back [into].
 private fun FrameSamples.turnedInto(
   into: FrameSamples,
   orientation: PictureOrientation,

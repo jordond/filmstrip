@@ -6,12 +6,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
-/**
- * Which compress format each still format asks for, and where WebP moves with the OS version.
- *
- * `WEBP_LOSSY` only exists from API 30 and the module's floor is API 26, so the version the
- * encoder is running on is a parameter rather than something read inside the mapping.
- */
 class StillCompressFormatTest {
   @Test
   fun `png and jpeg do not move with the os version`() {
@@ -32,8 +26,6 @@ class StillCompressFormatTest {
     @Suppress("DEPRECATION")
     val fallback = Bitmap.CompressFormat.WEBP
 
-    // The version below R is the one that matters. Testing only the floor would pass under a
-    // mapping that switched at the wrong release.
     compressFormatOf(StillFormat.Webp, MIN_SDK) shouldBe fallback
     compressFormatOf(StillFormat.Webp, Build.VERSION_CODES.Q) shouldBe fallback
     compressFormatOf(StillFormat.Webp, Build.VERSION_CODES.R) shouldNotBe fallback

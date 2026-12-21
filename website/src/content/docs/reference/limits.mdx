@@ -19,19 +19,27 @@ couldn't, so you can see what to drop to get the copy back. See [Export](/guides
 | Audio            | `AudioSpecChanged`, `CompositionGainChanged`, `TrackGainChanged`, `ClipGainChanged`                       |
 | Audio effects    | `CompositionHasAudioEffects`, `TrackHasAudioEffects`, `ClipHasAudioEffects`                               |
 | Timing           | `ClipSpeedChanged`                                                                                        |
-| The source       | `TrimNotOnSyncSample`, `SourceUntimed`, `MuxerRefusesSource`, `SourceCodecUnnameable`, `GradeMustToneMap` |
-| The backend      | `BackendCannotCopy`, `NonSquarePixels`                                                                    |
+| The source       | `TrimNotOnSyncSample`, `SourceUntimed`, `MuxerRefusesSource`, `SourceHasAlpha`, `SourceCodecUnnameable`, `GradeMustToneMap` |
+| The backend      | `BackendCannotCopy`                                                                                       |
 
-- Setting `quality` blocks as `BitrateSet`. `MatchSource` doesn't block. Neither does `keyFrameInterval`.
+- A `videoRate` other than `Auto` blocks as `BitrateSet`, a `Quality` tier included. `MatchSource` doesn't block. Neither does `keyFrameInterval`.
 - The `Upload`, `Share` and `Archive` [presets](/guides/export/#presets) name a codec, so they never copy. `Original`
   can.
-- On Android a source with non-square pixels always transcodes, as `NonSquarePixels`.
 - A source whose packets have no timestamps, like an AVI with B-frames, can't be copied when trimmed before its end. It
   transcodes as `SourceUntimed`.
 - A copy that ends on a B-frame also writes the few frames that B-frame depends on. A player shows them after the end,
   the preview doesn't.
 - On Android a copy only keeps the audio units that end inside its window. A window shorter than one unit, about 21 ms
   of AAC at 48 kHz, writes no audio track and reports `AudioDropped`.
+- Android writes no AV1 into WebM, as media3's WebM writer takes none.
+- A copy into WebM can't say how long its last video frame lasts, so media3's WebM writer ends the video one frame gap
+  after its last frame. When the audio outlasts the video, as it does in most sources, the video ends before the plan
+  does, and the export reports `EndShortened` with the time. The container's duration still covers the audio, and a
+  player holds the last frame until then.
+- Android doesn't copy a source with non-square pixels into WebM, since media3's WebM writer writes no pixel aspect. It
+  transcodes as `MuxerRefusesSource`, and the file's pixels are square at the source's display size.
+- Android writes every Opus export at 48 kHz, whatever rate the source has, and resamples to get there. media3's WebM
+  writer writes no codec delay, and the encoder's own pre-skip is zero, so an Opus track in WebM has no start offset.
 - On ffmpeg, Apple and the browser, a source with more than 1000 packets a second, or one whose packets can't be read,
   is refused at `plan()` as `SourceUnreadable`.
 
@@ -61,6 +69,14 @@ ffmpeg built without libx264 and without VideoToolbox.
   that.
 - It holds the bitrate on ordinary footage. On a frame it can't compress that far, like heavy grain or noise, it
   overshoots instead of dropping frames, since filmstrip never lets an encoder drop one.
+
+## SVT-AV1
+
+On ffmpeg an AV1 export uses SVT-AV1 when the build has it, and libaom when it doesn't.
+
+- SVT-AV1 takes no peak rate in its bitrate mode, so filmstrip passes the bitrate without one.
+- Its rate control can miss the bitrate by a wide margin on a short or noisy clip, above or below. SVT-AV1 2.3 has
+  written a 4 second clip at a third of the target and at three times it. Longer footage lands closer.
 
 ## Probe deadline
 
@@ -96,28 +112,65 @@ See [Fit](/guides/effects/#fit).
   invisible except on a hard coloured edge. The overlay and the cropped region in the bullet above snap to the even
   pixel instead, since the overlay they go through can only land there.
 
+## Stills
+
+- Android decodes a photo longer than the device's GL texture size, or larger than 12 million pixels, at a lower
+  resolution, and the browser one past its GL texture size. Both report `EffectApproximated` with the sizes. Apple draws
+  a photo at its own size. Every backend refuses by name a photo whose decode would hold more than 1 GB.
+- The browser preview decodes a still once for each clip that shows it, so one picture used by two clips is decoded
+  twice.
+- ffmpeg opens every input before it draws the first frame, so it holds each still's decoded picture for the whole
+  export. It reads the stills of one export up to 1 GB of decoded pixels and refuses more by name. A still whose clip has
+  no spatial effect is read at the size it is drawn, so it counts less.
+- Chrome decodes a HEIC still only where the machine has an HEVC decoder, and refuses it by name elsewhere. A JPEG XL
+  still on Android is refused as `BitmapFactory` cannot read it.
+- A photo on a layer is read and sized like any other, and keeps its alpha and orientation as on the timeline.
+- A video on an audio track plays only its audio, so it no longer counts toward whether the edit is HDR, whether its
+  sources share a transfer, or the limit on a solid beside an HDR clip.
+
 ## Source alpha
 
 A source with transparent pixels draws over the fill, solid or blurred, even when it covers the whole frame. A track
 reports `hasAlpha` only for alpha its backend keeps, and a source whose alpha a backend drops is treated as opaque. On
 Apple that is read from the track's format, not from whether the device can decode it.
 
-- Android video decoders hand back opaque pictures, so a video with alpha, such as VP9 in WebM or HEVC with alpha,
-  reads as opaque there. A PNG or WebP still keeps its alpha.
-- ffmpeg decodes VP9 alpha with its native decoder, which drops it, so a WebM tagged `alpha_mode` reads as opaque.
-  ProRes 4444 and other formats whose pixel format has an alpha plane keep it.
-- A GIF, AVIF, HEIC or JPEG XL still reads as opaque everywhere except Apple.
-- On Apple, a ProRes 4444 clip draws through the compositor, which asks for BGRA frames so the alpha arrives. A graded
-  HDR export blends in Core Image's own space, not on stored codes.
-- The browser decodes VP9 alpha through WebCodecs and composites it over the fill. Images are not a browser source.
+- Android keeps the 8-bit alpha of a VP8 or VP9 WebM tagged `alpha_mode`, and of an HEVC clip with an alpha layer, by
+  decoding it with the platform's software decoder beside the colour. An HEVC alpha layer reads as opaque when it is
+  deeper than 8 bits, does not run from 0 to 255, or is written in HEVC's multilayer syntax. A PNG or WebP still keeps
+  its alpha.
+- ffmpeg decodes a VP8 or VP9 WebM tagged `alpha_mode` through `libvpx` or `libvpx-vp9`, which keep its alpha. A build
+  without that decoder reads the clip as opaque. libvpx carries 8-bit alpha only. ProRes 4444 and other formats whose
+  pixel format has an alpha plane keep it.
+- ffmpeg keeps the alpha layer of an HEVC clip from the 8.0 floor. Before ffmpeg 9.0 a clip from an early VideoToolbox
+  version can fail to decode its alpha layer, and the source is refused as undecodable with that limit named.
+- A still's alpha comes from its own container on Android, ffmpeg and the browser, and from ImageIO on Apple, for every
+  format the backend opens as a still. A GIF counts as alpha when its first frame has a transparent index or does not
+  cover the whole logical screen, since the rest of the screen stays transparent. On Android a HEIC, HEIF or AVIF still
+  reads as alpha only when the device's own decoder keeps the alpha plane. A Samsung phone keeps it for a HEIC and not
+  for an AVIF, and the stock HEIC decoder does not.
+- A source with alpha never copies, since a copy would not draw the fill under it. It transcodes as `SourceHasAlpha`.
+- On Apple, a ProRes 4444 clip or an HEVC clip with an alpha layer draws through the compositor, which asks for BGRA
+  frames so the alpha arrives. A graded HDR export blends in Core Image's own space, not on stored codes.
+- The browser decodes VP9 alpha through WebCodecs and composites it over the fill. A still's alpha reaches the
+  compositor straight, so it blends the same way.
 - The ffmpeg and Android blends are rounded to the nearest code on the stored channels, so a half transparent pixel can
   differ from another backend by a few codes.
 
-## Sources Apple cannot decode
+## Sources with no decoder
 
-Apple does not check at plan time yet that the device can decode a track. A source whose decoder the device lacks
-probes, plans `Capable`, and its export then fails with `DecoderRejectedInput`. The iOS simulator has no ProRes
-decoder, so a ProRes clip does this there, and the failure is the export's only status, with no `Started`.
+A device can lack the decoder for a source's video, such as ProRes in a browser or on Android, or on the iOS simulator.
+Every backend asks for a decoder only when the plan decodes, so such a source still exports where nothing decodes it.
+
+- An untouched stream copy plans `Capable` and writes the source's packets. It has to be one whole source with no
+  effect, crop, trim off a sync sample, speed change or other edit.
+- Any plan that decodes it, a transcode, an effect, a crop or a preview, is refused at `plan()` as
+  `DecoderRejectedInput`, with the codec the platform named.
+- An audio only edit never decodes the video, so it plans whatever the video track is.
+
+VP9 is the exception that filmstrip works on. Before it probes, filmstrip registers the supplemental VP9 decoder
+VideoToolbox offers on the newest systems, once per process and for the whole process, so it also changes what your
+own AVFoundation code decodes. A device that has the decoder reads and transcodes a VP9 source. One without it can
+still copy an untouched VP9 trim, and refuses a crop, an effect or any other transcode with `DecoderRejectedInput`.
 
 ## Preview against the file
 
@@ -130,6 +183,120 @@ than the file.
 - Fading a large picture overlay on ffmpeg is slow while the opacity moves, about 27 ms a frame for a 1080p picture.
   Frames where it holds are fast.
 
+## Transitions
+
+A [transition](/guides/transitions/) mixes the two sides of a join. Every backend takes the same share of each side at
+each frame. What differs is how the mix rounds, so a few limits are named.
+
+- The mix rounds in the codes a backend stores. ffmpeg rounds in the planes it stores, and the browser, Android and Apple
+  in RGB codes. The two can sit one code apart, a limit named `MIX_DOMAIN_CODES`.
+- A mix that lands exactly between two codes rounds either way in GL, on the browser and on Android. A read is within one
+  code of the expected one.
+- An ffmpeg preview slows inside a transition, to 20 to 50 frames a second at 1080p. The export is unaffected.
+- A composition effect under the fill beside a solid stops that solid folding into the colour. The solid stays a clip,
+  so a `Dissolve` into it is a dissolve between two clips.
+- Android mixes two clips only when you opt in to media3's frame processor pipeline, which is experimental. By default
+  media3 draws one video input per frame, so a `Dissolve`, `Wipe`, `Slide` or `Push` between two clips, beside a
+  still and beside a translucent solid, is refused. Call `videoPipeline(VideoPipeline.MultiInput)` as
+  [Setup](/guides/setup/#video-pipeline) shows. From API 29 the frame processor decodes both pictures of a window and
+  mixes them in SDR, tone mapped from HDR to SDR and on a kept HLG grade. The rest is refused, an export as
+  `TransitionUnsupported` and a preview as `PlaybackError.UnsupportedFormat`, and the message names the reason:
+  - On the default pipeline. The message names the opt in where opting in would help, and the device's limit in the
+    cases below.
+  - Below API 28 media3 draws one video input per frame. On API 28 it pairs the second clip with its first frame at
+    or after the other picture's time, so that clip skips frames, and the mix is refused there too.
+  - A kept PQ grade, on every level, since the frame processor doesn't keep PQ.
+  - A kept HLG grade on a device whose GL context can't run without a surface (no `EGL_KHR_surfaceless_context`, which
+    includes the emulators). The frame processor drops to 8 bit there.
+  - A preview into a `TextureView` or into a bare `Surface` the host owns, on every level. The export of the same edit
+    still works, and a `SurfaceView` previews it.
+
+  A fade through a colour, a first clip's `transitionIn` and a last clip's `transitionOut` work on every level, graded
+  or not, with a kept HDR grade too. A crossfade of an audio track works.
+- The frame processor pipeline costs a paused seek more than the default one. On a Galaxy Z Fold7 the median and
+  95th percentile of 30 seeks are 81 and 113 ms at 1080p against 51 and 82, and 195 and 346 ms at 4K against 103 and
+  170. A play from rest reaches its first frame in 89 ms against 55.
+- A still image beside a clip dissolves on every backend, on Android where it mixes two clips.
+- Apple draws two clips of a dissolve through a custom compositor. Frames outside the window can sit up to two codes
+  away from the same edit without a transition on macOS.
+- Two clips decode at once inside a window, so a dissolve costs the browser two decodes a frame there. The browser
+  publishes no decoder budget. When a device can't open the second stream the export fails and names the decoder.
+  Apple's two decodes and the readback haven't been measured on an iPhone.
+- An ffmpeg export of a two-clip dissolve at 3840 by 2160 runs about 12 frames a second on the blended frames, measured
+  on ffmpeg 9.1 with a split, a trim, a blend and a concat.
+- ffmpeg reads the gain of a crossfade once for every 64 samples, and a flattened overlay rounds within one code.
+- A `Wipe`, `Slide` and `Push` put their edge or offset on a whole pixel of the output, from one rounding shared by
+  every backend, so the seam column agrees. ffmpeg draws every kind between clips and against a colour, in SDR and on a
+  kept PQ or HLG grade, and between clips tone mapped from HDR to SDR. The browser draws every kind between clips and
+  against a colour in SDR, between clips on a kept PQ or HLG grade, and between clips tone mapped from HDR to SDR. Apple
+  draws every kind between clips, beside a solid and against a colour, in SDR and on a kept HDR grade, and between clips
+  tone mapped from HDR to SDR. Android draws the three against a colour in SDR, on a kept PQ or HLG grade and tone mapped
+  from HDR to SDR, and between clips or beside a still where it mixes two clips, as above. The HDR cases are proved on
+  hardware only.
+- ffmpeg keeps 4:2:0 output at one colour sample for every two by two pixels. A `Wipe` at an odd edge splits one colour
+  sample, so the colour sits at most one pixel off the picture at the seam. A `Slide` or `Push` at an odd offset keeps
+  the picture exact, and inside the moved side the colour sits one pixel off it.
+- A composition with a `Slide` or `Push` lifts every frame of its ffmpeg graph to full colour resolution, though frames
+  outside the window come out untouched. At 1080p25 the filter alone runs about 262 frames a second against 800 with no
+  transition, and a `Push` about 196. In the blended frames a dissolve runs about 29 frames a second, a `Slide` 72 to 75
+  and a `Push` 65, on a 12 core host.
+
+## Video layers
+
+A [layer](/guides/layers/) mixes a second picture over the primary one inside a rect. Every backend takes the same
+share of each picture at each pixel and puts the rect on the same pixels. What differs is named here.
+
+- The rect is rounded to whole pixels of the frame once, and a clip fits that whole-pixel size. A rect given in
+  fractions that don't land on a pixel moves by less than one.
+- The mix rounds in the codes a backend stores, as for a [transition](#transitions). ffmpeg and the others can sit one
+  code apart, and a mix that lands exactly between two codes rounds either way in GL, on the browser and on Android.
+- ffmpeg keeps 4:2:0 output at one colour sample for every two by two pixels. A rect with an odd edge splits one colour
+  sample, so the colour sits at most one pixel off the picture along that edge. The picture itself is exact.
+- ffmpeg rounds within one code more on a layer whose source has alpha, and on one under a composition blur.
+- Android draws a video layer only when you opt in to media3's frame processor pipeline, which is experimental, as
+  [Setup](/guides/setup/#video-pipeline) shows. By default media3 draws one video input per frame and refuses a video
+  layer. With the opt in it draws layers from API 29, through the frame processor, which decodes every picture of a
+  frame. Below API 28 media3 draws one video input per frame, and on API 28 it pairs a layer with its first frame at or
+  after the primary's time, so the layer skips frames. Each refusal is an export as `CompositionProblem.BackendLimit`
+  and a preview as `PlaybackError.UnsupportedFormat`. A preview into a `TextureView` or a bare `Surface` is refused on
+  every level, and a `SurfaceView` previews the same edit.
+- An Android readback and thumbnail draw each layer through a frame reader of its own and mix them the way the export
+  does. Each layer adds a decode to the read.
+- A layer's edge mixes with what is beneath it through one set of functions, so a `Dissolve`, `Wipe`, `Slide` and `Push`
+  land on the same pixels on every backend, to the rounding of the codes a backend stores. A `Push` at a layer's edge
+  draws as a `Slide`.
+- ffmpeg mixes a layer on a kept HDR grade in light, over a primary cut into runs by frame count, so only the frames a
+  layer is on pay for the conversion. Apple mixes in light with a Core Image kernel, and is refused where its Metal
+  kernels do not compile. The browser stores light in a 16 bit float texture.
+- Android keeps HLG under a layer only on a device whose GL context runs without a surface. PQ is refused under a
+  layer, as it is for any two pictures at once, and the message names it.
+- A photo layer needs the same Android pipeline as any layer, so on the default single input pipeline it is refused with
+  the message a video layer gets.
+
+### Decoders a layer holds
+
+Every layer on screen decodes at once, so each one adds a decoder to every frame. None of the backends measured fails
+at a count of layers, so none refuses one. What it costs, for a clip of 2 or 3 seconds at 30 frames a second:
+
+- **ffmpeg** on a 12 core Linux host, with a primary and up to three layers of H.264 clips. A 1080p export peaks at 970,
+  1304, 1606 and 1965 MB for one to four tracks, at 93, 20, 11 and 7.6 frames a second. At 4K the peaks are 3282, 4647,
+  5674 and 6874 MB at 30, 5.3, 2.9 and 1.9 frames a second. A preview peaks lower, from 466 MB to 1257 MB at 1080p and
+  from 1649 MB to 4422 MB at 4K. Each layer adds about 0.33 GB at 1080p and 1.1 to 1.3 GB at 4K. The first layer costs
+  the most speed, since the graph leaves the single input path. An edge on a layer costs most when it is a dissolve. A
+  4 second clip with a 1 second dissolve in takes 19.6 s at 4K against 16.8 s for the layer alone, and 5.2 s at 1080p
+  against 4.5 s. A wipe or a slide in costs no more than the layer alone.
+- **Browser**, in headless Chrome 158 on Linux with software H.264 decode, exports one to six tracks of 4K clips with no
+  failure. A browser with hardware decoders holds as many as its own limit, and that was not measured.
+- **Android** on an API 36 x86_64 emulator, whose decoders are software and report 32 supported instances each, exports
+  one to six tracks at 1080p and at 3840 by 2160 with no failure. A device with hardware decoders reports its own
+  `getMaxSupportedInstances`, and was not measured here.
+- **Apple** on macOS exports one to five tracks of H.264 clips at 1080p and at 4K with no failure. Five 4K tracks of 2 seconds
+  export in about a second, and the test process peaks at 116 MB, since the decoders run in the system's media
+  services and not in the process. An iPhone was not measured.
+
+A phone's decoder count and an iPhone's memory are not measured. Previews were measured on ffmpeg only, and a preview opens the same decoders
+an export does.
+
 ## Texture surface on Android
 
 `VideoSurfaceType.Texture` draws the Android preview into a `TextureView`. The view is composited by the app's own SDR
@@ -141,12 +308,16 @@ shows the kept grade.
 
 A `SeekAccuracy.Nearest` seek lands on a nearby frame, and its `SeekCompleted` says which one.
 
-| Backend | Where a `Nearest` seek lands                          |
-| ------- | ----------------------------------------------------- |
-| Apple   | The nearest keyframe within 250 ms, either side       |
-| Browser | The keyframe at or before the target                  |
-| Android | The exact frame, so it's no faster than an exact seek |
-| ffmpeg  | The exact frame, once a scrub settles                 |
+| Backend | Where a `Nearest` seek lands                                                          |
+| ------- | ------------------------------------------------------------------------------------- |
+| Apple   | The nearest keyframe within 250 ms, either side, or the exact frame                   |
+| Browser | The nearest keyframe within 250 ms, either side, or the exact frame                   |
+| Android | The nearest keyframe within 250 ms, either side, or the exact frame                   |
+| ffmpeg  | The nearest keyframe within 250 ms, either side, or the exact frame, once a scrub settles |
+
+On ffmpeg a transition, a still, a held end or a looping range lands on the exact frame. The keyframes come from the
+container's packet flags, which on an open-GOP stream can name a frame the decoder still needs earlier frames for. The
+seek lands on that frame exactly either way, so only its cost differs.
 
 ## Shuttle
 
@@ -157,7 +328,10 @@ A shuttle shows as many frames as the backend can land, so how a frame lands set
 | Apple   | A keyframe between the frame showing and the playhead, up to 250 ms short of it, or the exact frame |
 | Browser | The exact frame                                                                                     |
 | Android | The exact frame                                                                                     |
-| ffmpeg  | Nowhere, it has no shuttle                                                                          |
+| ffmpeg  | The exact frame                                                                                     |
+
+On ffmpeg each frame is a process of its own. It opens at the frame, except on an edit whose first track loops or starts
+after a gap, which reads from the start.
 
 On Android every frame is decoded from the keyframe before it. Measured on a flagship phone with the VHS filter on,
 1080p shows 24 to 31 frames a second forwards and 20 to 22 in reverse. 4K shows about 10 forwards and 7 in reverse.
@@ -209,8 +383,7 @@ that delay. AVFoundation skips its own 2112 frames of priming and ignores the ed
 Two clips of one source whose trims meet, `[a, b)` then `[b, c)`, export as one unbroken sound on ffmpeg, Apple, the
 browser and Android. The tests read a continuous 440 Hz tone across the join and hold its phase to a step of one frame
 of 48 kHz audio, 21 µs, and any silence to four frames, 83 µs. Measured, the step is under 10 µs on every backend and
-the silence two frames. A step is only read to within one period of the tone, 2.3 ms at 440 Hz. ffmpeg previews have no
-audio.
+the silence two frames. A step is only read to within one period of the tone, 2.3 ms at 440 Hz.
 
 On Android a preview of two such clips plays no less sound than the preview of the run as one clip, to a frame. It
 leaves a quiet run of about 3.2 ms at the join, which the tests hold to 4 ms, measured on an API 37 emulator.
@@ -227,12 +400,22 @@ Which audio track is the default comes from these, on each backend:
 | Backend | MP4, QuickTime            | Matroska, WebM           | Any other container              |
 | ------- | ------------------------- | ------------------------ | -------------------------------- |
 | ffmpeg  | The enabled bit in `tkhd` | The track's default flag | ffprobe's default disposition    |
-| Apple   | The enabled bit in `tkhd` | Can't open the file      | None flagged                     |
+| Apple   | The enabled bit in `tkhd` | The track's default flag | None flagged                     |
 | Android | The enabled bit in `tkhd` | The track's default flag | media3's default selection flag  |
 | Browser | The enabled bit in `tkhd` | The track's default flag | None flagged                     |
 
-AVFoundation opens no Matroska or WebM file, from a path or from bytes, so Apple refuses one as `SourceUnreadable`.
-On iOS AVFoundation opens no MPEG transport stream either, and Apple refuses one the same way. macOS opens it.
+AVFoundation opens no Matroska or WebM file, so Apple remuxes one to a temporary MP4 first, without re-encoding. It
+reads the whole file before the first frame, once per process, and keeps the MP4 until the process ends. A path, a
+URI, bytes and a file streamed over http or https all take this route, and a download of a streamed file is deleted
+once it is remuxed. The remux keeps each track's default flag, language and order, and a Vorbis track keeps its place
+though AVFoundation can't play it.
+
+The remux refuses a file by name, as `SourceUnreadable`, when it is damaged, when a track is compressed or encrypted
+inside the container, or when a video track has a roll other than a quarter turn.
+
+On iOS AVFoundation opens no MPEG transport stream either, so Apple remuxes one the same way. macOS opens it as it is.
+The two differ at a timestamp discontinuity in the stream. iOS reads what the remux wrote, and macOS reads what its own
+demuxer makes of the splice.
 
 On Android the tracks come from media3's own extractors, once `filmstrip-transform-media3` is a dependency. Without it, core's
 prober flags no default track outside an MP4 or QuickTime file, so a clip that names no track plays the first one.
@@ -261,8 +444,30 @@ picture but still plays its audio. If it's the whole primary track, it's refused
   the frames it keeps drift off their slots.
 - **Apple** writes the audio of a clip at another speed, or with audio effects on it or its track, to a temporary
   file during an export. A clip with more than 10 million frames is refused by name.
-- **ffmpeg** previews have no audio. A variable frame rate source can show the next or previous frame where a slot
+- **ffmpeg** previews play audio through Java Sound only while playing, and only when the machine opens a line and the
+  ffmpeg build has the `unix` input protocol. Without either they play silently and report no `AudioMonitoring`.
+- **ffmpeg** audio follows the sound device's clock, so a device that reports its position in coarse chunks can show a
+  frame up to 11 ms from its slot. A preview whose audio hasn't delivered 1024 frames by the first frame runs on the
+  system clock until it has, and then holds the picture until the sound catches up to it.
+- **ffmpeg** audio is timed at the point the Java Sound line takes it, so the picture leads what you hear by the output
+  latency of the device. A volume change is heard up to 100 ms late, the length of the line's buffer.
+- **ffmpeg** previews of a variable frame rate source can show the next or previous frame where a slot
   lands halfway between two.
+- **ffmpeg** previews that open partway into a clip at another speed than 1 write audio that isn't sample for sample
+  the export's, because `atempo` aligns its output to where it starts. The level agrees within 2 percent from the first
+  25 ms block.
+
+A [ramp](/guides/edits/#ramps) plays as 100 ms steps of one speed, and each backend joins their audio its own way.
+
+- **Android** stretches each step on its own Sonic, drained at the step's end before the next one starts. Every step
+  carries the Sonic figures above at its own factor.
+- **Apple** exports render each step on its own at one rate, with 50 ms of lead-in, and cross-fade the steps over
+  10 ms. Previews play the steps back to back with no fade, so a step can open with a click, and a sound can land up to
+  24 ms off.
+- **Browser** places each stretch grain at the source time the ramp gives its output time, within 21 ms.
+- **ffmpeg** stretches each step on its own, with 100 ms of lead-in, and cross-fades the steps over 10 ms. Two steps
+  can meet out of phase, and a steady tone was measured dipping to -15 dB for a few ms at some joins. A sound lands
+  within 15 ms of its time.
 
 ## Filters
 
@@ -277,6 +482,8 @@ one, it's refused by name.
   frame larger than the output.
 - **Android and browser** need OpenGL ES 3 for every filter, and a texture big enough for a `lut` table, 1170×520 for a
   65 point table and 3096×1419 for 129.
+- **Android** measures a tape look's motion smear from the last frame the edit showed, where the others read the frames
+  in between. A clip sped up past 3x in a 30 fps edit stays sharp there.
 - **ffmpeg** has no wall clock in a filter graph, so the JVM desktop preview draws a `vhs` set to `TapeClock.Wall` from
   composition time, and it holds still when paused. Android, Apple and the browser keep it moving.
 - **ffmpeg** blurs with the shared kernel, and rounds through RGB and back, so a hard edge can land a couple of codes
@@ -361,12 +568,17 @@ Filters are heavy on ffmpeg. Measured on a 12 thread x86 server with x264:
 | `pixel`                           | 54 fps   | 23.1 fps |                           |
 | `pixel` with a palette and dither | 31.6 fps | 19.1 fps |                           |
 | `vignette`                        | 18.8 fps | 4.8 fps  |                           |
+| `kenBurns`                        | 17.9 fps | 4.7 fps  |                           |
 | `gaussianBlur` at 0.02            | 40.3 fps | 9.5 fps  |                           |
 
+- The motion smear a tape look draws on moving footage adds about 5% to a 1080p `vhs` export.
 - `Film.Super8`'s weave is a per-pixel expression on ffmpeg, since no built-in filter reproduces its sub-pixel read
   exactly. `glitch` is one too, for its per-row shift. `film`'s `breath` and `flicker` are one as well, since no
   built-in filter takes a gain that changes with the frame's time. A `fade` on its own is a lookup table and costs
   next to nothing.
+- When a clip with a look such as `film` or `vhs` has neighbours in the same track, ffmpeg tags every clip with no
+  colour tags as BT.709 before the clips join, and the export is tagged BT.709. Without it ffmpeg converts the looked
+  clip as BT.601 against an untagged neighbour. Sources that already carry tags are untouched.
 - `crt` on each clip adds about 550 MB per 1080p clip. When every clip has the same `crt` at the output size and
   they join with no gap, it runs once over the whole export instead.
 - `film` and `vhs` fall back to a slower path with the same result when the JVM can't open a local socket, the ffmpeg
@@ -387,11 +599,36 @@ Apple's own video compositions fail the same way with no filmstrip code involved
 - Exports still work.
 - The iOS 27.2 simulator plays. Physical devices on iOS 27 haven't been tested.
 
+## One export at a time
+
+Exports run one at a time across the process, whichever backend runs them. A second one waits for the first, and its
+`Started` arrives when its turn comes.
+
+## Containers
+
+Each backend writes only some containers, see [Codecs](/reference/codecs/#containers). A container the backend doesn't
+write is refused when the export is planned, as `UnsupportedContainer`.
+
+- Android writes MP4, MOV and WebM, with no AV1 in WebM.
+- Apple writes no WebM, since `AVAssetWriter` has no WebM file type.
+- Chrome copies a stream into MP4, MOV and WebM, and encodes into all three. A turned source is never copied into WebM,
+  which stores no rotation.
+
+## Fractional frame rates
+
+A rate like 30000/1001 is kept exact on every backend, and each slot shows the source frame nearest its time.
+
+- Android's muxer stores video on a 90 kHz clock, so at 24000/1001, where a slot is no whole number of ticks, a frame
+  reads back up to one tick from its slot.
+- Apple writes an NTSC slot up to one tick after its time.
+- Chrome writes MP4 on the rate's own time scale and WebM on a 1 ms one.
+
 ## Sinks
 
 `MediaSink.Uri` takes only `file://` on Apple and ffmpeg, and ffmpeg also takes a bare path. Anything else is refused as
-`SinkUnwritable`. Android writes to any URI its content resolver can open. The browser ignores the URI and hands back an
-object URL. See [Sinks](/guides/sources-and-sinks/#sinks).
+`SinkUnwritable`. Android writes to any URI its content resolver can open. Each reports the URI it was handed as a
+`MediaOutput.Uri`. The browser ignores the URI and hands back a `MediaOutput.ObjectUrl`, and a path or a temporary sink
+becomes a `MediaOutput.Download`. See [Sinks](/guides/sources-and-sinks/#sinks).
 
 ## In-memory sources
 
@@ -399,12 +636,8 @@ On Android, Apple and ffmpeg a `MediaSource.Bytes` is written to a temporary fil
 cleared by the next process that reads a buffer, so disk use grows with the number of different buffers one process
 reads. The browser keeps the buffer in memory. See [Sources](/guides/sources-and-sinks/#sources).
 
-Some containers can't be read from bytes on Apple, and are refused as `SourceUnreadable`, the same as a path would be.
-
-| Container        | macOS | iOS Simulator |
-| ---------------- | ----- | ------------- |
-| Matroska, WebM   | ✗     | ✗             |
-| Transport stream | ✓     | ✗             |
+Apple remuxes a Matroska or WebM buffer to a temporary MP4 before it reads it, and so it does a transport stream on
+iOS. That is a second file beside the one the bytes were written to, and the first frame waits for the whole remux.
 
 Android can't read a QuickTime file with no `ftyp` box, from bytes or a path. Apple and ffmpeg can.
 
@@ -431,11 +664,12 @@ The rest are next to the feature they limit.
   off-frame animation, the ffmpeg even pixel snap and line breaking.
 - [Effects](/guides/effects/#limits): `kenBurns`, `rotate`, `blur`, `vignette`, `Fill.Blur` and color effects on a kept
   grade.
-- [Audio](/guides/audio/): the Android AAC tail, the browser preview's fades and which backends play a chosen track.
+- [Audio](/guides/audio/): the Android AAC tail and which backends play a chosen track.
 - [Audio effects](/guides/audio-effects/#backends): filters in place of a kernel on ffmpeg, state after a seek, sample
   rates in a preview, and latency and composition effects in an Apple preview.
 - [HDR](/guides/hdr/): what each backend can tone map and read.
 - [Compose overlays](/compose/overlays/): the output frame a capture uses, emoji fonts, rotation baked in and
   Android capture paths.
+- [Layers](/guides/layers/): what a layer is, its edges, looping and HDR, and where Android draws one.
 - [Stills](/guides/stills/): which backends put a still on the timeline, and a solid on an HDR grade on older
   Android.

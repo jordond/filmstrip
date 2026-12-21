@@ -51,9 +51,11 @@ public class TimeRange(
 }
 
 /**
- * A range covering [range], with its end treated as exclusive.
+ * Builds the [TimeRange] covering [range], written `2.seconds..<8.seconds`.
+ *
+ * Both are half-open, so the range keeps its start and leaves out its end.
  */
-public fun TimeRange(range: ClosedRange<Duration>): TimeRange = TimeRange(range.start, range.endInclusive)
+public fun TimeRange(range: OpenEndRange<Duration>): TimeRange = TimeRange(range.start, range.endExclusive)
 
 /**
  * How long a still is held once [trim] is applied, given the [held] span its source names.

@@ -18,13 +18,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Reads the shader's own output, with no encoder in the way, against [NightVisionSignal.pixelAt].
- *
- * The input is a pair of ramps whose codes half floats hold exactly, drawn into a 32 bit float target. A texture here
- * runs up the picture the way media3's do, so its first row is the picture's bottom row. A device with no float color
- * target skips.
- */
 class NightVisionShaderProgramMediaTest {
   private var display = EGL14.EGL_NO_DISPLAY
   private var context = EGL14.EGL_NO_CONTEXT
@@ -70,7 +63,6 @@ class NightVisionShaderProgramMediaTest {
     val elsewhere = draw(HALF_LOOK, WIDTH, HEIGHT, OTHER_US) { column, row -> ramps(column, row) }
     val again = draw(HALF_LOOK, WIDTH, HEIGHT, READ_US) { column, row -> ramps(column, row) }
 
-    // Compared as arrays, since boxing a 720p float frame into a list for a matcher takes minutes on an emulator.
     withClue("the grain moves between the two times") { elsewhere.contentEquals(first) shouldBe false }
     withClue("the same time draws the same frame") { again.contentEquals(first) shouldBe true }
   }
@@ -97,7 +89,6 @@ class NightVisionShaderProgramMediaTest {
 
     reads(height).forEach { y ->
       reads(width).forEach { x ->
-        // The picture's rows from the top, as the signal counts them.
         val shown = ramps(x, height - 1 - y)
         val wanted =
           NightVisionSignal.pixelAt(
@@ -204,7 +195,6 @@ class NightVisionShaderProgramMediaTest {
     return texture[0]
   }
 
-  // Red runs across and green runs down the texture, each on a step a half float holds exactly.
   private fun ramps(
     column: Int,
     row: Int,
@@ -225,7 +215,6 @@ class NightVisionShaderProgramMediaTest {
     const val RAMP_STEPS = 2048f
     const val BLUE = 0.375f
 
-    // The GPU's single precision against the signal's doubles, well under a code.
     const val TOLERANCE = 1e-3
     val CONFIG =
       intArrayOf(

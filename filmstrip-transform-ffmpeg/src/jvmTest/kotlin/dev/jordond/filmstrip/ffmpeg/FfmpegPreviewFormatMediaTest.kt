@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
@@ -12,6 +13,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.PREVIEW_PIXEL_FORMAT
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.writtenPixelFormat
 import dev.jordond.filmstrip.ffmpeg.support.BYTE
@@ -25,6 +27,7 @@ import dev.jordond.filmstrip.ffmpeg.support.rawFrames
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestFrame
@@ -46,13 +49,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A preview frame read against the frame its export wrote, on a picture that moves and fills the chroma range.
- *
- * Each export runs at a bitrate that leaves only encoder loss between the two, and every speed reads against the same
- * floors as speed 1. The peak is read as well as the PSNR, since a caption or a picture covers too little of a frame to
- * pull the PSNR of a 10-bit encode down.
- */
 class FfmpegPreviewFormatMediaTest {
   private val frames = FilterFrames()
 
@@ -102,7 +98,6 @@ class FfmpegPreviewFormatMediaTest {
       assertShownAsWritten(frames.composition(listOf(clip), listOf(halfPicture)))
     }
 
-  // The overlay stays in the graph either side of its window, and its RGB round trip reaches those frames in both.
   @Test
   fun `a shut overlay shows the frame its export writes either side of its window`() =
     runTest(timeout = TIMEOUT) {
@@ -120,7 +115,7 @@ class FfmpegPreviewFormatMediaTest {
   fun `a clip at speed shows the frame its export writes against the floors of speed 1`() =
     runTest(timeout = TIMEOUT) {
       for ((speed, trim) in SPEEDS) {
-        val sped = Clip(texture, trim, speed = speed)
+        val sped = Clip(texture, trim, speed = ClipSpeed.Constant(speed))
         withClue("at $speed") {
           assertShownAsWritten(frames.composition(listOf(sped)), SPED_SLOTS)
           assertShownAsWritten(frames.composition(listOf(sped), listOf(GRADE)), SPED_SLOTS)
@@ -135,12 +130,12 @@ class FfmpegPreviewFormatMediaTest {
     runTest(timeout = TIMEOUT) {
       val fixture = FfmpegExportFixture()
       for (file in listOf(fixture.hdr, fixture.hdrHlg)) {
-        val hdr = Clip(MediaSource.of(file.absolutePath))
+        val hdr = Clip(MediaSource.ofPath(file.absolutePath))
         for (effects in listOf(emptyList(), listOf(caption), listOf<EffectSpec>(halfPicture))) {
           assertShownAsWritten(
             frames.composition(listOf(hdr), effects),
             HDR_SLOTS,
-            ExportSpec(hdr = HdrMode.KeepHdr, bitrate = HIGH_BITRATE),
+            ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(HIGH_BITRATE)),
             HDR_FLOOR,
           )
         }
@@ -152,17 +147,17 @@ class FfmpegPreviewFormatMediaTest {
     runTest(timeout = TIMEOUT) {
       val fixture = FfmpegExportFixture()
       for (file in listOf(fixture.hdr, fixture.hdrHlg)) {
-        val media = MediaSource.of(file.absolutePath)
+        val media = MediaSource.ofPath(file.absolutePath)
         for ((speed, trim) in HDR_SPEEDS) {
-          val sped = Clip(media, trim, speed = speed)
+          val sped = Clip(media, trim, speed = ClipSpeed.Constant(speed))
           val length = outputLengthOf(checkNotNull(trim.duration), speed)
-          val slots = HDR_SPED_SLOTS.filter { outputSlotTime(it.toLong(), FILTER_RATE) < length }
+          val slots = HDR_SPED_SLOTS.filter { outputSlotTime(it.toLong(), FrameRate.of(FILTER_RATE)) < length }
           for (effects in listOf(emptyList(), listOf<EffectSpec>(caption))) {
             withClue("$file at $speed") {
               assertShownAsWritten(
                 frames.composition(listOf(sped), effects),
                 slots,
-                ExportSpec(hdr = HdrMode.KeepHdr, bitrate = HIGH_BITRATE),
+                ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(HIGH_BITRATE)),
                 HDR_FLOOR,
               )
             }
@@ -194,13 +189,13 @@ class FfmpegPreviewFormatMediaTest {
   private suspend fun assertShownAsWritten(
     edit: Composition,
     slots: List<Int> = SLOTS,
-    spec: ExportSpec = ExportSpec(bitrate = HIGH_BITRATE),
+    spec: ExportSpec = ExportSpec(videoRate = VideoRate.Fixed(HIGH_BITRATE)),
     floor: EncoderLoss = SDR_FLOOR,
   ) {
     val size = frames.invocationOf(edit).output.size
     val exported = frames.exportedFrames(edit, slots, spec)
     for ((slot, written) in slots.zip(exported)) {
-      val shown = frames.frames(edit, frameTime(slot, FILTER_RATE), 1, spec).single()
+      val shown = frames.frames(edit, frameTime(slot, FrameRate.of(FILTER_RATE)), 1, spec).single()
 
       withClue("slot $slot") {
         compareFrames(written.framed(size), shown.framed(size)).psnrDb shouldBeGreaterThanOrEqual floor.minPsnrDb
@@ -249,7 +244,7 @@ class FfmpegPreviewFormatMediaTest {
         file.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private fun flatPng(argb: Int): ByteArray {
@@ -263,13 +258,9 @@ class FfmpegPreviewFormatMediaTest {
       if (it == "[$SHOWN]") "[$GRAPH_OUT]" else it.replace(";[$GRAPH_OUT]format=pix_fmts=$WRITTEN[$SHOWN]", "")
     }
 
-  // The sink an export has for its encoder, in place of the pump's RGBA.
   private fun asWritten(command: List<String>): List<String> =
     command.map { if (it == PREVIEW_PIXEL_FORMAT) WRITTEN else it }
 
-  /**
-   * How far encoder loss alone parts a preview from its export.
-   */
   private class EncoderLoss(
     val minPsnrDb: Double,
     val maxPeak: Int,
@@ -299,9 +290,6 @@ class FfmpegPreviewFormatMediaTest {
         32.0 to TimeRange.of(Duration.ZERO, 8.seconds),
       )
 
-    // 200 Mbps at this size sits at the top of the encoder's range on 8-bit, reading 61.2 dB and peaking at 5 on both
-    // ffmpeg builds. HEVC at 720p stays further off on 10-bit, reading 52.0 dB and peaking at 8 on 9.0.2, and 53.5 dB
-    // and peaking at 5 on 8.0.1. Without the end format a composition grade reads 49.8 dB and a caption peaks at 161.
     val SDR_FLOOR = EncoderLoss(minPsnrDb = 60.0, maxPeak = 6)
     val HDR_FLOOR = EncoderLoss(minPsnrDb = 51.0, maxPeak = 8)
     const val WIDTH = 320

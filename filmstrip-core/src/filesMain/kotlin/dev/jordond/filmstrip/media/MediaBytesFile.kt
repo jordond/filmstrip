@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import kotlinx.io.IOException
+import kotlinx.io.Sink
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -14,12 +16,16 @@ import kotlin.random.Random
  * A file is named after a digest of the bytes it holds, so a probe, an export and a preview seek of one buffer all land
  * on one path and the buffer is written once. A backend supplies only the root directory.
  *
- * Files live in a directory of their own for each process, under `filmstrip-media-bytes` in the root. A path handed out
- * is never deleted while its process runs, so a buffer holds its size on disk until then. The first use in a process
- * removes the directories of processes that are gone and leaves those of processes still running alone. A file the OS
- * purged is written again on the next [fileFor], because existence and size are checked on every call. A file only
- * counts as already written when it is a regular file of the user's own, so a link at its name is replaced and never
- * read through.
+ * Nothing is ever read from the directory an older version used. Its entries of dead processes that belong to the user
+ * are deleted, and the directory goes once empty.
+ *
+ * Files live in a directory of their own for each process, under `filmstrip-private-media` in the root. A path handed
+ * out is never deleted while its process runs, so a buffer holds its size on disk until then. A file made from another
+ * source, which [leaseDerivedFile] writes, is deleted once nothing holds a claim on it, except the newest unheld file
+ * and as many older ones as fit in the budget of unheld files. The first use in a process removes the directories of
+ * processes that are gone and leaves those of processes still running alone. A file the OS purged is written again on
+ * the next [fileFor], because existence and size are checked on every call. A file only counts as already written when
+ * it is a regular file of the user's own, so a link at its name is replaced and never read through.
  *
  * [fileFor] blocks its thread for the write, and for another thread's write of the same buffer, so a suspending caller
  * runs it on `Dispatchers.IO`.
@@ -38,8 +44,9 @@ public object MediaBytesFile {
     root: String,
     source: MediaSource.Bytes,
   ): String {
-    val digest = source.memoizedDigest ?: digestOf(source.bytes).also { source.memoizedDigest = it }
-    return write(root, source.bytes, digest, containerExtensionOf(source.bytes, source.hint))
+    val bytes = source.unsafeBytes()
+    val digest = source.memoizedDigest ?: digestOf(bytes).also { source.memoizedDigest = it }
+    return write(root, bytes, digest, containerExtensionOf(bytes, source.hint))
   }
 
   /**
@@ -54,11 +61,94 @@ public object MediaBytesFile {
   ): String = write(root, bytes, digestOf(bytes), extension)
 
   /**
-   * Holds the file for [digest] under [root], with [writer] in place of the real write for a test to watch.
+   * A claim on the file another reader made from the source named by [key], written by [write] under [extension] if it
+   * is not there already.
    *
-   * The check and the write sit under a lock for that file, so concurrent first calls on one buffer write one copy and
-   * nothing moves over a file a reader already opened.
+   * The file sits in the same directory of its own for each process as the files [fileFor] writes, under a name taken
+   * from a digest of [key], so every caller of one key in a process reads one file. It is written to a partial file
+   * and moved into place, so a file at the path is whole. The file lasts while any claim on it is open, and afterwards
+   * only as the newest unheld file or within the [budget] of the older unheld files, oldest dropped first.
+   *
+   * A caller of a key another caller is writing waits for it in a way its own cancellation ends. [write] runs once at
+   * a time for each key, and a failure or cancellation inside it leaves no file behind.
+   *
+   * @param key What the file was made from, such as an absolute path with its size and modification time.
+   * @param family What [key] is a version of, such as the path or the URL. A file of another key in the same family is
+   * stale once a claim is made on this one, and is deleted when its last claim closes.
+   * @param budget The most bytes of older unheld files to keep once this file's last claim closes.
+   * @param write Writes the file's bytes to the sink it is given.
+   * @throws IOException when the directory or the file could not be written.
    */
+  public suspend fun leaseDerivedFile(
+    root: String,
+    key: String,
+    extension: String,
+    family: String?,
+    budget: Long,
+    write: suspend (Sink) -> Unit,
+  ): DerivedLease = leaseDerivedFileFromScratch(root, key, extension, family, budget) { sink, _ -> write(sink) }
+
+  /**
+   * The claim [leaseDerivedFile] makes, written by [write] with a scratch file it may fill first.
+   *
+   * The scratch file sits beside the partial one, is not created by this call and is deleted when [write] ends,
+   * whether it returned or failed. A source that can only be read from a file, such as a download, lands there.
+   *
+   * @param write Writes the file's bytes to the sink it is given, reading from the scratch path if it needs one.
+   * @throws IOException when the directory or the file could not be written.
+   */
+  public suspend fun leaseDerivedFileFromScratch(
+    root: String,
+    key: String,
+    extension: String,
+    family: String?,
+    budget: Long,
+    write: suspend (Sink, Path) -> Unit,
+  ): DerivedLease {
+    val file = derivedPathFor(root, key, extension)
+    val name = file.toString()
+    DerivedFiles.hold(name)?.let { return it }
+    return derived.withLock(name) {
+      DerivedFiles.hold(name) ?: run {
+        writeDerived(file, write)
+        DerivedFiles.register(file, family?.let { "${file.parent}:$it" }, budget)
+      }
+    }
+  }
+
+  /**
+   * A claim on the file [leaseDerivedFile] made for [key] under [extension] when it is still there, or null.
+   *
+   * It never writes and never waits, so a caller that can't suspend uses it to find a file a suspending caller made.
+   */
+  public fun leaseExistingDerivedFile(
+    root: String,
+    key: String,
+    extension: String,
+  ): DerivedLease? = DerivedFiles.hold(derivedPathFor(root, key, extension).toString())
+
+  private fun derivedPathFor(
+    root: String,
+    key: String,
+    extension: String,
+  ): Path = Path(processDirectory(root), "${digestOf(key.encodeToByteArray())}.$extension")
+
+  private suspend fun writeDerived(
+    file: Path,
+    write: suspend (Sink, Path) -> Unit,
+  ) {
+    val suffix = Random.nextLong().toULong().toString(HEX)
+    val partial = Path("$file.$suffix$PARTIAL_SUFFIX")
+    val scratch = Path("$file.$suffix$SCRATCH_SUFFIX")
+    try {
+      SystemFileSystem.sink(partial).buffered().use { write(it, scratch) }
+      moveOnto(partial, file)
+    } finally {
+      SystemFileSystem.delete(partial, mustExist = false)
+      SystemFileSystem.delete(scratch, mustExist = false)
+    }
+  }
+
   internal fun write(
     root: String,
     bytes: ByteArray,
@@ -73,16 +163,9 @@ public object MediaBytesFile {
       }
       file.toString()
     } catch (failure: Exception) {
-      // kotlinx-io throws its IOException and a platform's security manager throws its own, and no backend tells them
-      // apart.
-      throw MediaBytesFileFailure(MediaSource.Bytes(bytes).describe(), failure.message, failure)
+      throw MediaBytesFileFailure(MediaSource.ofOwnedBytes(bytes).describe(), failure.message, failure)
     }
 
-  /**
-   * Writes beside [file] and moves onto it, so a run dying part way leaves nothing a later one takes for a whole file.
-   *
-   * The partial's name is unique, so two threads writing one buffer never share a half written file.
-   */
   private fun writeWhole(
     bytes: ByteArray,
     file: Path,
@@ -98,7 +181,7 @@ public object MediaBytesFile {
 
   private fun processDirectory(root: String): Path {
     val parent = Path(root, DIRECTORY)
-    ensurePrivateDirectory(Path(root))
+    ensureRootDirectory(Path(root))
     ensurePrivateDirectory(parent)
     sweepOnce(parent)
     val directory = Path(parent, currentProcessId().toString())
@@ -115,15 +198,23 @@ public object MediaBytesFile {
       if (swept.compareAndSet(seen, seen + key)) break
     }
     sweep(parent)
+    parent.parent?.let { sweepLegacy(Path(it, LEGACY_DIRECTORY)) }
   }
 
-  /**
-   * Removes what processes that are gone left under [parent].
-   *
-   * This process's own directory is left alone, so a thread writing into it never races the sweep. Anything left there
-   * by an earlier process holding the same id is named for its own contents, so reading it is still correct. A failed
-   * delete only means another process got there first, or that the next one tries again, so it never stops the others.
-   */
+  private fun sweepLegacy(legacy: Path) {
+    ignoringFailure {
+      val entry = entryAt(legacy)
+      if (entry?.kind != MediaBytesEntryKind.Directory || !entry.ownedByUser) return
+      val own = currentProcessId()
+      SystemFileSystem.list(legacy).forEach { child ->
+        ignoringFailure {
+          if (!isHeld(child.name, own) && entryAt(child)?.ownedByUser == true) deleteEntry(child)
+        }
+      }
+      if (SystemFileSystem.list(legacy).isEmpty()) removeEntry(legacy)
+    }
+  }
+
   private fun sweep(parent: Path) {
     val own = currentProcessId()
     ignoringFailure {
@@ -134,7 +225,6 @@ public object MediaBytesFile {
     }
   }
 
-  // kill(0) and kill(-1) signal a whole group and always succeed, so neither name can stand for a process.
   private fun isHeld(
     name: String,
     own: Int,
@@ -143,13 +233,6 @@ public object MediaBytesFile {
     return id > 0 && (id == own || isProcessRunning(id))
   }
 
-  /**
-   * Removes [entry], descending only into a real directory, so a link goes and what it points at stays.
-   *
-   * kotlinx-io has no `openat` or `O_NOFOLLOW`, so its limit is that a link swapped in between the read of the entry
-   * and the listing is listed through. That swap takes write access to the parent, which is `0700`, so only the same
-   * user can make it.
-   */
   private fun deleteEntry(entry: Path) {
     ignoringFailure {
       if (entryAt(entry)?.kind == MediaBytesEntryKind.Directory) SystemFileSystem.list(entry).forEach(::deleteEntry)
@@ -160,26 +243,31 @@ public object MediaBytesFile {
   private inline fun ignoringFailure(block: () -> Unit) {
     try {
       block()
-    } catch (_: Exception) {
+    } catch (_: IOException) {
       return
     }
   }
 
-  private fun digestOf(bytes: ByteArray): String =
+  internal fun digestOf(bytes: ByteArray): String =
     sha256Of(bytes)
       .take(NAME_BYTES)
       .joinToString("") { byte -> byte.toUByte().toString(HEX).padStart(2, '0') }
 
   private val writes = KeyedLocks()
 
+  private val derived = KeyedMutexes()
+
   @OptIn(ExperimentalAtomicApi::class)
   private val swept = AtomicReference<Set<String>>(emptySet())
 
-  private const val DIRECTORY = "filmstrip-media-bytes"
+  private const val DIRECTORY = "filmstrip-private-media"
+
+  private const val LEGACY_DIRECTORY = "filmstrip-media-bytes"
 
   private const val PARTIAL_SUFFIX = ".partial"
 
-  // Enough of the digest that two sources cannot land on one name, short enough that the name stays readable in a log.
+  private const val SCRATCH_SUFFIX = ".scratch"
+
   private const val NAME_BYTES = 16
 
   private const val HEX = 16

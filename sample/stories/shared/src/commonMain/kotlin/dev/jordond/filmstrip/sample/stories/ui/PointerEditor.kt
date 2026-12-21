@@ -33,10 +33,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
+import dev.jordond.filmstrip.compose.overlay.rememberComposedOverlayState
 import dev.jordond.filmstrip.compose.ui.ComposedOverlayHandles
-import dev.jordond.filmstrip.compose.ui.interaction.composedOverlayKeys
-import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.compose.ui.composedOverlayKeys
 import dev.jordond.filmstrip.sample.stories.ELEMENT_BINDINGS
 import dev.jordond.filmstrip.sample.stories.StoryEditor
 import dev.jordond.filmstrip.sample.stories.StoryShortcut
@@ -47,24 +48,12 @@ import dev.jordond.filmstrip.sample.stories.press
 import dev.jordond.filmstrip.sample.stories.storyKeys
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The editor as a desktop lays it out: a rail of tools on the left, the picture in the middle, an inspector for the
- * selected element on the right and a legend of every key and mouse binding along the bottom.
- *
- * The picture holds the keyboard whenever no tool is open, so the bindings in the legend always reach it. The
- * selected element shows its size and turn handles whatever is pointing at it.
- *
- * @param editor The session being edited.
- * @param preview What plays the clip and draws its frames, or null to show the elements over an empty stage.
- * @param output The frame the story is exported at, in pixels.
- * @param modifier Modifier for the editor.
- */
 @Composable
 internal fun PointerEditor(
   editor: StoryEditor,
   preview: StoryPreview?,
-  output: Size,
   modifier: Modifier = Modifier,
+  overlays: ComposedOverlayState = rememberComposedOverlayState(),
 ) {
   val focus = remember { FocusRequester() }
   val selected = editor.story.selected
@@ -92,20 +81,18 @@ internal fun PointerEditor(
               transform = selected?.transform ?: OverlayTransform(),
               onTransformChange = { next -> selected?.let { editor.moved(it.id, next) } },
               enabled = moving,
-            )
-            // The element keys bring their own focus target, so the picture needs one only while they are off.
-            .then(if (moving) Modifier else Modifier.focusable())
+            ).then(if (moving) Modifier else Modifier.focusable())
             .testTag(StoryTags.POINTER_STAGE),
         contentAlignment = Alignment.Center,
       ) {
         Box(Modifier.fillMaxSize().padding(STAGE_INSET), contentAlignment = Alignment.Center) {
-          StoryStage(editor, preview?.player, output, handles = ComposedOverlayHandles.Always)
+          StoryStage(editor, preview?.player, overlays, handles = ComposedOverlayHandles.Always)
         }
         when (editor.tool) {
           StoryTool.Text -> TextModeControls(editor)
           StoryTool.Stickers -> StickerTray(editor)
           StoryTool.Draw -> DrawModeControls(editor)
-          StoryTool.Export -> ExportSheet(editor, preview)
+          StoryTool.Export -> ExportSheet(editor, preview, overlays)
           StoryTool.None -> Unit
         }
       }

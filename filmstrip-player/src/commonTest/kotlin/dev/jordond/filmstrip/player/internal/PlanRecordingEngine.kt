@@ -13,11 +13,10 @@ import dev.jordond.filmstrip.player.PreviewFrameReadback
 import dev.jordond.filmstrip.player.PreviewQualityPolicy
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionRequest
+import dev.jordond.filmstrip.player.previewFrameReadback
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
 
-// Records how each applied edit changed and every failure it reports, and stands a graph once a plan is applied unless
-// told to refuse it.
 internal class PlanRecordingEngine(
   parent: CoroutineScope,
   planner: PreviewPlanner<PreviewPlan>,
@@ -31,9 +30,7 @@ internal class PlanRecordingEngine(
 
   override val features: PlayerFeatures = PlayerFeatures(emptySet())
 
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
-
-  override val nativePlayer: Any? = null
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
   override val isGraphStanding: Boolean get() = graphStanding
 
@@ -41,9 +38,12 @@ internal class PlanRecordingEngine(
 
   fun planOf(): PreviewPlan? = plan
 
+  fun landingAt(target: Duration): Duration = landingOf(target)
+
+  fun redrawInterval(): Duration? = heldRedrawInterval()
+
   fun policyOf(): PreviewQualityPolicy = policy
 
-  // Whether this backend can draw a held frame again, which a real one says for itself.
   var redrawsHeld = false
   var heldRedraws = 0
     private set
@@ -54,7 +54,6 @@ internal class PlanRecordingEngine(
     heldRedraws++
   }
 
-  // What the planner reads besides the edit, the policy and the spec, which a real backend says for itself.
   var basis: Any? = null
 
   override val planBasis: Any? get() = basis

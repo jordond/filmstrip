@@ -1,8 +1,10 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.film.Film
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
@@ -20,9 +22,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A Film drawn from live planes reads no differing sample against its `geq` graph, on the whole raster of a frame.
- */
 class FfmpegFilmPlanesMediaTest {
   private val draw = FilterFrames()
 
@@ -105,7 +104,7 @@ class FfmpegFilmPlanesMediaTest {
       val plan =
         draw.composition(
           listOf(draw.clipOf(640, 360, ::ramp, listOf(contain, film))),
-          fill = Fill.Solid(0xFF2F4F6F.toInt()),
+          fill = Fill.Solid(ArgbColor(0xFF2F4F6F)),
         )
       draw.assertFormsAgree(plan, frames = 8)
     }
@@ -153,7 +152,7 @@ class FfmpegFilmPlanesMediaTest {
       val plan =
         draw.composition(
           listOf(draw.clipOf(640, 360, ::ramp, listOf(contain, film))),
-          fill = Fill.Solid(0xFF2F4F6F.toInt()),
+          fill = Fill.Solid(ArgbColor(0xFF2F4F6F)),
         )
       draw.assertFormsAgree(plan, frames = 8)
     }
@@ -184,13 +183,11 @@ class FfmpegFilmPlanesMediaTest {
   fun `a 23_976 clip reads the tick its exact time gives`() =
     runBlocking<Unit> { assertReadsExactTicks("24000/1001", "floor(N*1001/1000)") }
 
-  // A preview only seeks a single clip's timeline, so this reads the look's frames that far in on the clock.
   private suspend fun assertAgreesPastSeek(rate: String) {
     val clip = draw.clipOf(160, 90, ::ramp, listOf(LOOK), rate = rate, seconds = 29, container = "mov")
     draw.assertFormsAgree(draw.composition(listOf(clip)), SEEK_FRAMES, at = LONG_SEEK)
   }
 
-  // The tick a frame's exact time gives, written over the frame's number so it can stand in for the look's clock.
   private suspend fun assertReadsExactTicks(
     rate: String,
     tick: String,
@@ -206,8 +203,6 @@ class FfmpegFilmPlanesMediaTest {
     }
   }
 
-  // A clip on a microsecond time base with a trimmed one ahead of it puts its frames on exact whole microseconds of the
-  // composition, read from the top since a timeline of two clips has no seek.
   private suspend fun assertAgreesPlaced(
     rate: String,
     shift: Duration,

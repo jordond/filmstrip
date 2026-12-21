@@ -67,11 +67,11 @@ internal fun scopes(): Composition {
   // region scopes
   val composition =
     compositionOf {
-      clip(MediaSource.of("/path/to/interview.mp4")) {
+      clip(MediaSource.ofPath("/path/to/interview.mp4")) {
         audioEffects { add(Tremolo(rateHz = 5f, depth = 0.4f)) }
       }
       track(TrackContent.Audio) {
-        clip(MediaSource.of("/path/to/music.m4a"))
+        clip(MediaSource.ofPath("/path/to/music.m4a"))
         audioEffects { add(Tremolo(rateHz = 0.5f, depth = 0.2f)) }
       }
       audioEffects { add(Tremolo(rateHz = 8f, depth = 0.1f)) }

@@ -6,11 +6,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What [DeviceCapabilities.encoderFor] returns when a codec has more than one encoder, which is
- * possible now that an engine can report every encoder it finds rather than just the first. The
- * backend orders the list, and that order is the whole rule.
- */
 class DeviceCapabilitiesTest {
   @Test
   fun `takes the encoder the backend listed first`() {
@@ -21,8 +16,6 @@ class DeviceCapabilitiesTest {
     device.encoderFor(VideoCodec.H264) shouldBe preferred
   }
 
-  // The ffmpeg backend ranks libx264 above h264_videotoolbox and hevc_videotoolbox above libx265,
-  // which only works if the order it declares is the order that is read back.
   @Test
   fun `does not let a hardware encoder jump the order`() {
     val hardware = h264(hardware = true, maxHeight = 2_160)

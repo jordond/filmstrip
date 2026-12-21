@@ -14,12 +14,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Color described overlay pictures drawn as small badges onto the frame Core Image hands an SDR export's encoder.
- *
- * A badge is held exact to its sRGB codes, all but the HEIC and JPEG ImageIO wrote, which decode a little off the texel
- * they were written with.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleOverlayIccSmallBadgeHardwareTest : AppleOverlayIccCase() {
   @Test
@@ -32,7 +26,7 @@ class AppleOverlayIccSmallBadgeHardwareTest : AppleOverlayIccCase() {
         val badges = pictures.zip(CORNERS) { picture, corner -> picture.badgeAt(corner, SMALL_SCALE) }
         val drawnOverlays = badges.zip(pictures.map { it.degradedBy })
         val drawn =
-          drawnSdrFrame(FRAME, AuthoredColors.MID_GREY, drawnOverlays, TimeRange.of(Duration.ZERO, CLIP), CLIP / 2)
+          drawnSdrFrame(FRAME, AuthoredColors.MID_GREY.argb, drawnOverlays, TimeRange.of(Duration.ZERO, CLIP), CLIP / 2)
         pictures.forEach { it.removeFile() }
 
         pictures.zip(badges).filter { (picture, _) -> picture !in ENCODED }.mapNotNullTo(misses) { (picture, badge) ->
@@ -53,7 +47,6 @@ class AppleOverlayIccSmallBadgeHardwareTest : AppleOverlayIccCase() {
     }
 
   private companion object {
-    // The landscape frame an SDR export lays at its 180 rows.
     val FRAME = Size(320, 180)
   }
 }

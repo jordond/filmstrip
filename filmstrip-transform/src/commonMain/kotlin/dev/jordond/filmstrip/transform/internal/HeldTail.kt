@@ -2,12 +2,10 @@ package dev.jordond.filmstrip.transform.internal
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.time.Duration
-
-// How long the picture holds under an audio track that outlasts it, derived once. Every backend writes the video
-// track to the composition's end on the primary's last frame, and reads the slots and the frame count from here.
 
 /**
  * The output slots the primary's last frame is held over at [frameRate].
@@ -23,7 +21,7 @@ import kotlin.time.Duration
 public fun heldTailOf(
   primary: ResolvedTrack,
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): LongRange {
   val lastPass = primary.clips.last()
   val primaryEnd = checkNotNull(lastPass.span.endExclusive)
@@ -40,7 +38,7 @@ public fun heldTailOf(
 @InternalFilmstripApi
 public fun videoSlotsOf(
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Long = outputSlotOf(duration, frameRate)
 
 /**

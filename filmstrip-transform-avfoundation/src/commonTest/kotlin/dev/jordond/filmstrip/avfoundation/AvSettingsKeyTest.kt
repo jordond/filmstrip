@@ -8,22 +8,27 @@ import dev.jordond.filmstrip.avfoundation.internal.writer.audioWriterSettings
 import dev.jordond.filmstrip.avfoundation.internal.writer.pcmReaderSettings
 import dev.jordond.filmstrip.avfoundation.internal.writer.videoReaderSettings
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import platform.AVFAudio.AVAudioBitRateStrategy_Constant
+import platform.AVFAudio.AVEncoderBitDepthHintKey
+import platform.AVFAudio.AVEncoderBitRateKey
+import platform.AVFAudio.AVEncoderBitRateStrategyKey
 import kotlin.test.Test
 
-/**
- * Every dictionary this backend hands to AVFoundation is keyed by strings.
- *
- * The AVFoundation constants are `NSString` and reach a Kotlin map as one. The CoreVideo and
- * VideoToolbox ones are `CFStringRef`, which is a pointer, and a map holding one bridges into a
- * dictionary AVFoundation reads as carrying nothing it recognises. macOS ignores such a dictionary
- * and iOS fails the whole write, so this is a difference no host test would otherwise catch.
- */
 class AvSettingsKeyTest {
   @Test
   fun `the video reader settings are keyed by strings`() {
@@ -44,9 +49,37 @@ class AvSettingsKeyTest {
 
   @Test
   fun `the audio settings are keyed by strings`() {
-    audioWriterSettings(output(AudioCodec.Aac))?.assertStringKeyed()
+    listOf(AudioCodec.Aac, AudioCodec.Alac, AudioCodec.Opus, AudioCodec.Flac).forEach { codec ->
+      audioWriterSettings(output(codec))?.assertStringKeyed()
+    }
     pcmReaderSettings(output(AudioCodec.Aac)).assertStringKeyed()
     stretchReaderSettings(sampleRate = 48_000, channels = 2).assertStringKeyed()
+  }
+
+  @Test
+  fun `the lossless settings hold no bitrate and only ALAC a bit depth`() {
+    listOf(AudioCodec.Alac, AudioCodec.Flac).forEach { codec ->
+      val settings = checkNotNull(audioWriterSettings(output(codec)))
+      settings.keys.shouldNotContain(AVEncoderBitRateKey)
+      settings.keys.shouldNotContain(AVEncoderBitRateStrategyKey)
+    }
+    checkNotNull(audioWriterSettings(output(AudioCodec.Alac))).keys.shouldContain(AVEncoderBitDepthHintKey)
+    checkNotNull(audioWriterSettings(output(AudioCodec.Flac))).keys.shouldNotContain(AVEncoderBitDepthHintKey)
+  }
+
+  @Test
+  fun `the Opus settings ask for the plan's bitrate`() {
+    val settings = checkNotNull(audioWriterSettings(output(AudioCodec.Opus)))
+    settings[AVEncoderBitRateKey] shouldBe 192_000L
+    settings[AVEncoderBitRateStrategyKey] shouldBe AVAudioBitRateStrategy_Constant
+  }
+
+  @Test
+  fun `a codec with no AudioToolbox encoder is named`() {
+    shouldThrow<IllegalStateException> { audioWriterSettings(output(AudioCodec.Vorbis)) }
+      .message
+      .shouldNotBeNull()
+      .shouldContain("Vorbis")
   }
 
   private fun Map<Any?, Any?>.assertStringKeyed() {
@@ -62,7 +95,10 @@ class AvSettingsKeyTest {
       videoCodec = VideoCodec.Hevc,
       audioCodec = audio,
       bitrate = null,
-      frameRate = 30,
+      frameRate = FrameRate.of(30),
       audioFormat = AudioFormat(sampleRate = 48_000, channelCount = 2),
+      keyFrameSpacing = null,
+      audioBitrate = Bitrate.kbps(192),
+      container = Container.Mp4,
     )
 }

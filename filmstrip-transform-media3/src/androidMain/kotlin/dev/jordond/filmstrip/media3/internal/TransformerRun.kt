@@ -1,11 +1,15 @@
 package dev.jordond.filmstrip.media3.internal
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
+import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.util.ExperimentalApi
+import androidx.media3.muxer.Muxer
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -16,18 +20,24 @@ import androidx.media3.transformer.Transformer
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.diagnostics.attachFailure
+import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.failureDetail
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import dev.jordond.filmstrip.media.toSourceOrNull
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTrackAssetLoaderFactory
+import dev.jordond.filmstrip.media3.internal.bounds.CopyTarget
+import dev.jordond.filmstrip.media3.internal.bounds.HiddenPixelAspect
 import dev.jordond.filmstrip.media3.internal.bounds.SrgbPictureProcessors
 import dev.jordond.filmstrip.media3.internal.encoder.EncoderColor
 import dev.jordond.filmstrip.media3.internal.encoder.MeasuredEncoderColor
@@ -36,10 +46,18 @@ import dev.jordond.filmstrip.media3.internal.encoder.keyFrameReport
 import dev.jordond.filmstrip.media3.internal.encoder.keyFrameSecondsOf
 import dev.jordond.filmstrip.media3.internal.encoder.pinnedEncoderFactory
 import dev.jordond.filmstrip.media3.internal.encoder.retagReport
+import dev.jordond.filmstrip.media3.internal.encoder.usesConstantBitrate
+import dev.jordond.filmstrip.media3.internal.route.MEDIA3_TWO_LANE_MIN_SDK
+import dev.jordond.filmstrip.media3.internal.route.Media3Route
+import dev.jordond.filmstrip.media3.internal.route.decoderSampledProcessors
+import dev.jordond.filmstrip.media3.internal.route.exportProcessors
+import dev.jordond.filmstrip.media3.internal.route.routeGrade
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.transform.internal.probe.readSources
 import dev.jordond.filmstrip.transform.internal.remainingAt
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
 import dev.jordond.filmstrip.transform.internal.videoSlots
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
 import kotlinx.coroutines.CompletableDeferred
@@ -54,11 +72,6 @@ import kotlin.math.max
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Runs a media3 [Transformer] and reports how far along it is.
- *
- * A [Transformer] never emits progress on its own, so this polls it.
- */
 internal class TransformerRun(
   private val context: Context,
   private val prober: MediaProber,
@@ -67,34 +80,53 @@ internal class TransformerRun(
   private val composition: Composition,
   private val destination: Media3Destination,
   private val copiedVideoEnd: Duration? = null,
+  private val route: Media3Route,
 ) {
-  /**
-   * What media3 negotiated down to once it had the real encoders in hand, or null while it is still
-   * running what was asked for.
-   *
-   * Written on the export's looper and read once it has finished.
-   */
   @Volatile
   private var negotiated: TransformationRequest? = null
 
-  // A composition with no picture has no frame rate to lay a grid at.
+  @Volatile
+  private var patching = false
+  private val hiddenAspect = HiddenPixelAspect()
+
+  private val writesWebm = resolved.output.container == Container.WebM
+
+  private val probedFrameRate =
+    resolved.tracks
+      .flatMap { it.clips }
+      .firstNotNullOfOrNull { it.info.video?.frameRate }
+  private val stillLimits = StillLimits()
+
   private val copyMuxer =
     CopyEndMuxerFactory(
       sourceEnd = copiedVideoEnd,
       gridEnd =
-        resolved.output.frameRate
-          .takeIf { it > 0 }
-          ?.let { outputSlotTime(resolved.videoSlots, it) },
+        outputSlotTime(resolved.videoSlots, resolved.output.frameRate),
+      end = if (writesWebm) CopyEnd.Webm else CopyEnd.Mp4,
     )
 
   private val encoders =
     EncoderColor(
-      encoderFactory(context, resolved.output.bitrate, keyFrameSecondsOf(resolved.output)),
+      encoderFactory(
+        context,
+        resolved.output.bitrate,
+        keyFrameSecondsOf(resolved.output),
+        resolved.output.audioBitrate,
+        usesConstantBitrate(resolved.output.videoCodec),
+      ),
       { encoder ->
-        pinnedEncoderFactory(context, encoder, resolved.output.bitrate, keyFrameSecondsOf(resolved.output))
+        pinnedEncoderFactory(
+          context,
+          encoder,
+          resolved.output.bitrate,
+          keyFrameSecondsOf(resolved.output),
+          resolved.output.audioBitrate,
+          usesConstantBitrate(resolved.output.videoCodec),
+        )
       },
       MeasuredEncoderColor.Device,
-      frameRate = resolved.output.frameRate.takeIf { it > 0 },
+      frameRate = resolved.output.frameRate,
+      writesVpcC = !writesWebm,
     )
 
   fun run(): Flow<ExportStatus> =
@@ -106,7 +138,7 @@ internal class TransformerRun(
       try {
         when (val started = looper.run { start(outcome, looper.looper) }) {
           is Startup.Rejected -> {
-            emit(ExportStatus.Failure(FilmstripError.InvalidComposition(started.reason)))
+            emit(ExportStatus.Failure(started.error))
           }
           is Startup.Running -> {
             transformer = started.transformer
@@ -116,7 +148,7 @@ internal class TransformerRun(
         }
       } finally {
         withContext(NonCancellable) {
-          val abandoned = !outcome.isCompleted
+          val abandoned = !outcome.isCompleted || patching
           transformer?.let { engine -> looper.run { if (abandoned) engine.cancel() } }
           if (abandoned) destination.discard()
           looper.close()
@@ -124,12 +156,7 @@ internal class TransformerRun(
       }
     }
 
-  /**
-   * Builds the transformer and hands it the composition.
-   *
-   * `Transformer.start` rejects what it cannot open by throwing rather than by reporting, and every
-   * other failure in this backend reaches the caller as a status, so this one does too.
-   */
+  @OptIn(markerClass = [ExperimentalApi::class])
   private fun start(
     outcome: CompletableDeferred<Outcome>,
     looper: Looper,
@@ -138,21 +165,41 @@ internal class TransformerRun(
       Transformer
         .Builder(context)
         .apply {
-          // A copy names no MIME type at all, so media3 decides for itself whether it can
-          // copy rather than being asked to encode a codec it may have no encoder for.
           if (resolved.path != ExportPath.Copy) {
-            setVideoMimeType(resolved.output.videoCodec.toMimeType())
+            if (resolved.audio != AudioSpec.AudioOnly) setVideoMimeType(resolved.output.videoCodec.toMimeType())
             resolved.output.audioCodec
               .toMimeType()
               ?.let(::setAudioMimeType)
-            setMuxerFactory(videoEndingOnTheGrid())
+            setMuxerFactory(encodeMuxer())
+            drawingTurnedVideoUprightFor(resolved.output.container)
           } else {
             setMuxerFactory(copyMuxer)
           }
         }.setEncoderFactory(encoders)
-        .setAssetLoaderFactory(ChosenTrackAssetLoaderFactory(context))
-        .setVideoFrameProcessorFactory(SrgbPictureProcessors())
-        .setLooper(looper)
+        .setAssetLoaderFactory(
+          ChosenTrackAssetLoaderFactory(
+            context,
+            CopyTarget(hiddenAspect, resolved.output.container, probedFrameRate).takeIf {
+              resolved.path == ExportPath.Copy
+            },
+            stillLimits,
+          ),
+        ).apply {
+          when (route) {
+            Media3Route.Single -> {
+              setVideoFrameProcessorFactory(SrgbPictureProcessors())
+            }
+            Media3Route.TwoInput -> {
+              setFrameProcessorFactory(
+                if (Build.VERSION.SDK_INT >= MEDIA3_TWO_LANE_MIN_SDK) {
+                  exportProcessors(context, resolved.routeGrade)
+                } else {
+                  decoderSampledProcessors(context, resolved.routeGrade)
+                },
+              )
+            }
+          }
+        }.setLooper(looper)
         .addListener(
           object : Transformer.Listener {
             override fun onCompleted(
@@ -184,30 +231,20 @@ internal class TransformerRun(
       transformer.start(composition, destination.path)
       Startup.Running(transformer)
     } catch (rejected: IllegalArgumentException) {
-      Startup.Rejected(rejected.message ?: REJECTED)
+      Startup.Rejected(FilmstripError.Underlying(null, "$REJECTED ${rejected.failureDetail()}"))
     } catch (rejected: IllegalStateException) {
-      Startup.Rejected(rejected.message ?: REJECTED)
+      Startup.Rejected(FilmstripError.Underlying(null, "$REJECTED ${rejected.failureDetail()}"))
     }
   }
 
-  /**
-   * media3's own muxer, told where the video track ends so its last frame lasts until the end of the last slot the
-   * plan covers.
-   *
-   * Without that end the muxer gives the last frame the gap before it, which is a slot rounded to a whole number of
-   * microseconds and so can fall short of the end the plan's grid sits on. A longer audio track holds the last frame to
-   * the same end, which sits on the frame grid like every other frame's.
-   */
-  private fun videoEndingOnTheGrid(): InAppMp4Muxer.Factory {
+  private fun encodeMuxer(): Muxer.Factory {
+    if (writesWebm) return Media3WebmMuxerFactory()
     val rate = resolved.output.frameRate
     return InAppMp4Muxer
       .Factory()
       .setVideoDurationUs(outputSlotTime(videoSlotsOf(resolved.duration, rate), rate).inWholeMicroseconds)
   }
 
-  /**
-   * Waits for media3 to finish, emitting progress as it climbs.
-   */
   private suspend fun FlowCollector<ExportStatus>.awaitOutcome(
     outcome: CompletableDeferred<Outcome>,
     transformer: Transformer,
@@ -222,7 +259,6 @@ internal class TransformerRun(
       if (finished != null) return finished
 
       val available = looper.run { transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE }
-      // Monotonic by contract, and media3 is free to report a lower number after a fallback.
       val fraction = if (available) max(reported, (holder.progress / PERCENT).coerceIn(0f, 1f)) else reported
       if (fraction > reported) {
         reported = fraction
@@ -251,50 +287,49 @@ internal class TransformerRun(
         ExportStatus.Failure(error)
       }
       is Outcome.Completed -> {
-        published()
+        patched() ?: published()
       }
     }
+
+  private suspend fun patched(): ExportStatus? {
+    patching = true
+    val refusal = Media3Mp4Patch.patch(destination.path, resolved.output.container, hiddenAspect.format)
+    patching = false
+    if (refusal == null) return null
+    destination.discard()
+    return ExportStatus.Failure(FilmstripError.SinkUnwritable(destination.path, refusal))
+  }
 
   private suspend fun published(): ExportStatus =
     when (val published = destination.publish()) {
       is Media3Destination.PublishResult.Failure -> ExportStatus.Failure(published.error)
-      is Media3Destination.PublishResult.Success -> probed(published.sink)
+      is Media3Destination.PublishResult.Success -> probed(published.output)
     }
 
-  // media3 reports what it encoded, not what landed in the container, and Success carries a
-  // MediaInfo. Reading the written file back is the only answer that is about the real file.
-  private suspend fun probed(sink: MediaSink): ExportStatus =
-    when (val probe = prober.probe(sink.asSource())) {
-      is ProbeResult.Failure -> {
-        ExportStatus.Failure(FilmstripError.SinkUnwritable(sink.describe(), NOT_READABLE))
+  private suspend fun probed(output: MediaOutput): ExportStatus =
+    when (val probe = output.toSourceOrNull()?.let { prober.probe(it) }) {
+      null, is ProbeResult.Failure -> {
+        ExportStatus.Failure(FilmstripError.SinkUnwritable(output.describe(), NOT_READABLE))
       }
       is ProbeResult.Success -> {
         val retagged = retagReport(resolved.path, encoders.retag)
         val spaced = keyFrameReport(resolved.path, encoders.videoEncoder, resolved.output.keyFrameSpacing)
-        val adjustments = resolved.adjustments + negotiatedAway() + listOfNotNull(retagged, spaced, copiedSilent())
-        ExportStatus.Success(sink, probe.info, adjustments)
+        val adjustments =
+          resolved.adjustments + stillLimits.reported().stillLimitAdjustments() + negotiatedAway() +
+            listOfNotNull(retagged, spaced, copiedSilent(), copyMuxer.webmEnd)
+        ExportStatus.Success(output, probe.info, adjustments)
       }
     }
 
-  // A copy too short to hold one unit of its source's audio writes no audio track, which the plan could not know.
   private fun copiedSilent(): Adjustment? =
     Adjustment(
       kind = AdjustmentKind.AudioDropped,
-      requested = resolved.output.audioCodec.name,
-      resolved = AudioCodec.None.name,
+      requested = resolved.output.audioCodec.toString(),
+      resolved = AudioCodec.None.toString(),
       message = COPY_AUDIO_SILENT,
     ).takeIf { copyMuxer.leftAudioOut }
 
-  /**
-   * What media3 gave up on once it had the real encoders, as adjustments.
-   *
-   * The plan is resolved against what the codec list advertises, and media3 negotiates again
-   * against what those codecs turn out to accept. Anything it changes there is a difference between
-   * what the caller was promised and what was written, which is what an [Adjustment] is for.
-   */
   private fun negotiatedAway(): List<Adjustment> {
-    // Nothing was requested to fall back from on a copy, and the codecs below are the source's
-    // own rather than anything media3 was asked to encode, so there is nothing to compare.
     if (resolved.path == ExportPath.Copy) return emptyList()
     val applied = negotiated ?: return emptyList()
 
@@ -304,7 +339,7 @@ internal class TransformerRun(
         add(
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = resolved.output.videoCodec.name,
+            requested = resolved.output.videoCodec.toString(),
             resolved = videoCodecName(video),
             message =
               "This device's encoder refused ${resolved.output.videoCodec}, so media3 encoded " +
@@ -318,7 +353,7 @@ internal class TransformerRun(
         add(
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = resolved.output.audioCodec.name,
+            requested = resolved.output.audioCodec.toString(),
             resolved = audioCodecName(audio),
             message =
               "This device's encoder refused ${resolved.output.audioCodec}, so media3 encoded " +
@@ -341,8 +376,6 @@ internal class TransformerRun(
         )
       }
 
-      // KEEP_HDR to tone-mapped is the only direction media3 falls back in, so reaching here at all
-      // means the grade did not survive.
       if (resolved.hdr == ResolvedHdr.Keep && applied.hdrMode != Composition.HDR_MODE_KEEP_HDR) {
         add(
           Adjustment(
@@ -356,18 +389,10 @@ internal class TransformerRun(
     }
   }
 
-  private fun MediaSink.asSource(): MediaSource =
-    when (this) {
-      is MediaSink.Path -> MediaSource.Path(path)
-      is MediaSink.Uri -> MediaSource.Uri(uri)
-      is MediaSink.Temporary -> MediaSource.Path(destination.path)
-    }
-
-  private fun MediaSink.describe(): String =
-    when (this) {
-      is MediaSink.Path -> path
-      is MediaSink.Uri -> uri
-      is MediaSink.Temporary -> destination.path
+  private fun MediaOutput.describe(): String =
+    when (val arm = this) {
+      is MediaOutput.Uri -> arm.uri
+      is MediaOutput.File, is MediaOutput.ObjectUrl, is MediaOutput.Download -> destination.path
     }
 
   private sealed interface Outcome {
@@ -384,7 +409,7 @@ internal class TransformerRun(
     ) : Startup
 
     class Rejected(
-      val reason: String,
+      val error: FilmstripError,
     ) : Startup
   }
 
@@ -395,16 +420,10 @@ internal class TransformerRun(
     const val NOT_READABLE =
       "media3 reported success but the output could not be read back, so nothing usable was written."
 
-    const val REJECTED = "media3 refused to start this export and gave no reason."
+    const val REJECTED = "media3 refused to start this export."
   }
 }
 
-/**
- * The thread media3 is driven from.
- *
- * `Transformer` pins itself to one `Looper` and every call has to come from it, so filmstrip brings
- * its own rather than taking over the app's main thread for the length of an export.
- */
 private class LooperThread : AutoCloseable {
   private val thread = HandlerThread("filmstrip-transformer").apply { start() }
 

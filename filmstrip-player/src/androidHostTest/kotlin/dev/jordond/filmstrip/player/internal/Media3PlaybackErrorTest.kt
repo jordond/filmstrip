@@ -2,6 +2,8 @@ package dev.jordond.filmstrip.player.internal
 
 import android.os.SystemClock
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.VideoFrameProcessingException
+import dev.jordond.filmstrip.media3.internal.failure.timedOutProcessingFrames
 import dev.jordond.filmstrip.player.PlaybackError
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -9,19 +11,11 @@ import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import java.io.IOException
+import java.util.concurrent.TimeoutException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * The description a [PlaybackException] leaves on the [PlaybackError] it is classified as.
- *
- * ExoPlayer gives a failure a fixed message naming the stage it happened in, like "Source error", and puts what went
- * wrong in the cause under it. A preview that reported only the message named the stage and nothing else.
- *
- * A [PlaybackException] stamps itself with `SystemClock.elapsedRealtime()`, which the host's android.jar does not
- * implement, so the clock is stubbed out.
- */
 class Media3PlaybackErrorTest {
   @BeforeTest
   fun stubClock() {
@@ -32,6 +26,70 @@ class Media3PlaybackErrorTest {
   @AfterTest
   fun releaseClock() {
     unmockkAll()
+  }
+
+  @Test
+  fun `a codec the system took back reads as reclaimed whatever code media3 gave`() {
+    listOf(
+      "flush() is valid only at Executing states; currently at Released state",
+      "Released by resource manager",
+      "Invalid to call during release()",
+    ).forEach { message ->
+      val failure =
+        PlaybackException(
+          "Unexpected runtime error",
+          IllegalStateException(message),
+          PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK,
+        )
+
+      failure.toPlaybackError().shouldBeInstanceOf<PlaybackError.Underlying>().platformCode shouldBe
+        PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
+    }
+  }
+
+  @Test
+  fun `frame processing that timed out anywhere down the chain reads as a timeout`() {
+    val failure =
+      PlaybackException(
+        "Error processing video frames",
+        VideoFrameProcessingException(TimeoutException()),
+        PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED,
+      )
+
+    failure.timedOutProcessingFrames() shouldBe true
+  }
+
+  @Test
+  fun `frame processing that failed some other way is not a timeout`() {
+    val failure =
+      PlaybackException(
+        "Error processing video frames",
+        VideoFrameProcessingException(NoSuchElementException()),
+        PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED,
+      )
+
+    failure.timedOutProcessingFrames() shouldBe false
+  }
+
+  @Test
+  fun `a timeout under another code is not a frame processing timeout`() {
+    val failure =
+      PlaybackException("Unexpected runtime error", TimeoutException(), PlaybackException.ERROR_CODE_TIMEOUT)
+
+    failure.timedOutProcessingFrames() shouldBe false
+  }
+
+  @Test
+  fun `a codec refusing a call in another state keeps media3's code`() {
+    val failure =
+      PlaybackException(
+        "Unexpected runtime error",
+        IllegalStateException("flush() is valid only at Executing states; currently at Configured state"),
+        PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK,
+      )
+
+    failure.toPlaybackError().shouldBeInstanceOf<PlaybackError.Underlying>().platformCode shouldBe
+      PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK
   }
 
   @Test

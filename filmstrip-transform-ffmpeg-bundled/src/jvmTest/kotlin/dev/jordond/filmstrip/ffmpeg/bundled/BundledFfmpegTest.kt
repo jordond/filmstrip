@@ -4,7 +4,7 @@ import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
-import dev.jordond.filmstrip.ffmpeg.ffmpeg
+import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldStartWith
@@ -16,9 +16,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Which ffmpeg an instance runs with this artifact on the classpath, read off the toolchain it announces.
- */
 class BundledFfmpegTest {
   private val scratch = Files.createTempDirectory("filmstrip-bundled").toFile()
 
@@ -54,7 +51,7 @@ class BundledFfmpegTest {
     runTest {
       val configured = stub("8.0.1")
 
-      val toolchain = toolchainOf { ffmpeg { executablePath = configured.path } }
+      val toolchain = toolchainOf { ffmpegBackend(FfmpegConfig(executablePath = configured.path)) }
 
       toolchain.getValue(DiagnosticEvent.Detail.FFMPEG) shouldBe configured.path
       toolchain.getValue(DiagnosticEvent.Detail.VERSION) shouldBe "8.0.1"
@@ -66,13 +63,12 @@ class BundledFfmpegTest {
       val toolchain =
         toolchainOf {
           autoRegister(false)
-          ffmpegBundled()
+          ffmpegBundledBackend()
         }
 
       toolchain.getValue(DiagnosticEvent.Detail.FFMPEG) shouldStartWith Loader.getCacheDir().path
     }
 
-  // Builds an instance, asks it something that needs ffmpeg, and returns the toolchain it announced.
   private suspend fun toolchainOf(block: FilmstripBuilder.() -> Unit): Map<String, String> {
     val events = mutableListOf<DiagnosticEvent>()
     val filmstrip =
@@ -86,7 +82,6 @@ class BundledFfmpegTest {
     return events.single { it.name == DiagnosticEvent.TOOLCHAIN }.detail
   }
 
-  // A stand-in ffmpeg at [version] that lists the one bitstream filter the backend asks for and no encoders.
   private fun stub(version: String): File {
     File(scratch, "ffprobe").apply {
       writeText("#!/bin/sh\nexit 1\n")

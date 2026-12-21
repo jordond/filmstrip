@@ -238,8 +238,7 @@ public class EngineLowering<G : Any>(
       val graph = lowered.graph
       val settled =
         when (val verdict = lowered.verdict) {
-          is Verdict.Capable -> verdict.plan
-          is Verdict.Degraded -> verdict.plan
+          is Verdict.Runnable -> verdict.plan
           is Verdict.Incapable -> null
         }
       if (graph != null && settled != null) {
@@ -298,6 +297,6 @@ public fun NegotiatedExport.toResolveResult(): ResolveResult =
 @InternalFilmstripApi
 public fun NegotiatedExport.refusal(): FilmstripError =
   (verdict as? Verdict.Incapable)?.reasons?.firstOrNull()
-    ?: FilmstripError.InvalidComposition(NO_LONGER_RUNNABLE)
+    ?: FilmstripError.Underlying(null, NO_LONGER_RUNNABLE)
 
 private const val NO_LONGER_RUNNABLE = "The composition no longer plans to anything runnable."

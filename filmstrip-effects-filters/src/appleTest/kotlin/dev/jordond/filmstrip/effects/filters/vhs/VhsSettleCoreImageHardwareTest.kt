@@ -59,10 +59,6 @@ import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads what a tape look draws through the Core Image kernel while its band rolls from, and its strength settles from,
- * the first frame of a clip that opens late, against [TapePictureSignal].
- */
 @OptIn(ExperimentalForeignApi::class)
 class VhsSettleCoreImageHardwareTest {
   @Test
@@ -144,8 +140,6 @@ class VhsSettleCoreImageHardwareTest {
     levels[4] shouldBe 0.3.toFloat().toDouble()
   }
 
-  // The resolver's own effect on a clip that opens late, with the band and the settle both left at their defaults,
-  // which count from the clip's first frame wherever it opens.
   @Test
   fun `the resolver draws a clip that opens late from its own first frame`() {
     val step =
@@ -169,7 +163,6 @@ class VhsSettleCoreImageHardwareTest {
   }
 
   private companion object {
-    // A look that opens at OPENS on the composition's clock at full strength and settles to 0.3 over four seconds.
     val LOCKING = Vhs(intensity = 0.3f, settle = TapeSettle(1f, 4.seconds, Easing.Linear))
     val LOCK_READS = listOf(OPENS - 1.0, OPENS, OPENS + 2.0, OPENS + 4.0, OPENS + 9.0)
     const val OPENS = 10.0
@@ -192,8 +185,6 @@ class VhsSettleCoreImageHardwareTest {
     val ANCHORED_AFTER =
       Vhs(tracking = Tracking.Rolling(ANCHORED_PERIOD.seconds, height = 0.3f, snow = 0.5f, at = ANCHOR_AT.seconds))
 
-    // The same band falling to nothing over four seconds, read at its start, its middle, its end and after it, each on
-    // a row the band is on.
     val SETTLING =
       Vhs(
         tracking =

@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.VideoSurface
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.color.contrast
@@ -29,14 +29,14 @@ internal fun landingComposition(): Composition {
   // region composition
   val composition =
     compositionOf {
-      clip(MediaSource.of("beach.mp4")) {
-        trim(2.seconds..8.seconds)
+      clip(MediaSource.ofPath("beach.mp4")) {
+        trim(2.seconds..<8.seconds)
         effects {
           saturation(2f)
           contrast(1.15f)
           textOverlay(
             text = "SUMMER '96",
-            at = 0.seconds..3.seconds,
+            visibleDuring = 0.seconds..<3.seconds,
             anchor = Anchor.TopCenter,
             animation = fade(inDuration = 500.milliseconds),
           )
@@ -54,12 +54,11 @@ internal suspend fun landingExport(composition: Composition) {
 
   val plan =
     when (val verdict = filmstrip.plan(composition, ExportSpec.Upload)) {
-      is Verdict.Capable -> verdict.plan
-      is Verdict.Degraded -> verdict.plan
+      is Verdict.Runnable -> verdict.plan
       is Verdict.Incapable -> return
     }
 
-  filmstrip.export(plan, MediaSink.of("summer96.mp4")).collect { status ->
+  filmstrip.export(plan, MediaSink.ofPath("summer96.mp4")).collect { status ->
     when (status) {
       is ExportStatus.Progress -> println("Exporting ${(status.fraction * 100).toInt()}%")
       is ExportStatus.Success -> println("Saved summer96.mp4")
@@ -76,7 +75,7 @@ fun Preview(
   filmstrip: Filmstrip,
   composition: Composition,
 ) {
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
 
   Column {
     VideoSurface(player, Modifier.aspectRatio(16f / 9f))

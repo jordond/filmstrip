@@ -6,9 +6,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The frame an encoder is handed between its smallest and its largest.
- */
 class FittedBetweenTest {
   @Test
   fun `a frame under the floor scales up by one factor until both sides reach it`() {

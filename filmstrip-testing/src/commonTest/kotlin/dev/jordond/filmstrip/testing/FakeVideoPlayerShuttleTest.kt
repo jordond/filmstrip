@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.testing
 
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlayerFeature
 import dev.jordond.filmstrip.player.SeekAccuracy
@@ -17,20 +18,16 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The shuttle a [FakeVideoPlayer] runs, which is the shipped one over the fake's clock.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FakeVideoPlayerShuttleTest {
   @Test
   fun `a shuttle carries its rate and reads paused and moves the playhead at the rate`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
 
       player.beginShuttle(2f)
       advanceTimeBy(1_500.milliseconds)
@@ -45,7 +42,7 @@ class FakeVideoPlayerShuttleTest {
   @Test
   fun `a negative rate runs the playhead backwards`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
       player.seekTo(6.seconds, SeekAccuracy.Exact)
       runCurrent()
 
@@ -59,7 +56,7 @@ class FakeVideoPlayerShuttleTest {
   @Test
   fun `a second shuttle changes the rate and carries on from the frame showing`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
       player.beginShuttle(2f)
       advanceTimeBy(1.seconds)
 
@@ -74,7 +71,7 @@ class FakeVideoPlayerShuttleTest {
   @Test
   fun `ending a shuttle goes back to whichever of playing or paused it was`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
 
       player.beginShuttle(2f)
       player.endShuttle()
@@ -96,9 +93,9 @@ class FakeVideoPlayerShuttleTest {
   @Test
   fun `the end is reported once with the frame held there and the shuttle stays on`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
       val edges = player.recordEdges()
-      val last = shuttleBoundsOf(LENGTH, RATE, null).endInclusive
+      val last = shuttleBoundsOf(LENGTH, FrameRate.of(RATE), null).endInclusive
 
       player.beginShuttle(8f)
       advanceTimeBy(LENGTH)
@@ -112,7 +109,7 @@ class FakeVideoPlayerShuttleTest {
   @Test
   fun `a shuttle begun at the edge it heads for reports it straight away`() =
     runTest {
-      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = RATE)
+      val player = FakeVideoPlayer(this, duration = LENGTH, frameRate = FrameRate.of(RATE))
       val edges = player.recordEdges()
 
       player.beginShuttle(-4f)
@@ -124,16 +121,25 @@ class FakeVideoPlayerShuttleTest {
     }
 
   @Test
-  fun `a rate the player does not take throws and is still recorded`() =
+  fun `a rate with no nearest rate is ignored and still recorded`() =
     runTest {
       val player = FakeVideoPlayer(this, duration = LENGTH)
 
-      for (rate in listOf(0f, Float.NaN, Float.POSITIVE_INFINITY, 32.5f, -32.5f)) {
-        assertFailsWith<IllegalArgumentException> { player.beginShuttle(rate) }
-      }
+      for (rate in listOf(0f, Float.NaN, Float.POSITIVE_INFINITY)) player.beginShuttle(rate)
 
-      player.calls.filterIsInstance<PlayerCall.BeginShuttle>().size shouldBe 5
+      player.calls.filterIsInstance<PlayerCall.BeginShuttle>().size shouldBe 3
       player.state.value.shuttleRate shouldBe null
+      player.close()
+    }
+
+  @Test
+  fun `a rate past the limit runs at the limit`() =
+    runTest {
+      val player = FakeVideoPlayer(this, duration = LENGTH)
+
+      player.beginShuttle(-64f)
+
+      player.state.value.shuttleRate shouldBe -32f
       player.close()
     }
 
@@ -156,7 +162,6 @@ class FakeVideoPlayerShuttleTest {
     return edges
   }
 
-  // A shuttle reports each frame as it is shown, so a reading sits within a few frames of where the rate puts it.
   private fun FakeVideoPlayer.shouldBeNear(expected: Duration) {
     withClue("the playhead against $expected") {
       currentPosition() shouldBeGreaterThan expected - SLACK

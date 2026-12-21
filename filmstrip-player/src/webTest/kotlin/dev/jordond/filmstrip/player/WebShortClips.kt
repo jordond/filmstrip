@@ -9,6 +9,9 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
@@ -28,10 +31,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The short clip contract in the browser, where nothing outside the backend module can demux a file, so the frames in
- * one are counted from its own sample table.
- */
 internal object WebShortClips : ShortClipBackend, ClipParityBackend by WebClipParity {
   override suspend fun writtenFrameCount(composition: Composition): Long {
     val response = fetch(WebClipParity.exportOf(composition).url).await<WebResponse>()
@@ -39,10 +38,10 @@ internal object WebShortClips : ShortClipBackend, ClipParityBackend by WebClipPa
     return videoSampleCount(file) ?: fail("the file carries no video sample table")
   }
 
-  override suspend fun sourceAt(rate: Int): MediaSource {
+  override suspend fun sourceAt(rate: FrameRate): MediaSource {
     val edit =
       Composition(listOf(Track(listOf(Clip(fixtureClip, TimeRange.of(Duration.ZERO, 1_500.milliseconds))))))
-    val spec = ExportSpec(frameRate = rate, bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
+    val spec = ExportSpec(frameRate = rate, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
     val plan =
       when (val verdict = filmstrip.plan(edit, spec)) {
         is Verdict.Capable -> verdict.plan
@@ -51,37 +50,21 @@ internal object WebShortClips : ShortClipBackend, ClipParityBackend by WebClipPa
       }
     val statuses = filmstrip.export(plan, MediaSink.Uri("")).toList()
     val success = statuses.filterIsInstance<ExportStatus.Success>().singleOrNull() ?: fail("the export gave $statuses")
-    val output = success.output as? MediaSink.Uri ?: fail("the export handed back ${success.output}")
-    return MediaSource.Uri(output.uri)
+    val output = success.output as? MediaOutput.ObjectUrl ?: fail("the export handed back ${success.output}")
+    return MediaSource.Uri(output.url)
   }
 }
 
-/**
- * The single slot short clip cells in the browser.
- */
 class WebShortClipSlotMediaTest : ShortClipSlotContractTest(WebShortClips)
 
-/**
- * The every slot short clip cells in the browser.
- */
 class WebShortClipEverySlotMediaTest : ShortClipEverySlotContractTest(WebShortClips)
 
-/**
- * The half frame tie short clip cells in the browser.
- */
 class WebShortClipTieMediaTest : ShortClipTieContractTest(WebShortClips)
 
-/**
- * The off grid span short clip cells in the browser.
- */
 class WebShortClipOffGridMediaTest : ShortClipOffGridContractTest(WebShortClips)
 
-/**
- * The seam short clip cells in the browser.
- */
 class WebShortClipSeamMediaTest : ShortClipSeamContractTest(WebShortClips)
 
-// The `stsz` entry count of the first track whose `hdlr` names video, walking moov, trak, mdia, minf and stbl.
 private fun videoSampleCount(file: DataView): Long? {
   val moov = file.childrenOf(0, file.byteLength).firstOrNull { it.type == "moov" } ?: return null
   for (trak in file.childrenOf(moov.body, moov.end).filter { it.type == "trak" }) {

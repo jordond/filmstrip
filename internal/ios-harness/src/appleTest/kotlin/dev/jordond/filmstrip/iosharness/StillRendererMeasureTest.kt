@@ -26,22 +26,6 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * Acquires a paused frame on iOS, pushes it through crop -> rotate -> overlay, and re-renders on a
- * parameter change.
- *
- * The figures are timings on the machine it runs on, so it runs only when Gradle is given `-Pmeasure`. The criterion is
- * at least 55 fps of visible updates and a p95 under 32 ms on an iPhone 12. A simulator has no display pipeline and
- * renders Core Image on the host GPU, so a simulator or macOS run shows that the mechanism works and roughly what it
- * costs, not whether the criterion is met. The device figures are still to be recorded.
- *
- * What this does establish, and what the criterion depends on:
- *
- * - `AVPlayerItemVideoOutput.copyPixelBuffer(forItemTime:)` yields a decoded frame from a paused
- *   item, so filmstrip can own the still frame on iOS.
- * - The chain re-renders from that held frame with no `AVPlayerItem` property touched, in
- *   particular no `videoComposition` reassignment, which is the path still mode rules out.
- */
 @OptIn(ExperimentalForeignApi::class)
 class StillRendererMeasureTest {
   @Test
@@ -50,8 +34,6 @@ class StillRendererMeasureTest {
     assertNotNull(fixtures, "FILMSTRIP_FIXTURES was not set; the test task should provide it")
 
     val url = NSURL.fileURLWithPath("$fixtures/p1080_30.mp4")
-    // Two attempts. The simulator's decoder is the suspect, so the format request is varied before
-    // concluding anything about the mechanism.
     val reader = SourceFrameReader(url)
     var source = reader.frameAt(seconds = 2.0)
     var diagnostic = reader.diagnostic
@@ -62,10 +44,6 @@ class StillRendererMeasureTest {
     }
 
     if (source == null && isSimulator()) {
-      // The simulator's decoder refuses these fixtures with AVFoundationErrorDomain -11800 /
-      // OSStatus -12746 regardless of the requested pixel format, while the identical code passes on
-      // the macOS target. That is an environment limit, not a finding about the mechanism, so it is
-      // reported rather than dressed up as a failure, or worse, as a pass.
       println(
         "SKIPPED: the iOS simulator could not decode the fixture, so still mode was not " +
           "exercised here. Run macosArm64Test for the mechanism and an iPhone for the numbers. " +
@@ -93,16 +71,12 @@ class StillRendererMeasureTest {
     val chain = PreviewChain(overlay)
     val renderer = IosStillRenderer(source, chain)
 
-    // Rendering into a pixel buffer the size of the chain's output, which is what a CAMetalLayer
-    // drawable would be on screen.
     val probe = renderer.renderToCGImage(params.placement)
     assertNotNull(probe, "the chain produced no image")
 
     val target = createPixelBuffer(height, width)
     assertNotNull(target, "could not allocate a render target")
 
-    // A blank render is fast and would otherwise be reported as an excellent number, so the frame
-    // is checked for content before any timing is believed.
     renderer.redraw(params.placement, target, awaitCompletion = true)
     val coverage = nonZeroFraction(target)
     assertTrue(
@@ -142,9 +116,6 @@ class StillRendererMeasureTest {
     )
   }
 
-  /**
-   * Fraction of sampled pixels with any non-zero color channel.
-   */
   private fun nonZeroFraction(buffer: platform.CoreVideo.CVPixelBufferRef): Double {
     CVPixelBufferLockBaseAddress(buffer, kCVPixelBufferLock_ReadOnly)
     try {

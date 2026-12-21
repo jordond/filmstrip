@@ -24,14 +24,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Reads the bars ffmpeg draws for a [Fill.Blurred] off the preview pump, against [blurPlane] run by the fill's shared
- * plan on the cover crop of the clip.
- *
- * A wide clip sets the output, and a taller clip after it is contained with bars beside it. The tall clip is as wide
- * as the output, so its cover is a crop with no scale and its rows are the clip's own. The crop cuts through rows of
- * another grey, so a blur held at the cover crop's edge reads apart from one held at the clip's.
- */
 class FfmpegFillBlurMediaTest {
   private val draw = FilterFrames()
 
@@ -95,7 +87,6 @@ class FfmpegFillBlurMediaTest {
     }
   }
 
-  // The same bars on a kept PQ grade, which blur on the sdr signal the grade decodes to.
   @Test
   fun `a blurred fill on a kept PQ grade lands on the shared plan on the sdr signal`() =
     runBlocking<Unit> {
@@ -145,7 +136,6 @@ class FfmpegFillBlurMediaTest {
 
   private fun nitsOfCode(code: Int): Double = nitsFromPqSignal((code - TEN_BIT_BLACK) / TEN_BIT_RANGE)
 
-  // An edge inside the left bar's cover between rows the crop keeps, and a dim grey on the rows it cuts.
   private fun nitsAt(
     x: Int,
     y: Int,
@@ -156,14 +146,12 @@ class FfmpegFillBlurMediaTest {
       else -> MID_NITS
     }
 
-  // The tall clip's luma from row [top], [rows] rows of it.
   private fun lumaOf(
     frame: Yuv420Frame,
     top: Int,
     rows: Int,
   ): DoubleArray = DoubleArray(WIDTH * rows) { frame.luma(it % WIDTH, top + it / WIDTH).toDouble() }
 
-  // An edge inside the left bar's cover between rows the crop keeps, and a darker grey on the rows it cuts.
   private fun tallAt(
     x: Double,
     y: Double,
@@ -180,19 +168,15 @@ class FfmpegFillBlurMediaTest {
     const val WIDTH = 384
     const val HEIGHT = 216
 
-    // Twice the output's height, so it is contained 192 wide and its cover crops a quarter off the top and bottom.
     const val TALL_HEIGHT = 432
     const val CROP_TOP = 108
     const val CUT = 0.25
     const val EDGE = 0.125
 
-    // A sigma of 10.8 output pixels, which the plan boxes down by 2 onto whole pixels.
     const val RADIUS = 0.05f
 
-    // Twice it, so the plan boxes by 3 and runs more taps.
     const val WIDE_RADIUS = 0.1f
 
-    // The first slot of the tall clip, after the wide one's two seconds.
     const val TALL_SLOT = 2 * FILTER_RATE + 1
     val BAR_COLUMNS = (0 until 96) + (288 until WIDTH)
 
@@ -200,11 +184,8 @@ class FfmpegFillBlurMediaTest {
     const val MID = 0.5
     const val DARK = 0.125
 
-    // The rounding of each step, ffmpeg's limit, against the plan's exact kernel.
-    // The same reach as a GaussianBlur's. Measured at 1.69 on 8.0.1.
     const val FILL_CODES = 2.5
 
-    // The same on a kept grade in ten-bit codes, with the tables each way, as a GaussianBlur's.
     const val KEPT_FILL_CODES = 5.0
     const val LIGHT_NITS = 600.0
     const val MID_NITS = 20.0
@@ -212,7 +193,6 @@ class FfmpegFillBlurMediaTest {
     const val TEN_BIT_BLACK = 64.0
     const val TEN_BIT_RANGE = 876.0
 
-    // A blur of an edge over 90 codes tall at this sigma moves the pixels beside it by far more.
     const val SHARP_SPREAD = 30.0
   }
 }

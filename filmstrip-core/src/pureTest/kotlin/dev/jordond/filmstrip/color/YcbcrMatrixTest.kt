@@ -7,10 +7,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * How a linear YCbCr decode applies its rows, checked by hand and against [ycbcrToRgb] on samples in the middle of the
- * range, where a matrix applied in the wrong order or with the wrong offsets parts from it.
- */
 class YcbcrMatrixTest {
   @Test
   fun `each channel takes its own row of coefficients and its own offset`() {
@@ -43,7 +39,6 @@ class YcbcrMatrixTest {
     }
   }
 
-  // A limited-range sample under the foot reads below zero, which ycbcrToRgb clamps and the matrix does not.
   @Test
   fun `a sample past the range is decoded past zero to one without a clamp`() {
     val reading = ycbcrReading(1, 1, 1)
@@ -69,7 +64,6 @@ class YcbcrMatrixTest {
   }
 
   private companion object {
-    // A mid grey nudged off neutral, so every row of the matrix and every offset weighs in.
     val MID_SAMPLE = listOf(120, 110, 150)
   }
 }

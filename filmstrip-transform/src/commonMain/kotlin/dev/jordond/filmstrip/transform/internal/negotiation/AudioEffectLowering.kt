@@ -11,15 +11,9 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 
-/**
- * Lowers audio effects onto platform objects through the resolver chain, in the order they were declared.
- */
 internal class AudioEffectLowering(
   private val resolvers: List<AudioEffectResolver>,
 ) {
-  /**
-   * Asks the resolvers for each of [specs] over [span], one entry per effect.
-   */
   fun lower(
     specs: List<AudioEffectSpec>,
     span: TimeRange,
@@ -48,13 +42,6 @@ internal class AudioEffectLowering(
   }
 }
 
-/**
- * One audio effect, after the resolver chain has been asked.
- *
- * @property unsupported Why the effect cannot be realised here, or null when it can or its resolution failed.
- * @property degraded The effect's id paired with each thing given up, in the order the resolver gave the causes.
- * @property failed The error the effect's resolution failed with, or null when it did not fail.
- */
 internal class LoweredAudioEffect(
   val spec: AudioEffectSpec,
   effect: PlatformAudioEffect?,

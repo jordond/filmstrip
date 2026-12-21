@@ -29,9 +29,6 @@ import dev.jordond.filmstrip.sample.ui.SampleIcons
 import dev.jordond.filmstrip.sample.ui.StatRow
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The capability report as an overlay, for reading it without leaving an open edit.
- */
 @Composable
 public fun CapabilitiesPane(
   state: SampleAppState,
@@ -60,9 +57,6 @@ public fun CapabilitiesPane(
   }
 }
 
-/**
- * What the device's hardware encoders say they can do, straight from `Filmstrip.capabilities`.
- */
 @Composable
 internal fun CapabilitiesContent(
   state: SampleAppState,
@@ -112,7 +106,7 @@ internal fun CapabilitiesContent(
               horizontalArrangement = Arrangement.SpaceBetween,
               verticalAlignment = Alignment.CenterVertically,
             ) {
-              Text(video.codec.name, style = MaterialTheme.typography.titleMedium)
+              Text(video.codec.toString(), style = MaterialTheme.typography.titleMedium)
               when (video.isHardwareAccelerated) {
                 true -> GoodPill("HARDWARE")
                 false -> PlainPill("SOFTWARE")
@@ -129,7 +123,7 @@ internal fun CapabilitiesContent(
 
         capabilities.audio.forEach { audio ->
           CodecCard {
-            Text(audio.codec.name, style = MaterialTheme.typography.titleMedium)
+            Text(audio.codec.toString(), style = MaterialTheme.typography.titleMedium)
             StatRow("Sample rates", audio.sampleRates.joinToString(" / ") { "$it Hz" })
             StatRow("Max channels", "${audio.maxChannelCount}")
           }

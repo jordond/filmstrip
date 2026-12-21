@@ -47,13 +47,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A sliding overlay whose picture is a WebP, which the JDK has no reader for.
- *
- * An animation is sized against the picture's own pixels, so the picture is measured through this ffmpeg's decode,
- * the one every overlay picture is read through. Where it lands is taken from the shared sampler and placement, read
- * at a quarter and at three quarters of the slide.
- */
 class FfmpegOverlayWebpSlideMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -88,7 +81,7 @@ class FfmpegOverlayWebpSlideMediaTest {
   @Test
   fun `a WebP picture slides on a kept PQ grade to where the shared placement puts it`() =
     runTest(timeout = TIMEOUT) {
-      val sliding = slidingWebp(MID_GREEN) ?: return@runTest
+      val sliding = slidingWebp(MID_GREEN.argb) ?: return@runTest
       val exported = exportedOverFill(sliding)
       val size = exported.plan.output.size
       val span = TimeRange.of(Duration.ZERO, exported.plan.duration)
@@ -109,8 +102,6 @@ class FfmpegOverlayWebpSlideMediaTest {
       exported.file.delete()
     }
 
-  // A lossless WebP of a flat square, so ffmpeg decodes exactly the color it was given, or null when this build has
-  // no WebP encoder.
   private fun slidingWebp(color: Int): ImageOverlay? {
     val webp = encoded(pngOf(color, OVERLAY_SIZE), "webp", listOf("-c:v", "libwebp", "-lossless", "1")) ?: return null
     val bytes = webp.readBytes().also { webp.delete() }
@@ -134,12 +125,11 @@ class FfmpegOverlayWebpSlideMediaTest {
     }
   }
 
-  // The PQ fixture contained in a portrait frame over a mid grey fill, with the overlay sliding along the top bar.
   private suspend fun exportedOverFill(overlay: ImageOverlay): ExportedOverlay {
     val output = File.createTempFile("filmstrip-webp-slide-pq", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        track { clip(MediaSource.of(fixture.hdr.absolutePath)) }
+        track { clip(MediaSource.ofPath(fixture.hdr.absolutePath)) }
         effects {
           crop(AspectRatio.Portrait, fit = Fit.Contain)
           add(overlay)
@@ -154,7 +144,7 @@ class FfmpegOverlayWebpSlideMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -166,8 +156,6 @@ class FfmpegOverlayWebpSlideMediaTest {
     val QUARTER = RAMP / 4
     val THREE_QUARTERS = RAMP * 3 / 4
 
-    // Far enough along that the rectangle at a quarter of the slide and the one at three quarters do not overlap, and
-    // short of the frame's far edge on both exports.
     const val SLIDE_FRACTION = 0.3f
   }
 }

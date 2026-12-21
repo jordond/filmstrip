@@ -1,10 +1,13 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureRamp
@@ -47,11 +50,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import io.kotest.matchers.ints.shouldBeLessThan as shouldBeFewerThan
 
-/**
- * A [Vhs] that settles, on ffmpeg's live planes and on its drawn graph, over every easing, from nothing and to nothing,
- * on a clip that plays faster or is trimmed, and on each pass of a looping track, read against the signal at the level
- * each frame has.
- */
 class FfmpegVhsSettleCasesMediaTest {
   private val draw = FilterFrames()
 
@@ -82,8 +80,6 @@ class FfmpegVhsSettleCasesMediaTest {
       }
     }
 
-  // The route a look takes depends on where its frame is clear: beside the picture when bars sit round a Crop, and
-  // anywhere once an earlier look has softened those bars. Both end a settle to nothing on the frame without the look.
   @Test
   fun `a settle to nothing ends on the frame with no look over bars and after another look`() =
     runBlocking<Unit> {
@@ -106,8 +102,6 @@ class FfmpegVhsSettleCasesMediaTest {
       }
     }
 
-  // The band's own paths while the level moves: its colour loss and snow weight in the drop map, its slide, its noise
-  // and its snow, on a band that rolls and on an event band that runs for the whole settle.
   @Test
   fun `a settle with a band running reads the signal and its two forms agree`() =
     runBlocking<Unit> {
@@ -138,7 +132,7 @@ class FfmpegVhsSettleCasesMediaTest {
   fun `a clip that plays at twice the speed settles over its own slot`() =
     runBlocking<Unit> {
       val look = Vhs(intensity = 0.35f, settle = TapeSettle(1f, 500.milliseconds, Easing.EaseInOut))
-      val fast = Clip(clip().source, speed = 2.0, effects = listOf(look))
+      val fast = Clip(clip().source, speed = ClipSpeed.Constant(2.0), effects = listOf(look))
 
       assertCase(draw.composition(listOf(clip(), fast)), look, OPENS, 3 * FILTER_RATE)
     }
@@ -152,9 +146,6 @@ class FfmpegVhsSettleCasesMediaTest {
       assertCase(draw.composition(listOf(clip(), trimmed)), look, OPENS, 3 * FILTER_RATE)
     }
 
-  // A looping track lays no graph the planes helpers read and no preview, so its passes are read off an export. A
-  // settle from nothing opens each pass on the picture as it is, which an encoder keeps to a few codes, and has left it
-  // by the middle of the pass, which the look's noise and blur show by many more.
   @Test
   fun `each pass of a looping track settles again from its own first frame`() =
     runBlocking<Unit> {
@@ -169,7 +160,7 @@ class FfmpegVhsSettleCasesMediaTest {
         Composition(
           listOf(
             Track(listOf(Clip(pass, effects = effects)), looping = true),
-            Track(listOf(Clip(MediaSource.of(bed.path))), content = TrackContent.Audio),
+            Track(listOf(Clip(MediaSource.ofPath(bed.path))), content = TrackContent.Audio),
           ),
         )
       }
@@ -190,9 +181,6 @@ class FfmpegVhsSettleCasesMediaTest {
       }
     }
 
-  // Each frame's noise is its own, so two frames of a look differ by their noise wherever they sit. The step into the
-  // end of a settle has to be no bigger than that, which is the frame before the end against the end for a settle,
-  // and for the constant look it ends on.
   @Test
   fun `at 1080p the frame before the end of a settle is no further from the end than two frames of the look are`() =
     runBlocking<Unit> {
@@ -212,8 +200,6 @@ class FfmpegVhsSettleCasesMediaTest {
       }
     }
 
-  // The two forms meet byte for byte but for a rounding edge: an expression runs in double where the planes pace the
-  // level through a float, so a sample of tens of millions can land one code off, and none lands further.
   private fun assertFormsAgree(
     drawn: ByteArray,
     planes: ByteArray,
@@ -241,8 +227,6 @@ class FfmpegVhsSettleCasesMediaTest {
     b: ByteArray,
   ): Double = a.indices.sumOf { abs((a[it].toInt() and 0xFF) - (b[it].toInt() and 0xFF)) }.toDouble() / a.size
 
-  // The two forms agree byte for byte on every frame, and the frames read the signal at the level each has. Returns the
-  // drawn frames.
   private suspend fun assertCase(
     composition: Composition,
     look: Vhs,
@@ -265,7 +249,6 @@ class FfmpegVhsSettleCasesMediaTest {
     return drawn
   }
 
-  // The luma and the chroma of every sample read against the signal at the level of the frame's tick.
   private fun assertReadsSignal(
     frame: Yuv420Frame,
     slot: Int,
@@ -279,7 +262,6 @@ class FfmpegVhsSettleCasesMediaTest {
     val every = (0 until VHS_HEIGHT step VHS_HEIGHT / VHS_ROWS_READ) + (VHS_HEIGHT - 1)
     val rows =
       if (bandRows) {
-        // The rows the band sits on are the ones that tell, so a read of only those fails a band that is not drawn.
         every.filter {
           TapePictureSignal.trackingWeight(look.seed, tick, TapePictureSignal.virtualRow(it, VHS_HEIGHT), params) >
             0.0
@@ -328,7 +310,7 @@ class FfmpegVhsSettleCasesMediaTest {
   private companion object {
     val SETTLE = 1.seconds
     const val BAR_SIDE = 360
-    const val BAR_FILL = 0xFF20C040.toInt()
+    val BAR_FILL = ArgbColor(0xFF20C040)
     val OPENS = 2.seconds
     const val OPENS_SLOT = 2 * FILTER_RATE
     const val LAST_SLOT = 4 * FILTER_RATE - 1
@@ -341,8 +323,6 @@ class FfmpegVhsSettleCasesMediaTest {
     const val HD_HEIGHT = 1080
     val BEFORE_END = ((FILTER_RATE - 1).toDouble() / FILTER_RATE).seconds
 
-    // Mean luma codes of allowance on top of what two frames of a look differ by, which measured 0.36 for both, so a
-    // step the settle adds would show as a gap of an eighth of that.
     const val STEP_ALLOWANCE = 0.05
     const val READ_COLUMNS = 16
     const val CHROMA_STEP = 40

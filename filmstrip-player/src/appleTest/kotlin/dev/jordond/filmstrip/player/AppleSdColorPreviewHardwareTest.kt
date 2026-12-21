@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
@@ -11,6 +12,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -26,7 +28,6 @@ import dev.jordond.filmstrip.player.internal.PreviewPlan
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -99,11 +100,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * An SD clip off every surface that reads one, each held to the colour `sdSourceDisplayed` says the clip displays as.
- *
- * The clip carries no tags and sits in the sizes VideoToolbox guesses as BT.601 and SMPTE C primaries, on both OSes.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class AppleSdColorPreviewHardwareTest {
   init {
@@ -124,7 +120,9 @@ class AppleSdColorPreviewHardwareTest {
       withClip("thumbnail") { path, shown ->
         val edit = editOf(path)
         val request = ThumbnailRequest(edit, POSITION, CLIP_HEIGHT, REVISION, precise = true)
-        val source = createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the edit")
+        val source =
+          platformPlayback(FilmstripBuilder()).createThumbnailSource(request, CONTRACT_COMPONENTS)
+            ?: fail("no thumbnail source claimed the edit")
         val thumbnail = source.thumbnailOf(request)
         try {
           val frame = TestFrame(thumbnail.image.toRgba8888(), Size(thumbnail.image.widthPx, thumbnail.image.heightPx))
@@ -139,7 +137,14 @@ class AppleSdColorPreviewHardwareTest {
   fun `a frame read draws the colour an sd clip displays as`() =
     contractTest(timeout = TIMEOUT) { scope ->
       withClip("readback") { path, shown ->
-        val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+        val engine =
+          AvPlayerEngine(
+            scope,
+            AvPreviewPlanner(CONTRACT_COMPONENTS),
+            PlayerConfig(),
+            muted = true,
+            keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+          )
         withEngine(engine) { recorder ->
           engine.awaitComposition(editOf(path)).shouldBeInstanceOf<SetCompositionResult.Success>()
           awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -148,8 +153,6 @@ class AppleSdColorPreviewHardwareTest {
       }
     }
 
-  // The iOS 27.0 simulator runtime fails an item with a video composition and a video output with -12784, where 26.5
-  // and 27.2 reach ready. Only macOS and an iPhone read the pixels here.
   @IgnoreOnSimulator
   @Test
   fun `a player draws the colour an sd clip displays as`() =
@@ -209,7 +212,6 @@ class AppleSdColorPreviewHardwareTest {
     }
   }
 
-  // What a reader with no composition hands back is the clip's own colour, so the expected read starts from it.
   private fun displayedOf(path: String): DoubleArray {
     val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
     val track = asset.tracksWithMediaType(AVMediaTypeVideo).first() as AVAssetTrack
@@ -258,7 +260,7 @@ class AppleSdColorPreviewHardwareTest {
   }
 
   private fun editOf(path: String): Composition =
-    Composition(tracks = listOf(Track(listOf(Clip(MediaSource.of(path), TimeRange.of(Duration.ZERO, CLIP))))))
+    Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(path), TimeRange.of(Duration.ZERO, CLIP))))))
 
   private fun writeClip(path: String) {
     NSFileManager.defaultManager.removeItemAtPath(path, error = null)
@@ -323,14 +325,14 @@ class AppleSdColorPreviewHardwareTest {
       buffer
     }
 
-  private suspend fun ThumbnailSource.thumbnailOf(request: ThumbnailRequest): ThumbnailResult.Success =
+  private suspend fun ThumbnailSource.thumbnailOf(request: ThumbnailRequest): FrameResult.Success =
     awaitStep("a thumbnail at ${request.position}") {
       suspendCancellableCoroutine { continuation ->
         val handle =
           requestThumbnail(request) { result ->
             when (result) {
-              is ThumbnailResult.Success -> continuation.resume(result)
-              is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+              is FrameResult.Success -> continuation.resume(result)
+              is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
             }
           }
         continuation.invokeOnCancellation { handle.cancel() }
@@ -348,12 +350,10 @@ class AppleSdColorPreviewHardwareTest {
     const val READY_POLL_SECONDS = 0.005
     const val REVISION = 400L
 
-    // A mid range colour, one primaries moving on BT.709 shows up on.
     const val RED = 200
     const val GREEN = 90
     const val BLUE = 110
 
-    // What a read and the shared function differ by, one 8-bit chroma step of the clip's H.264.
     const val SD_CODES = 2.0
 
     val POSITION = 100.milliseconds

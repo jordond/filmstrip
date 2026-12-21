@@ -1,10 +1,9 @@
 package dev.jordond.filmstrip.thumbnail
 
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.media.PlatformImage
+import dev.jordond.filmstrip.media.FrameResult
 import kotlin.time.Duration
 
 /**
@@ -16,7 +15,7 @@ public fun interface ThumbnailBatchCallback {
    */
   public fun onThumbnail(
     index: Int,
-    result: ThumbnailResult,
+    result: FrameResult,
   )
 }
 
@@ -27,7 +26,7 @@ public fun interface ThumbnailCallback {
   /**
    * Called exactly once per request, unless the request was cancelled first.
    */
-  public fun onThumbnail(result: ThumbnailResult)
+  public fun onThumbnail(result: FrameResult)
 }
 
 /**
@@ -45,7 +44,7 @@ public fun interface ThumbnailCallback {
  *   and holds during the drag, but it does not increase and carries no ordering.
  * @property precise Whether the frame has to be the one covering [position]. False lets a source
  *   answer from the nearest sync sample instead, taking the faster read where it has one, which is
- *   what a strip wants. [ThumbnailResult.Success.presentationTime] says which frame came back
+ *   what a strip wants. [FrameResult.Success.presentationTime] says which frame came back
  *   either way.
  * @property exportSpec The export this frame stands in for, which renders it at the HDR grade that export resolves to.
  * @throws IllegalArgumentException when [heightPx] is zero or less.
@@ -62,32 +61,4 @@ public class ThumbnailRequest(
   init {
     require(heightPx == null || heightPx > 0) { "A thumbnail height has to be positive or null, got $heightPx." }
   }
-}
-
-/**
- * The outcome of one thumbnail request.
- */
-public sealed interface ThumbnailResult {
-  /**
-   * A frame was produced. The caller owns [image] and must close it.
-   *
-   * @property image The rendered frame.
-   * @property presentationTime The composition time actually rendered, which may differ from
-   *   the requested position.
-   */
-  @Poko
-  public class Success(
-    public val image: PlatformImage,
-    public val presentationTime: Duration,
-  ) : ThumbnailResult
-
-  /**
-   * No frame was produced.
-   *
-   * @property error Why it failed.
-   */
-  @Poko
-  public class Failure(
-    public val error: FilmstripError,
-  ) : ThumbnailResult
 }

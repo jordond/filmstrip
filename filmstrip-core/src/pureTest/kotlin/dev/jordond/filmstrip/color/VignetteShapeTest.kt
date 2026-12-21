@@ -13,20 +13,17 @@ class VignetteShapeTest {
 
   @Test
   fun `a corner sits at a distance of one`() {
-    // t is 0.7 over 0.9 along the ramp from 0.3 to 1.2, and smoothstep of that is 637 over 729.
     gainAt(0.0, 0.0) shouldBe ((1.0 - 0.5 * 637.0 / 729.0) plusOrMinus 1e-12)
     gainAt(1.0, 1.0) shouldBe (gainAt(0.0, 0.0) plusOrMinus 1e-12)
   }
 
   @Test
   fun `the radius is half way down the ramp`() {
-    // On the diagonal, 0.375 of the way from the centre to a corner along each axis is a distance of 0.75.
     gainAt(0.125, 0.125) shouldBe (0.75 plusOrMinus 1e-12)
   }
 
   @Test
   fun `a quarter of the way along the ramp follows the smoothstep`() {
-    // A distance of 0.525 is a quarter of the way from 0.3 to 1.2, where smoothstep is 0.15625.
     val along = 0.525 / 0.75 * 0.375
     gainAt(0.5 - along, 0.5 - along) shouldBe ((1.0 - 0.5 * 0.15625) plusOrMinus 1e-12)
   }

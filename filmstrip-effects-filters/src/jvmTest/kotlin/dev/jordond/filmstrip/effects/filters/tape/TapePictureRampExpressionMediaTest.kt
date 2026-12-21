@@ -13,13 +13,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Runs the expressions of a settle through ffmpeg's own `geq` on a 16 bit plane, a tick to a column, against the
- * functions the other backends read: [TapePictureRamp.levelAt] and the colour a band takes.
- *
- * The expression is [kotlin.math] in double and [TapePictureRamp.levelAt] paces through [Easing.paced], which is in
- * float, so the two can land one code of the 16 bit plane apart at a rounding edge and no more.
- */
 class TapePictureRampExpressionMediaTest {
   private val slot = TimeRange(10.seconds)
 

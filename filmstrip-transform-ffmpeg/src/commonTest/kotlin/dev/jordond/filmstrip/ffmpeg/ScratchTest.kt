@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import dev.jordond.filmstrip.ffmpeg.internal.process.scratchFailure
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -21,10 +22,6 @@ import kotlinx.io.readString
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * What the export directory writes, what it writes only once, the paths it hands ffmpeg for an
- * overlay image and for the output file, and what a failure to write it is reported as.
- */
 class ScratchTest {
   private val scratch = Scratch.create()
 
@@ -33,9 +30,6 @@ class ScratchTest {
     scratch.delete()
   }
 
-  // A graph that reads the same table from two nodes carries the same sidecar twice, and the
-  // placeholder it reads them by is one string, so a second write would be a second file nothing
-  // ever names.
   @Test
   fun `writes one file for a sidecar that appears twice`() {
     val sidecar = Sidecar(CUBE.encodeToByteArray(), "cube")
@@ -77,9 +71,6 @@ class ScratchTest {
     copy.readingGraphFrom(scratch) shouldBe copy
   }
 
-  // ffmpeg opens the name on disk, so an overlay picked through a file dialog has to arrive as the
-  // file it names rather than as the encoding the picker spelled it with. How a file: URL reads is
-  // filePathOf's answer, pinned in filmstrip-core.
   @Test
   fun `materialises a file uri as the path it names`() {
     scratch.materialise(ImageSource.ofUri("file:///overlays/my%20logo.png")) shouldBe "/overlays/my logo.png"
@@ -87,12 +78,10 @@ class ScratchTest {
 
   @Test
   fun `materialises a path as it came in`() {
-    scratch.materialise(ImageSource.of("/overlays/my logo.png")) shouldBe "/overlays/my logo.png"
+    scratch.materialise(ImageSource.ofPath("/overlays/my logo.png")) shouldBe "/overlays/my logo.png"
     scratch.materialise(ImageSource.ofUri("/overlays/my logo.png")) shouldBe "/overlays/my logo.png"
   }
 
-  // ffmpeg reads http itself, so a URI it can open is handed over whole. Decoding one would name a
-  // file that is not there.
   @Test
   fun `materialises a non-file uri as it came in`() {
     scratch.materialise(ImageSource.ofUri("http://example.com/my%20logo.png")) shouldBe
@@ -105,13 +94,27 @@ class ScratchTest {
   }
 
   @Test
+  fun `names a temporary sink with the extension it is handed and reports the file`() {
+    val ready = Scratch.resolveSink(MediaSink.temporary(), "webm").shouldBeInstanceOf<Scratch.SinkResult.Ready>()
+
+    ready.path.endsWith(".webm") shouldBe true
+    ready.output shouldBe MediaOutput.File(ready.path)
+  }
+
+  @Test
+  fun `reports a path sink as a file and a uri sink as the uri asked for`() {
+    val uri = "file:///exports/my%20holiday.mp4"
+
+    readyOf(MediaSink.ofPath("/exports/one.mp4")).output shouldBe MediaOutput.File("/exports/one.mp4")
+    readyOf(MediaSink.ofUri(uri)).output shouldBe MediaOutput.Uri(uri)
+  }
+
+  @Test
   fun `resolves a sink path as it came in`() {
-    sinkPathOf(MediaSink.of("/exports/my holiday.mp4")) shouldBe "/exports/my holiday.mp4"
+    sinkPathOf(MediaSink.ofPath("/exports/my holiday.mp4")) shouldBe "/exports/my holiday.mp4"
     sinkPathOf(MediaSink.ofUri("/exports/my holiday.mp4")) shouldBe "/exports/my holiday.mp4"
   }
 
-  // Stripping the scheme off this would hand ffmpeg "host/one.mp4", a relative path in whatever
-  // directory the process happens to be in, and the export would land somewhere nobody asked for.
   @Test
   fun `refuses a sink uri naming another host rather than turning it into a relative path`() {
     refusalOf(MediaSink.ofUri("file://host/exports/one.mp4")).sink shouldBe "file://host/exports/one.mp4"
@@ -125,7 +128,6 @@ class ScratchTest {
     refusal.message shouldBe NOT_A_FILE_URL
   }
 
-  // An image is handed to ffmpeg as a URL when it is not a local file, and there is nothing on disk to look for.
   @Test
   fun `resolves a remote picture as an input nothing looks for on disk`() {
     val input = scratch.resolve(InputSource.OfImage(ImageSource.ofUri("http://example.com/logo.png")))
@@ -154,17 +156,20 @@ class ScratchTest {
   fun `any other scratch failure is underlying with no platform code`() {
     val failure = scratchFailure(IOException("Read-only file system")).shouldBeInstanceOf<FilmstripError.Underlying>()
 
-    failure.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+    failure.platformCode shouldBe null
     failure.message shouldBe "Read-only file system"
   }
 
-  private fun sinkPathOf(sink: MediaSink): String =
-    Scratch.resolveSink(sink).shouldBeInstanceOf<Scratch.SinkResult.Ready>().path
+  private fun sinkPathOf(sink: MediaSink): String = readyOf(sink).path
+
+  private fun readyOf(sink: MediaSink): Scratch.SinkResult.Ready =
+    Scratch.resolveSink(sink, "mp4").shouldBeInstanceOf<Scratch.SinkResult.Ready>()
 
   private fun refusalOf(sink: MediaSink): FilmstripError.SinkUnwritable =
     Scratch
       .resolveSink(
         sink,
+        "mp4",
       ).shouldBeInstanceOf<Scratch.SinkResult.Refused>()
       .error
       .shouldBeInstanceOf<FilmstripError.SinkUnwritable>()

@@ -12,15 +12,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Fetches each preset once, keeping the clip for every later request. Main thread only.
- *
- * Every request gives a running download the whole [PRESET_LOAD_LIMIT] again. A download that reaches it is cancelled
- * and forgotten, as is one that fails, so the next request starts a new one.
- *
- * @param scope Where downloads and their limits run.
- * @param fetch Fetches the clip behind a preset, stopping when cancelled.
- */
 internal class PresetLoads(
   private val scope: CoroutineScope,
   private val fetch: suspend (SamplePreset) -> MediaSource,
@@ -33,9 +24,6 @@ internal class PresetLoads(
 
   private val loads = mutableMapOf<SamplePreset, Load>()
 
-  /**
-   * The answer for [preset], which a download that a caller walks away from still arrives at.
-   */
   fun request(preset: SamplePreset): Deferred<Result<MediaSource>> {
     val load = loads.getOrPut(preset) { start(preset) }
     load.limit?.cancel()

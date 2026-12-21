@@ -1,73 +1,46 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.PlaneLanes
 import dev.jordond.filmstrip.geometry.Fill
 
-// Renders the filter vocabulary in filmstrip-core into the text a filter graph is written in.
-
-internal fun FilterNode.render(): String =
-  if (arguments.isEmpty()) {
+internal fun FilterNode.render(): String {
+  require(fork.isEmpty()) { "$name forks the pad it reads, which a single chain of text cannot hold" }
+  return if (arguments.isEmpty()) {
     name
   } else {
     name + "=" + arguments.joinToString(":") { "${it.key}=${escapeFilterValue(it.value)}" }
   }
+}
 
 internal fun List<FilterNode>.render(): String = joinToString(",") { it.render() }
 
-// Only Fill.Solid names a color of its own. A gap or a plain pad has no frame to blur, so a
-// Fill.Blurred falls back to black.
-internal fun fillColor(fill: Fill): String = renderColor(fillArgb(fill))
+internal fun fillColor(fill: Fill): String = renderColor(fillArgb(fill).argb)
 
-internal fun fillArgb(fill: Fill): Int =
-  when (fill) {
-    is Fill.Solid -> fill.color
-    is Fill.Blurred -> BLACK
+internal fun fillArgb(fill: Fill): ArgbColor =
+  when (val arm = fill) {
+    is Fill.Solid -> arm.color
+    is Fill.Blurred -> ArgbColor.Black
   }
 
 private fun renderColor(argb: Int): String = "0x" + (argb and 0xFFFFFF).toString(16).padStart(HEX_DIGITS, '0')
 
-// A colour with its alpha, written as ffmpeg's 0xRRGGBBAA.
 internal fun solidColor(argb: Int): String =
   renderColor(argb) + (argb ushr ALPHA_SHIFT).toString(16).padStart(ALPHA_DIGITS, '0')
 
-// The same vocabulary as fillColor, for a pad or tpad frame that has to render as empty rather than
-// as the fill: fully transparent, so a flatten further down the graph can tell an empty pixel from
-// one the fill actually painted.
 internal fun transparentColor(): String = "black@0"
 
 private const val HEX_DIGITS = 6
 private const val ALPHA_DIGITS = 2
 private const val ALPHA_SHIFT = 24
-private const val BLACK = 0xFF000000.toInt()
 
-/**
- * Accumulates the `[in]filters[out]` chains a graph is made of.
- *
- * Every pad label is written exactly once as an output and read exactly once as an input, and [build] proves it.
- * Reading a label twice is not an error in ffmpeg: the parser matches it once and silently connects the second
- * reference to an unused input stream, so a graph that looks right renders the wrong thing at exit code 0. Fan out
- * with `split` instead.
- *
- * A [PlaneLanes] node in a chain is expanded rather than written. The filters before it end in a `format` that pins the
- * frame to the sixteen-bit planar format of the named planes' family, with alpha when alpha is named, and an
- * `extractplanes`. Each plane is carried to a gray float format on a lane of its own, and a `mergeplanes`
- * puts each lane into the slot its plane owns in the node's format: green, blue, red and alpha for RGB planes, y, u, v
- * and alpha for Y'CbCr planes. The merged frame is tagged video range and runs the filters after it. The pads in
- * between are named after the chain's output and plane, and go through the same proof as any other.
- */
 internal class FilterGraphBuilder {
   private val chains = mutableListOf<String>()
   private val produced = mutableSetOf<String>()
   private val consumed = mutableListOf<String>()
   private val sources = linkedMapOf<List<FilterNode>, MutableList<String>>()
 
-  /**
-   * A chain that reads no pad, such as a still a filter reads from a file, writing [output].
-   *
-   * Sources with the same [nodes] share one run of them, fanned out when the graph is built, so what a filter holds on
-   * to for the whole run is held once however many clips read it.
-   */
   fun source(
     nodes: List<FilterNode>,
     output: String,
@@ -86,16 +59,18 @@ internal class FilterGraphBuilder {
     require(output !in produced) { "Pad [$output] is written twice" }
     var reads = inputs
     val pending = mutableListOf<FilterNode>()
-    var lanes = 0
+    var expanded = 0
     nodes.forEach { node ->
       if (node.name == PlaneLanes.NAME) {
         val target = laneTarget(node)
-        reads = planeLanes(reads, pending, target, "$output$LANE_PAD${lanes++}")
+        reads = planeLanes(reads, pending, target, "$output$LANE_PAD${expanded++}")
         pending.clear()
         pending += target.merge
-        // mergeplanes writes an untagged frame, so the merged frame is tagged with the range its lanes
-        // were read in. setrange only relabels, so no sample moves.
         pending += FilterNode("setrange", "range" to "limited")
+      } else if (node.fork.isNotEmpty()) {
+        reads = forked(reads, pending, node.fork, "$output$FORK_PAD${expanded++}")
+        pending.clear()
+        pending += FilterNode(node.name, node.arguments)
       } else {
         pending += node
       }
@@ -103,8 +78,25 @@ internal class FilterGraphBuilder {
     write(reads, pending, listOf(output))
   }
 
-  // swscale pulls the planes against each other by up to half a ten-bit code on any three plane int
-  // to float RGB step, and leaves a single gray plane exact, so each plane goes to float alone.
+  private fun forked(
+    reads: List<String>,
+    pending: List<FilterNode>,
+    fork: List<FilterNode>,
+    prefix: String,
+  ): List<String> {
+    require(pending.isNotEmpty() || reads.size == 1) { "A forked node reads one pad, not $reads" }
+    val frame = "${prefix}a"
+    val copy = "${prefix}b"
+    val worked = "${prefix}c"
+    if (pending.isEmpty()) {
+      split(reads.single(), listOf(frame, copy))
+    } else {
+      write(reads, pending + FilterNode("split", "outputs" to "2"), listOf(frame, copy))
+    }
+    chain(listOf(copy), fork, worked)
+    return listOf(frame, worked)
+  }
+
   private fun planeLanes(
     reads: List<String>,
     pending: List<FilterNode>,
@@ -112,8 +104,6 @@ internal class FilterGraphBuilder {
     prefix: String,
   ): List<String> {
     require(pending.isNotEmpty() || reads.size == 1) { "A plane lanes node reads one pad, not $reads" }
-    // extractplanes only picks its formats once its input is down to one depth, and filters such as
-    // pad, crop and colorchannelmixer leave every format open, so the frame is pinned first.
     val pin = FilterNode("format", "pix_fmts" to target.pin)
     val extract = FilterNode("extractplanes", "planes" to target.extracted.joinToString("+"))
     write(reads, pending + pin + extract, target.extracted.map { "$prefix$it" })
@@ -191,10 +181,6 @@ internal class FilterGraphBuilder {
   }
 }
 
-// The planes a plane lanes node carries, in the order of the slots they fill and in the order
-// extractplanes writes them, the gray float format each lane is carried in, the sixteen-bit format
-// the frame is pinned to before it is cut, and the planar float format the merge puts them back
-// together in, slot i of it from the lane of the i-th slot plane.
 private class LaneTarget(
   val slots: List<String>,
   val extracted: List<String>,
@@ -210,12 +196,6 @@ private class LaneTarget(
     )
 }
 
-// The planes of each family in the slots they fill, as PlaneLanes orders them, the gray float format
-// each of its lanes is carried in, and the sixteen-bit planar formats a frame of the family is pinned
-// to before its planes are cut, without and with alpha. Every lane is gray float, and PlaneLanes lists
-// no sixteen-bit target, because of swscale 9.0.2: it reads a gray float plane as video range and
-// writes gray16 in full range whatever the tag, so a float lane lands up to 5375 of 65535 off on its
-// way to gray16.
 private class PlaneFamily(
   val slots: List<String>,
   val lane: String,
@@ -231,8 +211,8 @@ private val PLANE_FAMILIES =
     PlaneFamily(PlaneLanes.RGB_SLOTS, GRAY_FLOAT, "gbrp16le", "gbrap16le"),
   )
 
-// extractplanes writes its pads in this order, whatever order the planes are named in.
 private val EXTRACTED_ORDER = listOf("y", "u", "v", "r", "g", "b", "a")
 
 private const val LANE_PAD = "lane"
+private const val FORK_PAD = "fork"
 private const val FLOAT_PAD = "f"

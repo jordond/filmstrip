@@ -4,6 +4,8 @@ import androidx.media3.common.GlObjectsProvider
 import androidx.media3.common.GlTextureInfo
 import androidx.media3.common.util.SpeedProviderUtil.SpeedProviderMapper
 import androidx.media3.effect.GlShaderProgram
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.longs.shouldBeInRange
 import io.kotest.matchers.maps.shouldNotBeEmpty
@@ -13,9 +15,6 @@ import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The effect that hands a frame on again at the slots after the one it is written on.
- */
 class SlotRepeatTest {
   private val rig = Rig()
 
@@ -48,6 +47,33 @@ class SlotRepeatTest {
     program.releaseOutputFrame(FRAME)
     program.releaseOutputFrame(FRAME)
     rig.processed.shouldBeEmpty()
+    program.releaseOutputFrame(FRAME)
+
+    rig.processed shouldBe listOf(FRAME)
+  }
+
+  @Test
+  fun `a frame of a stream the preview has moved past is not given back before the flush that ends it`() {
+    val pin = SlotPin()
+    val program = programOf(mapOf(0L to listOf(33_333L)), pin = pin)
+    program.queueInputFrame(GL, FRAME, 0L)
+
+    pin.stream = 1
+    program.releaseOutputFrame(FRAME)
+    program.releaseOutputFrame(FRAME)
+
+    rig.processed.shouldBeEmpty()
+  }
+
+  @Test
+  fun `a frame of the stream after the flush is given back as usual`() {
+    val pin = SlotPin()
+    val program = programOf(mapOf(0L to listOf(33_333L)), pin = pin)
+    pin.stream = 1
+    program.flush()
+    program.queueInputFrame(GL, FRAME, 0L)
+
+    program.releaseOutputFrame(FRAME)
     program.releaseOutputFrame(FRAME)
 
     rig.processed shouldBe listOf(FRAME)
@@ -92,8 +118,6 @@ class SlotRepeatTest {
     rig.outputs shouldBe listOf(100_010L)
   }
 
-  // A seek or a redraw hands the effect a frame from the middle of the item, so its repeats cannot depend on having
-  // seen the first.
   @Test
   fun `a frame from the middle of an item after a flush takes its own repeats`() {
     val program = programOf(mapOf(0L to listOf(33_333L), 100_000L to listOf(133_333L)), startUs = 5_000_000L)
@@ -106,15 +130,13 @@ class SlotRepeatTest {
     rig.outputs shouldBe listOf(5_000_000L, 5_033_333L, 5_100_000L, 5_133_333L)
   }
 
-  // Each sample is held for longer than a float speed can land a stretch of exactly, so the pace writes the next one
-  // a step off its key, and the key still has to be found.
   @Test
   fun `a hold of seconds is matched where the pace writes its next sample`() {
-    val frames = framesOf(sourceRate = 1, rate = 30, speed = SLOW)
-    val mapper = SpeedProviderMapper(SlotPace(frames, SLOW))
+    val frames = framesOf(sourceRate = 1, rate = FrameRate.of(30), speed = SLOW)
+    val mapper = SpeedProviderMapper(SlotPace(frames, steadySpeedSteps(SLOW, 10.seconds)))
     val written = frames.shown.map { (_, position) -> mapper.getAdjustedTimeUs(position) }
     written.zip(frames.shown).any { (at, shown) -> at != shown.first } shouldBe true
-    val program = programOf(frames.repeatsUs, toleranceUs = slotRepeatToleranceUs(30))
+    val program = programOf(frames.repeatsUs, toleranceUs = slotRepeatToleranceUs(FrameRate.of(30)))
 
     written.forEach { at ->
       val before = rig.outputs.size
@@ -168,12 +190,66 @@ class SlotRepeatTest {
   }
 
   @Test
+  fun `a held slot drops a frame past it and asks for the next`() {
+    val pin =
+      SlotPin().apply {
+        atUs = 33_333L
+        dropsAhead = true
+      }
+    val program = programOf(emptyMap(), pin = pin)
+    val askedBefore = rig.asked
+
+    program.queueInputFrame(GL, FRAME, 100_000L)
+
+    rig.outputs.shouldBeEmpty()
+    rig.processed shouldBe listOf(FRAME)
+    rig.asked shouldBe askedBefore + 1
+  }
+
+  @Test
+  fun `a held slot still hands on a frame before it`() {
+    val pin =
+      SlotPin().apply {
+        atUs = 100_000L
+        dropsAhead = true
+      }
+    val program = programOf(emptyMap(), pin = pin)
+
+    program.queueInputFrame(GL, FRAME, 33_333L)
+
+    rig.outputs shouldBe listOf(33_333L)
+    rig.processed.shouldBeEmpty()
+  }
+
+  @Test
+  fun `a pinned slot without a hold hands on a frame past it`() {
+    val pin = SlotPin().apply { atUs = 33_333L }
+    val program = programOf(emptyMap(), pin = pin)
+
+    program.queueInputFrame(GL, FRAME, 100_000L)
+
+    rig.outputs shouldBe listOf(100_000L)
+  }
+
+  @Test
   fun `the end of an item is passed on`() {
     val program = programOf(mapOf(0L to listOf(33_333L)))
 
     program.signalEndOfCurrentInputStream()
 
     rig.ended shouldBe 1
+  }
+
+  @Test
+  fun `a frame released after the program is released is not given back`() {
+    val program = programOf(mapOf(0L to listOf(33_333L)))
+    program.queueInputFrame(GL, FRAME, 0L)
+
+    program.release()
+    program.releaseOutputFrame(FRAME)
+    program.releaseOutputFrame(FRAME)
+
+    rig.processed.shouldBeEmpty()
   }
 
   @Test
@@ -196,7 +272,7 @@ class SlotRepeatTest {
 
   private fun framesOf(
     sourceRate: Int,
-    rate: Int,
+    rate: FrameRate,
     speed: Double,
   ): ShownFrames {
     val length = 3.seconds
@@ -209,6 +285,7 @@ class SlotRepeatTest {
     val processed = mutableListOf<GlTextureInfo>()
     var ended = 0
     var flushed = 0
+    var asked = 0
 
     val input =
       object : GlShaderProgram.InputListener {
@@ -218,6 +295,10 @@ class SlotRepeatTest {
 
         override fun onFlush() {
           flushed++
+        }
+
+        override fun onReadyToAcceptInputFrame() {
+          asked++
         }
       }
 
@@ -237,7 +318,6 @@ class SlotRepeatTest {
   }
 
   private companion object {
-    // A sample held 10 s, past where a float speed lands a stretch exactly.
     const val SLOW = 0.1
     val GL = mockk<GlObjectsProvider>()
     val FRAME = GlTextureInfo(7, -1, -1, 640, 360)

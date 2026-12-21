@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.media.MediaBytesEntryKind
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.containerExtensionOf
 import dev.jordond.filmstrip.media.entryAt
+import dev.jordond.filmstrip.media.makeOwnerOnlyDirectory
 import dev.jordond.filmstrip.picture.fixtures.Bytes
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -18,16 +19,11 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import kotlinx.io.files.Path
 import java.io.File
+import java.io.IOException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * The cache an in-memory source is written through before the platform can open it as a file.
- *
- * The claim is that the same buffer costs one file however many times it is read, which is what
- * stops a source probed and then exported being written twice.
- */
 class AndroidScratchTest {
   private val cache = File(System.getProperty("java.io.tmpdir"), "android-scratch-test-${System.nanoTime()}")
 
@@ -49,6 +45,10 @@ class AndroidScratchTest {
         else -> null
       }
     }
+    every { makeOwnerOnlyDirectory(any()) } answers {
+      val directory = File(firstArg<Path>().toString())
+      if (!directory.mkdir()) throw IOException("Could not make $directory.")
+    }
   }
 
   @AfterTest
@@ -68,24 +68,24 @@ class AndroidScratchTest {
 
   @Test
   fun `a source names its file from its hint`() {
-    val hinted = AndroidScratch.fileFor(context, MediaSource.Bytes(PNG, FormatHint.Mov))
+    val hinted = AndroidScratch.fileFor(context, MediaSource.ofOwnedBytes(PNG, FormatHint.Mov))
 
     hinted.extension shouldBe containerExtensionOf(PNG, FormatHint.Mov)
   }
 
   @Test
   fun `an unhinted source lands under the name the shared function gives it`() {
-    val unhinted = AndroidScratch.fileFor(context, MediaSource.Bytes(PNG))
+    val unhinted = AndroidScratch.fileFor(context, MediaSource.ofOwnedBytes(PNG))
 
     unhinted.extension shouldBe containerExtensionOf(PNG)
   }
 
   @Test
   fun `a source probed and then lowered lands on one file`() {
-    val source = MediaSource.Bytes(PNG, FormatHint.Mp4)
+    val source = MediaSource.ofOwnedBytes(PNG, FormatHint.Mp4)
 
     val probed = AndroidScratch.fileFor(context, source)
-    val lowered = AndroidScratch.fileFor(context, MediaSource.Bytes(PNG.copyOf(), FormatHint.Mp4))
+    val lowered = AndroidScratch.fileFor(context, MediaSource.ofOwnedBytes(PNG.copyOf(), FormatHint.Mp4))
 
     lowered shouldBe probed
   }
@@ -129,7 +129,6 @@ class AndroidScratchTest {
   private companion object {
     const val STUBBED_PROCESS_ID = 4242
 
-    // android.system.Os is a stub on the host, so the lstat is answered from java.io here.
     const val PLATFORM_FILE = "dev.jordond.filmstrip.media.MediaBytesPlatform_androidKt"
 
     val PNG = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02)

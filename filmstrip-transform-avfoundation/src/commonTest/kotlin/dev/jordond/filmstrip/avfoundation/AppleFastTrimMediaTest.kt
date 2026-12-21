@@ -21,6 +21,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.internal.chainedProber
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
@@ -58,15 +59,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The snapped trim, which lets the cut move back to a sync sample so the export can stream-copy.
- *
- * The trim used here starts inside the clip and between two sync samples, so an implementation that
- * moved the cut to zero, left it where it was asked, or clamped it to the clip's ends would all read
- * differently here.
- *
- * A case fails when `FILMSTRIP_FIXTURES` is unset or names a directory missing its clip.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleFastTrimMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -109,9 +101,6 @@ class AppleFastTrimMediaTest {
       }
     }
 
-  // The cut moves back to the nearest sync sample, not merely to some earlier one, so nothing
-  // between where it landed and where it was asked for can be one either. Probed in the middle of
-  // that gap, which an implementation snapping to the wrong side of it would answer differently.
   @Test
   fun `moves the cut no further back than it has to`() =
     runTest(timeout = TIMEOUT) {
@@ -125,7 +114,6 @@ class AppleFastTrimMediaTest {
       track.syncSampleAtOrBefore(opening + (TRIM_START - opening) / 2) shouldBe opening
     }
 
-  // The cut has to land on a sample a decoder can open on, not merely on an earlier one.
   @Test
   fun `opens on a sample that is itself a sync sample`() =
     runTest(timeout = TIMEOUT) {
@@ -140,9 +128,6 @@ class AppleFastTrimMediaTest {
       opening shouldBe track.syncSampleAtOrBefore(opening)
     }
 
-  // The seam the planner reads through. It settles the opening once and every backend lays what it
-  // resolved, so the driver answering anything but the track would move the cut on this backend
-  // alone.
   @Test
   fun `answers the planner what the track itself answers`() =
     runTest(timeout = TIMEOUT) {
@@ -151,13 +136,12 @@ class AppleFastTrimMediaTest {
 
       val throughDriver =
         withContext(Dispatchers.Default) {
-          driver().syncSampleAtOrBefore(MediaSource.of(long), TRIM_START)
+          driver().syncSampleAtOrBefore(MediaSource.ofPath(long), TRIM_START)
         }.shouldBeInstanceOf<OpeningRead.At>().opening
 
       throughDriver shouldBe track.syncSampleAtOrBefore(TRIM_START)
     }
 
-  // The walk from the trim back to the sync sample before it steps over more frames than this cap.
   @Test
   fun `refuses the plan when the sync sample read fails`() =
     runTest(timeout = TIMEOUT) {
@@ -170,12 +154,10 @@ class AppleFastTrimMediaTest {
           .shouldBeInstanceOf<ResolveResult.Refused>()
 
       val error = refused.error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
-      error.source shouldBe MediaSource.of(fixture(LONG)).describe()
+      error.source shouldBe MediaSource.ofPath(fixture(LONG)).describe()
       error.message shouldBe pastCap(1)
     }
 
-  // The window ends inside a reorder group, so the copy writes references past the grid that the preview leaves out.
-  // The preview lays a cut for each run of the frames on the grid, ending where the clip does.
   @Test
   fun `lays a cut for each run of the copy's video on the grid`() =
     runTest(timeout = TIMEOUT) {
@@ -193,7 +175,6 @@ class AppleFastTrimMediaTest {
 
       withClue("the cuts ${cuts.map { it.start to it.end }} against the runs") {
         cuts.size shouldBe runs.size
-        // The composition holds each end on a whole tick of its own timescale.
         cuts.zip(runs).forEach { (cut, run) ->
           ((cut.start - run.start).absoluteValue <= MEDIA_TICK).shouldBeTrue()
           ((cut.end - run.end.shouldNotBeNull()).absoluteValue <= MEDIA_TICK).shouldBeTrue()
@@ -215,15 +196,13 @@ class AppleFastTrimMediaTest {
       audio.start shouldBe video?.start
     }
 
-  // The control. A trim the planner could not route to a copy re-encodes, and a re-encode has no
-  // reason to open anywhere but where the caller asked.
   @Test
   fun `cuts exactly where asked when an effect makes it re-encode`() =
     runTest(timeout = TIMEOUT) {
       val long = fixture(LONG)
       val graded =
         compositionOf {
-          clip(MediaSource.of(long)) {
+          clip(MediaSource.ofPath(long)) {
             trim(TRIM_START, TRIM_END)
             snapWithin(SNAP_WITHIN)
           }
@@ -237,13 +216,11 @@ class AppleFastTrimMediaTest {
       cut?.end shouldBe TRIM_END
     }
 
-  // The other control, and the default. A clip that never said the cut may move keeps it, and the
-  // trim is then the term that costs the copy.
   @Test
   fun `leaves the cut where it was asked when nothing lets it move`() =
     runTest(timeout = TIMEOUT) {
       val long = fixture(LONG)
-      val asked = compositionOf { clip(MediaSource.of(long)) { trim(TRIM_START, TRIM_END) } }
+      val asked = compositionOf { clip(MediaSource.ofPath(long)) { trim(TRIM_START, TRIM_END) } }
 
       val plan = plan(asked)
       plan.path shouldBe ExportPath.Transcode
@@ -264,8 +241,6 @@ class AppleFastTrimMediaTest {
         ?.start shouldBe TRIM_START
     }
 
-  // The claims above are about the graph. This one is about the file, which is the only place a cut
-  // that snapped in the composition and not in the output would show.
   @Test
   fun `writes a file that runs from where the copy opened`() =
     runTest(timeout = TIMEOUT) {
@@ -279,18 +254,16 @@ class AppleFastTrimMediaTest {
       val written =
         withContext(Dispatchers.Default) {
           filmstrip
-            .export(snapping(long), ExportSpec(), MediaSink.of(output))
+            .export(snapping(long), ExportSpec(), MediaSink.ofPath(output))
             .toList()
             .last()
         }
 
-      // The copy keeps the shared prefix of the source's packets from the opening, so the file runs to the end of the
-      // last frame that prefix presents, which takes in any reference presented past the window.
       val resolved = trimmed()
       val packets = readerPacketsOf(sourceTrack(long, AVMediaTypeVideo))
       val opens = packets.indexOfFirst { it.key && it.pts == opening }
       val kept = packets.drop(opens).take(resolved.copyPrefixOf(packets).shouldBeInstanceOf<CopyPrefix.Packets>().count)
-      val runs = kept.maxOf { it.pts } + 1.seconds / resolved.output.frameRate - opening
+      val runs = kept.maxOf { it.pts } + resolved.output.frameRate.period - opening
 
       val success = written.shouldBeInstanceOf<ExportStatus.Success>()
       val length = success.info.duration
@@ -300,8 +273,6 @@ class AppleFastTrimMediaTest {
       NSFileManager.defaultManager.removeItemAtPath(output, error = null)
     }
 
-  // A window of a frame or two leaves a track with too few samples to time its last one from the one before, so the
-  // file's length is read against the frames the shared prefix keeps.
   @Test
   fun `a copy of a frame or two runs to the end of its last frame`() =
     runTest(timeout = TIMEOUT) {
@@ -309,18 +280,18 @@ class AppleFastTrimMediaTest {
       val packets = readerPacketsOf(sourceTrack(long, AVMediaTypeVideo))
 
       SHORT_ENDS.forEach { end ->
-        val composition = compositionOf { clip(MediaSource.of(long)) { trim(Duration.ZERO, end) } }
+        val composition = compositionOf { clip(MediaSource.ofPath(long)) { trim(Duration.ZERO, end) } }
         withClue("an untouched window from the source's start is meant to copy") {
           plan(composition).path shouldBe ExportPath.Copy
         }
         val resolved = resolved(composition)
         val kept = packets.take(resolved.copyPrefixOf(packets).shouldBeInstanceOf<CopyPrefix.Packets>().count)
-        val runs = kept.maxOf { it.pts } + 1.seconds / resolved.output.frameRate
+        val runs = kept.maxOf { it.pts } + resolved.output.frameRate.period
         val output = TestScratch.directory + "filmstrip-apple-short-copy.mp4"
 
         val written =
           withContext(Dispatchers.Default) {
-            filmstrip.export(composition, ExportSpec(), MediaSink.of(output)).toList().last()
+            filmstrip.export(composition, ExportSpec(), MediaSink.ofPath(output)).toList().last()
           }
 
         val length = written.shouldBeInstanceOf<ExportStatus.Success>().info.duration
@@ -331,13 +302,9 @@ class AppleFastTrimMediaTest {
       }
     }
 
-  /**
-   * The trimmed edit every copy claim reads, which lets the cut move far enough back to reach the
-   * fixture's sync samples.
-   */
   private fun snapping(source: String): Composition =
     compositionOf {
-      clip(MediaSource.of(source)) {
+      clip(MediaSource.ofPath(source)) {
         trim(TRIM_START, TRIM_END)
         snapWithin(SNAP_WITHIN)
       }
@@ -345,10 +312,6 @@ class AppleFastTrimMediaTest {
 
   private suspend fun trimmed(): ResolvedComposition = resolved(snapping(fixture(LONG)))
 
-  /**
-   * The graph an export of [composition] runs, negotiated through the engine the export itself goes
-   * through.
-   */
   private suspend fun resolved(composition: Composition): ResolvedComposition =
     withContext(Dispatchers.Default) {
       when (val result = engine().resolve(composition, ExportSpec())) {
@@ -395,26 +358,17 @@ class AppleFastTrimMediaTest {
 
     val TIMEOUT = 2.seconds * 60
 
-    // Inside the twelve second fixture and between two of its sync samples, which sit a second
-    // apart, so the snap has somewhere to move to and the clip has room either side of it.
     val TRIM_START = 3_500.milliseconds
     val TRIM_END = 7.seconds
 
-    // How far the cut may move. The fixture's sync samples sit a second apart, so this reaches the
-    // one before TRIM_START.
     val SNAP_WITHIN = 2.seconds
 
-    // A frame of the fixture, which is what the written duration can honestly differ by.
     val FRAME = 34.milliseconds
 
-    // From under one audio access unit to two slots, the second of which decodes behind references past the grid.
     val SHORT_ENDS = listOf(21.milliseconds, 22.milliseconds, 40.milliseconds, 67.milliseconds)
   }
 }
 
-/**
- * Where the first segment of this asset's [mediaType] track was cut from the source.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun AVAsset.firstCut(mediaType: String?): SourceCut? {
   val track = tracksWithMediaType(mediaType).firstOrNull() as? AVAssetTrack ?: return null
@@ -425,8 +379,6 @@ private fun AVAsset.firstCut(mediaType: String?): SourceCut? {
   }
 }
 
-// The source each segment reads, with a segment that carries on where the last one ended joined to it, since a held
-// frame is its own segment.
 @OptIn(ExperimentalForeignApi::class)
 private fun AVAsset.joinedCuts(mediaType: String?): List<SourceCut> {
   val track = tracksWithMediaType(mediaType).firstOrNull() as? AVAssetTrack ?: return emptyList()

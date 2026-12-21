@@ -16,13 +16,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The numbers every backend lowers, checked against pixels worked out by hand.
- *
- * The test pixel is deliberately unequal across channels. A diagonal matrix reads the same whichever
- * way its rows and columns are laid out, so a grey pixel or a per-channel scale proves nothing about
- * the orientation of a mixing matrix.
- */
 class ColorMatrixTest {
   @Test
   fun theIdentityLeavesAPixelAlone() {
@@ -86,7 +79,6 @@ class ColorMatrixTest {
     assertPixel(HueRotate(137f).matrix.transform(GREY, GREY, GREY), GREY, GREY, GREY)
     assertPixel(HueRotate(360f).matrix.transform(RED, GREEN, BLUE), RED, GREEN, BLUE)
 
-    // A third of a turn carries red round to green, which is the sign of the rotation.
     val turned = HueRotate(120f).matrix.transform(1f, 0f, 0f)
     withClue("red turned to ${turned.toList()}") { (turned[1] > turned[0] && turned[1] > turned[2]) shouldBe true }
   }
@@ -97,9 +89,6 @@ class ColorMatrixTest {
     assertPixel(RgbAdjustment(-1f, 1f, 1f).matrix.transform(RED, GREEN, BLUE), 0f, GREEN, BLUE)
   }
 
-  // Nothing leaves the range at this gain, so applying the two in turn and applying their product
-  // agree. Where a channel does leave it the two differ, and the product is the answer every backend
-  // is held to.
   @Test
   fun composingMatchesApplyingOneAfterTheOther() {
     val first = Contrast(1.2f).matrix
@@ -109,7 +98,6 @@ class ColorMatrixTest {
     val composed = first.then(second).transform(RED, GREEN, BLUE)
 
     assertPixel(composed, stepped[0], stepped[1], stepped[2])
-    // Saturation keeps grey where it is, so it commutes with a contrast. A sepia tone does not.
     Sepia().matrix.then(first) shouldNotBe first.then(Sepia().matrix)
   }
 
@@ -176,8 +164,6 @@ class ColorMatrixTest {
     }
   }
 
-  // Each factor is valid on its own, and the product of the run leaves what a float holds. The fold holds every entry
-  // at the largest float rather than letting it become an infinity, and a NaN from an infinity less an infinity.
   @Test
   fun aLongRunOfLargeFactorsFoldsToAFiniteMatrix() {
     val run = List(LONG_RUN) { Contrast(LARGE_FACTOR) }
@@ -196,9 +182,6 @@ class ColorMatrixTest {
     colorMatrixOfColumnMajor4x4OrNull(columns.copyOf().also { it[5] = Float.NaN }).shouldBeNull()
   }
 
-  // A whole turn is the identity, and the trig table it comes out of leaves cross terms around 1e-16
-  // rather than zero. A backend reading those as a mix lowers a no-op through a lookup table that
-  // moves code values.
   @Test
   fun aWholeTurnOfHueIsTheIdentity() {
     val matrix = checkNotNull(colorMatrixOf(HueRotate(360f)))
@@ -207,8 +190,6 @@ class ColorMatrixTest {
     withClue("$matrix reads as something other than the identity") { matrix.isIdentity shouldBe true }
   }
 
-  // Which lowering a color effect takes is the matrix's shape, not the type that wrote it, so a
-  // folded run that comes to a plain scale is as cheap as the brightness that spells the same thing.
   @Test
   fun aUniformScaleIsRecognisedWhateverWroteIt() {
     checkNotNull(colorMatrixOf(Brightness(0.5f))).uniformScale shouldBe 0.5f
@@ -218,8 +199,6 @@ class ColorMatrixTest {
     checkNotNull(colorMatrixOf(Sepia())).uniformScale shouldBe null
   }
 
-  // A pass this side did not write is free to spell a uniform of that name any way it likes, and a
-  // backend folding a foreign chain reads it back rather than failing the plan.
   @Test
   fun anArrayThatIsNotAMat4ReadsBackAsNothing() {
     colorMatrixOfColumnMajor4x4OrNull(floatArrayOf(1f, 0f, 0f)) shouldBe null
@@ -236,8 +215,6 @@ class ColorMatrixTest {
     ) shouldBe null
   }
 
-  // What a backend reads back out of a uniform is the matrix that wrote it, cross terms and bias
-  // included, so a pass folded on the far side composes through the same product as the planner.
   @Test
   fun theColumnMajorFormReadsBackToTheSameMatrix() {
     val matrix = checkNotNull(colorMatrixOf(Sepia(0.7f))).then(checkNotNull(colorMatrixOf(Contrast(1.3f))))
@@ -247,8 +224,6 @@ class ColorMatrixTest {
     readBack.entries shouldBe matrix.entries.map { it.stored() }
   }
 
-  // The middle of the range, worked out by hand: 100 nits is a signal of 0.7249, a contrast of 1.5
-  // moves that to 0.8372, and 0.8372 back to light is 137.3 nits.
   @Test
   fun onAGradeContrastRunsOnTheSignalAndPivotsOnMidGreyLight() {
     val pivot = nitsFromSdrSignal(0.5f)
@@ -270,8 +245,6 @@ class ColorMatrixTest {
     pixel[2] shouldBe (106.39f plusOrMinus NITS_TOLERANCE)
   }
 
-  // Without a bias the choice of white cancels, so a saturation or a hue rotation reads the same
-  // however bright the picture is, and only a contrast or an inversion is anchored to 203 nits.
   @Test
   fun onAGradeABiasFreeMatrixIsWhiteIndependent() {
     val matrix = Saturation(0.5f).matrix.then(HueRotate(40f).matrix)
@@ -310,8 +283,6 @@ class ColorMatrixTest {
     withClue("blue of ${pixel.toList()}") { pixel[2] shouldBe (blue plusOrMinus TOLERANCE) }
   }
 
-  // A Float on js is a double until it lands in a FloatArray, which holds 32 bits there as it does
-  // everywhere else. An entry read back out of a uniform is compared at the width the uniform holds.
   private fun Float.stored(): Float = floatArrayOf(this)[0]
 
   private val ColorMatrix.entries: List<Float>

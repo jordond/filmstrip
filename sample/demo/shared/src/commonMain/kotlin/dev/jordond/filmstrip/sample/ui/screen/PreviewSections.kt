@@ -7,17 +7,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.filekit.compose.rememberShareLauncher
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.ui.ChipGroup
 import dev.jordond.filmstrip.sample.ui.Key
 import dev.jordond.filmstrip.sample.ui.KeyStyle
 import dev.jordond.filmstrip.still.StillFormat
 
-/**
- * The two things the editor does with the preview apart from playing it: capping how tall it renders, and saving the
- * frame under the playhead as a picture.
- */
 @Composable
 internal fun PreviewSections(state: SampleAppState) {
   ToolSection("Preview quality") {
@@ -37,7 +32,7 @@ internal fun PreviewSections(state: SampleAppState) {
     val frames = state.frames
     val sharer = rememberShareLauncher()
     ChipGroup(
-      options = StillFormat.entries.map { it.name.uppercase() to it },
+      options = StillFormat.entries.map { it.toString().uppercase() to it },
       selected = frames.format,
       onSelect = { frames.format = it },
     )
@@ -49,13 +44,13 @@ internal fun PreviewSections(state: SampleAppState) {
         style = KeyStyle.Secondary,
       )
       val saved = frames.saved
-      if (sharer != null && saved != null && saved.output !is MediaSink.Temporary) {
+      if (sharer != null && saved != null && saved.output.isShareable()) {
         Key(label = "SHARE", onClick = { sharer.launch(saved.output) })
       }
     }
     frames.saved?.let { saved ->
       Text(
-        "Saved ${saved.size.width} x ${saved.size.height} ${saved.format.name.uppercase()}",
+        "Saved ${saved.size.width} x ${saved.size.height} ${saved.format.toString().uppercase()}",
         style = MaterialTheme.typography.bodySmall,
       )
     }

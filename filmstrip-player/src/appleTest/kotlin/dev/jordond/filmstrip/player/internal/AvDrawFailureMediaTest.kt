@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player.internal
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
@@ -45,7 +46,7 @@ class AvDrawFailureMediaTest {
 
       draw.watch(chain)
       chain.onChainFailure.shouldNotBeNull().invoke(
-        FilmstripError.InvalidComposition(WHY),
+        FilmstripError.InvalidComposition(CompositionProblem.NoTracks, WHY, null, null),
       )
       awaitContract("the failure to be held") { draw.error != null }
 

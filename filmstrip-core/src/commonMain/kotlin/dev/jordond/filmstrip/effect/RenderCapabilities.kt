@@ -28,11 +28,6 @@ public class RenderCapabilities
     public val maxTextureSize: Int,
     public val features: Set<RenderFeature>,
   ) {
-    /**
-     * Checks for one capability.
-     *
-     * @return true when [feature] is available here.
-     */
     public fun has(feature: RenderFeature): Boolean = feature in features
 
     override fun toString(): String = "RenderCapabilities(api=$api, maxTextureSize=$maxTextureSize, features=$features)"
@@ -41,9 +36,8 @@ public class RenderCapabilities
 /**
  * Which rendering API is behind the effect pipeline.
  *
- * This enum is open: filmstrip gains rendering APIs, so entries arrive in minor versions. Every
- * resolver gates on the one it was written for and declines the rest, which is what keeps a new
- * entry from silently routing effects into a resolver that cannot render them.
+ * Every resolver gates on the one it was written for and declines the rest, which is what keeps a new
+ * member from silently routing effects into a resolver that cannot render them.
  */
 public enum class RenderApi {
   /**
@@ -108,4 +102,10 @@ public enum class RenderFeature {
    * Text can be rasterized into a frame.
    */
   TextRendering,
+
+  /**
+   * A moving clip can be blurred along its own motion, the way the tape looks smear moving footage. Without it the
+   * clip stays sharp and the export reports each look that asked as approximated.
+   */
+  MotionBlur,
 }

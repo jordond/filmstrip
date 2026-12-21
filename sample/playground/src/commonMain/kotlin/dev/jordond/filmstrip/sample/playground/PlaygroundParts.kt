@@ -47,7 +47,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.VideoSurface
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.geometry.Anchor
@@ -60,10 +60,6 @@ import dev.jordond.filmstrip.sample.ui.focusRing
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Duration
 
-/**
- * The line above a playground's picture: PREVIEW or ORIGINAL with its LED, then [middle] in amber and [output] in
- * coral.
- */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun StatusLine(
@@ -89,23 +85,28 @@ internal fun StatusLine(
   }
 }
 
-/**
- * A 16:9 picture that fetches [clip], then plays [edit] of it muted on a loop with a PLAY / PAUSE key. A failed fetch
- * says why and offers RETRY.
- */
 @Composable
 internal fun Picture(
   filmstrip: Filmstrip,
   clip: SamplePreset,
   edit: (MediaSource) -> Composition,
 ) {
+  Picture(filmstrip, listOf(clip)) { edit(it.single()) }
+}
+
+@Composable
+internal fun Picture(
+  filmstrip: Filmstrip,
+  clips: List<SamplePreset>,
+  edit: (List<MediaSource>) -> Composition,
+) {
   var attempt by remember { mutableIntStateOf(0) }
-  var source by remember { mutableStateOf<MediaSource?>(null) }
+  var sources by remember { mutableStateOf<List<MediaSource>?>(null) }
   var failure by remember { mutableStateOf<String?>(null) }
-  LaunchedEffect(clip, attempt) {
+  LaunchedEffect(clips, attempt) {
     failure = null
     try {
-      source = loadPreset(clip)
+      sources = clips.map { loadPreset(it) }
     } catch (cancelled: CancellationException) {
       throw cancelled
     } catch (error: Throwable) {
@@ -122,10 +123,10 @@ internal fun Picture(
         .border(1.dp, Tokens.line),
     contentAlignment = Alignment.Center,
   ) {
-    val loaded = source
+    val loaded = sources
     when {
       loaded != null -> {
-        Playing(filmstrip, clip, edit(loaded))
+        Playing(filmstrip, edit(loaded))
       }
       failure != null -> {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -134,7 +135,11 @@ internal fun Picture(
         }
       }
       else -> {
-        Text("LOADING ${clip.file}", style = MaterialTheme.typography.labelMedium, color = Tokens.muted)
+        Text(
+          "LOADING ${clips.joinToString(" · ") { it.file }}",
+          style = MaterialTheme.typography.labelMedium,
+          color = Tokens.muted,
+        )
       }
     }
   }
@@ -143,14 +148,13 @@ internal fun Picture(
 @Composable
 private fun Playing(
   filmstrip: Filmstrip,
-  clip: SamplePreset,
   composition: Composition,
 ) {
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   val state by player.state.collectAsState()
   LaunchedEffect(player) {
     player.setVolume(0f)
-    player.setLoopRange(TimeRange.of(Duration.ZERO, clip.duration))
+    player.setLoopRange(TimeRange.from(Duration.ZERO))
     player.play()
   }
   Box(Modifier.fillMaxSize()) {
@@ -163,9 +167,6 @@ private fun Playing(
   }
 }
 
-/**
- * The Kotlin listing under a playground, values in coral, with a COPY key that hands [copy] the plain text.
- */
 @Composable
 internal fun CodePanel(
   lines: List<List<CodePart>>,
@@ -209,9 +210,6 @@ internal fun CodePanel(
   }
 }
 
-/**
- * Lays the blocks added in [content] out in [columns] equal columns, row by row.
- */
 @Composable
 internal fun Groups(
   columns: Int,
@@ -322,9 +320,6 @@ internal fun Led(colour: Color) {
   Box(Modifier.size(8.dp).background(colour, CircleShape))
 }
 
-/**
- * One of the nine named anchors, for a crop to keep or an overlay to sit at.
- */
 internal enum class NamedAnchor(
   val anchor: Anchor,
 ) {

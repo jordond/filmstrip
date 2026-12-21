@@ -8,8 +8,6 @@ import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 
-// The readback contract is tightly packed RGBA_8888 with no row padding, which is exactly what
-// Skia's RGBA_8888 raster wants, so this is one copy and no reformatting.
 internal actual fun ReadbackFrame.toImageBitmap(): ImageBitmap? {
   if (size.width <= 0 || size.height <= 0) return null
   val info = ImageInfo(size.width, size.height, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)

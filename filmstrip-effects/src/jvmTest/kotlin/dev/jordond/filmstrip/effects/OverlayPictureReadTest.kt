@@ -19,10 +19,6 @@ import java.awt.image.BufferedImage
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the filter graph catalogue reads an overlay picture, through the JDK and through a backend's
- * [dev.jordond.filmstrip.effects.overlay.OverlayPictureDecoder].
- */
 class OverlayPictureReadTest {
   @Test
   fun `an untagged PNG reaches an SDR graph as the bytes it was given`() {
@@ -31,16 +27,16 @@ class OverlayPictureReadTest {
     auxImage(spec, null) shouldBeSameInstanceAs spec.image
   }
 
-  // The linear profile shares sRGB's primaries and drops its curve, so every mid tone moves when the profile is
-  // honoured and stays put when it is not.
   @Test
   fun `a tagged PNG reaches an SDR graph as an untagged PNG of the codes its profile gives`() {
     val png = tagged(pngOf(rgbOf(TEXELS)), LINEAR)
     val expected = pictureSrgbCodes(pictureColor(png), TEXELS)
 
     val drawn = auxImage(overlayOf(png), null).shouldBeInstanceOf<ImageSource.Bytes>()
-    withClue("the PNG handed to the graph still describes its color") { pictureColor(drawn.bytes).shouldBeNull() }
-    argbOf(drawn.bytes) shouldBe expected
+    withClue(
+      "the PNG handed to the graph still describes its color",
+    ) { pictureColor(drawn.toByteArray()).shouldBeNull() }
+    argbOf(drawn.toByteArray()) shouldBe expected
     withClue("the linear profile moves no texel, so this cannot tell a tagged read from an untagged one") {
       TEXELS.indices.any { channelGap(TEXELS[it], expected[it]) > MID_TONE_MOVE } shouldBe true
     }
@@ -59,13 +55,12 @@ class OverlayPictureReadTest {
     }
   }
 
-  // A JPEG XL keeps its color inside its codestream, so the decoder is the only one that can say what it carries.
   @Test
   fun `a JPEG XL is drawn on an SDR graph from the color its decode carries`() {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(TEXELS), LINEAR_COLOR))
 
     val drawn = auxImage(overlayOf(JPEG_XL), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
-    argbOf(drawn.bytes) shouldBe pictureSrgbCodes(LINEAR_COLOR, TEXELS)
+    argbOf(drawn.toByteArray()) shouldBe pictureSrgbCodes(LINEAR_COLOR, TEXELS)
   }
 
   @Test
@@ -90,8 +85,6 @@ class OverlayPictureReadTest {
     }
   }
 
-  // The decode is the toolchain's own, turned the way it turns the picture on an SDR grade, so it wins over the JDK's
-  // read of the same bytes, and its color description over the decode's when the container carries one.
   @Test
   fun `every picture on an HDR grade is decoded by the decoder even when the JDK reads it`() {
     val turned = rgbOf(DECODED_TEXELS)
@@ -119,7 +112,7 @@ class OverlayPictureReadTest {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(DECODED_TEXELS), null))
 
     val drawn = auxImage(overlayOf(png), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
-    argbOf(drawn.bytes) shouldBe pictureSrgbCodes(pictureColor(png), DECODED_TEXELS)
+    argbOf(drawn.toByteArray()) shouldBe pictureSrgbCodes(pictureColor(png), DECODED_TEXELS)
   }
 
   @Test
@@ -224,7 +217,6 @@ class OverlayPictureReadTest {
     withClue(refused.message) { ("without a picture decoder" in refused.message) shouldBe true }
   }
 
-  // The graph places an overlay by its shown size, and the JDK reads no JPEG XL header.
   @Test
   fun `a JPEG XL is refused on an SDR grade without a decoder to read it`() {
     val refused =
@@ -259,17 +251,12 @@ class OverlayPictureReadTest {
     val SQUARE = Size(64, 64)
     val ROW = Size(TEXELS.size, 1)
 
-    // Texels a decoder hands back in place of the JDK's, each a mid tone the linear profile moves, and fewer of them
-    // than the JDK reads, the way a turned picture's row differs from its unturned one.
     val DECODED_TEXELS = intArrayOf(0xFF808040.toInt(), 0xFF4080C0.toInt(), 0xFFC06020.toInt())
 
-    // Where the ICC header counts the tags that follow it.
     const val TAG_COUNT = 128
 
-    // A JPEG XL codestream's signature and nothing after it, which no reader here decodes.
     val JPEG_XL = byteArrayOf(0xFF.toByte(), 0x0A, 0, 0)
 
-    // A WebP header carrying the linear profile and no picture, which neither reader here decodes.
     val TAGGED_WEBP: ByteArray = taggedWebpHeader(LINEAR)
   }
 }

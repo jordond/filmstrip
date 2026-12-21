@@ -25,11 +25,6 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The two facts a desktop bug report is asked for that no return value carries.
- *
- * Skipped rather than failed when there is no ffmpeg, on the same terms as the export test.
- */
 class FfmpegDiagnosticsMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -44,7 +39,7 @@ class FfmpegDiagnosticsMediaTest {
   @Test
   fun `names itself so a report can say which backend ran`() {
     val backend =
-      filmstrip.components.backends
+      filmstrip.backends
         .firstOrNull { it.name == "ffmpeg" }
         .shouldNotBeNull()
     backend.artifact shouldBe "dev.jordond.filmstrip:filmstrip-transform-ffmpeg"
@@ -80,10 +75,10 @@ class FfmpegDiagnosticsMediaTest {
       if (!landscape.isFile) return@runTest
 
       val output = File.createTempFile("filmstrip-diagnostics", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(landscape.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(landscape.absolutePath)) }
 
       filmstrip
-        .export(composition, ExportSpec(heightPx = 240), MediaSink.of(output.absolutePath))
+        .export(composition, ExportSpec(heightPx = 240), MediaSink.ofPath(output.absolutePath))
         .toList()
 
       val command =
@@ -99,8 +94,6 @@ class FfmpegDiagnosticsMediaTest {
       output.delete()
     }
 
-  // A host that installs ffmpeg after the first attempt recovers on the next call, and the toolchain
-  // that turned up is announced the same way a found one is.
   @Test
   fun `looks for a missing toolchain again and announces it once it turns up`() =
     runTest(timeout = TIMEOUT) {

@@ -12,8 +12,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-// The JDK's own color management, LCMS, is the independent reference here. Each profile goes through it to D50 XYZ,
-// then through the same Bradford adaptation and BT.2020 matrix pictureLight uses, and the two must agree.
 class PictureLightJvmTest {
   @Test
   fun `the reference reads D50 white as D50`() {
@@ -65,7 +63,6 @@ class PictureLightJvmTest {
       inputs.indices.forEach { index ->
         val expected = linear(PCS_TO_BT709, reference[index])
         for (row in 0 until 3) {
-          // The JDK's light is known to within the tolerance, so any code that range rounds to is right.
           val lowest = srgbCode(expected[row] - TOLERANCE)
           val highest = srgbCode(expected[row] + TOLERANCE)
           val code = codes[index] shr (16 - row * 8) and 0xFF
@@ -118,7 +115,6 @@ class PictureLightJvmTest {
     const val GRID = 17
     const val TOLERANCE = 1e-3
 
-    // A sixteen-bit XYZ sample is u1Fixed15, so one is 32768.
     const val XYZ_STEPS_PER_ONE = 32768.0
 
     val PROFILES =

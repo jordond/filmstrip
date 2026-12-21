@@ -44,15 +44,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.compose.ui.CropColors
-import dev.jordond.filmstrip.compose.ui.CropOverlayDefaults
+import dev.jordond.filmstrip.compose.overlay.ComposedOverlayState
+import dev.jordond.filmstrip.compose.ui.CropBox
+import dev.jordond.filmstrip.compose.ui.CropBoxColors
+import dev.jordond.filmstrip.compose.ui.CropBoxDefaults
+import dev.jordond.filmstrip.compose.ui.CropConstraint
+import dev.jordond.filmstrip.compose.ui.OverlayHandle
 import dev.jordond.filmstrip.compose.ui.OverlayHandleColors
 import dev.jordond.filmstrip.compose.ui.OverlayHandleDefaults
 import dev.jordond.filmstrip.compose.ui.VideoStage
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.CropOverlay
-import dev.jordond.filmstrip.compose.ui.component.OverlayHandle
-import dev.jordond.filmstrip.compose.ui.interaction.CropConstraint
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayPlacement
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
@@ -86,23 +87,10 @@ import androidx.compose.ui.text.TextStyle as ComposeTextStyle
 import androidx.compose.ui.text.font.FontWeight as ComposeFontWeight
 import dev.jordond.filmstrip.geometry.Size as FrameSize
 
-/**
- * The editor's viewport.
- *
- * It plays the edit through the player `preview` hands back, letterboxed to the output aspect rather than the
- * source's, which is what a surface has to do once a crop is attached. Before a player is open, and where none could
- * be built, it falls back to a schematic of the same edit so the rest of the editor stays usable.
- *
- * The picture sits on a dark floor with its corners square and nothing over it except the edit and the crop and
- * overlay handles. Status and timecode print above it, frame size and any note print below it, and viewfinder
- * brackets stand off its corners.
- *
- * The player itself is started and stopped above this, so folding or unfolding a host that swaps this out for a
- * differently laid out copy of itself never tears the player down.
- */
 @Composable
 public fun PreviewStage(
   state: SampleAppState,
+  overlays: ComposedOverlayState,
   modifier: Modifier = Modifier,
 ) {
   val edit = state.edit
@@ -132,13 +120,16 @@ public fun PreviewStage(
             .padding(BracketReach)
             .viewfinderBrackets()
             .background(Color.Black),
+        overlays = overlays,
         fallback = { StageSchematic(state, Modifier.fillMaxSize()) },
       ) {
         val panEnd = state.panEnd
+        val storiesOpen = state.activeTool == EditorTool.Stories
+        StoryElements(state, interactive = storiesOpen && panEnd == null && !state.croppingRect)
         if (panEnd != null) {
           PanOverlay(state, panEnd)
         } else if (state.croppingRect) {
-          CropOverlay(
+          CropBox(
             rect = edit.cropRect,
             onRectChange = { rect ->
               edit.setCropRect(rect)
@@ -147,16 +138,11 @@ public fun PreviewStage(
             constraint =
               edit.cropLockAspect
                 ?.let { CropConstraint.lockedTo(it, aspect) }
-                ?: CropOverlayDefaults.Constraint,
+                ?: CropBoxDefaults.Constraint,
             colors = sampleCropColors(),
           )
-        } else {
-          // Both tools drag against the whole stage, so the crop rectangle and the overlay handles
-          // take turns rather than sharing a frame's worth of gestures. Story elements are drawn live
-          // here and only baked for an export.
-          val storiesOpen = state.activeTool == EditorTool.Stories
-          StoryElements(state, interactive = storiesOpen)
-          if (!storiesOpen) OverlayHandles(state)
+        } else if (!storiesOpen) {
+          OverlayHandles(state)
         }
       }
     }
@@ -164,10 +150,6 @@ public fun PreviewStage(
   }
 }
 
-/**
- * The line of machine text above the picture, the status on the left, the tool's step in the middle and the timecode
- * on the right.
- */
 @Composable
 private fun OsdStatus(
   state: SampleAppState,
@@ -208,9 +190,6 @@ private fun OsdStatus(
   }
 }
 
-/**
- * What the selected tool is doing, printed like a deck's step. A phone keeps it short so the status and timecode fit.
- */
 private fun SampleAppState.stepLabel(compact: Boolean): String {
   val edit = edit
   return when (activeTool) {
@@ -263,9 +242,6 @@ private fun SampleAppState.stepLabel(compact: Boolean): String {
   }
 }
 
-/**
- * The frame size and any note about a stopped preview, on the floor under the picture rather than over it.
- */
 @Composable
 private fun StageFloorNotes(state: SampleAppState) {
   val frame = state.compositionFrameLabel()
@@ -292,9 +268,6 @@ private fun StageFloorNotes(state: SampleAppState) {
   }
 }
 
-/**
- * Draws the camera corners and a thin outline outside the element, leaving the element itself untouched.
- */
 private fun Modifier.viewfinderBrackets(): Modifier =
   drawBehind {
     val reach = BracketReach.toPx()
@@ -335,13 +308,6 @@ private fun Modifier.viewfinderBrackets(): Modifier =
     corner(right, bottom, -1f, -1f)
   }
 
-/**
- * The placement handles for the composited overlays, drawn over whatever the stage is showing.
- *
- * A live preview has the text and the watermark burnt in by the effect chain already, so the handle
- * sits on top of the picture the viewer is looking at and a drag moves that. The schematic draws
- * its own stand-ins underneath, and the handles drive both.
- */
 @Composable
 private fun VideoStageScope.OverlayHandles(state: SampleAppState) {
   val edit = state.edit
@@ -384,10 +350,6 @@ private fun VideoStageScope.OverlayHandles(state: SampleAppState) {
   }
 }
 
-/**
- * Where the text block lands, measured with the same font size and wrapping width the schematic
- * draws it at.
- */
 @Composable
 private fun textPlacement(
   edit: EditState,
@@ -419,14 +381,11 @@ private fun textPlacement(
   ).placedOn(FrameSize(block.size.width, block.size.height))
 }
 
-/**
- * The crop overlay's palette, taken from the app's theme.
- */
 @Composable
-internal fun sampleCropColors(): CropColors {
+internal fun sampleCropColors(): CropBoxColors {
   val scheme = MaterialTheme.colorScheme
   return remember(scheme) {
-    CropOverlayDefaults.colors(
+    CropBoxDefaults.colors(
       scrim = scheme.scrim.copy(alpha = 0.72f),
       outline = scheme.onSurface,
       handle = scheme.primary,
@@ -435,9 +394,6 @@ internal fun sampleCropColors(): CropColors {
   }
 }
 
-/**
- * The overlay handles' palette, taken from the app's theme.
- */
 @Composable
 internal fun sampleHandleColors(): OverlayHandleColors {
   val scheme = MaterialTheme.colorScheme
@@ -469,7 +425,4 @@ private val BracketWidth = 2.dp
 internal const val CAP_HEIGHT_RATIO = 0.7f
 internal const val WATERMARK_ASPECT = 0.6f
 
-/**
- * The stand-in watermark's own pixel size, whose aspect is what the handle's box follows.
- */
 private val WATERMARK_IMAGE = FrameSize(100, (100 * WATERMARK_ASPECT).roundToInt())

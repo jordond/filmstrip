@@ -25,12 +25,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the shader's own output, with no encoder in the way, against [TapePictureSignal].
- *
- * The input is a ramp whose codes half floats hold exactly, drawn into a 32 bit float target, so a read resolves the
- * signal to well under one 8 bit code. A device with no float color target skips, since 8 bits cannot read 1e-4.
- */
 class TapePictureShaderProgramMediaTest {
   private val gl = FloatTargetContext()
 
@@ -166,6 +160,49 @@ class TapePictureShaderProgramMediaTest {
   }
 
   @Test
+  fun snowOverTheWholeFrameLandsOnTheSignalAtHalfAndAtWhole() {
+    listOf(HALF_SNOW, WHOLE_SNOW).forEach { look ->
+      TapePictureParams.of(look).snow shouldBe look.snow.toDouble()
+      val frame = draw(look, seconds = SECONDS, width = WIDTH, height = HEIGHT)
+      withClue("snow ${look.snow}") {
+        (READ_ROWS + 0).forEach { y -> assertRowMatches(frame, look, y, HEIGHT) }
+      }
+    }
+  }
+
+  @Test
+  fun aBandSnowsHarderThanTheFramesSnowAndTheFrameSnowsPastIt() {
+    val params = TapePictureParams.of(SNOW_UNDER_BAND)
+    val tick = TapePictureSignal.tickAt(SECONDS)
+    val weights =
+      (0 until HEIGHT).map { y ->
+        TapePictureSignal
+          .snowAt(SNOW_UNDER_BAND.seed, tick, TapePictureSignal.virtualRow(y, HEIGHT), 0.5, params)
+          .weight
+      }
+    val frame = draw(SNOW_UNDER_BAND, seconds = SECONDS, width = WIDTH, height = HEIGHT)
+
+    weights.max() shouldBeGreaterThan SNOW_UNDER_BAND.snow * 2.0
+    weights.min() shouldBe params.snow
+    (0 until HEIGHT step HEIGHT / 24).forEach { y -> assertRowMatches(frame, SNOW_UNDER_BAND, y, HEIGHT) }
+  }
+
+  @Test
+  fun snowThatSettlesOutReadsTheSignalAtTheStartTheMiddleAndTheEndOfItsSettle() {
+    val slot = TimeRange(OPENS.seconds, 60.seconds)
+    val snows =
+      SNOW_SETTLE_READS.map { seconds ->
+        val frame = draw(SNOW_SETTLING, seconds = seconds, width = WIDTH, height = HEIGHT, span = slot)
+        READ_ROWS.forEach { y -> assertRowMatches(frame, SNOW_SETTLING, y, HEIGHT, seconds = seconds, span = slot) }
+        TapePictureFrame.of(SNOW_SETTLING, seconds, slot, null).params.snow
+      }
+
+    snows[0] shouldBe 1.0
+    snows[1] shouldBe (0.5 plusOrMinus 0.01)
+    snows[2] shouldBe 0.0
+  }
+
+  @Test
   fun aSmallerFrameDrawsTheSameSnowAtItsOwnVirtualRows() {
     val height = HEIGHT / 3
     val frame = draw(SNOWY, seconds = SECONDS, width = WIDTH, height = height)
@@ -199,7 +236,6 @@ class TapePictureShaderProgramMediaTest {
     listOf(height / 4, height / 2, height - 1).forEach { row -> assertRowMatches(frame, hi8, row, height) }
   }
 
-  // At 1080 every ninth row lands on an exact multiple of the virtual rows, which a float's rounding can land under.
   @Test
   fun aRowOnAnExactMultipleOfTheVirtualRowsLandsOnTheSignal() {
     val vhs = Vhs(intensity = 0.5f)
@@ -250,7 +286,6 @@ class TapePictureShaderProgramMediaTest {
     }
   }
 
-  // Straight colour at half alpha left of the middle, so the blurs and the slide reading across the middle mix the two.
   @Test
   fun aHalfAlphaPictureLandsOnTheSignalInStraightColour() {
     val vhs = Vhs(intensity = 0.5f)
@@ -275,8 +310,6 @@ class TapePictureShaderProgramMediaTest {
 
   private fun halfAlpha(column: Int): FloatArray = ramp(column) + if (column < WIDTH / 2) 0.5f else 1f
 
-  // The first seed, row and column where a dropout of the look [lookOf] builds is in the middle of its fall at the read
-  // time, on a frame [height] tall.
   private fun midFall(
     height: Int,
     lookOf: (Int) -> TapeLook,
@@ -314,7 +347,6 @@ class TapePictureShaderProgramMediaTest {
     columns.forEach { column ->
       val x = (column + 0.5) / WIDTH
       val expected = TapePictureSignal.pixelAt(x, row, tick, vhs.seed, WIDTH, params) { source(it).toDoubles() }
-      // The frame reads bottom up, the way GL hands it back.
       val at = ((height - 1 - y) * WIDTH + column) * CHANNELS
       expected.forEachIndexed { channel, value ->
         withClue("row $y column $column channel $channel") {
@@ -366,20 +398,17 @@ class TapePictureShaderProgramMediaTest {
     return read
   }
 
-  // A ramp whose step every half float from a quarter to one holds exactly, red and blue running opposite ways.
   private fun ramp(column: Int): FloatArray {
     val code = 0.25f + column / RAMP_STEPS
     return floatArrayOf(code, 0.5f, 1f - code)
   }
 
-  // A canvas: clear bars either side of a mid grey picture, with the alpha to tell them apart.
   private fun canvas(column: Int): FloatArray =
     if (column in CANVAS_LEFT until CANVAS_RIGHT) floatArrayOf(0.5f, 0.5f, 0.5f, 1f) else floatArrayOf(0f, 0f, 0f, 0f)
 
   private fun edge(column: Int): FloatArray = if (column < WIDTH / 2) EDGE_LEFT else EDGE_RIGHT
 
   private companion object {
-    // Mid snow in a tall band that rolls through the frame once every two read times, so it sits mid frame at the read.
     val SNOWY = Vhs(tracking = Tracking.Rolling((2 * SECONDS).seconds, height = 0.3f, snow = 0.5f))
     const val OPENS = 10.0
     const val ANCHORED_PERIOD = 8.0
@@ -389,8 +418,6 @@ class TapePictureShaderProgramMediaTest {
     val ANCHORED_AFTER =
       Vhs(tracking = Tracking.Rolling(ANCHORED_PERIOD.seconds, height = 0.3f, snow = 0.5f, at = ANCHOR_AT.seconds))
 
-    // The same band falling to nothing over four seconds, read at its start, its middle, its end and after it, each on
-    // a row the band is on.
     val SETTLING =
       Vhs(
         tracking =
@@ -409,8 +436,6 @@ class TapePictureShaderProgramMediaTest {
         OPENS + 6.0 to HEIGHT * 3 / 4,
       )
 
-    // A look that opens at OPENS on the composition's clock, starts at full strength and settles to 0.3 over four
-    // seconds, read before it, on its first frame, in its middle, on its last and after it.
     val LOCKING = Vhs(intensity = 0.3f, settle = TapeSettle(1f, 4.seconds, Easing.Linear))
     val LOOK_READS = listOf(OPENS - 1.0, OPENS, OPENS + 2.0, OPENS + 4.0, OPENS + 9.0)
     const val SAME_LEVEL = 5e-3
@@ -433,5 +458,11 @@ class TapePictureShaderProgramMediaTest {
     const val EXACT_ROW_STEP = 9
     val EDGE_LEFT = floatArrayOf(0.75f, 0.5f, 0.25f)
     val EDGE_RIGHT = floatArrayOf(0.25f, 0.5f, 0.75f)
+    val HALF_SNOW = Vhs(tracking = Tracking.Off, snow = 0.5f)
+    val WHOLE_SNOW = Vhs(tracking = Tracking.Off, snow = 1f)
+    val SNOW_UNDER_BAND = Vhs(tracking = Tracking.Rolling(1.seconds, height = 0.3f, snow = 0.9f), snow = 0.3f)
+    val SNOW_SETTLING =
+      Vhs(intensity = 0f, tracking = Tracking.Off, settle = TapeSettle(1f, 4.seconds, Easing.Linear), snow = 1f)
+    val SNOW_SETTLE_READS = listOf(OPENS, OPENS + 2.0, OPENS + 5.0)
   }
 }

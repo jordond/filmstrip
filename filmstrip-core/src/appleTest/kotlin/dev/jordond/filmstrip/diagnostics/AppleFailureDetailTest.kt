@@ -6,11 +6,6 @@ import platform.Foundation.NSLocalizedDescriptionKey
 import platform.Foundation.NSUnderlyingErrorKey
 import kotlin.test.Test
 
-/**
- * What an [NSError] says about itself on the failure event.
- *
- * The errors are built the way AVFoundation nests them, each status under the error that reported it.
- */
 class AppleFailureDetailTest {
   @Test
   fun `a three level error reads its own code and domain and every level as a cause`() {

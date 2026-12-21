@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -19,7 +20,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
-import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
@@ -40,14 +41,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * A [Film]'s fade and breath drawn through the real browser compositor, every pixel read against
- * [FilmSignal.pixelAt].
- *
- * The picture a read is held against is the same clip drawn with no [Film]. A breath test first checks that
- * [FilmTone.breathAt] moves the frame at the tick it reads, so a seed that draws next to nothing there fails the test
- * rather than passing it on nothing.
- */
 class BrowserFilmToneMediaTest {
   @Test
   fun aMidFadeLandsOnTheSignal() =
@@ -207,22 +200,19 @@ class BrowserFilmToneMediaTest {
     audio = AudioSpec.Remove,
   )
 
-  // Bright and grey quarters, so the tone is read on both a dark code and a bright one and the halation glows.
   private suspend fun quarteredClip(): MediaSource.Bytes =
-    MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, y ->
+    MediaSource.ofOwnedBytes(
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         if ((x < WIDTH / 2) != (y < HEIGHT / 2)) BRIGHT else GREY
       },
     )
 
-  // The largest gap between the picture and what the signal makes of it, in eight bit codes.
   private fun movedCodes(
     picture: PreviewFrame,
     film: Film,
     tick: Int,
   ): Double = gapCodes(picture, picture, film, tick)
 
-  // The largest gap between the frame and the signal over every pixel, in eight bit codes.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -293,23 +283,19 @@ private const val SMALL_HEIGHT = 120
 private const val BAR_ROW = 2
 private const val FRAME_RATE = 24
 
-// Two seconds, so a read between two knots and one on a later knot both land on the clip.
 private const val FRAMES = 48
 private const val READ_SLOT = 6L
 private const val KNOT_SLOT = 3L * FilmTone.KNOT_TICKS
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
-private val KNOT_TIME: Duration = outputSlotTime(KNOT_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
+private val KNOT_TIME: Duration = outputSlotTime(KNOT_SLOT, FrameRate.of(FRAME_RATE))
 private val TICK: Int = FilmSignal.grainTickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private val KNOT_TICK: Int = FilmSignal.grainTickAt(KNOT_TIME.toDouble(DurationUnit.SECONDS))
 private const val OWN_SEED = 68
-private const val BLACK_ARGB = 0xFF000000.toInt()
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 
-// A move that stands clear of rounding.
 private const val MOVED_CODES = 3.0
 
-// A read and the picture it is held against each round to one eight bit code.
 private const val SIGNAL_CODES = 1.5
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

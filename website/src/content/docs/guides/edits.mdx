@@ -16,8 +16,8 @@ keep it in state, and hand the same value to `plan`, `export` and the player.
 
 ## Trims
 
-A trim keeps part of a source. The end is always exclusive, whether you pass two durations or a range. Clips play
-one after another in the order you add them.
+A trim keeps part of a source. The end is always exclusive, whether you pass two durations or a range like
+`2.seconds..<8.seconds`. Clips play one after another in the order you add them.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="trimmed-clips" />
 
@@ -42,7 +42,7 @@ speed outside them by name. The default is 1.
 
 The trim stays in source time and everything else is output time. The clip above keeps six seconds of its source and
 runs twelve on the timeline, so `Clip.duration` reads twelve seconds, and fades, overlays and `visibleDuring` are all
-measured on that output clock. A timeline's `TrimOverlay` takes the same `speed` and writes source time back.
+measured on that output clock. A timeline's `TimelineTrim` takes the same `speed` and writes source time back.
 
 Pitch is always kept, and there's no option to let it shift. Every backend pins a clip's audio to its output length. A
 still has no speed to change, so one set on a still shows up as an inert notice.
@@ -76,7 +76,22 @@ Speed has a cost:
   and removes it when the run ends. A long clip at a slow speed needs that much space. See [Run](/guides/export/#run)
   for what a caller sees while it renders.
 
-[Limits](/reference/limits/#clip-speed) lists what each backend does at the edges.
+### Ramps
+
+A `ClipSpeed.Ramp` moves the speed along the clip. Each `SpeedPoint` sits on the source, on the same clock as the trim,
+and carries a factor and the `Easing` that takes it to the next point. Before the first point the clip plays at that
+point's factor, and after the last at the last one's.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="clip-speed-ramp" />
+
+This clip plays its first three seconds at 1, eases down to 0.25 at 4.5 seconds and back up to 1 at 6, then plays the
+rest at 1. `Clip.duration` reads the length the ramp gives, and every backend writes that length.
+
+Every backend plays a ramp as steps of one speed, each 100 ms of output long and rounded to whole frames. A step's
+factor is the one that covers its stretch of source in its output time, so the steps add up to the clip's length and
+each frame shows the source frame nearest its time on the ramp. Audio keeps its pitch through every step.
+
+[Limits](/reference/limits/#clip-speed) lists what each backend does at the edges and where a ramp's steps meet.
 
 ## Tracks
 
@@ -86,7 +101,12 @@ how a music bed works.
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="music-bed" />
 
 Levels multiply down the scopes, composition then track then clip, and a fade multiplies whatever level it's on.
-A track that carries video is refused at plan time unless it's the primary one.
+
+A track that carries video is a layer. It draws over the primary track, inside the rect its `placement` gives and at
+its opacity, and tracks paint in the order they're listed. [Layers](/guides/layers/) covers the rect, the order and
+what each backend draws.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Edits.kt" region="layer-pip" />
 
 ## Composition audio
 

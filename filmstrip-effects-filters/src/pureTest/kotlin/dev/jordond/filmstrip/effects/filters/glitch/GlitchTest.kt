@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.glitch
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effects.filters.internal.uniformFloat
 import io.kotest.assertions.throwables.shouldThrow
@@ -10,9 +10,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import kotlin.test.Test
 
-/**
- * What a [Glitch] declares to the planner, and what its shader carries from the signal.
- */
 class GlitchTest {
   @Test
   fun declaresItsPlaceBeneathOverlaysAndThatItNeedsSdr() {
@@ -47,8 +44,8 @@ class GlitchTest {
 
   @Test
   fun theBuilderAddsAGlitch() {
-    EffectsBuilder().glitch(0.5f, seed = 9).build() shouldContainExactly listOf(Glitch(0.5f, seed = 9))
-    EffectsBuilder().glitch(0.5f, blocks = 0.3f).build() shouldContainExactly listOf(Glitch(0.5f, blocks = 0.3f))
+    effectsOf { glitch(0.5f, seed = 9) } shouldContainExactly listOf(Glitch(0.5f, seed = 9))
+    effectsOf { glitch(0.5f, blocks = 0.3f) } shouldContainExactly listOf(Glitch(0.5f, blocks = 0.3f))
   }
 
   @Test

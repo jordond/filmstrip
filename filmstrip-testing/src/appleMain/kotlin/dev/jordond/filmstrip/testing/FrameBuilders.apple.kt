@@ -16,7 +16,6 @@ public actual fun testPlatformImage(
 ): PlatformImage {
   val space = CGColorSpaceCreateDeviceRGB()
   try {
-    // A context that owns its buffer starts zeroed, and skipping the alpha byte makes that opaque black.
     val context =
       checkNotNull(
         CGBitmapContextCreate(

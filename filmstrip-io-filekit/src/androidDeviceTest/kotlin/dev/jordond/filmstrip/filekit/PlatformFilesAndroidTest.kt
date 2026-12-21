@@ -2,22 +2,17 @@ package dev.jordond.filmstrip.filekit
 
 import android.net.Uri
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.github.vinceglb.filekit.AndroidFile
 import io.github.vinceglb.filekit.PlatformFile
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 
-/**
- * The Android mapping, on a device because `Uri` is a framework type with no host implementation.
- *
- * A picked document is a content uri and a file the app already owns is a path, and media3 reads
- * and writes both, so neither arm is flattened onto the other.
- */
 class PlatformFilesAndroidTest {
   private val file = File("/data/local/tmp/filmstrip/clip.mp4")
   private val contentUri = Uri.parse(CONTENT)
@@ -43,9 +38,10 @@ class PlatformFilesAndroidTest {
   @Test
   fun pathSinkComesBackAsAFile() {
     val wrapper =
-      MediaSink
-        .of(file.path)
-        .toPlatformFile()
+      MediaOutput
+        .File(file.path)
+        .toPlatformFileOrNull()
+        .shouldNotBeNull()
         .androidFile
         .shouldBeInstanceOf<AndroidFile.FileWrapper>()
 
@@ -55,9 +51,10 @@ class PlatformFilesAndroidTest {
   @Test
   fun contentUriSinkComesBackAsAUri() {
     val wrapper =
-      MediaSink
-        .ofUri(CONTENT)
-        .toPlatformFile()
+      MediaOutput
+        .Uri(CONTENT)
+        .toPlatformFileOrNull()
+        .shouldNotBeNull()
         .androidFile
         .shouldBeInstanceOf<AndroidFile.UriWrapper>()
 
@@ -65,8 +62,8 @@ class PlatformFilesAndroidTest {
   }
 
   @Test
-  fun temporarySinkHasNoFile() {
-    assertFailsWith<IllegalStateException> { MediaSink.temporary().toPlatformFile() }
+  fun browserOutputHasNoFile() {
+    MediaOutput.Download("clip.mp4").toPlatformFileOrNull() shouldBe null
   }
 
   private companion object {

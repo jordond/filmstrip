@@ -2,28 +2,22 @@ package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
-import dev.jordond.filmstrip.FilmstripError
-import dev.jordond.filmstrip.avfoundation.internal.AudioStretchFailure
-import dev.jordond.filmstrip.avfoundation.internal.StretchedAudio
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
-import dev.jordond.filmstrip.avfoundation.internal.export.AvDriver
-import dev.jordond.filmstrip.avfoundation.internal.renderClipAudio
 import dev.jordond.filmstrip.avfoundation.internal.time.MEDIA_TIMESCALE
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.audioFramesOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.media.MediaProber
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
@@ -31,31 +25,20 @@ import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.collections.shouldBeEmpty
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetTrackSegment
 import platform.AVFoundation.AVMediaTypeVideo
-import platform.AVFoundation.naturalTimeScale
 import platform.AVFoundation.segments
-import platform.AVFoundation.timeRange
 import platform.AVFoundation.tracksWithMediaType
-import platform.Foundation.NSDate
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSFileModificationDate
-import platform.Foundation.NSUUID
-import platform.Foundation.dateWithTimeIntervalSinceNow
 import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.test.Test
@@ -65,10 +48,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A clip at speed exported through AVFoundation: how many frames land on the grid, how long the audio runs and whether
- * its tone stayed where the source had it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleClipSpeedMediaTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -92,7 +71,6 @@ class AppleClipSpeedMediaTest {
       assertSpeed(CLIP_SPEED_RANGE.endInclusive, fixture(LONG), 12.seconds, "fastest", MIN_FAST_TONE)
     }
 
-  // The speeds a scaled composition's offline mix hangs at or comes back short from.
   @Test
   fun `a clip at the speeds the offline mix cannot scale holds its length and its pitch`() =
     runTest(timeout = TIMEOUT) {
@@ -101,24 +79,23 @@ class AppleClipSpeedMediaTest {
       }
     }
 
-  // Reads the frame the fixture stamped its own index into, so a frame taken from the wrong place in the source shows
-  // up
-  // here while its length stays right.
   @Test
   fun `each output slot shows the source frame the shared offset reaches`() =
     runTest(timeout = TIMEOUT) {
       val written = TestScratch.directory + "filmstrip-apple-speed-indexed.mov"
-      withContext(Dispatchers.Default) { writeOffGridClip(written, RATE, FRAMES, 1.seconds * FRAMES / RATE) }
+      withContext(
+        Dispatchers.Default,
+      ) { writeOffGridClip(written, FrameRate.of(RATE), FRAMES, 1.seconds * FRAMES / RATE) }
 
       listOf(0.7, 1.5).forEach { speed ->
-        val composition = compositionOf { clip(MediaSource.of(written)) { speed(speed) } }
+        val composition = compositionOf { clip(MediaSource.ofPath(written)) { speed(speed) } }
         val output = TestScratch.directory + "filmstrip-apple-speed-frames-$speed.mp4"
         exported(composition, output)
 
-        val slot = (outputSlotOf(outputLengthOf(1.seconds * FRAMES / RATE, speed), RATE) / 2)
-        val time = outputSlotTime(slot, RATE)
+        val slot = (outputSlotOf(outputLengthOf(1.seconds * FRAMES / RATE, speed), FrameRate.of(RATE)) / 2)
+        val time = outputSlotTime(slot, FrameRate.of(RATE))
         val shown = frameIndexOf(frameOf(output, time))
-        val expected = sourceOffsetAt(time, speed).toDouble(DurationUnit.SECONDS) * RATE
+        val expected = sourceLengthOf(time, speed).toDouble(DurationUnit.SECONDS) * RATE
         withClue("slot $slot at speed $speed showed source frame $shown, expected near $expected") {
           (abs(shown - expected) <= FRAME_TOLERANCE).shouldBeTrue()
         }
@@ -127,45 +104,51 @@ class AppleClipSpeedMediaTest {
       remove(written)
     }
 
-  // A looping pass at a speed ends off the grid and on a picture shorter than its sound, so a slot holds the clip's
-  // last frame there. The frame count and every sample time come from the planned length and the grid.
   @Test
   fun `a looping clip at a speed with a held tail writes the frames of its shared length`() =
     runTest(timeout = TIMEOUT) {
       val offGrid = TestScratch.directory + "filmstrip-apple-speed-loop-clip.mov"
-      withContext(Dispatchers.Default) { writeOffGridClip(offGrid, LOOP_RATE, LOOP_FRAMES, LOOP_END) }
+      withContext(Dispatchers.Default) { writeOffGridClip(offGrid, FrameRate.of(LOOP_RATE), LOOP_FRAMES, LOOP_END) }
       val composition =
         compositionOf {
           track {
-            clip(MediaSource.of(offGrid)) { speed(LOOP_SPEED) }
+            clip(MediaSource.ofPath(offGrid)) { speed(LOOP_SPEED) }
             looping()
           }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(fixture(LONG))) { trim(TimeRange.of(Duration.ZERO, LOOP_RUN)) }
+            clip(MediaSource.ofPath(fixture(LONG))) { trim(TimeRange.of(Duration.ZERO, LOOP_RUN)) }
           }
         }
       val pass = outputLengthOf(LOOP_END, LOOP_SPEED)
       val laid =
-        resolved(composition, LOOP_RATE)
+        resolved(composition, FrameRate.of(LOOP_RATE))
           .tracks
           .single { it.content != TrackContent.Audio }
           .clips
       laid.first().span.duration shouldBe pass
       val output = TestScratch.directory + "filmstrip-apple-speed-loop.mp4"
 
-      exported(composition, output, LOOP_RATE)
+      exported(composition, output, FrameRate.of(LOOP_RATE))
 
       val times = sampleTimesOf(output)
       withClue("a looping clip at $LOOP_SPEED wrote ${times.size} frames: $times") {
-        times.size.toLong() shouldBe outputSlotOf(LOOP_RUN, LOOP_RATE)
+        times.size.toLong() shouldBe outputSlotOf(LOOP_RUN, FrameRate.of(LOOP_RATE))
         times.forEachIndexed { index, time ->
-          ((time - outputSlotTime(index.toLong(), LOOP_RATE)).absoluteValue <= SAMPLE_TOLERANCE).shouldBeTrue()
+          (
+            (
+              time -
+                outputSlotTime(
+                  index.toLong(),
+                  FrameRate.of(LOOP_RATE),
+                )
+            ).absoluteValue <= SLOT_ROUNDING
+          ).shouldBeTrue()
         }
       }
 
-      val first = outputSlotsOf(laid[0].span, LOOP_RATE)
-      val held = outputSlotTime(first.last, LOOP_RATE)
-      val reopened = outputSlotTime(outputSlotsOf(laid[1].span, LOOP_RATE).first, LOOP_RATE)
+      val first = outputSlotsOf(laid[0].span, FrameRate.of(LOOP_RATE))
+      val held = outputSlotTime(first.last, FrameRate.of(LOOP_RATE))
+      val reopened = outputSlotTime(outputSlotsOf(laid[1].span, FrameRate.of(LOOP_RATE)).first, FrameRate.of(LOOP_RATE))
       frameIndexOf(frameOf(output, held)) shouldBe LOOP_FRAMES - 1
       frameIndexOf(frameOf(output, reopened)) shouldBe 0
 
@@ -173,25 +156,30 @@ class AppleClipSpeedMediaTest {
       remove(offGrid)
     }
 
-  // A picture a few source ticks short of the slot its length rounds up to leaves a held tail, and at this speed the
-  // frames ahead of the last one round up to the whole length unless a tick is kept back for that last one.
   @Test
   fun `a clip at the fast end of the range with a held tail writes the frames of its shared length`() =
     runTest(timeout = TIMEOUT) {
       val offGrid = TestScratch.directory + "filmstrip-apple-speed-fast-held-clip.mov"
       withContext(Dispatchers.Default) {
-        writeOffGridClip(offGrid, FAST_SOURCE_RATE, LOOP_FRAMES, FAST_PICTURE)
+        writeOffGridClip(offGrid, FrameRate.of(FAST_SOURCE_RATE), LOOP_FRAMES, FAST_PICTURE)
       }
       val speed = CLIP_SPEED_RANGE.endInclusive
-      val composition = compositionOf { clip(MediaSource.of(offGrid)) { speed(speed) } }
+      val composition = compositionOf { clip(MediaSource.ofPath(offGrid)) { speed(speed) } }
       val length = outputLengthOf(FAST_PICTURE, speed)
-      val lowered = withContext(Dispatchers.Default) { resolved(composition, LOOP_RATE).toAvComposition() }
+      val lowered =
+        withContext(Dispatchers.Default) { resolved(composition, FrameRate.of(LOOP_RATE)).toAvComposition() }
       val lastSegment =
         (lowered.composition.tracksWithMediaType(AVMediaTypeVideo).first() as AVAssetTrack)
           .segments
           .last() as AVAssetTrackSegment
-      val slots = outputSlotOf(length, LOOP_RATE)
-      val laidTicks = (outputSlotTime(slots, LOOP_RATE).toDouble(DurationUnit.SECONDS) * MEDIA_TIMESCALE).roundToLong()
+      val slots = outputSlotOf(length, FrameRate.of(LOOP_RATE))
+      val laidTicks =
+        (
+          outputSlotTime(
+            slots,
+            FrameRate.of(LOOP_RATE),
+          ).toDouble(DurationUnit.SECONDS) * MEDIA_TIMESCALE
+        ).roundToLong()
       lastSegment.timeMapping.useContents {
         withClue("the last frame read ${source.duration.value} source ticks onto ${target.duration.value}") {
           source.duration.value shouldBe 1L
@@ -200,17 +188,25 @@ class AppleClipSpeedMediaTest {
       }
       val output = TestScratch.directory + "filmstrip-apple-speed-fast-held.mp4"
 
-      exported(composition, output, LOOP_RATE)
+      exported(composition, output, FrameRate.of(LOOP_RATE))
 
       val times = sampleTimesOf(output)
       withClue("a clip at $speed wrote ${times.size} frames: $times") {
-        times.size.toLong() shouldBe outputSlotOf(length, LOOP_RATE)
+        times.size.toLong() shouldBe outputSlotOf(length, FrameRate.of(LOOP_RATE))
         times.forEachIndexed { index, time ->
-          ((time - outputSlotTime(index.toLong(), LOOP_RATE)).absoluteValue <= SAMPLE_TOLERANCE).shouldBeTrue()
+          (
+            (
+              time -
+                outputSlotTime(
+                  index.toLong(),
+                  FrameRate.of(LOOP_RATE),
+                )
+            ).absoluteValue <= SLOT_ROUNDING
+          ).shouldBeTrue()
         }
       }
-      val last = outputSlotTime(times.size.toLong() - 1, LOOP_RATE)
-      val reached = sourceOffsetAt(last, speed).toDouble(DurationUnit.SECONDS) * FAST_SOURCE_RATE
+      val last = outputSlotTime(times.size.toLong() - 1, FrameRate.of(LOOP_RATE))
+      val reached = sourceLengthOf(last, speed).toDouble(DurationUnit.SECONDS) * FAST_SOURCE_RATE
       withClue("the last slot should reach source frame $reached") {
         (abs(frameIndexOf(frameOf(output, last)) - reached) <= FRAME_TOLERANCE).shouldBeTrue()
       }
@@ -229,11 +225,11 @@ class AppleClipSpeedMediaTest {
       val composition =
         compositionOf {
           track(TrackContent.AudioAndVideo) {
-            clip(MediaSource.of(fixture(SHORT))) {
+            clip(MediaSource.ofPath(fixture(SHORT))) {
               trim(TimeRange.of(Duration.ZERO, first))
               speed(FIRST_SPEED)
             }
-            clip(MediaSource.of(fixture(BED))) {
+            clip(MediaSource.ofPath(fixture(BED))) {
               trim(TimeRange.of(Duration.ZERO, second))
               speed(SECOND_SPEED)
             }
@@ -260,7 +256,6 @@ class AppleClipSpeedMediaTest {
         (audio.toneOver(secondAt - TONE_WINDOW / 2, TONE_WINDOW, PRIMARY_HZ) < secondTone / 2).shouldBeTrue()
       }
 
-      // The fade is linear over the whole output, so one source tone at two points reads in the ratio of their gains.
       val early = firstLength / 4
       val late = firstLength * 3 / 4
       val earlyTone = audio.toneOver(early - TONE_WINDOW / 2, TONE_WINDOW, PRIMARY_HZ)
@@ -278,9 +273,9 @@ class AppleClipSpeedMediaTest {
       listOf(1.0, 1.5).forEach { speed ->
         val statuses =
           withContext(Dispatchers.Default) {
-            val composition = compositionOf { clip(MediaSource.of(fixture(SHORT))) { speed(speed) } }
-            val sink = MediaSink.of(TestScratch.directory + "filmstrip-apple-speed-started-$speed.mp4")
-            filmstrip.export(composition, ExportSpec(frameRate = RATE), sink).toList()
+            val composition = compositionOf { clip(MediaSource.ofPath(fixture(SHORT))) { speed(speed) } }
+            val sink = MediaSink.ofPath(TestScratch.directory + "filmstrip-apple-speed-started-$speed.mp4")
+            filmstrip.export(composition, ExportSpec(frameRate = FrameRate.of(RATE)), sink).toList()
           }
         withClue("at speed $speed") {
           statuses.count { it == ExportStatus.Started } shouldBe 1
@@ -292,7 +287,7 @@ class AppleClipSpeedMediaTest {
 
   private suspend fun resolved(
     composition: Composition,
-    rate: Int = RATE,
+    rate: FrameRate = FrameRate.of(RATE),
   ): ResolvedComposition =
     withContext(Dispatchers.Default) {
       val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()
@@ -311,7 +306,7 @@ class AppleClipSpeedMediaTest {
   ) {
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) {
+        clip(MediaSource.ofPath(source)) {
           trim(TimeRange.of(Duration.ZERO, sourceLength))
           speed(speed)
         }
@@ -324,9 +319,9 @@ class AppleClipSpeedMediaTest {
 
     val times = sampleTimesOf(output)
     withClue("speed $speed wrote ${times.size} frames: $times") {
-      times.size.toLong() shouldBe outputSlotOf(length, RATE)
+      times.size.toLong() shouldBe outputSlotOf(length, FrameRate.of(RATE))
       times.forEachIndexed { index, time ->
-        ((time - outputSlotTime(index.toLong(), RATE)).absoluteValue <= SAMPLE_TOLERANCE).shouldBeTrue()
+        ((time - outputSlotTime(index.toLong(), FrameRate.of(RATE))).absoluteValue <= SLOT_ROUNDING).shouldBeTrue()
       }
     }
 
@@ -337,8 +332,6 @@ class AppleClipSpeedMediaTest {
       (abs(written - expected) <= AUDIO_LENGTH_TOLERANCE_SECONDS).shouldBeTrue()
     }
 
-    // Read at the middle of the clip. The tone the source carries is still there, and the one a resampler would have
-    // shifted it to is not.
     val opens = length / 2 - TONE_WINDOW / 2
     val tone = audio.toneOver(opens, TONE_WINDOW, PRIMARY_HZ)
     val shifted = audio.toneOver(opens, TONE_WINDOW, shiftedHz(speed))
@@ -350,15 +343,14 @@ class AppleClipSpeedMediaTest {
     remove(output)
   }
 
-  // Where a resampler would have moved the fixture's tone, held inside what a reading window can resolve.
   private fun shiftedHz(speed: Double): Int = (PRIMARY_HZ * speed).toInt().coerceIn(MIN_SHIFTED_HZ, MAX_SHIFTED_HZ)
 
   private suspend fun exported(
     composition: Composition,
     output: String,
-    rate: Int = RATE,
+    rate: FrameRate = FrameRate.of(RATE),
   ) = withContext(Dispatchers.Default) {
-    val statuses = filmstrip.export(composition, ExportSpec(frameRate = rate), MediaSink.of(output)).toList()
+    val statuses = filmstrip.export(composition, ExportSpec(frameRate = rate), MediaSink.ofPath(output)).toList()
     when (val finished = statuses.last()) {
       is ExportStatus.Failure -> error(finished.error.message)
       else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -391,13 +383,10 @@ class AppleClipSpeedMediaTest {
     const val PRIMARY_HZ = 440
     const val MIN_TONE = 0.05f
 
-    // AVAudioUnitTimePitch spreads a lone tone across its neighbours at these rates. The file's level holds, within a
-    // tenth of a slow clip's, while a reading at one frequency falls to as little as 0.032 of 0.088 at 14x.
     const val MIN_FAST_TONE = 0.02f
     const val MIN_SHIFTED_HZ = 60
     const val MAX_SHIFTED_HZ = 8_000
     const val AUDIO_LENGTH_TOLERANCE_SECONDS = 2.0 * 1024 / 48_000
-    val SAMPLE_TOLERANCE = 1.milliseconds
     val TONE_WINDOW = 100.milliseconds
   }
 }

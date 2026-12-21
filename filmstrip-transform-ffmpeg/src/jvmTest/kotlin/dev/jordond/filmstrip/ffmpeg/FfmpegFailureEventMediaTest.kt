@@ -23,10 +23,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * A real ffmpeg failure, exported through `Filmstrip`, reaches a diagnostic listener as exactly one failure event that
- * names ffmpeg and carries the code the process exited with.
- */
 class FfmpegFailureEventMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -38,7 +34,6 @@ class FfmpegFailureEventMediaTest {
       addDiagnosticListener { events += it }
     }
 
-  // The parent directory exists, so the check before the spawn passes, and ffmpeg is the one refused the output.
   @Test
   fun `an output ffmpeg may not write fails the export once with its exit code`() =
     runTest(timeout = 2.minutes) {
@@ -46,8 +41,8 @@ class FfmpegFailureEventMediaTest {
       val locked = Files.createTempDirectory("filmstrip-locked").toFile()
       withClue("the directory could not be made read only") { locked.setWritable(false, false) shouldBe true }
       try {
-        val composition = compositionOf { clip(MediaSource.of(landscape.absolutePath)) }
-        val sink = MediaSink.of(File(locked, "out.mp4").absolutePath)
+        val composition = compositionOf { clip(MediaSource.ofPath(landscape.absolutePath)) }
+        val sink = MediaSink.ofPath(File(locked, "out.mp4").absolutePath)
 
         filmstrip
           .export(composition, ExportSpec(heightPx = 240), sink)

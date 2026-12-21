@@ -61,8 +61,6 @@ class BrowserTapeFormatsMediaTest : BrowserTapePictureFrames() {
       worstCodes(frame, picture, hi8) shouldBeLessThan SIGNAL_CODES
     }
 
-  // The first seed, row and column where a dropout of the look [lookOf] builds is in the middle of its fall at the read
-  // time, on a frame [width] by [height].
   private fun midFall(
     width: Int,
     height: Int,

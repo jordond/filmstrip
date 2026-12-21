@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.internal.copyFormatDescription
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -39,16 +40,21 @@ import platform.CoreMedia.CMFormatDescriptionGetExtension
 import platform.CoreVideo.kCVImageBufferColorPrimariesKey
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSURL
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Reads a clip's SD colour at plan time, off real files, from its tags or from what its first frame says.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SdSourceColorMediaTest {
+  private val leases = SourceLeases()
+
+  @AfterTest
+  fun giveBackClaims() {
+    leases.close()
+  }
+
   @Test
   fun `a clip tagged smpte 170m reads as sd`() =
     withClip("smpte-c", { path ->
@@ -112,10 +118,10 @@ class SdSourceColorMediaTest {
       withContext(Dispatchers.Default) {
         writeTaggedBars(path, FRAMES, AVVideoColorPrimaries_SMPTE_C.orEmpty(), AVVideoYCbCrMatrix_ITU_R_601_4.orEmpty())
       }
-      val still = ImageSource.of(photoFixture("filmstrip-sd-source-still", Size(640, 360), Triple(170, 120, 90)))
+      val still = ImageSource.ofPath(photoFixture("filmstrip-sd-source-still", Size(640, 360), Triple(170, 120, 90)))
       val composition =
         compositionOf {
-          clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
           image(still, CLIP)
         }
       val chain = graphOf(composition).chain.shouldNotBeNull()
@@ -149,13 +155,14 @@ class SdSourceColorMediaTest {
   private suspend fun assertReadsOnce(path: String): SdSourceColor? {
     val composition =
       compositionOf {
-        clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
-        clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
-        clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) }
       }
     var reads = 0
     val assets =
       AssetCache(
+        leases,
         kernelLimit = { null },
         readSdColor = { asset, longestSide ->
           reads++
@@ -201,7 +208,6 @@ class SdSourceColorMediaTest {
     check(path)
   }
 
-  // What the writer left on the file, so a test naming a clip untagged holds one.
   private fun tagsOf(path: String): Any? {
     val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
     val track = asset.tracksWithMediaType(AVMediaTypeVideo).first() as AVAssetTrack

@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
@@ -16,9 +16,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The tracking band a [Vhs] draws, its snow, and the builder that describes it.
- */
 class TapePictureTrackingTest {
   @Test
   fun `the default tracking holds the tuned values`() {
@@ -128,16 +125,16 @@ class TapePictureTrackingTest {
   @Test
   fun `the builder makes the same Vhs as the constructor`() {
     val built =
-      EffectsBuilder()
-        .vhs {
-          intensity = 0.6f
-          tape = TapeSpeed.SP
-          seed = 7
-          tracking = rolling(period = PERIOD) { snow = 0.8f }
+      effectsOf {
+        vhs {
+          intensity(0.6f)
+          tape(TapeSpeed.SP)
+          seed(7)
+          rolling(period = PERIOD) { snow(0.8f) }
         }.vhs {
-          tracking = events(chance = 0.4f) { height = 0.1f }
+          events(chance = 0.4f) { height(0.1f) }
         }.vhs()
-        .build()
+      }
 
     built shouldBe
       listOf(
@@ -184,7 +181,7 @@ class TapePictureTrackingTest {
   private fun middleTick() = TapePictureSignal.tickAt(PERIOD.inWholeMicroseconds / 2 / 1e6)
 
   private companion object {
-    const val SEED = Vhs.DEFAULT_SEED
+    val SEED = Vhs.DEFAULT_SEED
     val PERIOD = 6.seconds
   }
 }

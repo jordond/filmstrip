@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.sample
 
 import dev.jordond.filmstrip.CapabilitiesResult
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.FilmstripVersion
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -10,6 +9,7 @@ import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -25,24 +25,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/**
- * Both halves of a report: one to paste into an issue, one to replay from.
- *
- * @property markdown The report a human reads, in the order the bug template asks for it.
- * @property json The composition, the spec and the session log, machine-readable.
- */
 public class DiagnosticsReport(
   public val markdown: String,
   public val json: String,
 )
 
-/**
- * Builds a report out of everything this session knows.
- *
- * Paths never reach it. A picked file's name is the user's, and on Android it is a `content://` uri
- * pointing at their library, so every source is reduced to a hash, an extension and whether it came
- * from the sample's own clip list, which is the part anybody else can reproduce from.
- */
 public fun SampleAppState.diagnosticsReport(): DiagnosticsReport =
   DiagnosticsReport(markdown = diagnosticsMarkdown(), json = diagnosticsJson())
 
@@ -77,7 +64,7 @@ private fun SampleAppState.diagnosticsMarkdown(): String =
     section("Steps to reproduce")
     line("Spec: ${spec().summary()}")
     composition()?.let { composition ->
-      val effects = composition.effectIds()
+      val effects = composition.effectLabels()
       line("Effects: ${if (effects.isEmpty()) "none" else effects.joinToString(", ")}")
       composition.trackLines().forEach { line(it) }
     }
@@ -212,12 +199,12 @@ private fun SampleAppState.capabilitiesSummary(): String =
               null -> "unknown path"
             }
           appendLine(
-            "* ${video.codec.name}: ${video.encoderName ?: "unnamed"}, $hardware, " +
+            "* ${video.codec}: ${video.encoderName ?: "unnamed"}, $hardware, " +
               "up to ${video.maxSize.width}x${video.maxSize.height}, alignment ${video.sizeAlignment}",
           )
         }
         capabilities.audio.forEach { audio ->
-          appendLine("* ${audio.codec.name}: up to ${audio.maxChannelCount} channels")
+          appendLine("* ${audio.codec}: up to ${audio.maxChannelCount} channels")
         }
       }.trimEnd()
     }
@@ -226,19 +213,20 @@ private fun SampleAppState.capabilitiesSummary(): String =
 private fun ProbeResult?.outputSummary(): String =
   (this as? ProbeResult.Success)?.info?.summary() ?: "could not be probed"
 
-private fun MediaInfo.summary(): String {
+internal fun MediaInfo.summary(): String {
   val track = video ?: return "No video track, ${duration.asClock()} long"
   val fps = track.frameRate?.let { ", $it fps" }.orEmpty()
   val hdr = track.hdrTransfer?.let { ", HDR $it" }.orEmpty()
+  val mirrored = if (track.mirrored) " then mirrored" else ""
   return "${track.displaySize.width}x${track.displaySize.height} ${track.codec.name}$fps$hdr, " +
-    "rotation ${track.rotationDegrees}, ${duration.asClock()}, exportable=$isExportable"
+    "rotation ${track.rotationDegrees}$mirrored, ${duration.asClock()}, exportable=$isExportable"
 }
 
 private fun ExportSpec.summary(): String =
   listOfNotNull(
     heightPx?.let { "height $it" },
-    bitrate?.toString(),
-    quality?.let { "quality $it" },
+    (videoRate as? VideoRate.Fixed)?.bitrate?.toString(),
+    (videoRate as? VideoRate.Quality)?.let { "quality ${it.tier}" },
     "video $videoCodec",
     "audio $audioCodec",
     frameRate?.let { "$it fps" },
@@ -248,7 +236,7 @@ private fun ExportSpec.summary(): String =
   ).joinToString(", ")
 
 private fun ExportPlan.summary(): String {
-  val blocked = if (copyBlockedBy.isEmpty()) "" else ", no copy because ${copyBlockedBy.joinToString { it.name }}"
+  val blocked = if (copyBlockedBy.isEmpty()) "" else ", no copy because ${copyBlockedBy.joinToString { it.toString() }}"
   return "Plan: $path, ${output.size.width}x${output.size.height} ${output.videoCodec}, " +
     "${effectOrder.size} effects, parity $parity$blocked"
 }
@@ -257,33 +245,28 @@ private fun Adjustment.summary(): String = "$kind: $requested became $resolved. 
 
 private fun FilmstripError.line(): String = "${this::class.simpleName ?: "Error"}: $message"
 
-/**
- * The fields of the spec a bug report needs, which is every field a caller can set.
- */
 private fun ExportSpec.asJson(): JsonObject =
   buildJsonObject {
     put("heightPx", heightPx)
-    put("bitrate", bitrate?.bitsPerSecond)
-    put("quality", quality?.name)
-    put("videoCodec", videoCodec.name)
-    put("audioCodec", audioCodec.name)
-    put("frameRate", frameRate)
+    put("bitrate", (videoRate as? VideoRate.Fixed)?.bitrate?.bitsPerSecond)
+    put("quality", (videoRate as? VideoRate.Quality)?.tier?.name)
+    put("videoCodec", videoCodec.toString())
+    put("audioCodec", audioCodec.toString())
+    put("frameRate", frameRate?.toString())
     put("hdr", hdr.name)
     put("strict", strict)
     put("keyFrameIntervalMs", keyFrameInterval?.inWholeMilliseconds)
   }
 
-/**
- * The source reduced to something that names no file.
- */
-@OptIn(ExperimentalFilmstripApi::class, InternalFilmstripApi::class)
+@OptIn(InternalFilmstripApi::class)
 internal fun MediaSource.redactedName(): String =
   when (this) {
     is MediaSource.Path -> redactLocation(path)
     is MediaSource.Uri -> redactLocation(uri)
-    is MediaSource.Bytes -> "bytes-${bytes.size}"
+    is MediaSource.Bytes -> "bytes-$size"
     is MediaSource.Image -> "image-${image.redactedName()}"
     is MediaSource.Solid -> "solid"
+    else -> "source"
   }
 
 @OptIn(InternalFilmstripApi::class)
@@ -291,7 +274,8 @@ internal fun ImageSource.redactedName(): String =
   when (this) {
     is ImageSource.Path -> redactLocation(path)
     is ImageSource.Uri -> redactLocation(uri)
-    is ImageSource.Bytes -> "bytes-${bytes.size}"
+    is ImageSource.Bytes -> "bytes-$size"
+    else -> "image"
   }
 
 private fun String.oneLine(): String = trim().replace("\n", " | ")

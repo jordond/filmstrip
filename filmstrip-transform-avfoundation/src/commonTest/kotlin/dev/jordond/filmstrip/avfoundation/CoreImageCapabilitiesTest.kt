@@ -7,10 +7,6 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import kotlin.test.Test
 
-/**
- * The two HDR answers Core Image gives a resolver, which are separate questions about the same
- * export.
- */
 class CoreImageCapabilitiesTest {
   @Test
   fun `tone mapping is offered whether or not the export keeps a grade`() {

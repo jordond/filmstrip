@@ -18,17 +18,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What this OS build's HEIC decoder does with a HEIC handed over as written whose codestream range disagrees with the
- * range its `colr nclx` names.
- *
- * Apple's HEIC decoder takes the range from the codestream, so each such still lands away from every decode its `nclx`
- * gives, which is the decode the overlay raster's rewrite gets. This fails once a build reads the range `nclx` names,
- * which says the rewrite is no longer needed there.
- *
- * ImageIO decodes JPEG XL but writes none, so the cases that read pictures ImageIO writes hold no JPEG XL. This fails
- * once a build writes one, which says those cases can take it.
- */
 class EncodedPictureProfileMeasureTest {
   @Test
   fun `apple's heic decoder reads the codestream range of a heic handed over as written`() {

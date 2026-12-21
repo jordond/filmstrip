@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -38,13 +39,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Where a [Crt] lands in a real Apple export: what it reaches at each scope, and what stays clean.
- *
- * Reads here are of what survives an encoder, the frame's falloff and the black past the curve, held against the signal
- * worked over the same read with no [Crt]. How close each pixel lands, the patterns included, is read off the kernel's
- * own output in the filters module.
- */
 class AppleCrtHardwareTest {
   private val filmstrip =
     Filmstrip {
@@ -132,7 +126,6 @@ class AppleCrtHardwareTest {
       ) { abs(looked - plain) shouldBeGreaterThan WRITTEN_COLOUR_CODES }
     }
 
-  // A read of the pattern's mean near the top of the frame's middle, where the falloff has moved with no curve yet.
   private suspend fun assertOnTheSignal(
     source: MediaSource,
     edit: Composition,
@@ -179,7 +172,7 @@ class AppleCrtHardwareTest {
     withContext(
       Dispatchers.Default,
     ) { writeTaggedBars(path, FRAMES, primaries, matrix, listOf(Triple(BRIGHT, BRIGHT, BRIGHT))) }
-    return MediaSource.of(path)
+    return MediaSource.ofPath(path)
   }
 
   private suspend fun export(
@@ -189,7 +182,7 @@ class AppleCrtHardwareTest {
     val path = TestScratch.directory + "filmstrip-crt-$name.mp4"
     remove(path)
     val status =
-      withContext(Dispatchers.Default) { filmstrip.export(edit, ExportSpec(), MediaSink.of(path)).toList().last() }
+      withContext(Dispatchers.Default) { filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(path)).toList().last() }
     status.shouldBeInstanceOf<ExportStatus.Success>()
     return path
   }
@@ -206,10 +199,9 @@ class AppleCrtHardwareTest {
     const val CENTRE = 0.5f
     const val READ_FY = 0.15f
     const val BAR_FX = 0.1f
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
     const val BRIGHT = 180
 
-    // writeTaggedBars' frame, which the falloff is worked over.
     const val SOURCE_WIDTH = 640
     const val SOURCE_HEIGHT = 360
 
@@ -219,7 +211,6 @@ class AppleCrtHardwareTest {
     const val SWATCH_FX = 0.15f
     const val SWATCH_FY = 0.2f
 
-    // An encoder over a pattern it softens, on a read of the pattern's mean.
     const val SIGNAL_CODES = 8.0
   }
 }

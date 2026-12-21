@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -42,15 +43,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * An SD clip through a browser export and a preview, held to the colour `sdSourceDisplayed` says the clip displays as.
- *
- * A browser draws such a clip with its real matrix and without moving its primaries, which the compositor's own pass
- * does. A clip with no tags has none to move, so it reads what this browser reads it as.
- *
- * Every read comes off the decoder's own YCbCr codes through the matrix the file says it holds, since a read through
- * RGBA goes through whatever conversion this browser picked. The clips are real files out of ffmpeg, see [SdClips].
- */
 class BrowserSdColorMediaTest {
   @Test
   fun aClipTaggedSmpte170mDisplaysTheSameColourAfterAnExport() =
@@ -75,7 +67,7 @@ class BrowserSdColorMediaTest {
   @Test
   fun aVhsOnATaggedClipReadsTheSignalOverTheClipsCorrectedColourAtBothScopes() =
     runTest {
-      val source = MediaSource.Bytes(SdClips.smpte170m)
+      val source = MediaSource.ofBytes(SdClips.smpte170m)
       val frame = firstCodes(source)
       val shownAt = { x: Double -> frame.displayedAt(x.coerceAtMost(LAST_COLUMN), SMPTE_C_PRIMARIES).toDoubleArray() }
       val moved =
@@ -112,7 +104,7 @@ class BrowserSdColorMediaTest {
   @Test
   fun anUntaggedClipReadsTheSameAfterAnExportAsTheBrowserReadsItBefore() =
     runTest {
-      val source = MediaSource.Bytes(SdClips.untagged)
+      val source = MediaSource.ofBytes(SdClips.untagged)
       val before = decodeFrames(source).first()
       val after = decodeFrames(outputOf(exportOf(single(source), MediaSink.Uri(""), SPEC))).first()
       BAR_CENTRES.forEach { x ->
@@ -127,7 +119,7 @@ class BrowserSdColorMediaTest {
   @Test
   fun anUntaggedClipReadsTheSameInAPreviewAsTheBrowserReadsItBefore() =
     runTest {
-      val source = MediaSource.Bytes(SdClips.untagged)
+      val source = MediaSource.ofBytes(SdClips.untagged)
       val before = decodeFrames(source).first()
       val frame = previewFrameOf(source)
       BAR_CENTRES.forEach { x ->
@@ -146,7 +138,7 @@ class BrowserSdColorMediaTest {
     named: String,
     primaries: Int,
   ) {
-    val source = MediaSource.Bytes(clip)
+    val source = MediaSource.ofBytes(clip)
     val frame = firstCodes(source)
     frame.primaries shouldBe named
     val written = firstCodes(outputOf(exportOf(single(source), MediaSink.Uri(""), SPEC)))
@@ -163,7 +155,7 @@ class BrowserSdColorMediaTest {
     primaries: Int,
     path: ExportPath = ExportPath.Transcode,
   ) {
-    val source = MediaSource.Bytes(clip)
+    val source = MediaSource.ofBytes(clip)
     val frame = firstCodes(source)
     frame.primaries shouldBe named
     val drawn = previewFrameOf(source, path = path)
@@ -176,7 +168,6 @@ class BrowserSdColorMediaTest {
     x: Double,
     primaries: Int,
   ): List<Double> {
-    // H.273 numbers each of these clips' matrix the same as its primaries.
     val matrix = primaries
     return sdSourceDisplayed(rgbAt(x, MIDDLE, matrix), primaries).toList()
   }
@@ -230,9 +221,6 @@ class BrowserSdColorMediaTest {
 
   private fun single(source: MediaSource): Composition = Composition(listOf(Track(listOf(Clip(source)))))
 
-  /**
-   * The first frame of [source] as the YCbCr it stores, a limited range 8-bit plane each.
-   */
   private suspend fun firstCodes(source: MediaSource): FrameCodes {
     val reader = SourceReader.of(source) ?: error("the decoder could not open $source")
     try {
@@ -274,9 +262,6 @@ class BrowserSdColorMediaTest {
     private val fullRange: Boolean,
     private val planes: Uint8Array,
   ) {
-    /**
-     * The RGB signal this frame's codes read as through matrix coefficients code point [matrix].
-     */
     fun rgbAt(
       xFraction: Double,
       yFraction: Double,
@@ -310,13 +295,10 @@ class BrowserSdColorMediaTest {
     const val MIDDLE = 0.5
     const val MAX_CODE = 255.0
 
-    // Two H.264 encodes of one frame move a colour by a few codes on their own.
     const val WRITTEN_CODES = 4.0
 
-    // The eight-bit texture the pass draws into and the rounding of its read back.
     const val PREVIEW_CODES = 2.0
 
-    // What the pass and its read back leave of a tape drawn over a frame read through its own 4:2:0 planes.
     const val VHS_CODES = 3.0
     const val LAST_COLUMN = 0.999
     val VHS_ROWS = listOf(0.25, 0.5, 0.75)
@@ -327,7 +309,7 @@ class BrowserSdColorMediaTest {
         videoCodec = VideoCodec.H264,
         audioCodec = AudioCodec.None,
         heightPx = CLIP_HEIGHT / 2,
-        bitrate = MEASURING_BITRATE,
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
       )
   }
 }

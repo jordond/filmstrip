@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
@@ -22,6 +23,7 @@ import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.OVERLAY_SIZE
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.SINK_PARENT_MISSING
@@ -30,23 +32,21 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * What the ffmpeg engine refuses before it spawns anything, and how a refusal reaches the caller as a status.
- *
- * Each export runs on a runtime of its own, so the count of spawned exports is this test's alone. Skipped rather than
- * failed when there is no ffmpeg, on the same terms as the export test.
- */
 class FfmpegDestinationMediaTest {
   private val fixture = FfmpegExportFixture()
   private val root: File = createTempDirectory("filmstrip-ffmpeg-destination").toFile()
+  private val temporaries: File = File(root, "temporaries").apply { mkdirs() }
   private val runtime = FfmpegRuntime.unshared(FfmpegConfig())
   private val components = ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build()
 
@@ -62,7 +62,7 @@ class FfmpegDestinationMediaTest {
       val path = File(root, "missing/out.mp4").path
       val engine = FfmpegExportEngine(components, runtime)
 
-      val statuses = engine.export(planned(engine, clipOf(fixture.landscape)), MediaSink.of(path)).toList()
+      val statuses = engine.export(planned(engine, clipOf(fixture.landscape)), MediaSink.ofPath(path)).toList()
 
       val refusal = failureOf(statuses).shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
       refusal.sink shouldBe path
@@ -98,31 +98,30 @@ class FfmpegDestinationMediaTest {
       val plan = planned(engine, clipOf(clip))
       clip.delete()
 
-      val statuses = engine.export(plan, MediaSink.of(File(root, "out.mp4").path)).toList()
+      val statuses = engine.export(plan, MediaSink.ofPath(File(root, "out.mp4").path)).toList()
 
       val refusal = failureOf(statuses).shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
-      refusal.source shouldBe MediaSource.of(clip.absolutePath).describe()
+      refusal.source shouldBe MediaSource.ofPath(clip.absolutePath).describe()
       refusal.message shouldBe SOURCE_GONE
       runtime.streamSpawns shouldBe 0
     }
 
-  // The export lowers the overlay again, and placing it in pixels sizes the picture, so a missing one is refused there.
   @Test
   fun `names an overlay picture that went missing after planning`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val picture = File(root, "logo.png").apply { writeBytes(fixture.watermarkPng(OVERLAY_SIZE)) }
-      val image = ImageSource.of(picture.absolutePath)
+      val image = ImageSource.ofPath(picture.absolutePath)
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath))
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath))
           effects { add(ImageOverlay(image, Corner.TopStart)) }
         }
       val engine = FfmpegExportEngine(components, runtime)
       val plan = planned(engine, composition)
       picture.delete()
 
-      val statuses = engine.export(plan, MediaSink.of(File(root, "out.mp4").path)).toList()
+      val statuses = engine.export(plan, MediaSink.ofPath(File(root, "out.mp4").path)).toList()
 
       val refusal = failureOf(statuses).shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
       refusal.specId shouldBe EffectIds.IMAGE_OVERLAY
@@ -130,7 +129,6 @@ class FfmpegDestinationMediaTest {
       runtime.streamSpawns shouldBe 0
     }
 
-  // A regular file where the scratch directory should go is what a scratch directory that cannot be made looks like.
   @Test
   fun `reports a scratch directory it cannot make as a failure rather than throwing`() =
     runTest(timeout = TIMEOUT) {
@@ -138,10 +136,14 @@ class FfmpegDestinationMediaTest {
       val blocked = File(root, "blocked").apply { writeText("not a directory") }
       val engine = FfmpegExportEngine(components, runtime, scratchRoot = Path(blocked.path))
 
-      val statuses = engine.export(planned(engine, clipOf(fixture.landscape)), MediaSink.of(File(root, "out.mp4").path))
+      val statuses =
+        engine.export(
+          planned(engine, clipOf(fixture.landscape)),
+          MediaSink.ofPath(File(root, "out.mp4").path),
+        )
 
       val failure = failureOf(statuses.toList()).shouldBeInstanceOf<FilmstripError.Underlying>()
-      failure.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+      failure.platformCode shouldBe null
       runtime.streamSpawns shouldBe 0
     }
 
@@ -159,10 +161,86 @@ class FfmpegDestinationMediaTest {
           .shouldBeInstanceOf<PreviewStreamResult.Refused>()
           .error
           .shouldBeInstanceOf<FilmstripError.Underlying>()
-      failure.platformCode shouldBe FilmstripError.Underlying.NO_PLATFORM_CODE
+      failure.platformCode shouldBe null
     }
 
-  private fun clipOf(file: File): Composition = compositionOf { clip(MediaSource.of(file.absolutePath)) }
+  @Test
+  fun `a temporary sink leaves no file when the plan is refused`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val clip = fixture.landscape.copyTo(File(root, "clip.mp4"))
+      val engine = FfmpegExportEngine(components, runtime, scratchRoot = Path(temporaries.path))
+      val plan = planned(engine, clipOf(clip))
+      clip.delete()
+
+      failureOf(engine.export(plan, MediaSink.temporary()).toList())
+        .shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+
+      temporaries.list().orEmpty().toList() shouldBe emptyList()
+    }
+
+  @Test
+  fun `a temporary sink leaves no file when ffmpeg fails`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val clip = fixture.landscape.copyTo(File(root, "clip.mp4"))
+      val engine = FfmpegExportEngine(components, runtime, scratchRoot = Path(temporaries.path))
+      val plan = planned(engine, clipOf(clip))
+      clip.writeBytes(ByteArray(clip.length().toInt()))
+
+      val statuses = engine.export(plan, MediaSink.temporary()).toList()
+
+      statuses.last().shouldBeInstanceOf<ExportStatus.Failure>()
+      temporaries.list().orEmpty().toList() shouldBe emptyList()
+    }
+
+  @Test
+  fun `a temporary sink leaves no file when the export is cancelled`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val engine = FfmpegExportEngine(components, runtime, scratchRoot = Path(temporaries.path))
+      val plan = planned(engine, clipOf(fixture.landscape))
+
+      engine.export(plan, MediaSink.temporary()).first { it is ExportStatus.Started }
+
+      temporaries.list().orEmpty().toList() shouldBe emptyList()
+    }
+
+  @Test
+  fun `a temporary sink that succeeds leaves one owner only file`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val engine = FfmpegExportEngine(components, runtime, scratchRoot = Path(temporaries.path))
+      val plan = planned(engine, clipOf(fixture.landscape))
+
+      val success =
+        engine
+          .export(
+            plan,
+            MediaSink.temporary(),
+          ).toList()
+          .last()
+          .shouldBeInstanceOf<ExportStatus.Success>()
+
+      val file = File(success.output.shouldBeInstanceOf<MediaOutput.File>().path)
+      temporaries.list().orEmpty().toList() shouldBe listOf(file.name)
+      Files.getPosixFilePermissions(file.toPath()) shouldBe PosixFilePermissions.fromString("rw-------")
+    }
+
+  @Test
+  fun `a temporary sink in a root it cannot write is a failure rather than a throw`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val blocked = File(root, "blocked").apply { writeText("not a directory") }
+      val engine = FfmpegExportEngine(components, runtime, scratchRoot = Path(blocked.path))
+
+      val statuses = engine.export(planned(engine, clipOf(fixture.landscape)), MediaSink.temporary()).toList()
+
+      failureOf(statuses).shouldBeInstanceOf<FilmstripError.Underlying>()
+      runtime.streamSpawns shouldBe 0
+    }
+
+  private fun clipOf(file: File): Composition = compositionOf { clip(MediaSource.ofPath(file.absolutePath)) }
 
   private suspend fun planned(
     engine: FfmpegExportEngine,

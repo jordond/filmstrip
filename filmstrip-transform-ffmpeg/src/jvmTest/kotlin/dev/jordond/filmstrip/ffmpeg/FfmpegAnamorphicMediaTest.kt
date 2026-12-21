@@ -36,18 +36,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Reads each ffmpeg resolver at clip scope on a clip with non-square pixels, which reaches the fragment as it is
- * stored, against the same effect on a clip of square pixels that shows the same picture.
- *
- * The anamorphic clip is stored half as wide as it shows, with pixels twice as wide as they are tall. Both clips draw
- * one picture of four flat quarters, so a pixel read off either sits on a flat area or beside one of two edges. A
- * pixel counts as a miss when it lands more than [LUMA_CODES] outside the range the pixels around it span in the square
- * clip's frame, so the widening's blend across an edge passes and an edge out of place does not.
- *
- * A [Pixel] reads one pixel at each cell's centre, so a centre on the widening's blend reads that blend. Its frame is
- * held against [PixelSignal] over the same clip drawn with no effect at the shown size instead.
- */
 class FfmpegAnamorphicMediaTest {
   private val draw = FilterFrames()
 
@@ -120,12 +108,10 @@ class FfmpegAnamorphicMediaTest {
       withClue("worst $worst at $worstAt") { worst shouldBeLessThanOrEqual PIXEL_CODES }
     }
 
-  // The crop widens the pixels to square, so the blur after it reads the frame it is handed.
   @Test
   fun `a blur after a crop on non-square pixels draws what it draws on square ones`() =
     runBlocking<Unit> { assertDrawnAlike(Crop(AspectRatio.Square), GaussianBlur(SIGMA)) }
 
-  // The vignette runs on the stored frame, and the overlay after it on the frame widened to square.
   @Test
   fun `an overlay after a vignette on non-square pixels draws what it draws on square ones`() =
     runBlocking<Unit> { assertDrawnAlike(Vignette(), swatch()) }
@@ -197,8 +183,6 @@ class FfmpegAnamorphicMediaTest {
     const val HEIGHT = 216
     const val QUARTERS = "40+80*gte(X/W,0.5)+100*gte(Y/H,0.5)"
 
-    // The bicubic widening to the shown width rings beside an edge and rounds each way, both ffmpeg's limits. Measured
-    // at 8 on 8.0.1.
     const val LUMA_CODES = 10
 
     const val RGB = 3

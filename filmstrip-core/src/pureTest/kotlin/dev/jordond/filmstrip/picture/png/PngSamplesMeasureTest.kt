@@ -7,12 +7,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import kotlin.test.Test
 import kotlin.time.TimeSource
 
-/**
- * How long [pngSamples] takes on the noisy 480 by 480 picture, on the target the test runs on.
- *
- * The median of [RUNS] decodes after a warm up has to stay under [PNG_DECODE_GATE_MS]. The sixty frame run is printed
- * for reading and asserts nothing about time.
- */
 class PngSamplesMeasureTest {
   @Test
   fun `a noisy picture decodes within the gate`() {

@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player
 
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -12,6 +11,7 @@ import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.animated.AnimatedRead
 import dev.jordond.filmstrip.picture.animated.animatedPictureOf
@@ -35,15 +35,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * An animated picture in a preview that is paused on a real surface, which has to show the frame the export writes
- * there.
- *
- * The preview draws the same resolved overlay the export does, so each pause is read against the frame the picture's
- * own timeline puts on its slot. The delays are uneven, and the pauses are chosen so that no two of them show the same
- * frame, which a surface that kept an earlier one would fail. The second pause is in the second play and the last two
- * go backward, which media3 draws by seeking to the slot again.
- */
 class AndroidAnimatedPicturePreviewMediaTest {
   @Test
   fun aPausedPreviewShowsTheFrameTheTimelineNamesAfterSeekingBackward() =
@@ -62,7 +53,7 @@ class AndroidAnimatedPicturePreviewMediaTest {
     }
 
   private suspend fun SurfaceRig.shouldShowTheFrameOf(at: Duration): Int {
-    val slot = outputSlotOf(at, FIXTURE_FRAME_RATE)
+    val slot = outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE))
     val expected = expectedFrame(slot)
     val frame = view.copyPixels(FIXTURE_FRAME)
     withClue("at $at, slot $slot") { indexIn(frame, rect()) shouldBe expected }
@@ -72,13 +63,12 @@ class AndroidAnimatedPicturePreviewMediaTest {
   private fun expectedFrame(slot: Long): Int {
     val timeline = (animatedPictureOf(FILE) as AnimatedRead.Animated).picture.timeline
     val span = TimeRange.of(Duration.ZERO, CLIP_LENGTH)
-    return timeline.frameOnSlot(OVERLAY.drawnRangeWithin(span).start, slot, FIXTURE_FRAME_RATE)
+    return timeline.frameOnSlot(OVERLAY.drawnRangeWithin(span).start, slot, FrameRate.of(FIXTURE_FRAME_RATE))
   }
 
   private fun rect(): NormalizedRect =
     OVERLAY.placedOn(FIXTURE_FRAME, AnimatedPictures.COUNTER_CANVAS).rectOn(FIXTURE_FRAME)
 
-  // The index the eight squares of the counter write, each read at its middle and snapped to black or white.
   private fun indexIn(
     frame: TestFrame,
     rect: NormalizedRect,
@@ -121,7 +111,7 @@ class AndroidAnimatedPicturePreviewMediaTest {
           awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
           val player =
-            Filmstrip(contractContext()) { playerBackend() }.preview(androidFixtureComposition(listOf(OVERLAY)))
+            contractFilmstrip { playerBackend() }.preview(androidFixtureComposition(listOf(OVERLAY)))
           val events = CopyOnWriteArrayList<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
           try {
@@ -142,9 +132,6 @@ class AndroidAnimatedPicturePreviewMediaTest {
     val view get() = activity.surfaceView
     private val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
 
-    /**
-     * Attaches the surface, draws once, and leaves the preview paused on the frame at [at].
-     */
     suspend fun showPausedAt(at: Duration) {
       player.attachPreviewSurface(view)
       awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }
@@ -166,12 +153,10 @@ class AndroidAnimatedPicturePreviewMediaTest {
   private companion object {
     val TIMEOUT: Duration = 5.minutes
 
-    // Past the 250 ms an emulator takes to composite what the player drew.
     val SETTLE: Duration = 700.milliseconds
 
     val WIDE = Size(960, 540)
 
-    // Twelve counters with uneven delays, which come to 800 ms for a cycle.
     val DELAYS = listOf(30, 70, 40, 120, 50, 90)
     val OPS: List<Op> =
       AnimatedPictures.counterOps(12).mapIndexed { index, op ->
@@ -187,10 +172,15 @@ class AndroidAnimatedPicturePreviewMediaTest {
         scale = 0.5f,
       )
 
-    // Slots inside the first play, the second play and the first again, with a different frame on each.
-    val FIRST: Duration = outputSlotTime(outputSlotOf(450.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
-    val LATER: Duration = outputSlotTime(outputSlotOf(1_100.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
-    val EARLIER: Duration = outputSlotTime(outputSlotOf(50.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+    val FIRST: Duration =
+      outputSlotTime(outputSlotOf(450.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
+    val LATER: Duration =
+      outputSlotTime(
+        outputSlotOf(1_100.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)),
+        FrameRate.of(FIXTURE_FRAME_RATE),
+      )
+    val EARLIER: Duration =
+      outputSlotTime(outputSlotOf(50.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
     const val PAUSES_DISTINCT = 3
 
     const val SQUARES = 8
@@ -198,7 +188,6 @@ class AndroidAnimatedPicturePreviewMediaTest {
     const val SQUARE_STEP = 3
     const val SQUARE_ROW = 7
 
-    // What a white and a black square read on the surface.
     const val LIGHT = 200
     const val DARK = 55
     const val BYTE = 0xFF

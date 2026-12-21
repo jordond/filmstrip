@@ -1,16 +1,16 @@
-@file:OptIn(InternalFilmstripApi::class, ExperimentalCoroutinesApi::class)
+@file:OptIn(ExperimentalCoroutinesApi::class)
 
 package dev.jordond.filmstrip.sample.tryit
 
 import dev.jordond.filmstrip.CapabilitiesResult
-import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.capability.VideoEncoderCapability
-import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.sample.exportRefusalOf
+import dev.jordond.filmstrip.testing.testDeviceCapabilities
+import dev.jordond.filmstrip.testing.testExportProgress
+import dev.jordond.filmstrip.testing.testVideoEncoder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -31,35 +31,19 @@ class TryEngineRefusalTest {
   private fun exports(): Flow<ExportStatus> =
     flow {
       exportsStarted++
-      emit(ExportStatus.Progress(0.37f, null, null))
+      emit(testExportProgress(0.37f, null, null))
       awaitCancellation()
     }
 
   private fun engine(scope: CoroutineScope) = TryEngine(scope, { _, _ -> exports() }, { source }, {}, {})
 
   private fun answered(vararg video: VideoEncoderCapability) =
-    CapabilitiesResult.Success(
-      DeviceCapabilities(
-        video = video.toList(),
-        audio = emptyList(),
-        supportsHdrEncoding = false,
-        concurrentSessionBudget = null,
-      ),
-    )
+    CapabilitiesResult.Success(testDeviceCapabilities(video = video.toList(), audio = emptyList()))
 
   private val noEncoder = answered()
   private val reason = exportRefusalOf(noEncoder).shouldNotBeNull()
   private val h264 =
-    VideoEncoderCapability(
-      codec = VideoCodec.H264,
-      encoderName = null,
-      maxSize = Size(1920, 1080),
-      minSize = Size(2, 2),
-      maxFrameRate = null,
-      maxBitrate = null,
-      isHardwareAccelerated = null,
-      sizeAlignment = 2,
-    )
+    testVideoEncoder(maxSize = Size(1920, 1080), maxFrameRate = null, isHardwareAccelerated = null)
 
   @Test
   fun `export does nothing with no encoder and the status says why`() =

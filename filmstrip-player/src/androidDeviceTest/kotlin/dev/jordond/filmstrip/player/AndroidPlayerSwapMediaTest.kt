@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
 import dev.jordond.filmstrip.player.contract.awaitContract
@@ -18,6 +19,7 @@ import dev.jordond.filmstrip.player.contract.awaitFrame
 import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contract.cutInTwo
 import dev.jordond.filmstrip.player.contract.withEngine
+import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlan
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
@@ -36,24 +38,18 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the media3 engine carries onto the player it builds for a different video graph.
- *
- * Only the primary track of a planned edit carries video today, so the second video sequence is laid in by the planner
- * here, on the plan the engine is handed.
- */
 @ExperimentalApi
 class AndroidPlayerSwapMediaTest {
   @Test
   fun aPlayerBuiltForASecondVideoSequenceTakesTheTransportAndTheVolume() =
     contractTest { scope ->
       val plain = androidFixtureComposition()
-      val layered = plain.cutInTwo(FIXTURE_FRAME_RATE)
+      val layered = plain.cutInTwo(FrameRate.of(FIXTURE_FRAME_RATE))
       val subject = AndroidEngineUnderTest(scope, SecondVideoSequencePlanner(layered))
       withEngine(subject.engine) { recorder ->
         subject.engine.awaitComposition(plain).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val standing = subject.engine.nativePlayer
+        val standing = (subject.engine as Media3PlayerEngine).player
 
         subject.engine.setVolume(VOLUME)
         subject.engine.play()
@@ -64,8 +60,8 @@ class AndroidPlayerSwapMediaTest {
 
         val before = recorder.playheads.size
         subject.engine.awaitComposition(layered).shouldBeInstanceOf<SetCompositionResult.Success>()
-        awaitContract("the engine to build a new player") { subject.engine.nativePlayer !== standing }
-        val rebuilt = subject.engine.nativePlayer.shouldBeInstanceOf<CompositionPlayer>()
+        awaitContract("the engine to build a new player") { (subject.engine as Media3PlayerEngine).player !== standing }
+        val rebuilt = (subject.engine as Media3PlayerEngine).player.shouldBeInstanceOf<CompositionPlayer>()
 
         awaitContract("the playhead to advance on the new player") {
           val since = recorder.playheads.drop(before)
@@ -79,9 +75,6 @@ class AndroidPlayerSwapMediaTest {
       }
     }
 
-  // The emulator has no ten-bit decoder, so a tone mapped frame cannot be read here. The planner stubs the grade on an
-  // SDR
-  // fixture, which is enough to pin the player that graph needs and the transport it takes.
   @Test
   fun aSpecThatFlipsTheGradeBuildsANewPlayerAndCarriesTheTransport() =
     contractTest { scope ->
@@ -89,7 +82,7 @@ class AndroidPlayerSwapMediaTest {
       withEngine(subject.engine) { recorder ->
         subject.engine.awaitComposition(androidFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
-        val standing = subject.engine.nativePlayer
+        val standing = (subject.engine as Media3PlayerEngine).player
 
         subject.engine.setVolume(VOLUME)
         subject.engine.play()
@@ -100,8 +93,8 @@ class AndroidPlayerSwapMediaTest {
 
         val before = recorder.playheads.size
         subject.engine.setExportSpec(ExportSpec(hdr = HdrMode.ToneMapToSdr))
-        awaitContract("the engine to build a new player") { subject.engine.nativePlayer !== standing }
-        val rebuilt = subject.engine.nativePlayer.shouldBeInstanceOf<CompositionPlayer>()
+        awaitContract("the engine to build a new player") { (subject.engine as Media3PlayerEngine).player !== standing }
+        val rebuilt = (subject.engine as Media3PlayerEngine).player.shouldBeInstanceOf<CompositionPlayer>()
         awaitContract("the playhead to advance on the new player") {
           val since = recorder.playheads.drop(before)
           since.size >= 2 && since.last() > since.first()
@@ -116,8 +109,6 @@ class AndroidPlayerSwapMediaTest {
       }
     }
 
-  // A flip carries an SD clip's colour. The grade is stubbed, since the emulator has no ten-bit decoder, and a patch
-  // the SD head moves by more than the tolerance is what would show a new player that lost it.
   @Test
   fun anSdClipReadsTheSameOnTheNewPlayerUnderEveryHdrMode() =
     contractTest { scope ->
@@ -135,9 +126,9 @@ class AndroidPlayerSwapMediaTest {
         auto.maxOf { it.movedBySdHead() } shouldBeGreaterThan SD_TOLERANCE
 
         listOf(HdrMode.ToneMapToSdr, HdrMode.KeepHdr).forEach { mode ->
-          val standing = subject.engine.nativePlayer
+          val standing = (subject.engine as Media3PlayerEngine).player
           subject.engine.setExportSpec(ExportSpec(hdr = mode))
-          awaitContract("$mode to build a new player") { subject.engine.nativePlayer !== standing }
+          awaitContract("$mode to build a new player") { (subject.engine as Media3PlayerEngine).player !== standing }
           awaitContract("the new player to be presentable") { recorder.lastState.hasComposition }
 
           val read =
@@ -172,12 +163,9 @@ class AndroidPlayerSwapMediaTest {
       Handler(applicationLooper).post { waiting.resume(read()) }
     }
 
-  /**
-   * Plans every edit as usual, and gives the plan of [layered] its primary track a second time as another track.
-   */
   private class SecondVideoSequencePlanner(
     private val layered: Composition,
-  ) : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
+  ) : Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()) {
     override suspend fun plan(
       composition: Composition,
       policy: PreviewQualityPolicy,
@@ -207,10 +195,7 @@ class AndroidPlayerSwapMediaTest {
       )
   }
 
-  /**
-   * Plans every edit as usual, and reports the tone mapped grade whenever the export spec asks for it.
-   */
-  private class StubbedGradePlanner : Media3PreviewPlanner(CONTRACT_COMPONENTS) {
+  private class StubbedGradePlanner : Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()) {
     override suspend fun plan(
       composition: Composition,
       policy: PreviewQualityPolicy,

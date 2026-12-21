@@ -40,12 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * Audio effects written as ffmpeg filters, read back as decoded samples.
- *
- * The test effect is [TimelineBursts] spelled as a filter expression over `t`, so where a burst is heard says which
- * clock the filter read and how loud it is says what ran after it.
- */
 class FfmpegAudioEffectMediaTest {
   private val fixture = FfmpegExportFixture()
   private val filmstrip =
@@ -53,16 +47,15 @@ class FfmpegAudioEffectMediaTest {
       ffmpegBackend()
       addAudioEffectResolver(FILTERS)
     }
-  private val source = MediaSource.of(fixture.landscape.absolutePath)
+  private val source = MediaSource.ofPath(fixture.landscape.absolutePath)
 
-  // The second clip opens off the burst grid, so bursts counted from the clip's own start would land elsewhere.
   @Test
   fun `a clip's effect reads composition time and runs ahead of the clip's level`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val composition =
         compositionOf {
-          clip(source) { trim(Duration.ZERO..FIRST_CLIP) }
+          clip(source) { trim(Duration.ZERO..<FIRST_CLIP) }
           clip(source) {
             audio(AudioLevel.Volume(CLIP_GAIN))
             audioEffects { add(FilterBursts(AMPLITUDE)) }
@@ -96,14 +89,14 @@ class FfmpegAudioEffectMediaTest {
 
       val refused = filmstrip.plan(composition, SPEC).shouldBeInstanceOf<Verdict.Incapable>()
       val without = refused.withoutUnsupported.shouldNotBeNull()
-      val samples = decoded { output -> filmstrip.export(without.plan, MediaSink.of(output)).toList().last() }
+      val samples = decoded { output -> filmstrip.export(without.plan, MediaSink.ofPath(output)).toList().last() }
 
       without.adjustments.map { it.kind } shouldContain AdjustmentKind.EffectDropped
       samples.toneOver(BURST_EDGE, READ, PRIMARY_HZ) shouldBeGreaterThan AUDIBLE
     }
 
   private suspend fun export(composition: Composition): FloatArray =
-    decoded { output -> filmstrip.export(composition, SPEC, MediaSink.of(output)).toList().last() }
+    decoded { output -> filmstrip.export(composition, SPEC, MediaSink.ofPath(output)).toList().last() }
 
   private suspend fun decoded(run: suspend (String) -> ExportStatus): FloatArray {
     val output = File.createTempFile("filmstrip-audio-effect", ".mp4").also { it.delete() }
@@ -161,13 +154,10 @@ class FfmpegAudioEffectMediaTest {
     const val AMPLITUDE = 0.5f
     const val CLIP_GAIN = 0.5f
 
-    // An AAC encoder holds a steady tone's level to a few percent.
     const val TOLERANCE = 0.15f
     const val SILENT = 0.05f
     const val AUDIBLE = 0.01f
 
-    // The probe folds the export's two channels to one at full level each over the square root of two, and an effect
-    // here writes the same samples to both, so its tone reads that much higher than it was written.
     val MONO_FOLD = sqrt(2f)
     val SPEC = ExportSpec(heightPx = 240)
     val FIRST_CLIP = 1_500.milliseconds

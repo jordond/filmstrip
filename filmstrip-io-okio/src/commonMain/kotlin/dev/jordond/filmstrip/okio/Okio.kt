@@ -2,31 +2,28 @@ package dev.jordond.filmstrip.okio
 
 import dev.jordond.filmstrip.media.FormatHint
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import okio.BufferedSource
 import okio.ByteString
 import okio.Path
-
-// FileSystem is not touched here. An okio Path renders as the platform path the engine opens, so
-// there is no sink from a Sink either: export to MediaSink.Temporary and copy the result with a
-// FileSystem of your own.
+import okio.Path.Companion.toPath
 
 /**
  * Reads video from this path.
  *
  * The path is passed through as its own string, so it means whatever the platform's filesystem
- * means by it. A browser reads no path at all, and the capabilities table lists which backend takes
- * which arm.
+ * means by it. A browser reads no path at all.
  */
-public fun Path.toMediaSource(): MediaSource = MediaSource.of(toString())
+public fun Path.toMediaSource(): MediaSource = MediaSource.ofPath(toString())
 
 /**
  * Reads a still image from this path, for a watermark or a title card.
  *
  * The path is passed through as its own string, the way [toMediaSource] passes it.
  */
-public fun Path.toImageSource(): ImageSource = ImageSource.of(toString())
+public fun Path.toImageSource(): ImageSource = ImageSource.ofPath(toString())
 
 /**
  * Writes an export to this path.
@@ -34,7 +31,21 @@ public fun Path.toImageSource(): ImageSource = ImageSource.of(toString())
  * The parent directory has to exist and be writable. The path is passed through as its own string,
  * the way [toMediaSource] passes it.
  */
-public fun Path.toMediaSink(): MediaSink = MediaSink.of(toString())
+public fun Path.toMediaSink(): MediaSink = MediaSink.ofPath(toString())
+
+/**
+ * Reads the path an export or a still was written to.
+ *
+ * Only a [MediaOutput.File] names a path. A [MediaOutput.Uri] is left to the platform that reads it, and a browser's
+ * outputs name no file at all.
+ *
+ * @return The written file's path, or null when the output is not a file.
+ */
+public fun MediaOutput.toPathOrNull(): Path? =
+  when (val arm = this) {
+    is MediaOutput.File -> arm.path.toPath()
+    is MediaOutput.Uri, is MediaOutput.ObjectUrl, is MediaOutput.Download -> null
+  }
 
 /**
  * Reads the whole of this source into a media source, consuming it.
@@ -45,14 +56,14 @@ public fun Path.toMediaSink(): MediaSink = MediaSink.of(toString())
  * @param hint What container the bytes hold, or null to let the backend sniff it.
  */
 public fun BufferedSource.readMediaSource(hint: FormatHint? = null): MediaSource =
-  MediaSource.ofBytes(readByteArray(), hint)
+  MediaSource.ofOwnedBytes(readByteArray(), hint)
 
 /**
  * Reads the whole of this source into an image source, consuming it.
  *
  * Every byte lands in memory at once, the way [readMediaSource] reads them.
  */
-public fun BufferedSource.readImageSource(): ImageSource = ImageSource.ofBytes(readByteArray())
+public fun BufferedSource.readImageSource(): ImageSource = ImageSource.ofOwnedBytes(readByteArray())
 
 /**
  * Reads these bytes as media.
@@ -61,11 +72,12 @@ public fun BufferedSource.readImageSource(): ImageSource = ImageSource.ofBytes(r
  *
  * @param hint What container the bytes hold, or null to let the backend sniff it.
  */
-public fun ByteString.toMediaSource(hint: FormatHint? = null): MediaSource = MediaSource.ofBytes(toByteArray(), hint)
+public fun ByteString.toMediaSource(hint: FormatHint? = null): MediaSource =
+  MediaSource.ofOwnedBytes(toByteArray(), hint)
 
 /**
  * Reads these bytes as a still image.
  *
  * The array is copied out of the string, the way [toMediaSource] copies it.
  */
-public fun ByteString.toImageSource(): ImageSource = ImageSource.ofBytes(toByteArray())
+public fun ByteString.toImageSource(): ImageSource = ImageSource.ofOwnedBytes(toByteArray())

@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.player
 
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -13,6 +12,7 @@ import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.test.SpriteSheets
@@ -33,14 +33,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * A sprite sheet in a preview that is paused on a real surface, which has to show the cell the export writes there.
- *
- * The preview draws the same resolved overlay the export does, so each pause is read against the cell the shared
- * timeline puts on its slot. The sheet runs uneven durations, and the pauses are chosen so that no two of them show the
- * same cell, which a surface that kept an earlier frame would fail. The last two pauses go backward, which media3 draws
- * by seeking to the slot again.
- */
 class AndroidSpriteSheetPreviewMediaTest {
   @Test
   fun aPausedPreviewShowsTheCellTheTimelineNamesAfterSeekingBackward() =
@@ -59,7 +51,7 @@ class AndroidSpriteSheetPreviewMediaTest {
     }
 
   private suspend fun SurfaceRig.shouldShowTheCellOf(at: Duration): Int {
-    val slot = outputSlotOf(at, FIXTURE_FRAME_RATE)
+    val slot = outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE))
     val expected = expectedCell(slot)
     val frame = view.copyPixels(FIXTURE_FRAME)
     withClue("at $at, slot $slot") { indexIn(frame, rect()) shouldBe expected }
@@ -70,13 +62,11 @@ class AndroidSpriteSheetPreviewMediaTest {
     val sheet = checkNotNull(OVERLAY.sheet)
     val timeline = FrameTimeline(sheet.frameDurations, sheet.plays)
     val span = TimeRange.of(Duration.ZERO, CLIP_LENGTH)
-    return timeline.frameOnSlot(OVERLAY.drawnRangeWithin(span).start, slot, FIXTURE_FRAME_RATE)
+    return timeline.frameOnSlot(OVERLAY.drawnRangeWithin(span).start, slot, FrameRate.of(FIXTURE_FRAME_RATE))
   }
 
   private fun rect(): NormalizedRect = OVERLAY.placedOn(FIXTURE_FRAME, SpriteSheets.CELL).rectOn(FIXTURE_FRAME)
 
-  // The index the squares of the cell drawn in [rect] write, each texel read at its middle and snapped to black or
-  // white.
   private fun indexIn(
     frame: TestFrame,
     rect: NormalizedRect,
@@ -111,7 +101,7 @@ class AndroidSpriteSheetPreviewMediaTest {
           awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
           val player =
-            Filmstrip(contractContext()) { playerBackend() }.preview(androidFixtureComposition(listOf(OVERLAY)))
+            contractFilmstrip { playerBackend() }.preview(androidFixtureComposition(listOf(OVERLAY)))
           val events = CopyOnWriteArrayList<PlaybackEvent>()
           val collector = launch { player.events.collect { events += it } }
           try {
@@ -132,9 +122,6 @@ class AndroidSpriteSheetPreviewMediaTest {
     val view get() = activity.surfaceView
     private val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
 
-    /**
-     * Attaches the surface, draws once, and leaves the preview paused on the frame at [at].
-     */
     suspend fun showPausedAt(at: Duration) {
       player.attachPreviewSurface(view)
       awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }
@@ -156,7 +143,6 @@ class AndroidSpriteSheetPreviewMediaTest {
   private companion object {
     val TIMEOUT: Duration = 5.minutes
 
-    // Past the 250 ms an emulator takes to composite what the player drew.
     val SETTLE: Duration = 700.milliseconds
 
     val WIDE = Size(960, 540)
@@ -170,13 +156,17 @@ class AndroidSpriteSheetPreviewMediaTest {
         sheet = SpriteSheet(SpriteSheets.COLUMNS, SpriteSheets.ROWS, SpriteSheets.UNEVEN),
       )
 
-    // Slots inside the first cycle, the second cycle and the first again, with a different cell on each.
-    val FIRST: Duration = outputSlotTime(outputSlotOf(450.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
-    val LATER: Duration = outputSlotTime(outputSlotOf(1_300.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
-    val EARLIER: Duration = outputSlotTime(outputSlotOf(50.milliseconds, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+    val FIRST: Duration =
+      outputSlotTime(outputSlotOf(450.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
+    val LATER: Duration =
+      outputSlotTime(
+        outputSlotOf(1_300.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)),
+        FrameRate.of(FIXTURE_FRAME_RATE),
+      )
+    val EARLIER: Duration =
+      outputSlotTime(outputSlotOf(50.milliseconds, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
     const val PAUSES_DISTINCT = 3
 
-    // What a white and a black square read on the surface.
     const val LIGHT = 200
     const val DARK = 55
     const val BYTE = 0xFF

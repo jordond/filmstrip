@@ -98,7 +98,7 @@ class BeachEditTest {
   @Test
   fun `a source time the trim cuts lands on the nearest end of the trim`() {
     editPosition(1.seconds, Steps(trim = true)) shouldBe Duration.ZERO
-    editPosition(10.seconds, Steps(trim = true)) shouldBe TRIM_RANGE.endInclusive - TRIM_RANGE.start
+    editPosition(10.seconds, Steps(trim = true)) shouldBe TRIM_RANGE.endExclusive - TRIM_RANGE.start
   }
 
   @Test

@@ -21,12 +21,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernels' own output, with no encoder in the way, against [BloomSignal].
- *
- * A frame goes in and comes out in the codes of the BT.709 buffer, the way the chain hands it over and takes it back.
- * Rows of a render come back from the top. The picture is a bright patch half way up the default knee over a midtone.
- */
 @OptIn(ExperimentalForeignApi::class)
 class BloomCoreImageHardwareTest {
   @Test
@@ -178,7 +172,6 @@ class BloomCoreImageHardwareTest {
     return worst
   }
 
-  // The blur's limit reaches the frame through the gain, on top of the float reads' own rounding.
   private fun toleranceOf(bloom: Bloom): Double = BLUR_CODES * BloomParams.of(bloom).gain / FULL + TOLERANCE
 
   private fun planBlur(
@@ -196,7 +189,6 @@ class BloomCoreImageHardwareTest {
     return sum
   }
 
-  // A bright patch in the upper left over a midtone.
   private fun codesAt(
     x: Int,
     y: Int,
@@ -241,9 +233,6 @@ class BloomCoreImageHardwareTest {
     const val CANVAS_RIGHT = 384
     const val INSIDE = 4
 
-    // Core Image's Gaussian is Core Image's own limit, held here at the sigmas a bloom runs it at. On a patch it lands
-    // 0.91 codes off the plan's kernel at a sigma of 6.4, 0.92 at 8 and 1.49 at 7.28, and a frame of the edge picture
-    // at most 0.12.
     const val BLUR_CODES = 2.0
     val WHITE = floatArrayOf(1f, 1f, 1f, 1f)
     val CLEAR_BLACK = floatArrayOf(0f, 0f, 0f, 0f)

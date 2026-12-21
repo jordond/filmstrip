@@ -13,7 +13,7 @@ import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
 import dev.jordond.filmstrip.media3.internal.preview.readbackSourceFactory
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.media3.internal.toMedia3PreviewOnDeviceRoute
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import io.kotest.matchers.nulls.shouldNotBeNull
 import kotlinx.coroutines.CompletableDeferred
@@ -23,15 +23,6 @@ import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Draws a frame of an edit through the chain an export of it runs, and hands it back before any encoder sees it.
- *
- * The edit is lowered by the same engine an export goes through, with the built in and filter resolvers, and the
- * frame is drawn by media3's `FrameExtractor` over the lowered clip and composition chain. A read here differs from
- * one off the written file only by what the encoder moved.
- *
- * @param context The context the extractor's player is built in.
- */
 internal class RenderedFrames(
   private val context: Context,
 ) {
@@ -42,13 +33,9 @@ internal class RenderedFrames(
         .addEffectResolver(BuiltInEffectResolver())
         .addEffectResolver(FilterEffectResolver())
         .build(),
+      routes = deviceRoutes(),
     )
 
-  /**
-   * The frame [composition] draws at [at] when exported at [spec], as 8-bit RGBA.
-   *
-   * The bitmap is a copy the caller owns. A frame that is not back within [FRAME_TIMEOUT] fails the read.
-   */
   suspend fun frameAt(
     composition: Composition,
     spec: ExportSpec = ExportSpec(),
@@ -59,10 +46,13 @@ internal class RenderedFrames(
         is ResolveResult.Resolved -> result.composition
         is ResolveResult.Refused -> throw AssertionError("the edit would not lower: ${result.error.message}")
       }
-    val readback = resolved.toMedia3Preview(resolved.readClips()).readbackAt(at, REVISION).shouldNotBeNull()
+    val readback =
+      resolved
+        .toMedia3PreviewOnDeviceRoute(
+          resolved.readClips(),
+        ).readbackAt(at, REVISION)
+        .shouldNotBeNull()
 
-    // The extractor builds a player, which binds to the looper of the thread it is built on. It is only ever touched
-    // on that thread, so a close on the way out queues behind whatever the extractor is still doing.
     val thread = HandlerThread("rendered-frames").apply { start() }
     val handler = Handler(thread.looper)
     val frame = CompletableDeferred<Bitmap>()
@@ -86,8 +76,6 @@ internal class RenderedFrames(
           val future = opened.getFrame(readback.span.positionIn(at).inWholeMilliseconds)
           future.addListener(
             {
-              // Copied and closed before the caller resumes, since media3 shares the bitmap between extractors and
-              // one still open can answer the next read with the frame it already made.
               val copied = runCatching { checkNotNull(future.get().bitmap.copy(Bitmap.Config.ARGB_8888, false)) }
               closeExtractor()
               copied.onSuccess { frame.complete(it) }.onFailure { frame.completeExceptionally(it) }
@@ -101,7 +89,6 @@ internal class RenderedFrames(
           frame.completeExceptionally(broken)
         }
       }
-      // The timeout runs off the test's virtual clock, which would otherwise skip straight past it.
       return withContext(Dispatchers.Default) { withTimeout(FRAME_TIMEOUT) { frame.await() } }
     } finally {
       handler.post { closeExtractor() }
@@ -115,11 +102,6 @@ internal class RenderedFrames(
   }
 }
 
-/**
- * The colour of the one pixel at the fractions [fx] and [fy] of a frame [RenderedFrames] drew.
- *
- * No patch is averaged, since nothing has smeared the frame yet and a read may sit a few pixels from an edge.
- */
 internal fun Bitmap.rgbAt(
   fx: Float,
   fy: Float,

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.pixel
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -30,6 +31,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property palette The only colours a cell can end on, or null to leave that to [levels].
  * @throws IllegalArgumentException when a value is outside its range.
  */
+@Immutable
 @Poko
 public class Pixel(
   public val cells: Int = DEFAULT_CELLS,
@@ -66,27 +68,27 @@ public class Pixel(
     /**
      * How many cells run down the frame when none is given.
      */
-    public const val DEFAULT_CELLS: Int = 144
+    public val DEFAULT_CELLS: Int = 144
 
     /**
      * The fewest cells down the frame.
      */
-    public const val MIN_CELLS: Int = 8
+    public val MIN_CELLS: Int = 8
 
     /**
      * The most cells down the frame, one a pixel at 1080p.
      */
-    public const val MAX_CELLS: Int = 1080
+    public val MAX_CELLS: Int = 1080
 
     /**
      * The fewest steps a channel keeps when [levels] is on.
      */
-    public const val MIN_LEVELS: Int = 2
+    public val MIN_LEVELS: Int = 2
 
     /**
      * The most steps a channel keeps.
      */
-    public const val MAX_LEVELS: Int = 64
+    public val MAX_LEVELS: Int = 64
   }
 }
 

@@ -46,7 +46,6 @@ public class GlowField private constructor(
       rgb.copyInto(values, (y * width + x) * RGB)
     }
 
-    // Bilinear with edges that clamp, the way the blur's targets are sampled.
     fun read(
       x: Double,
       y: Double,
@@ -139,8 +138,6 @@ public class GlowField private constructor(
       return field
     }
 
-    // The field is already at the plan's size, where the plan's sigma is at most BlurPlan.MAX_SIGMA_PX, so blurPlane
-    // runs it at a factor of 1 with the plan's own weights.
     private fun blurred(
       source: Field,
       sigmaFraction: Double,

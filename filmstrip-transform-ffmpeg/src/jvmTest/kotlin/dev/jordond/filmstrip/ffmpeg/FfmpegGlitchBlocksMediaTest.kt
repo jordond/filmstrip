@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.channelAt
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.lumaCode
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
@@ -25,13 +26,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.DurationUnit
 
-/**
- * Reads the blocks a [Glitch] with [Glitch.blocks] breaks on ffmpeg against [GlitchBlocks] and [GlitchSignal], off
- * the preview pump with no encoder in the way.
- *
- * The picture is a grey grid, so a block read from another row or column reads another code and the plain read's
- * colour is exact. Luma is read, since 4:2:0 shares one chroma sample across a block's edge, which is ffmpeg's limit.
- */
 class FfmpegGlitchBlocksMediaTest {
   private val draw = FilterFrames()
 
@@ -52,8 +46,6 @@ class FfmpegGlitchBlocksMediaTest {
       Regex("geq=").findAll(broken).count() shouldBe Regex("geq=").findAll(graph).count() + 1
     }
 
-  // Every pixel on a stride against the signal over the same grid drawn plain, read where GlitchBlocks sends it. The
-  // same reads with the blocks left whole must land well off somewhere.
   private suspend fun assertBlocksLand(
     spec: ExportSpec,
     width: Int,
@@ -85,7 +77,6 @@ class FfmpegGlitchBlocksMediaTest {
     withClue("worst $worst") { worst shouldBeLessThan ROUND_TRIP_CODES }
   }
 
-  // Grey steps across and down the picture.
   private fun gridClip(): Clip {
     val still = File.createTempFile("glitch-grid", ".mkv").apply { deleteOnExit() }
     val encode =
@@ -107,14 +98,13 @@ class FfmpegGlitchBlocksMediaTest {
         still.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return Clip(MediaSource.of(still.path))
+    return Clip(MediaSource.ofPath(still.path))
   }
 
   private companion object {
     const val WIDTH = 640
     const val HEIGHT = 360
 
-    // A preview height whose blocks round to their own size, 10 pixels where the export's are 13.
     const val MID_HEIGHT = 270
     const val RGB = 3
     const val READ_SLOT = 30
@@ -124,12 +114,10 @@ class FfmpegGlitchBlocksMediaTest {
     const val GRID_STEP = 3
     const val SEED_SEARCH = 100_000
 
-    // Going through gbrap and back rounds twice, and the preview's RGBA rounds once more, which is ffmpeg's limit.
     const val ROUND_TRIP_CODES = 3.0
-    val READ_TIME = outputSlotTime(READ_SLOT.toLong(), FILTER_RATE)
+    val READ_TIME = outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE))
     val TICK = GlitchSignal.tickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 
-    // The first seed whose burst at the read is rising and breaks at least two rows of blocks on the frame.
     val BLOCKED =
       (1..SEED_SEARCH).asSequence().map { Glitch(0.5f, blocks = 1f, seed = it) }.first { glitch ->
         val params = GlitchParams.of(glitch)

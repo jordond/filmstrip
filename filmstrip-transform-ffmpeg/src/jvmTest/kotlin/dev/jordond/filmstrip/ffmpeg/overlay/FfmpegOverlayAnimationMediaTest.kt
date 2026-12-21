@@ -40,14 +40,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Animated overlays, with fades, slides and scaling read back against what the shared sampler answers.
- */
 class FfmpegOverlayAnimationMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // Read at a quarter and at three quarters of the ramp. The ends agree under both an additive and
-  // a multiplicative reading, so a test that only read them would pass while the middle was wrong.
   @Test
   fun `fades a watermark by the ratio the sampler answers`() =
     runTest(timeout = TIMEOUT) {
@@ -75,17 +70,12 @@ class FfmpegOverlayAnimationMediaTest {
         }
       }
 
-      // An aux branch a frame short drops the overlay from where it runs out, silently, so every
-      // overlay test reads the last frame of the run as well as the middle of it.
       val last = faded.plan.duration - FRAME
       withClue("the watermark is gone by $last") { drawnAt(bare, faded, probe, last).shouldBeTrue() }
 
       listOf(bare, opaque, faded).forEach { it.file.delete() }
     }
 
-  // Where the overlay lands is taken from the shared placement rather than from a number this test
-  // writes down, and the two readings are far enough apart that neither rectangle covers the other's
-  // probe.
   @Test
   fun `slides a watermark to where the shared placement puts it`() =
     runTest(timeout = TIMEOUT) {
@@ -120,10 +110,6 @@ class FfmpegOverlayAnimationMediaTest {
       listOf(bare, slid).forEach { it.file.delete() }
     }
 
-  // The animation holds one offset, so every frame is drawn at the same odd x and the read does not hang on which
-  // frame a seek opens. An 8-bit export draws the watermark in 4:2:0, where ffmpeg's overlay puts an odd x on
-  // the even pixel below it. Luma is read rather than RGB, since the written chroma of the column before the edge is
-  // shared with it.
   @Test
   fun `moves a watermark animated to an odd pixel onto the even pixel below it`() =
     runTest(timeout = TIMEOUT) {
@@ -156,13 +142,6 @@ class FfmpegOverlayAnimationMediaTest {
       listOf(bare, moved).forEach { it.file.delete() }
     }
 
-  // Both dimensions grow, which the probe between the two rectangles' far corners reads: it is
-  // outside the early one on each axis and inside the late one on both.
-  //
-  // This is a composition overlay, so the fill is deferred and the frames it merges onto carry
-  // alpha. That is the case the aux chain's trailing `scale=iw:ih:eval=frame` exists for: without
-  // it the converter ffmpeg inserts to bring both inputs to one pixel format holds the overlay at
-  // the size it was configured with, and this reads 128 wide at both points rather than growing.
   @Test
   fun `grows a watermark by the factor the sampler answers`() =
     runTest(timeout = TIMEOUT) {
@@ -197,10 +176,6 @@ class FfmpegOverlayAnimationMediaTest {
       listOf(bare, grown).forEach { it.file.delete() }
     }
 
-  // A size and an opacity that move together, read in the middle of the ramp. The opacity is applied ahead of the
-  // scale, on the picture at its own size, and the blend is read twice: at the centre of the drawn rectangle and in the
-  // band the picture has only reached by growing. Both have to blend at the opacity the sampler answers, against an
-  // export that grows the same way at full strength.
   @Test
   fun `grows and fades a watermark by what the sampler answers`() =
     runTest(timeout = TIMEOUT) {
@@ -238,8 +213,6 @@ class FfmpegOverlayAnimationMediaTest {
       listOf(bare, solid, faded).forEach { it.file.delete() }
     }
 
-  // The branch's clock is the clip's own, so an animation on the second of two clips is read
-  // against the time the clip has been running rather than against the composition's.
   @Test
   fun `fades a clip's watermark on the clip's own clock`() =
     runTest(timeout = TIMEOUT) {
@@ -274,14 +247,6 @@ class FfmpegOverlayAnimationMediaTest {
       listOf(bare, opaque, faded).forEach { it.file.delete() }
     }
 
-  /**
-   * How much of the watermark the blended frame carries, solved from the same probe read out of
-   * three exports: one with no overlay, one with an opaque overlay, and the animated one.
-   *
-   * Every channel contributes, weighted by how far apart the two references are on it, so a probe
-   * where the watermark happens to match the frame under it on one channel is carried by the other
-   * two rather than dividing by nothing.
-   */
   private fun blendAlpha(
     bare: Triple<Double, Double, Double>,
     opaque: Triple<Double, Double, Double>,
@@ -302,7 +267,6 @@ class FfmpegOverlayAnimationMediaTest {
     return (numerator / denominator).toFloat()
   }
 
-  // The stored luma of one pixel of the frame presented at [at], read by ffmpeg as the gray plane.
   private fun lumaAt(
     path: String,
     x: Int,
@@ -336,33 +300,23 @@ class FfmpegOverlayAnimationMediaTest {
   }
 
   private companion object {
-    // Far enough that the rectangle at a quarter of the slide and the one at three quarters do not
-    // overlap, so each reading's probe is bare in the other.
     const val SLIDE_FRACTION = 0.3f
 
-    // Doubles the overlay over the ramp. There is no built-in scale helper, and holding the one
-    // instance is what keeps the export and the expectation reading the same animation.
     val GROW =
       OverlayAnimation { time ->
         OverlayFrame(scale = 1f + (time.elapsed / RAMP).toFloat().coerceIn(0f, 1f))
       }
 
-    // The same growth with a fade in over the same ramp, so the middle of it is half drawn at one and a half times.
     val GROW_AND_FADE =
       OverlayAnimation { time ->
         val progress = (time.elapsed / RAMP).toFloat().coerceIn(0f, 1f)
         OverlayFrame(opacity = progress, scale = 1f + progress)
       }
 
-    // A little over what the H264 round trip moves a flat region by, read as a fraction of the
-    // range between the bare frame and the opaque overlay.
     const val ALPHA_TOLERANCE = 0.1f
 
-    // How far the watermark moves a luma code from the frame under it, well clear of what the H264 round trip moves the
-    // column beside an edge by.
     const val EDGE_LIFT = 30
 
-    // How far right of where it was authored the held watermark is moved, before the pixel is made odd.
     const val ODD_SHIFT = 20
   }
 }

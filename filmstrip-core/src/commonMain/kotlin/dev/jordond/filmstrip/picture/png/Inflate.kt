@@ -1,42 +1,5 @@
-/*
- * This file is adapted from puff.c in zlib's contrib/puff, altered and ported to Kotlin. The original notice follows.
- *
- * puff.h
- * Copyright (C) 2002-2013 Mark Adler, all rights reserved
- * version 2.3, 21 Jan 2013
- *
- * This software is provided 'as-is', without any express or implied
- * warranty.  In no event will the author be held liable for any damages
- * arising from the use of this software.
- *
- * Permission is granted to anyone to use this software for any purpose,
- * including commercial applications, and to alter it and redistribute it
- * freely, subject to the following restrictions:
- *
- * 1. The origin of this software must not be misrepresented; you must not
- *    claim that you wrote the original software. If you use this software
- *    in a product, an acknowledgment in the product documentation would be
- *    appreciated but is not required.
- * 2. Altered source versions must be plainly marked as such, and must not be
- *    misrepresented as being the original software.
- * 3. This notice may not be removed or altered from any source distribution.
- *
- * Mark Adler    madler@alumni.caltech.edu
- */
-
 package dev.jordond.filmstrip.picture.png
 
-/**
- * Inflates the zlib stream in [bytes] between [start] and [end], or returns null when it is malformed.
- *
- * Output past [limit] bytes counts as malformed. When [sizePrefixed] is set the output opens with its own length as a
- * big-endian u32. Once those four bytes are out that length becomes the limit, and the stream must inflate to exactly
- * that many bytes.
- *
- * The output starts small and doubles as it fills, so the inflated size need not be known up front.
- *
- * A preset dictionary, a bad Adler-32 checksum, and a stream that runs past [end] all return null.
- */
 internal fun inflateZlib(
   bytes: ByteArray,
   start: Int,
@@ -56,21 +19,6 @@ internal fun inflateZlib(
     null
   }
 
-/**
- * Inflates a PNG's image data, the zlib stream that every `IDAT` chunk's data in [bytes] makes when run together, and
- * returns its first [imageSize] bytes, or null when libpng's sequential reader refuses it.
- *
- * [chunkEnds] holds where each chunk's data ends in [bytes]. libpng reads each chunk [LIBPNG_IDAT_READ_SIZE] bytes at a
- * time and asks zlib for nothing past the last byte of the image, so it only sees what zlib meets on the way to that
- * byte and on through the rest of that read. A fault there, such as a bad Adler-32 checksum in the same read, is
- * refused, and so is a stream that ends before the image does. Once the read is used up, or zlib has a byte past the
- * image to write, libpng goes on only to check the stream ends and takes any fault it meets after that as a warning.
- * Decompressed data past the image is read, checked and dropped that way. That check stops at the end of a read that
- * wrote nothing, and data that runs out while it still has bytes to write is refused.
- *
- * The image is inflated straight into one array of [imageSize] bytes. Past it only the last 32 KB are kept, as far back
- * as a deflate distance reaches.
- */
 internal fun inflatePngImage(
   bytes: ByteArray,
   chunkEnds: IntArray,
@@ -114,8 +62,6 @@ private fun readEndsOf(chunkEnds: IntArray): IntArray {
   return ends.toIntArray()
 }
 
-// Follows libpng's calls into zlib over a PNG's image data. ROWS covers every call that still writes the image, LAST
-// the rest of the call that wrote its last byte, and CHECKING the calls libpng makes after it to see the stream end.
 internal class LibpngReads(
   private val readEnds: IntArray,
   private val imageSize: Int,
@@ -127,7 +73,6 @@ internal class LibpngReads(
 
   val checking: Boolean get() = phase == CHECKING
 
-  // Bytes before this one are inside the read libpng is in, so taking them early changes nothing it sees.
   val quietEnd: Int get() = if (read < readEnds.size) readEnds[read] else 0
 
   fun pull(at: Int) {
@@ -197,14 +142,8 @@ private class BrokenStream : Exception()
 
 internal fun broken(): Nothing = throw BrokenStream()
 
-/**
- * How many bytes of an `IDAT` chunk libpng hands zlib at a time.
- *
- * This is libpng's default `PNG_IDAT_READ_SIZE`, and [inflatePngImage] splits a PNG's image data the same way.
- */
 internal const val LIBPNG_IDAT_READ_SIZE = 8192
 
-// The buffer libpng inflates into once the image is out, PNG_INFLATE_BUF_SIZE.
 private const val LIBPNG_CHECK_BUFFER = 1024
 private const val ROWS = 0
 private const val LAST = 1

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.crt.Crt
 import dev.jordond.filmstrip.ffmpeg.support.CRT_CHROMA_CODES
@@ -17,11 +18,6 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Reads a [Crt] against the signal where a source's format or colour could take it off.
- *
- * The fragment's conversions are written from 8 bit limited BT.709 codes, whatever a clip's chain hands it.
- */
 class FfmpegCrtSourceMediaTest {
   private val draw = FilterFrames()
 

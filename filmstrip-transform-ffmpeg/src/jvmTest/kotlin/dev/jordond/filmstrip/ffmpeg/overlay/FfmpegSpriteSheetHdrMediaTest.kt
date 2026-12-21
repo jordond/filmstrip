@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.SheetReads
 import dev.jordond.filmstrip.ffmpeg.support.drawnRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.SpriteSheets
 import io.kotest.assertions.withClue
@@ -21,9 +22,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A sprite sheet drawn on a kept HDR grade, with the cell on every written frame read off the ten bit luma plane.
- */
 class FfmpegSpriteSheetHdrMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -40,10 +38,10 @@ class FfmpegSpriteSheetHdrMediaTest {
     val spec = SheetReads.overlayOf(sheet)
     val composition =
       compositionOf {
-        clip(MediaSource.of(source.absolutePath)) { trim(Duration.ZERO..LENGTH) }
+        clip(MediaSource.ofPath(source.absolutePath)) { trim(Duration.ZERO..<LENGTH) }
         effects { add(spec) }
       }
-    val exportSpec = ExportSpec(frameRate = RATE, hdr = HdrMode.KeepHdr)
+    val exportSpec = ExportSpec(frameRate = FrameRate.of(RATE), hdr = HdrMode.KeepHdr)
     val plan = fixture.plannedRun(composition, exportSpec)
     val output = File.createTempFile("filmstrip-sheet-hdr", ".mp4").also { it.delete() }
     fixture.exported(plan, output)
@@ -57,8 +55,8 @@ class FfmpegSpriteSheetHdrMediaTest {
           val code = (luma[at].toInt() and 0xFF) or ((luma[at + 1].toInt() and 0xFF) shl 8)
           if (code > WHITE_FLOOR) WHITE else BLACK
         }
-        val rect = drawnRect(spec, size, span, outputSlotTime(slot.toLong(), RATE), SpriteSheets.CELL)
-        val expected = SheetReads.expectedFrame(spec, span, slot.toLong(), RATE)
+        val rect = drawnRect(spec, size, span, outputSlotTime(slot.toLong(), FrameRate.of(RATE)), SpriteSheets.CELL)
+        val expected = SheetReads.expectedFrame(spec, span, slot.toLong(), FrameRate.of(RATE))
         withClue("slot $slot of ${source.name}") { SheetReads.indexIn(texels, rect, size) shouldBe expected }
       }
     count shouldBeGreaterThan (RATE * LENGTH.inWholeSeconds).toInt() / 2
@@ -69,7 +67,6 @@ class FfmpegSpriteSheetHdrMediaTest {
     const val RATE = 30
     val LENGTH = 3.seconds
 
-    // Black sits at ten bit code 64 and an overlay white well above 300 on either transfer.
     const val WHITE_FLOOR = 300
     const val WHITE = 0xFFFFFFFF.toInt()
     const val BLACK = 0xFF000000.toInt()

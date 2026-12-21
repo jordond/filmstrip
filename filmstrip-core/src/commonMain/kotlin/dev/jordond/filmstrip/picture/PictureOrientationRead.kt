@@ -29,13 +29,6 @@ import dev.jordond.filmstrip.picture.png.PNG_SIGNATURE
 public fun pictureOrientationOf(bytes: ByteArray): PictureOrientation =
   completeInPlace { pictureOrientationOf(ByteArrayPicture(bytes)) }
 
-/**
- * The orientation a file of [size] bytes says it is shown in, fetching only the ranges of it that [read] has to.
- *
- * Takes the walk [pictureOrientationOf] takes over bytes in memory, so a file answers the same either way. Only the
- * container's headers and the block holding the tag are fetched, wherever in the file the container puts them, and
- * nothing outside `0..size` is asked for.
- */
 internal suspend fun pictureOrientationOf(
   size: Long,
   read: ByteRangeRead,
@@ -68,8 +61,6 @@ public fun pictureWithoutOrientationTag(bytes: ByteArray): ByteArray {
   return written
 }
 
-// Where the SHORT orientation tag sits: its value, its byte order, what it holds and the type and data of the PNG
-// chunk whose CRC covers it.
 private class OrientationTag(
   val valueAt: Long,
   val little: Boolean,
@@ -103,7 +94,6 @@ private suspend fun PictureWalk.jpegTag(): OrientationTag? {
   return null
 }
 
-// The chunk is read whole only when it is an eXIf, to check its CRC, and its TIFF block is then read out of that.
 private suspend fun PictureWalk.pngTag(): OrientationTag? {
   var pos = PNG_SIGNATURE.size.toLong()
   while (true) {
@@ -124,7 +114,6 @@ private suspend fun PictureWalk.pngTag(): OrientationTag? {
   }
 }
 
-// Every chunk read stays inside the RIFF, starting from the VP8X that has to flag the EXIF chunk.
 private suspend fun PictureWalk.webpTag(): OrientationTag? {
   val riff = riffEnd()
   var pos = WEBP_FIRST_CHUNK
@@ -140,14 +129,11 @@ private suspend fun PictureWalk.webpTag(): OrientationTag? {
   }
 }
 
-// An eXIf or EXIF payload is a TIFF block, though some writers lead it with the identifier a JPEG segment carries.
 private suspend fun PictureWalk.exifTag(
   start: Long,
   end: Long,
 ): OrientationTag? = tiffTag(if (matches(start, EXIF_HEADER, end)) start + EXIF_HEADER.size else start, end)
 
-// Tag 274 in the first image directory of the TIFF block from [base] to [end], or null when it holds none. A tag of
-// any type but SHORT is none, so it reads as 1.
 private suspend fun PictureWalk.tiffTag(
   base: Long,
   end: Long,

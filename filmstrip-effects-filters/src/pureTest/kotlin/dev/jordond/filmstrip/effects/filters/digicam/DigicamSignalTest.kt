@@ -12,9 +12,6 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.test.Test
 
-/**
- * The figures [DigicamSignal] hands every lowering.
- */
 class DigicamSignalTest {
   @Test
   fun `the halo blur runs at the frame's own size at every width`() {

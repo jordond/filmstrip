@@ -13,17 +13,12 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.player.contract.contractTest
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.toList
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A step that throws while a thumbnail is drawn, the way an overlay picture too large to draw at its color does.
- *
- * The generator still hands back a frame, drawn without the step's effects, so the tile is refused with the step's
- * reason rather than delivered.
- */
 class AppleThumbnailStepFailureMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -45,7 +40,7 @@ class AppleThumbnailStepFailureMediaTest {
         val failure = received.single().shouldBeInstanceOf<FrameResult.Failure>()
         val error = failure.error.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
         error.specId shouldBe Throwing.id
-        error.message shouldBe REASON
+        error.message shouldStartWith IllegalStateException(REASON).toString()
       } finally {
         received.forEach { (it as? FrameResult.Success)?.image?.close() }
       }

@@ -5,22 +5,16 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.PreviewFrames
 import dev.jordond.filmstrip.ffmpeg.internal.process.FrameStream
 import dev.jordond.filmstrip.ffmpeg.internal.process.LIVE_FEED_FAILED
 import dev.jordond.filmstrip.ffmpeg.internal.process.LiveFeeds
+import dev.jordond.filmstrip.ffmpeg.internal.process.MotionFeeds
 import dev.jordond.filmstrip.ffmpeg.internal.process.ResolvedInput
 import dev.jordond.filmstrip.ffmpeg.internal.process.Scratch
 import dev.jordond.filmstrip.ffmpeg.internal.process.classifyExit
 import dev.jordond.filmstrip.ffmpeg.internal.process.liveFeedFailure
 import dev.jordond.filmstrip.ffmpeg.internal.process.missingSource
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionFailure
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.time.Duration
 
-/**
- * One ffmpeg process, handing over whole frames.
- *
- * Once the process has rendered the frames [split] takes from it, the last of them is handed over again for every held
- * frame [split] counts, and the stream ends with the process after that. The scratch directory holds whatever an
- * overlay effect had to be written down for, so it lives exactly as long as the process reading it. So do [feeds], and
- * a feed that failed reads as a failed process, since ffmpeg takes its stream ending as a clean end of the graph.
- */
 internal class FfmpegPreviewStream(
   private val frames: FrameStream,
   private val scratch: Scratch,
@@ -31,14 +25,14 @@ internal class FfmpegPreviewStream(
   private val frameBytes: Int,
   private val split: PreviewFrames = PreviewFrames(rendered = null, held = 0),
   private val feeds: LiveFeeds? = null,
+  override val audio: PreviewAudioFeed? = null,
+  private val motion: MotionFeeds? = null,
+  private val period: Duration = Duration.ZERO,
 ) : PreviewStream {
   private var rendered = 0L
   private var held = 0L
   private var last: ByteArray? = null
 
-  /**
-   * The id of the child process the frames are read from, as [frames] reports it.
-   */
   val processId: Long? get() = frames.processId
 
   override suspend fun next(): ByteArray? {
@@ -50,16 +44,17 @@ internal class FfmpegPreviewStream(
     val frame = ByteArray(frameBytes)
     if (!frames.read(frame)) return null
     rendered++
+    motion?.reached(startPosition + period * rendered.toDouble())
     if (rendered == split.rendered && split.held > 0) last = frame.copyOf()
     return frame
   }
 
   override suspend fun exitStatus(): Int? {
     val status = frames.exitStatus()
-    return if (feeds?.failure() != null) LIVE_FEED_FAILED else status
+    return if (feedFailure() != null) LIVE_FEED_FAILED else status
   }
 
-  override fun errors(): String = feeds?.failure()?.let(::liveFeedFailure) ?: frames.errors()
+  override fun errors(): String = feedFailure() ?: frames.errors()
 
   override fun exitError(status: Int): FilmstripError =
     classifyExit(
@@ -72,9 +67,14 @@ internal class FfmpegPreviewStream(
 
   override fun close() {
     frames.close()
+    audio?.close()
     feeds?.close()
+    motion?.close()
     scratch.delete()
   }
+
+  private fun feedFailure(): String? =
+    feeds?.failure()?.let(::liveFeedFailure) ?: motion?.failure()?.let(::motionFailure)
 }
 
 private const val NOTHING_TO_HOLD = "The preview holds a frame over the tail but the graph rendered none."

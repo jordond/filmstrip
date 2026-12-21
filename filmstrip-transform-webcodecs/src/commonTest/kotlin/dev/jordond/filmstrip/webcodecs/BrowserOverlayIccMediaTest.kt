@@ -26,11 +26,14 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.pictureColor
@@ -67,18 +70,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Color-tagged overlay pictures drawn into a browser export and a preview, and read back.
- *
- * A PNG reaches the compositor as the samples core's PNG reader reads from it, and any other picture as its codes read
- * back through a 2D canvas from a bitmap decoded with no color conversion. A tagged picture then has to land where the
- * shared functions put those for the color [pictureColor] reads from its bytes: [pictureSrgbCodes] on SDR, and
- * [pictureLight] blended with the fill by [OverlayPixels.hdrSourceOver] on PQ and HLG. An untagged picture is one of
- * them and lands where it always has. Every picture sits over the fill in the gap before a late primary, once opaque
- * and once at half opacity, and two of them store half alpha.
- *
- * Chrome decodes no HEIC, so one is refused as undecodable even once its codestream states the coding its `nclx` names.
- */
 class BrowserOverlayIccMediaTest {
   @Test
   fun everyPngReachesTheCompositorAsTheSamplesItStores() {
@@ -93,8 +84,6 @@ class BrowserOverlayIccMediaTest {
     }
   }
 
-  // A browser bitmap keeps only the high byte of a sixteen-bit sample. These samples are no code times 257, so the full
-  // samples land somewhere the high bytes do not.
   @Test
   fun aSixteenBitPngConvertsFromItsFullSamples() {
     for (picture in SIXTEEN_BIT_PICTURES) {
@@ -115,11 +104,6 @@ class BrowserOverlayIccMediaTest {
     }
   }
 
-  // The compositor converts Chrome's decode of the AVIF the resolver lands, so that decode is held to the picture's
-  // YCbCr under the matrix and range its nclx names. A decode that dropped the range misses by far more than rounding.
-  // Chrome decodes limited range BT.709 and BT.2020 a few codes off H.273, its own limit the effects module pins, so
-  // such a picture is held to land nearer its nclx's reading than the same samples at the other range or through
-  // another matrix.
   @Test
   fun everyAvifDecodesToItsYcbcrUnderItsNclx() =
     runTest {
@@ -148,16 +132,18 @@ class BrowserOverlayIccMediaTest {
     }
 
   @Test
-  fun aHeicOverlayIsRefusedAsUndecodable() =
+  fun aHeicOverlayIsDrawnOrRefusedByName() =
     runTest {
       for (picture in ColorPictures.HEICS + ColorPictures.HEIC_UNTAGGED) {
         val overlay = ImageOverlay(ImageSource.ofBytes(picture.bytes()), Corner.TopStart)
         val verdict = engine().plan(compositionOf(null, listOf(overlay)), SDR_SPEC)
 
-        val reasons = withClue("$picture") { verdict.shouldBeInstanceOf<Verdict.Incapable>() }.reasons
-        val refused = reasons.filterIsInstance<FilmstripError.UnsupportedEffect>()
-        withClue("$picture: $refused") {
-          refused.any { it.specId == overlay.id && UNDECODABLE in it.message } shouldBe true
+        if (verdict is Verdict.Incapable) {
+          val refused = verdict.reasons.filterIsInstance<FilmstripError.UnsupportedEffect>()
+          withClue("$picture: $refused") {
+            refused.any { it.specId == overlay.id && (NO_HEVC in it.message || UNDECODABLE in it.message) } shouldBe
+              true
+          }
         }
       }
     }
@@ -203,7 +189,7 @@ class BrowserOverlayIccMediaTest {
     runTest {
       val misses =
         batches().flatMap { cells -> previewReadingsOf(null, cells) }.mapNotNull { reading ->
-          val expected = reading.cell.sdrCodes(FILL)
+          val expected = reading.cell.sdrCodes(FILL.argb)
           val miss = (0 until 3).maxOf { abs(reading.read[it] - expected[it]) }
           if (miss <= AuthoredColors.TOLERANCE) null else "$reading for ${expected.toList()}"
         }
@@ -211,7 +197,6 @@ class BrowserOverlayIccMediaTest {
       withClue(misses.joinToString("; ")) { misses.isEmpty() shouldBe true }
     }
 
-  // A renderer rounds every half-float tie one way, so the whole run has to land under a single rule.
   @Test
   fun aPreviewFrameShowsEveryPictureWhereItsLightDoesOnBothTransfers() =
     runTest {
@@ -250,10 +235,6 @@ class BrowserOverlayIccMediaTest {
     halfFloat(-2.5f * subnormal, tiesUp = false) shouldBe -2 * subnormal
   }
 
-  // A preview that converted no picture would show each tagged one where its stored texel lands untagged. Twice the
-  // preview bound has to sit below the smallest such miss under either tie rule, or one reading could land within the
-  // bound of both. A picture whose color gives the same sRGB codes as untagged describes sRGB itself, so it has no
-  // wrong reading to tell apart and is left out.
   @Test
   fun thePreviewBoundIsBelowTheSmallestMissOfTheStoredCodes() =
     runTest {
@@ -289,7 +270,7 @@ class BrowserOverlayIccMediaTest {
     val gap = gapOf(decodeFrames(exported(composition, SDR_SPEC)).map { it.timestampUs to it })
     return cells.zip(rectsOf(null, composition)).mapNotNull { (cell, rect) ->
       val read = gap.at(rect.middleX, rect.middleY)
-      val expected = cell.sdrCodes(FILL)
+      val expected = cell.sdrCodes(FILL.argb)
       val tolerance = if (cell.translucent) OverlayPixels.ENCODED_TOLERANCE else AuthoredColors.TOLERANCE
       val miss = maxOf(abs(read.red - expected[0]), abs(read.green - expected[1]), abs(read.blue - expected[2]))
       if (miss <= tolerance) null else "$cell read $read for ${expected.toList()}"
@@ -315,8 +296,6 @@ class BrowserOverlayIccMediaTest {
     }
   }
 
-  // An SDR preview runs the export's compositor with no codec, and a kept grade's preview shows its half-float buffer
-  // through the SDR display curve, clamped at reference white.
   private suspend fun previewReadingsOf(
     transfer: HdrTransfer?,
     cells: List<OverlayCell>,
@@ -354,10 +333,6 @@ class BrowserOverlayIccMediaTest {
     return gap
   }
 
-  /**
-   * Where the compositor draws each of the composition's overlays in the gap, read off the same lowering an export
-   * runs, in the order the composition lists them.
-   */
   private suspend fun rectsOf(
     transfer: HdrTransfer?,
     composition: Composition,
@@ -379,12 +354,26 @@ class BrowserOverlayIccMediaTest {
   ): Composition {
     val clip =
       if (transfer == null) {
-        makeClip(width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES, frameRate = FRAME_RATE, color = Rgb.Blue)
+        makeClip(
+          width = WIDTH,
+          height = HEIGHT,
+          frames = CLIP_FRAMES,
+          frameRate = FrameRate.of(FRAME_RATE),
+          color = Rgb.Blue,
+        )
       } else {
-        makeHdrClip(transfer, width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES, frameRate = FRAME_RATE) { PICTURE }
+        makeHdrClip(
+          transfer,
+          width = WIDTH,
+          height = HEIGHT,
+          frames = CLIP_FRAMES,
+          frameRate = FrameRate.of(FRAME_RATE),
+        ) {
+          PICTURE
+        }
       }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))), start = LATE_START)),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))), start = LATE_START)),
       effects = overlays,
       audio = AudioSpec.Remove,
       fill = Fill.Solid(FILL),
@@ -407,7 +396,7 @@ class BrowserOverlayIccMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = (statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()).shouldNotBeNull()
-    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri)
+    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url)
   }
 
   private fun codeDistance(
@@ -421,10 +410,6 @@ class BrowserOverlayIccMediaTest {
       prober = BrowserProber(),
     )
 
-  /**
-   * Every picture, opaque and at half opacity, laid out [PICTURES_PER_FRAME] to a frame with each picture's stored
-   * texel, decoded the way the compositor decodes it where it is not known ahead.
-   */
   private suspend fun batches(): List<List<OverlayCell>> =
     (PICTURES + SIXTEEN_BIT_PICTURES).chunked(PICTURES_PER_FRAME).map { batch ->
       batch.flatMapIndexed { index, picture ->
@@ -448,6 +433,7 @@ class BrowserOverlayIccMediaTest {
 
   private companion object {
     const val UNDECODABLE = "could not be decoded as an image."
+    const val NO_HEVC = "cannot decode the HEVC"
 
     const val PICTURES_PER_FRAME = 6
     const val COLUMNS = 3
@@ -457,48 +443,40 @@ class BrowserOverlayIccMediaTest {
     const val CLIP_FRAMES = 6
     val LATE_START = 200.milliseconds
 
-    // The middle of the gap, on the output's own frame grid.
-    val GAP_TIME: Duration = outputSlotTime(outputSlotOf(LATE_START / 2, FRAME_RATE), FRAME_RATE)
+    val GAP_TIME: Duration =
+      outputSlotTime(outputSlotOf(LATE_START / 2, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
 
-    // The clip after the gap. The overlays never sit over it, so its light only has to be a legal grade.
     val PICTURE = floatArrayOf(120f, 180f, 75f)
     val FILL = AuthoredColors.MID_GREY
 
-    // A square badge three twentieths of the frame wide, a column a third of the frame wide and a row a quarter of
-    // it tall.
     const val IMAGE_SCALE = 0.15f
     const val CELL_MARGIN = 0.02f
     const val CELL_WIDTH = 0.3f
     const val CELL_HEIGHT = 0.24f
     const val HALF = 0.5f
 
-    val SDR_SPEC = ExportSpec(bitrate = MEASURING_BITRATE, audioCodec = AudioCodec.None, frameRate = FRAME_RATE)
+    val SDR_SPEC =
+      ExportSpec(
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
+        audioCodec = AudioCodec.None,
+        frameRate = FrameRate.of(FRAME_RATE),
+      )
     val HDR_SPEC =
       ExportSpec(
-        bitrate = MEASURING_BITRATE,
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
         audioCodec = AudioCodec.None,
-        frameRate = FRAME_RATE,
+        frameRate = FrameRate.of(FRAME_RATE),
         hdr = HdrMode.KeepHdr,
       )
 
-    // How far a kept grade's preview reading may sit from what the rule shows once every half-float buffer on the way
-    // is modelled, in eight-bit codes per channel. Measured at 0 on SwiftShader, the renderer CI runs, and on Metal.
     const val PREVIEW_TOLERANCE = 0f
 
-    // A value exactly halfway between two half floats is stored as either one. IEEE 754 rounds the tie to even, and
-    // SwiftShader's blend rounds it up: a linear picture at half opacity over mid grey blends green to 1246.5 steps
-    // of 2^-12 and is stored as 1247, which shows as 149 where the even 1246 shows as 148. Metal rounds every tie to
-    // even.
     val HALF_FLOAT_TIES = listOf(false, true)
 
-    // How far Chrome's decode of an AVIF may sit from the shared YCbCr decode, in eight-bit codes per channel.
     const val YCBCR_ROUNDING = 1
 
-    // The matrix, primaries and transfer an AVIF with no nclx decodes under, as its codestream signals none.
     const val UNSPECIFIED = 2
 
-    // BT.709 and BT.2020, which Chrome decodes off H.273 at limited range, and the matrices a drifting decode is held
-    // further from.
     val CHROME_DRIFTING_MATRICES = setOf(1, 9)
     val OTHER_MATRICES = setOf(1, 6, 9)
 

@@ -2,14 +2,9 @@ package dev.jordond.filmstrip.effects.filters.film
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 
-// The print's fade at a fade of 1, for red, green and blue. A code c lands on lift + c * (1 - span), so black rises to
-// the lift and white falls by the span less the lift. No lift is past its span, which holds every code inside 0 to 1.
 internal val FADE_LIFT = doubleArrayOf(0.18, 0.06, 0.09)
 internal val FADE_SPAN = doubleArrayOf(0.20, 0.26, 0.30)
 
-// The breath. A knot every BREATH_KNOT_TICKS ticks holds three random draws, and the ticks between ease from one knot
-// to the next. The depths are the largest change at a breath of 1: of contrast around mid grey, of red against blue,
-// and of green.
 internal const val BREATH_KNOT_TICKS = 12
 internal const val BREATH_CONTRAST = 0.12
 internal const val BREATH_WARMTH = 0.08

@@ -1,13 +1,35 @@
 package dev.jordond.filmstrip.testing
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.capability.AudioEncoderCapability
+import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.capability.FidelityNote
+import dev.jordond.filmstrip.capability.OutputProperty
+import dev.jordond.filmstrip.capability.ParityNote
+import dev.jordond.filmstrip.capability.PreviewFidelity
+import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.diagnostics.BackendInfo
+import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.effect.EffectSpec
+import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.InertNotice
+import dev.jordond.filmstrip.export.InertReason
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
+import dev.jordond.filmstrip.player.PreviewInfo
+import dev.jordond.filmstrip.still.StillBytes
+import dev.jordond.filmstrip.still.StillFormat
+import dev.jordond.filmstrip.still.StillResult
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -47,7 +69,7 @@ class BuildersTest {
     val video = info.video.shouldNotBeNull()
     video.displaySize shouldBe Size(3840, 2160)
     video.codedSize shouldBe Size(3840, 2160)
-    video.frameRate shouldBe 30f
+    video.frameRate shouldBe FrameRate.of(30)
     info.audioTracks shouldHaveSize 1
   }
 
@@ -102,6 +124,10 @@ class BuildersTest {
     testMediaSource("a") shouldNotBe testMediaSource("b")
     testMediaSink("a") shouldBe testMediaSink("a")
     testMediaSink("a") shouldNotBe testMediaSink("b")
+    testMediaOutput("a") shouldBe MediaOutput.File("/filmstrip-testing/a.mp4")
+    testUriOutput("content://a") shouldBe MediaOutput.Uri("content://a")
+    testObjectUrlOutput("blob:a") shouldBe MediaOutput.ObjectUrl("blob:a")
+    testDownloadOutput("a.mp4") shouldBe MediaOutput.Download("a.mp4")
   }
 
   @Test
@@ -114,5 +140,62 @@ class BuildersTest {
     encoder.accepts(Size(7680, 4320)).shouldBeFalse()
     capabilities.encoderFor(VideoCodec.Hevc).shouldBeNull()
     capabilities.supportsHdrEncoding.shouldBeFalse()
+  }
+
+  @Test
+  fun `each export record builder hands back its arguments`() {
+    val output = testMediaOutput("out")
+    val info = testMediaInfo(duration = 3.seconds)
+    val adjustment = testAdjustment()
+    val note = testParityNote(specId = EffectId("a"), parity = EffectParity.Approximate, message = "m")
+
+    testExportProgress(0.25f, 2.seconds, 6.seconds).let {
+      it.fraction shouldBe 0.25f
+      it.position shouldBe 2.seconds
+      it.estimatedRemaining shouldBe 6.seconds
+    }
+    testExportSuccess(output, info, listOf(adjustment)).let {
+      it.output shouldBe output
+      it.info shouldBe info
+      it.adjustments shouldBe listOf(adjustment)
+    }
+    testExportEstimate(1, 2, 3.seconds, isCopy = true) shouldBe ExportEstimate(1, 2, 3.seconds, isCopy = true)
+    testPlannedEffect(Spec, EffectStage.Geometry, EffectParity.Approximate, note).let {
+      it.spec shouldBe Spec
+      it.stage shouldBe EffectStage.Geometry
+      it.parity shouldBe EffectParity.Approximate
+      it.note shouldBe note
+    }
+    testInertNotice("fill", InertReason.NeverVisible, "m") shouldBe InertNotice("fill", InertReason.NeverVisible, "m")
+    testAudioFormat(44_100, 1) shouldBe AudioFormat(44_100, 1)
+    testFidelityNote(OutputProperty.Timing, PreviewFidelity.Exact, "m") shouldBe
+      FidelityNote(OutputProperty.Timing, PreviewFidelity.Exact, "m")
+    note shouldBe ParityNote(EffectId("a"), EffectParity.Approximate, "m")
+    testAudioEncoder(AudioCodec.Opus, listOf(48_000), 6) shouldBe
+      AudioEncoderCapability(AudioCodec.Opus, listOf(48_000), 6)
+  }
+
+  @Test
+  fun `each still diagnostic and preview builder hands back its arguments`() {
+    val output = testMediaOutput("still")
+    val bytes = byteArrayOf(1, 2)
+
+    testStill(output, Size(2, 2), StillFormat.Jpeg) shouldBe StillResult.Success(output, Size(2, 2), StillFormat.Jpeg)
+    testStillBytes(bytes, Size(2, 2), StillFormat.Jpeg) shouldBe StillBytes.Success(bytes, Size(2, 2), StillFormat.Jpeg)
+    testDiagnosticEvent("a", "b", mapOf("c" to "d")) shouldBe DiagnosticEvent("a", "b", mapOf("c" to "d"))
+    testBackendInfo("a", "b") shouldBe BackendInfo("a", "b")
+    testPreviewInfo(
+      Size(4, 2),
+      0.5f,
+      EffectParity.Approximate,
+      emptyList(),
+      emptyList(),
+      listOf(testInertNotice()),
+    ) shouldBe
+      PreviewInfo(Size(4, 2), 0.5f, EffectParity.Approximate, emptyList(), emptyList(), listOf(testInertNotice()))
+  }
+
+  private object Spec : EffectSpec {
+    override val id: EffectId = EffectId("spec")
   }
 }

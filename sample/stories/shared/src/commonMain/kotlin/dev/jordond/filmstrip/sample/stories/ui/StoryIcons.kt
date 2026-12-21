@@ -10,14 +10,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 
-/**
- * The editor's icons, each drawn as strokes inside the middle of whatever it is given.
- */
 internal enum class StoryIcon { Sticker, Draw, Undo, Redo, Bin, Close, Check }
 
-/**
- * Draws [icon] in [color], centred and half as wide as the drawing area.
- */
 internal fun DrawScope.drawIcon(
   icon: StoryIcon,
   color: Color,
@@ -83,9 +77,6 @@ internal fun DrawScope.drawIcon(
   }
 }
 
-/**
- * Draws the bin a held element is dropped on.
- */
 internal fun DrawScope.drawBin(color: Color) = drawIcon(StoryIcon.Bin, color)
 
 private const val ICON_SHARE = 0.42f

@@ -24,14 +24,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Exports of a source that cannot be read, one per way of being unreadable, each timed from the plan to the export's
- * last status.
- *
- * Every case has to end in a refused plan or a failed export, never a written file, and a truncated `mdat` has to be
- * refused at the plan with the message [UnreadableCase.refusalAt] gives. The times and errors go to logcat under [TAG],
- * one line per case.
- */
 @OptIn(InternalFilmstripApi::class)
 class AndroidUnreadableSourceMediaTest {
   private val probe = Media3ExportProbe()
@@ -76,7 +68,7 @@ class AndroidUnreadableSourceMediaTest {
   @Test
   fun aWholeFileStillPlans() =
     runTest(timeout = TIMEOUT) {
-      val source = MediaSource.of(probe.fixtureFile().path)
+      val source = MediaSource.ofPath(probe.fixtureFile().path)
       val started = SystemClock.elapsedRealtime()
       val verdict = probe.filmstrip.plan(Composition(listOf(Track(listOf(Clip(source))))), ExportSpec())
       Log.i(TAG, "Whole planned in ${SystemClock.elapsedRealtime() - started} ms")
@@ -100,7 +92,7 @@ class AndroidUnreadableSourceMediaTest {
   private suspend fun measure(case: UnreadableCase) {
     val file = File(probe.context.cacheDir, "unreadable-${case.name}.mp4").also { it.delete() }
     val bytes = case.bytesFrom(probe.fixtureFile().readBytes())?.also(file::writeBytes)
-    val source = MediaSource.of(file.path)
+    val source = MediaSource.ofPath(file.path)
     measure(case.name, source, case.refusalAt(source, bytes))
   }
 

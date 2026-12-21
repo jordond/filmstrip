@@ -9,9 +9,6 @@ import kotlinx.coroutines.launch
 import platform.AVFoundation.AVPlayerLayer
 import kotlin.test.Test
 
-/**
- * The seam a surface hands its layer across, against a player the preview factory built.
- */
 class AvPreviewSurfaceMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -24,7 +21,7 @@ class AvPreviewSurfaceMediaTest {
       val events = mutableListOf<PlaybackEvent>()
       val collector = scope.launch { player.events.collect { events += it } }
       try {
-        player.nativePlayer.shouldBeNull()
+        player.engine().shouldBeNull()
 
         player.attachPreviewLayer(AVPlayerLayer()).cancel()
         settle()

@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.test.TestScratch
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
@@ -28,12 +29,6 @@ import kotlin.concurrent.AtomicInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A step that throws on every frame of an export, exported for real.
- *
- * The run fails with the step's reason and stops near the frame that threw rather than drawing the rest of the
- * composition first, so the step runs on far fewer frames than the composition holds.
- */
 class AppleStepFailureExportMediaTest {
   @Test
   fun `a step that throws fails the export early with its reason`() =
@@ -47,20 +42,20 @@ class AppleStepFailureExportMediaTest {
         }
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(0.seconds, CLIP) }
+          clip(MediaSource.ofPath(landscape)) { trim(0.seconds, CLIP) }
           effects { add(Throwing) }
         }
       val output = TestScratch.directory + "filmstrip-apple-step-failure.mp4"
 
       val statuses =
         withContext(Dispatchers.Default) {
-          filmstrip.export(composition, ExportSpec(heightPx = 180), MediaSink.of(output)).toList()
+          filmstrip.export(composition, ExportSpec(heightPx = 180), MediaSink.ofPath(output)).toList()
         }
 
       val failed = statuses.last().shouldBeInstanceOf<ExportStatus.Failure>()
       val error = failed.error.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
       error.specId shouldBe Throwing.id
-      error.message shouldBe REASON
+      error.message shouldStartWith IllegalStateException(REASON).toString()
       val frames = (CLIP.inWholeMilliseconds * FRAME_RATE / 1_000).toInt()
       withClue("the step ran on ${drawn.value} of $frames frames before the run stopped") {
         (drawn.value < frames / 2).shouldBeTrue()

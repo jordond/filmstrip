@@ -5,7 +5,6 @@ import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
-import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.PlatformEffect
@@ -19,10 +18,12 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.copy.CopyPrefix
 import dev.jordond.filmstrip.transform.internal.copy.copyPrefixOf
 import dev.jordond.filmstrip.transform.internal.geometry.ClipPlacement
 import dev.jordond.filmstrip.transform.internal.geometry.derivesFromFrame
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import kotlin.time.Duration
 
 /**
@@ -98,43 +99,46 @@ private val ResolvedComposition.keepsAudio: Boolean
 /**
  * Whether the fill can reach the output frame at all.
  *
- * Only a clip whose placement leaves bars, a clip with transparent pixels or a gap in the video lets the fill show.
- * When none of them happens nothing of the fill is ever seen and a backend can skip lowering it.
+ * Only a primary clip whose placement leaves bars, a primary clip with transparent pixels or a gap in the primary lets
+ * the fill show. When none of them happens nothing of the fill is ever seen and a backend can skip lowering it. A
+ * layer draws over the primary and never reaches the fill.
  */
 @InternalFilmstripApi
 public val ResolvedComposition.showsFill: Boolean
   get() = anyClipExposesFill || laysGaps
 
-// Whether the video has a gap anywhere: a track that starts after the composition does, or a clip with no picture of
-// its own on a track that carries video.
 private val ResolvedComposition.laysGaps: Boolean
   get() =
-    tracks.any { track ->
-      track.start > Duration.ZERO || (track.content != TrackContent.Audio && track.clips.any { it.info.video == null })
+    tracks.first().let { primary ->
+      primary.start > Duration.ZERO ||
+        (primary.content != TrackContent.Audio && primary.clips.any { it.info.video == null })
     }
 
 /**
- * Whether any clip on a track that draws video leaves bars for the fill to show through.
+ * Whether any clip on the primary track leaves bars for the fill to show through.
  *
- * A clip on an audio track never draws its picture, so its placement leaves nothing for the fill.
+ * Only the primary is read. A primary of audio draws no picture, and a layer leaves its own bars transparent over the
+ * primary, so neither lets the fill through.
  */
 @InternalFilmstripApi
 public val ResolvedComposition.anyClipLeavesBars: Boolean
-  get() = tracks.any { track -> track.content != TrackContent.Audio && track.clips.any { it.placement.leavesBars } }
+  get() =
+    tracks.firstOrNull()?.let {
+      it.content != TrackContent.Audio && it.clips.any { clip -> clip.placement.leavesBars }
+    } == true
 
 /**
- * Whether any clip on a track that draws video carries transparent pixels, which the fill shows through.
+ * Whether any clip on the primary track carries transparent pixels, which the fill shows through.
  *
  * Read off [dev.jordond.filmstrip.media.VideoTrackInfo.hasAlpha], so a source whose alpha a backend cannot decode
- * never counts.
+ * never counts. A layer's alpha shows the primary beneath it, not the fill.
  */
 @InternalFilmstripApi
 public val ResolvedComposition.anyClipHasAlpha: Boolean
   get() =
-    tracks.any { track ->
-      track.content != TrackContent.Audio &&
-        track.clips.any { it.info.video?.hasAlpha == true }
-    }
+    tracks.firstOrNull()?.let {
+      it.content != TrackContent.Audio && it.clips.any { clip -> clip.info.video?.hasAlpha == true }
+    } == true
 
 /**
  * Whether any clip lets the fill show through, either by leaving bars or by carrying transparent pixels.
@@ -162,6 +166,8 @@ public val ResolvedComposition.paintsFillAfterEffects: Boolean
  * @property clips Every pass this track lays, in the order it lays them. A looping track repeats its
  *   run from the top until the composition ends, with the last pass cut where it runs past, so a
  *   backend lays exactly what is here and works out no repeat of its own.
+ * @property layer How this track is drawn over the tracks before it, or null for the primary, an audio track and a
+ *   track of sources with no picture.
  */
 @InternalFilmstripApi
 public class ResolvedTrack(
@@ -169,8 +175,9 @@ public class ResolvedTrack(
   public val looping: Boolean,
   public val start: Duration,
   public val clips: List<ResolvedClip>,
+  public val layer: ResolvedLayer?,
 ) {
-  public val duration: Duration get() = clips.fold(start) { total, clip -> total + clip.outputDuration }
+  public val duration: Duration get() = clips.lastOrNull()?.let { checkNotNull(it.span.endExclusive) } ?: start
 }
 
 /**
@@ -190,8 +197,10 @@ public class ResolvedTrack(
  * @property placement Where this clip's pixels land in the output frame, under its own fit.
  * @property canvasEffectIndices The index in [effects] of the crop that makes each of [ClipPlacement.canvases], in the
  * same order. A backend builds each canvas right after its crop, before the effects after it run.
- * @property speed How fast this clip plays [start] to [end] through [span]. A backend reads [sourceDuration] for what
- * it decodes and [outputDuration] for what it lays.
+ * @property lane Which of two rolls this clip is laid on, 0 or 1. It flips on each overlap with a clip, and stays put
+ * across a cut and across an edge to a colour. A backend that overlaps two clips puts them on different lanes.
+ * @property speed The steps of one factor this clip plays [start] to [end] through [span] in. A backend reads
+ * [sourceDuration] for what it decodes and [outputDuration] for what it lays.
  * @property audioTrack The one audio track of the source this clip plays, or null when the source has none. A backend
  * reads this and leaves every other audio track of the source out. Left unset, it is the source's default track.
  * @property audioEffects The clip's audio effects and then its track's, in the order they run on this clip's audio,
@@ -200,6 +209,11 @@ public class ResolvedTrack(
  * before it when both play one source at one speed, that one ends where this one starts and its span ends where this
  * one's opens. A clip that plays on from none opens its own run, so this is its [start]. A backend reads a slot with
  * `sourceTimeOfSlot`, which lets the first slot of a clip ahead of its span read back from [start] as far as this.
+ * @property transitionIn The mix this clip opens with, or null. Its window starts where [span] does.
+ * @property transitionOut The mix this clip closes with, or null. Its window ends where the clip's whole length does.
+ * @property shutter How long the shutter stays open on this clip's frames, or null when they stay sharp. A backend
+ * blurs each frame along its motion from its `shutterReference`, by as much as the picture moves in this time and
+ * before any of [effects] runs.
  */
 @InternalFilmstripApi
 public class ResolvedClip(
@@ -212,12 +226,16 @@ public class ResolvedClip(
   public val startsAtKeyFrame: Boolean,
   public val span: TimeRange,
   public val sourceIndex: Int,
+  public val lane: Int,
   public val placement: ClipPlacement = ClipPlacement.Filling,
   public val canvasEffectIndices: List<Int> = emptyList(),
-  public val speed: Double = 1.0,
+  public val speed: SpeedSteps = steadySpeedSteps(1.0, end - start),
   public val audioTrack: ResolvedAudioTrack? = resolvedAudioTrackOf(info.audio, info),
   public val audioEffects: List<ResolvedAudioEffect> = emptyList(),
   public val runStart: Duration = start,
+  public val transitionIn: ResolvedTransition? = null,
+  public val transitionOut: ResolvedTransition? = null,
+  public val shutter: Duration? = null,
 ) {
   init {
     require(canvasEffectIndices.size == placement.canvases.size) {
@@ -239,7 +257,7 @@ public class ResolvedClip(
    * The source time this clip shows at [compositionTime], read from where its [span] opens.
    */
   public fun sourceTimeAt(compositionTime: Duration): Duration =
-    start + sourceOffsetAt(compositionTime - span.start, speed)
+    start + speed.sourceOffsetAt(compositionTime - span.start)
 }
 
 /**

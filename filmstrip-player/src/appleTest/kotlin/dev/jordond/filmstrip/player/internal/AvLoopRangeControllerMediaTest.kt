@@ -121,15 +121,14 @@ class AvLoopRangeControllerMediaTest {
         callbackQueue = dispatch_get_main_queue(),
         resolved = { resolved },
         guard = guard,
+        boundary = AvCallbackBoundary { },
         onBoundary = { boundaries++ },
       )
   }
 
   private companion object {
-    // Inside the fixture, so the composition runs on past it and the boundary is what wraps it.
     val RANGE = TimeRange.of(100.milliseconds, 300.milliseconds)
 
-    // Long enough past the wrap that a boundary still armed would have fired.
     val PAST_THE_WRAP = 200.milliseconds
   }
 }

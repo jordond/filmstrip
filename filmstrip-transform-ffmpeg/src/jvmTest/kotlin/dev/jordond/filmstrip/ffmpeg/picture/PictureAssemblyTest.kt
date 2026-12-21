@@ -4,7 +4,10 @@ import dev.jordond.filmstrip.effects.overlay.OverlayPictureRead
 import dev.jordond.filmstrip.ffmpeg.internal.picture.Assembly
 import dev.jordond.filmstrip.ffmpeg.internal.picture.CODED_IMAGES_REASON
 import dev.jordond.filmstrip.ffmpeg.internal.picture.PASS_THROUGH
+import dev.jordond.filmstrip.ffmpeg.internal.picture.Painting
+import dev.jordond.filmstrip.ffmpeg.internal.picture.PictureCanvas
 import dev.jordond.filmstrip.ffmpeg.internal.picture.assembled
+import dev.jordond.filmstrip.ffmpeg.internal.picture.canvasPlanes
 import dev.jordond.filmstrip.ffmpeg.internal.picture.codedImageSizeReason
 import dev.jordond.filmstrip.ffmpeg.internal.picture.gridAssembly
 import dev.jordond.filmstrip.ffmpeg.internal.picture.overlayAssembly
@@ -22,8 +25,11 @@ import dev.jordond.filmstrip.test.HeifStills
 import dev.jordond.filmstrip.test.HeifThumbnail
 import dev.jordond.filmstrip.transform.internal.ProbeOperation
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -33,10 +39,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How a picture put together in this process bounds the frames its children hand back, run against a stub in place of
- * ffmpeg that writes whatever frame a test gives it.
- */
 class PictureAssemblyTest {
   private val directory = createTempDirectory("filmstrip-assembly").toFile()
   private val flat = ColorPictures.NCLX_BT709_LIMITED.thumbnail()
@@ -51,8 +53,6 @@ class PictureAssemblyTest {
   fun `a frame larger than core's ceiling leaves beside the canvas is refused before it is read`() {
     val bytes = ColorPictures.NCLX_BT709_LIMITED.gridBytes()
     val grid = heifPrimaryGrid(bytes).shouldBeInstanceOf<HeifGridRead.Read>().grid
-    // 20000 by 20000 4:4:4 samples is 1.2 GB, past the ceiling and still inside an Int. The child goes on writing until
-    // it is stopped, so a refusal that leaves it running reads as the deadline instead.
     val stub = stub("printf 'YUV4MPEG2 W20000 H20000 C444\\nFRAME\\n'; exec yes")
     var collected = false
     val collect = { stream: InputStream ->
@@ -70,7 +70,7 @@ class PictureAssemblyTest {
   fun `a pam frame larger than core's ceiling leaves beside the canvas is refused and its child stopped`() {
     val (bytes, overlay) = overlayOf(flat, flat)
     val stub = stub("${pamHeader(Size(20000, 20000))}; exec yes")
-    val read = assembled(stub, overlayAssembly(overlay, PASS_THROUGH, null), bytes, directory)
+    val read = assembled(stub, overlayAssembly(overlay, PASS_THROUGH, null, deep = false), bytes, directory)
     read.shouldBeInstanceOf<OverlayPictureRead.Refused>().reason shouldBe
       codedImageSizeReason(overlay.inputs.first().item, Size(20000, 20000))
   }
@@ -110,7 +110,7 @@ class PictureAssemblyTest {
     val stub = stub("if [ -e '$started' ]; then exec sleep 30; fi; touch '$started'; $first")
     val timeout = 2_000L
     val deadline = System.nanoTime() + timeout * 1_000_000
-    val assembly = overlayAssembly(overlay, PASS_THROUGH, null)
+    val assembly = overlayAssembly(overlay, PASS_THROUGH, null, deep = false)
     val read = assembled(stub, assembly, bytes, deadline, timeout, directory, emptyList(), ::wholeStream) { it }
     started.exists() shouldBe true
     val expired = read.shouldBeInstanceOf<OverlayPictureRead.Expired>()
@@ -126,12 +126,27 @@ class PictureAssemblyTest {
     val scratch = File(directory, "scratch").apply { mkdirs() }
     for ((post, read) in listOf("cat > /dev/null; printf done" to true, "exit 1" to false)) {
       val stub = stub("case \"$*\" in *rawvideo*) $post ;; *) ${frames.joinToString("; ")} ;; esac")
-      val drawn = assembled(stub, overlayAssembly(overlay, PASS_THROUGH, null), bytes, scratch)
+      val drawn = assembled(stub, overlayAssembly(overlay, PASS_THROUGH, null, deep = false), bytes, scratch)
       withClue("post child $post") {
         (drawn is OverlayPictureRead.Read) shouldBe read
         scratch.list()?.toList() shouldBe emptyList()
       }
     }
+  }
+
+  @Test
+  fun `the painting holds no canvas once it is written`() {
+    val (_, overlay) = overlayOf(ColorPictures.NCLX_UNSPECIFIED.thumbnail())
+    val painting = Painting(overlayAssembly(overlay, PASS_THROUGH, null, deep = false))
+    val canvas = PictureCanvas.of(Size(5, 3), "rgb24", canvasPlanes("rgb24").shouldNotBeNull(), null)
+    painting.canvas = canvas
+    painting.canvasShape() shouldBe (canvas.size to canvas.format)
+
+    val written = ByteArrayOutputStream().also(painting::writeCanvas)
+
+    written.size() shouldBe canvas.data.size
+    painting.canvas.shouldBeNull()
+    painting.canvasShape().shouldBeNull()
   }
 
   @Test
@@ -156,7 +171,6 @@ class PictureAssemblyTest {
 
   private fun wholeStream(stream: InputStream): ByteArray = stream.readAllBytes()
 
-  // An overlay of [images] side by side, its bytes and how core reads it.
   private fun overlayOf(vararg images: HeifThumbnail): Pair<ByteArray, HeifOverlay> {
     val width = images.maxOf { it.size.width }
     val offsets = images.indices.map { width * it to 0 }
@@ -165,7 +179,6 @@ class PictureAssemblyTest {
     return bytes to heifPrimaryOverlay(bytes).shouldBeInstanceOf<HeifOverlayRead.Read>().overlay
   }
 
-  // A shell line writing [frames] black 4:4:4 frames of [size] behind one y4m header.
   private fun y4mFrames(
     size: Size,
     frames: Int,
@@ -174,7 +187,6 @@ class PictureAssemblyTest {
     return "printf 'YUV4MPEG2 W${size.width} H${size.height} C444\\n'; " + List(frames) { frame }.joinToString("; ")
   }
 
-  // A shell line writing the header of an eight-bit RGB pam frame of [size].
   private fun pamHeader(size: Size): String =
     "printf 'P7\\nWIDTH ${size.width}\\nHEIGHT ${size.height}\\nDEPTH 3\\nMAXVAL 255\\nTUPLTYPE RGB\\nENDHDR\\n'"
 
@@ -190,7 +202,6 @@ class PictureAssemblyTest {
   private companion object {
     const val TIMEOUT_MILLIS = 10_000L
 
-    // More than the write buffers, so some of it reaches the file before the write fails.
     const val SPILLED_BYTES = 65_536
   }
 }

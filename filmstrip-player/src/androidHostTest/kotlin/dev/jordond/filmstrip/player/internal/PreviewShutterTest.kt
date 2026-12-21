@@ -13,13 +13,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The shutter's lifecycle, taken apart from the surface it freezes.
- *
- * A capture needs a compositor and a rebuild needs a decoder, neither of which a host has, so what
- * is checked here is the ordering the two hang off: a swap holds the frame it was given, the graph
- * drawing again drops it, and nothing holds it longer than the timeout.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PreviewShutterTest {
   private val view = mockk<PreviewTarget>()
@@ -116,13 +109,6 @@ class PreviewShutterTest {
       shutter.still shouldBe frame
     }
 
-  /**
-   * The swap that started last is the one the surface belongs to.
-   *
-   * Its own capture and its own disturbance are what the surface is measured against, so an older
-   * swap still being read publishes nothing and disturbs nothing when it finally lands. A stale
-   * disturbance would be applied to a surface that has already moved on.
-   */
   @Test
   fun `a swap superseded mid capture neither publishes nor disturbs the surface`() =
     runTest {
@@ -203,12 +189,6 @@ class PreviewShutterTest {
 
   private fun TestScope.shutter(capture: FakeCapture) = PreviewShutter(backgroundScope, TIMEOUT, capture)
 
-  /**
-   * A capture that answers when the test says so, the way `PixelCopy` answers a frame or two later.
-   *
-   * Requests queue rather than replace each other, so a test can hold two open at once and answer
-   * them in whichever order it wants.
-   */
   private class FakeCapture : SurfaceCapture {
     private val pending = ArrayDeque<(Bitmap?) -> Unit>()
 
@@ -223,17 +203,11 @@ class PreviewShutterTest {
       pending += onFrame
     }
 
-    /**
-     * Answers the oldest capture still waiting.
-     */
     fun deliver(frame: Bitmap?) {
       val waiting = checkNotNull(pending.removeFirstOrNull()) { "Nothing asked for a capture." }
       waiting(frame)
     }
 
-    /**
-     * Answers the newest capture still waiting, leaving the older ones open.
-     */
     fun deliverNewest(frame: Bitmap?) {
       val waiting = checkNotNull(pending.removeLastOrNull()) { "Nothing asked for a capture." }
       waiting(frame)

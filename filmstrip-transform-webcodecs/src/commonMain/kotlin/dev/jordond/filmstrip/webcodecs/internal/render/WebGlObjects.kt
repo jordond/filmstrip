@@ -7,14 +7,6 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.WebGl2
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
-/**
- * Compiles [vertexSource] and [fragmentSource] and links them into one program on [gl].
- *
- * The two shaders are deleted once the program holds them.
- *
- * @throws BrowserExportFailure when the context refuses a shader or a program, or either source fails to compile or
- * link, with the log the context gave.
- */
 internal fun linkedProgram(
   gl: WebGl2,
   vertexSource: String,
@@ -48,20 +40,10 @@ private fun compiledShader(
   return shader
 }
 
-/**
- * Source over onto the fill's opaque clear, which is what puts the fill's color in a letterbox bar. The alpha factors
- * keep the result opaque, which the context's premultiplied alpha needs and which matches an encoder that discards
- * alpha anyway.
- *
- * A pass that blends another way sets its own function for its draws and puts this one back after them.
- */
 internal fun WebGl2.blendOntoFill() {
   blendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
 }
 
-/**
- * An empty texture sized [width] by [height], for a framebuffer's color attachment.
- */
 internal fun createFramebufferTexture(
   gl: WebGl2,
   width: Int,
@@ -82,10 +64,6 @@ internal fun createTexture(
   return texture
 }
 
-/**
- * Sizes the bound texture with no image behind it. A grade composites at half float, which
- * carries the headroom above reference white a kept highlight needs.
- */
 internal fun allocate(
   gl: WebGl2,
   texture: JsAny,
@@ -101,9 +79,6 @@ internal fun allocate(
   }
 }
 
-/**
- * A framebuffer with [colorTexture] attached, refused rather than handed back incomplete.
- */
 internal fun createComplete(
   gl: WebGl2,
   colorTexture: JsAny,

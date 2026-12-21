@@ -30,12 +30,6 @@ import platform.Foundation.NSURL
 import platform.Foundation.NSUnderlyingErrorKey
 import kotlin.test.Test
 
-/**
- * Which of an item's notifications reach the engine, and how a fresh item reads.
- *
- * The notifications are posted here rather than raised by AVFoundation, on the item they name, the way AVFoundation
- * posts them.
- */
 class AvItemObserversMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -95,7 +89,7 @@ class AvItemObserversMediaTest {
     contractTest {
       val error = fixtureItem().playbackError().shouldBeInstanceOf<PlaybackError.Underlying>()
 
-      error.platformCode shouldBe PlaybackError.Underlying.NO_PLATFORM_CODE
+      error.platformCode shouldBe null
     }
 
   @Test
@@ -147,7 +141,7 @@ class AvItemObserversMediaTest {
     contractTest {
       val error = fixtureItem().stoppedShortError(null).shouldBeInstanceOf<PlaybackError.Underlying>()
 
-      error.platformCode shouldBe PlaybackError.Underlying.NO_PLATFORM_CODE
+      error.platformCode shouldBe null
     }
 
   @Test
@@ -187,6 +181,7 @@ class AvItemObserversMediaTest {
       AvItemObservers(
         scope = scope,
         player = AVPlayer(),
+        boundary = AvCallbackBoundary { },
         onChanged = { },
         onReachedEnd = { log += "end" },
         onFailedToPlayToEnd = { _, reason ->

@@ -52,16 +52,12 @@ public expect fun rememberExportSaverLauncher(
   onResult: (MediaSink?) -> Unit,
 ): ExportSaverLauncher
 
-/**
- * The name a browser downloads under, which is the launch arguments joined the way FileKit joins
- * them.
- */
 internal fun downloadSink(
   suggestedName: String,
   defaultExtension: String?,
 ): MediaSink =
   if (defaultExtension.isNullOrBlank()) {
-    MediaSink.of(suggestedName)
+    MediaSink.ofPath(suggestedName)
   } else {
-    MediaSink.of("$suggestedName.$defaultExtension")
+    MediaSink.ofPath("$suggestedName.$defaultExtension")
   }

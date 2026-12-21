@@ -1,0 +1,60 @@
+---
+title: Tape audio
+description: Make a clip sound like a tape's sound track, with hiss, wow and flutter.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`tapeAudio` makes a clip sound like it was played from tape. It narrows the frequency band, adds hiss, and bends the
+pitch with a slow wow and a fast flutter. It's an [audio effect](/guides/audio-effects/), so it goes in `audioEffects`
+on a clip, a track or the composition.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="tape-audio" />
+
+To pair it with a tape look, declare both and give them the same `tape` and `seed`. The defaults of
+[`vhs`](/guides/filters/vhs/) and `tapeAudio` already match.
+
+The hiss and pitch bend follow composition time, so a seek or a second export plays the same tape.
+
+## Settings
+
+| Setting     | What it does                                                                       | Default        |
+| ----------- | ---------------------------------------------------------------------------------- | -------------- |
+| `intensity` | How strong the effect is. It multiplies every other setting, and `0f` turns it off | `1f`           |
+| `tape`      | A `TapeSpeed`, `BetaSpeed` or `Hi8Speed`                                           | `TapeSpeed.EP` |
+| `seed`      | Picks the hiss and where the wow and flutter start. Equal seeds play the same tape |                |
+| `bandLimit` | How far the band narrows, from `0f` for the full band to `1f` for the tape's own   | `1f`           |
+| `hiss`      | How loud the hiss is, from `0f` for none to `1f` for the tape's own                | `1f`           |
+| `wow`       | The slow pitch bend, a `Wobble(depth, rateHz)`                                     | `Wobble()`     |
+| `flutter`   | The fast pitch bend, a `Wobble(depth, rateHz)`                                     | `Wobble()`     |
+| `mono`      | Folds the channels into one, as the linear track on nearly every deck does         | `true`         |
+
+In a `Wobble`, `depth` is a fraction of the tape's figure from `0f` to `1f`. `rateHz` runs from 0.1 to 100, or `null`
+for the tape's own rate.
+
+The band narrows on a logarithmic scale, so at half strength each corner sits halfway between the full band and the
+tape's.
+
+## Tape speeds
+
+The settings above scale these figures.
+
+| Speed               | Band              | Hiss under full scale | Wow              | Flutter        |
+| ------------------- | ----------------- | --------------------- | ---------------- | -------------- |
+| `TapeSpeed.SP`      | 100 Hz to 10 kHz  | 43 dB                 | 0.15 % at 0.8 Hz | 0.10 % at 9 Hz |
+| `TapeSpeed.LP`      | 100 Hz to 7 kHz   | 41 dB                 | 0.25 % at 0.8 Hz | 0.15 % at 9 Hz |
+| `TapeSpeed.EP`      | 100 Hz to 5 kHz   | 39 dB                 | 0.35 % at 0.8 Hz | 0.20 % at 9 Hz |
+| `BetaSpeed.I`       | 100 Hz to 11 kHz  | 44 dB                 | 0.12 % at 0.8 Hz | 0.08 % at 9 Hz |
+| `BetaSpeed.II`      | 100 Hz to 7 kHz   | 41 dB                 | 0.25 % at 0.8 Hz | 0.15 % at 9 Hz |
+| `BetaSpeed.III`     | 100 Hz to 5.5 kHz | 39.5 dB               | 0.32 % at 0.8 Hz | 0.18 % at 9 Hz |
+| `Hi8Speed.SP`, `LP` | 100 Hz to 15 kHz  | 55 dB                 | 0.02 % at 0.8 Hz | 0.02 % at 9 Hz |
+
+Hi8 records sound with the picture heads, so both speeds sound the same and much cleaner than a linear track.
+
+## Limits
+
+- ffmpeg bends the pitch with its `vibrato` filter, so any wow or flutter is reported as an approximation there. With
+  neither, the result is exact.
+- Bending the pitch delays the sound by a few milliseconds. Exports take the delay out again, but an Apple preview plays
+  the track late by that much. See [Audio effects](/guides/audio-effects/#backends).
+- After a seek or a settings change, the filters take a few milliseconds to settle.

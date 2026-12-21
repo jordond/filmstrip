@@ -9,34 +9,30 @@ import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Muxer
 import androidx.media3.transformer.InAppMp4Muxer
 import com.google.common.collect.ImmutableList
+import dev.jordond.filmstrip.export.Adjustment
 import java.nio.ByteBuffer
 import kotlin.time.Duration
 
-/**
- * Why a copy wrote no audio track though its source has one.
- */
 internal const val COPY_AUDIO_SILENT: String =
   "The copy is shorter than one unit of the source's audio, so it holds no audio to write."
 
-/**
- * Makes the muxer a copy writes through, which is media3's own with the end of each track set from what the copy
- * wrote.
- *
- * media3's muxer gives a track's last sample the length of the one before it, and none when the track holds fewer than
- * three, so a copy of a frame or two would record a video track of no length and an audio track shorter than its
- * priming. Here the video ends on [sourceEnd] when the copy runs to the end of its source, and otherwise where
- * [copiedVideoEndOf] puts it against [gridEnd], when there is a grid. The audio ends where [copiedAudioEndOf] puts
- * it, and a track of nothing but priming is never written.
- *
- * A lone audio unit of a codec other than AAC has no length to end on, and keeps the muxer's.
- */
+internal enum class CopyEnd {
+  Mp4,
+  Webm,
+}
+
 internal class CopyEndMuxerFactory(
   sourceEnd: Duration?,
   gridEnd: Duration?,
-  private val media3: Muxer.Factory =
-    InAppMp4Muxer.Factory().apply { sourceEnd?.let { setVideoDurationUs(it.inWholeMicroseconds) } },
+  private val end: CopyEnd = CopyEnd.Mp4,
+  private val media3: Muxer.Factory = muxerFactoryOf(end, sourceEnd),
 ) : Muxer.Factory {
+  private val plannedEnd: Long? = sourceEnd?.inWholeMicroseconds ?: gridEnd?.inWholeMicroseconds
   private val gridEnd = gridEnd?.inWholeMicroseconds.takeIf { sourceEnd == null }
+
+  @Volatile
+  var webmEnd: Adjustment? = null
+    private set
 
   /**
    * Whether the copy held an audio track with nothing to hear in it, which was left out of the file.
@@ -61,10 +57,9 @@ internal class CopyEndMuxerFactory(
     private var video: Int? = null
     private var audio: Int? = null
     private var audioUnit: Long? = null
-    private val videoTimes = mutableListOf<Long>()
-    private val audioTimes = mutableListOf<Long>()
+    private val videoTimes = LatestTimes()
+    private val audioTimes = LatestTimes()
 
-    // The priming written so far, kept back until a unit that is heard follows it.
     private val priming = mutableListOf<Pair<ByteBuffer, BufferInfo>>()
     private var heard = false
     private var closed = false
@@ -87,11 +82,11 @@ internal class CopyEndMuxerFactory(
       check(!closed) { "CopyEndMuxer is closed." }
       when (trackId) {
         video -> {
-          videoTimes += bufferInfo.presentationTimeUs
+          videoTimes.add(bufferInfo.presentationTimeUs)
         }
         audio -> {
-          audioTimes += bufferInfo.presentationTimeUs
-          if (!heard && bufferInfo.presentationTimeUs < 0) {
+          audioTimes.add(bufferInfo.presentationTimeUs)
+          if (end == CopyEnd.Mp4 && !heard && bufferInfo.presentationTimeUs < 0) {
             priming += byteBuffer.copied() to bufferInfo
             return
           }
@@ -109,10 +104,15 @@ internal class CopyEndMuxerFactory(
       if (closed) return
       closed = true
       try {
-        video?.let { track -> gridEnd?.let { copiedVideoEndOf(videoTimes, it) }?.let { end(track, it) } }
+        if (end == CopyEnd.Webm) webmEnd = media3WebmEndReport(plannedEnd, videoTimes.toList())
+        if (end == CopyEnd.Mp4) {
+          video?.let { track ->
+            gridEnd?.let { copiedVideoEndOf(videoTimes.toList(), it) }?.let { endTrack(track, it) }
+          }
+        }
         audio?.let { track ->
-          when (val end = copiedAudioEndOf(audioTimes, audioUnit)) {
-            is CopiedAudioEnd.At -> end(track, end.time)
+          when (val audioEnd = copiedAudioEndOf(audioTimes.toList(), audioUnit)) {
+            is CopiedAudioEnd.At -> if (end == CopyEnd.Mp4) endTrack(track, audioEnd.time)
             CopiedAudioEnd.Silent -> leftAudioOut = true
             CopiedAudioEnd.Unstamped -> Unit
           }
@@ -122,7 +122,7 @@ internal class CopyEndMuxerFactory(
       }
     }
 
-    private fun end(
+    private fun endTrack(
       track: Int,
       time: Long,
     ) = muxer.writeSampleData(track, ByteBuffer.allocateDirect(0), BufferInfo(time, 0, C.BUFFER_FLAG_END_OF_STREAM))
@@ -134,3 +134,12 @@ internal class CopyEndMuxerFactory(
       }
   }
 }
+
+private fun muxerFactoryOf(
+  end: CopyEnd,
+  sourceEnd: Duration?,
+): Muxer.Factory =
+  when (end) {
+    CopyEnd.Mp4 -> InAppMp4Muxer.Factory().apply { sourceEnd?.let { setVideoDurationUs(it.inWholeMicroseconds) } }
+    CopyEnd.Webm -> Media3WebmMuxerFactory()
+  }

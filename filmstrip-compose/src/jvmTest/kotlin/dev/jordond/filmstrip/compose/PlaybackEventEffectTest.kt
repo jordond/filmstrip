@@ -16,12 +16,10 @@ class PlaybackEventEffectTest {
 
       val runtime = ComposeRuntime(this)
       runtime.setContent {
-        val player = rememberFilmstripPlayer(filmstrip, composition)
+        val player = rememberVideoPlayer(filmstrip, composition)
         PlaybackEventEffect(player) { event -> received += event }
       }
 
-      // Two loads: the one preview() issues while the player is being built, which no collector
-      // could have seen, and the one the binding issues once the composition is running.
       engine.loads.size shouldBe 2
       received shouldBe listOf(PlaybackEvent.FirstFrameRendered)
 
@@ -38,7 +36,7 @@ class PlaybackEventEffectTest {
 
       val runtime = ComposeRuntime(this)
       runtime.setContent {
-        val player = rememberFilmstripPlayer(filmstrip, composition)
+        val player = rememberVideoPlayer(filmstrip, composition)
         covered = rememberVideoSurfaceState(player).coverSurface
       }
 

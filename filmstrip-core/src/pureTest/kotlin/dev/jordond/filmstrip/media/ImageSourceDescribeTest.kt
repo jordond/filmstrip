@@ -4,13 +4,10 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
-/**
- * How an image source is named in a message.
- */
 class ImageSourceDescribeTest {
   @Test
   fun aPathAndAnOrdinaryUriAreThemselves() {
-    ImageSource.of("/photos/beach.jpg").describe() shouldBe "/photos/beach.jpg"
+    ImageSource.ofPath("/photos/beach.jpg").describe() shouldBe "/photos/beach.jpg"
     ImageSource.ofUri("https://example.test/logo.png").describe() shouldBe "https://example.test/logo.png"
   }
 

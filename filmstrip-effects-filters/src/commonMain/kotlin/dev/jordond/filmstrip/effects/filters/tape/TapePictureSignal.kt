@@ -22,27 +22,19 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.time.DurationUnit
 
-// The clock and the raster.
 internal const val TICK_RATE = 59.94
 internal const val VIRTUAL_ROWS = 480
 
-// Where alpha sits in a texel a test hands the signal.
 private const val ALPHA = 3
 
-// How a frame's time lands on a tick. The time reads on whole microseconds, the clock ffmpeg holds a live plane's stamp
-// against, and rounds to the nearest tick, which opens on the whole microsecond nearest its exact time. The margin
-// holds that reading against double rounding and sits under the 1e-8 of a tick between any opening and the middle of a
-// microsecond.
 internal const val TICK_ROUNDING = 0.5
 internal const val TICK_MARGIN = 1e-9
 internal const val TICK_CLOCK_BASE = 1_000_000.0
 internal const val TICK_CLOCK_ROUNDING = 0.5
 
-// The two figures sigmaFor is made of: cycles of picture width per MHz, and sigma times frequency at -3 dB.
 private const val CYCLES_PER_MHZ = 52.0
 private const val SIGMA_AT_CUTOFF = 0.1325
 
-// One random stream per thing that gets drawn.
 internal const val PASS_JITTER = 1
 internal const val PASS_WAVE = 2
 internal const val PASS_HEAD = 3
@@ -57,7 +49,6 @@ internal const val PASS_DROP_LEN = 11
 internal const val PASS_TRACK_NOISE = 12
 internal const val PASS_SNOW = 13
 
-// Shapes that stay fixed at every intensity.
 internal const val WAVE_CYCLES = 1.5
 internal const val WAVE_HZ = 0.2
 internal const val WAVE_FIRST = 0.65
@@ -84,7 +75,6 @@ internal const val SNOW_CELL = 0.008
 internal const val SNOW_CONTRAST = 1.5
 internal const val ROW_CELL_STRIDE = 1024
 
-// The blur's tap tables, as a count each side of the pixel and a spacing in sigmas.
 internal const val LUMA_TAPS = 4
 internal const val LUMA_TAP_STEP = 0.75
 internal const val CHROMA_TAPS = 8
@@ -216,7 +206,7 @@ public object TapePictureSignal {
   ): Double {
     if (params.trackingSettleTicks == 0.0) return 1.0
     val progress = (tick.toLong() - params.trackingAnchorTicks) / params.trackingSettleTicks
-    return 1.0 - params.trackingSettleEasing.paced(progress.coerceIn(0.0, 1.0).toFloat()).toDouble()
+    return 1.0 - params.trackingSettleEasing.paced(progress)
   }
 
   /**
@@ -248,7 +238,7 @@ public object TapePictureSignal {
    * The snow the tracking band lays over [x] on [row] at [tick].
    *
    * The value is a streak of black and white along the row, and the weight is how far the picture mixes toward it,
-   * [TapePictureParams.trackingSnow] times the band's weight on the row.
+   * which [snowWeight] gives for the band's weight on the row.
    */
   public fun snowAt(
     seed: Int,
@@ -257,6 +247,17 @@ public object TapePictureSignal {
     x: Double,
     params: TapePictureParams,
   ): Snow = snowOver(trackingWeight(seed, tick, row, params), seed, tick, row, x, params)
+
+  /**
+   * How far a row the tracking band covers by [band] mixes toward snow, from 0 to 1.
+   *
+   * It is [TapePictureParams.trackingSnow] times [band], or [TapePictureParams.snow] where that is larger, so a look
+   * that snows the whole frame still lets a band snow harder.
+   */
+  public fun snowWeight(
+    band: Double,
+    params: TapePictureParams,
+  ): Double = max(params.trackingSnow * band, params.snow)
 
   /**
    * The luma of the snow at [x] on [row] at [tick], from 0 for black to 1 for white, whether or not a band covers it.
@@ -428,7 +429,7 @@ public object TapePictureSignal {
     row: Int,
     x: Double,
     params: TapePictureParams,
-  ): Snow = Snow(snowValue(seed, tick, row, x), params.trackingSnow * band)
+  ): Snow = Snow(snowValue(seed, tick, row, x), snowWeight(band, params))
 
   private fun pixelCover(edge: Double): Double = (edge + 0.5).coerceIn(0.0, 1.0)
 
@@ -484,7 +485,7 @@ public class TrackingBand(
 )
 
 /**
- * The snow at one point of a tracking band.
+ * The snow at one point of the frame.
  *
  * @property value The snow's luma, from 0 for black to 1 for white.
  * @property weight How far the picture mixes toward [value], from 0 to 1. Chroma falls by the same amount.

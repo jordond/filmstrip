@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -18,10 +20,6 @@ import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Reads a tape look stacked after another over a clip with bars beside its picture. The look reads the picture where
- * the picture is, whatever strength it has, and not the fill of the bars.
- */
 class FfmpegVhsStackedBarsMediaTest {
   private val draw = FilterFrames()
 
@@ -48,10 +46,6 @@ class FfmpegVhsStackedBarsMediaTest {
       }
     }
 
-  // The alpha the exact read writes is the source's at the shifted column, so the edge of the picture moves with each
-  // row's shift as the plain read's does. A look faint enough to shift the edge by little goes first, so the stacked
-  // edge is the plain one, give or take the shift of its head rows, and an alpha that was constant or not shifted
-  // puts it in the same place on every row.
   @Test
   fun `the edge of the picture after another look moves with the rows' shift as it does without one`() =
     runBlocking<Unit> {
@@ -64,8 +58,6 @@ class FfmpegVhsStackedBarsMediaTest {
       }
       val plain = frameOf(listOf(crop, Vhs(intensity = 0.9f)))
       val stacked = frameOf(listOf(crop, Vhs(intensity = FAINT), Vhs(intensity = 0.9f)))
-      // The fill is light and the picture is not, and a bar is black where nothing under it has alpha, so a dark pixel
-      // beside the picture is a column read with an alpha that has not moved with the colour.
       val half = (plain.luma(VHS_WIDTH / 2, VHS_HEIGHT / 2) + LIGHT_LUMA) / 2
       val edgeOf = { frame: Yuv420Frame, y: Int ->
         (0 until VHS_WIDTH / 2).first { frame.luma(it, y) < half }
@@ -92,7 +84,7 @@ class FfmpegVhsStackedBarsMediaTest {
 
   private companion object {
     const val FAINT = 0.02f
-    const val LIGHT = 0xFFF0F0F0.toInt()
+    val LIGHT = ArgbColor(0xFFF0F0F0)
     const val LIGHT_LUMA = 222.0
     const val DARK = 120
     const val ROW_STEP = 6
@@ -101,10 +93,9 @@ class FfmpegVhsStackedBarsMediaTest {
     const val CLOSE_BAR = 3.0
     const val MOVES = 4.0
 
-    // The faint look shifts the head rows by up to 0.1042 * 0.02 * 1.15 of the 640 pixel width, which is 1.5 pixels.
     const val EDGE_PIXELS = 1.5
     const val SIDE = 360
-    const val FILL = 0xFF20C040.toInt()
+    val FILL = ArgbColor(0xFF20C040)
     const val FILL_LUMA = 144.0
     const val CLOSE = 12.0
   }

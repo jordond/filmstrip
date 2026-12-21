@@ -74,7 +74,6 @@ class PlaneBlurTest {
   private fun flat(level: Double) = DoubleArray(WIDTH * HEIGHT) { level }
 
   private companion object {
-    // A sigma of 0.05 boxes these 320 pixels down by two, which divides them.
     const val WIDTH = 320
     const val HEIGHT = 90
     const val MID_SIGMA = 0.05
@@ -85,7 +84,6 @@ class PlaneBlurTest {
     const val EXACT = 1e-9
     const val SPREAD = 0.05
 
-    // A picture contained between bars a fifth of the width wide, with half covered columns at its edges.
     val CONTAIN =
       DoubleArray(WIDTH * HEIGHT) {
         when (it % WIDTH) {

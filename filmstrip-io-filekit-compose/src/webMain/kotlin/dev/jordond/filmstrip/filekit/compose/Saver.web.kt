@@ -8,8 +8,6 @@ import dev.jordond.filmstrip.media.MediaSink
 import io.github.vinceglb.filekit.dialogs.FileKitDialogException
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 
-// A browser has no save dialog: an export to a path sink is a download under that name, so the
-// launch arguments are the whole answer and nothing is asked of the user.
 @Composable
 public actual fun rememberExportSaverLauncher(
   dialogSettings: FileKitDialogSettings,

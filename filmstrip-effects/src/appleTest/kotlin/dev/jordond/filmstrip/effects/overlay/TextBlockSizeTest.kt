@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.style.TextAlignment
 import dev.jordond.filmstrip.style.TextStyle
@@ -9,10 +10,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 
-/**
- * How big a block Apple's [rasterizeText] draws, sized to its glyphs, wrapped at the authored width, scaled with the
- * frame and padded by a plate.
- */
 @OptIn(ExperimentalForeignApi::class)
 class TextBlockSizeTest {
   @Test
@@ -71,7 +68,6 @@ class TextBlockSizeTest {
     val once = drawnText(WORD, TextStyle(fontSize = FONT_SIZE, maxWidth = 1f), METRICS_FRAME)
     val word = once.size
 
-    // A wrap width half again the word's own width holds the word once but not twice.
     val style = TextStyle(fontSize = FONT_SIZE, maxWidth = 1.5f * word.width / METRICS_FRAME.width)
     val wrap = style.wrapWidthOn(METRICS_FRAME)
     withClue("wrap $wrap against a word ${word.width} wide") {
@@ -80,8 +76,6 @@ class TextBlockSizeTest {
 
     val twice = drawnText("$WORD $WORD", style, METRICS_FRAME).size
 
-    // CoreText measures a fractional line height and the block is rounded up once, not per line, so
-    // two lines stand one pixel short of twice a rounded single line at most.
     withClue("two lines stand ${twice.height} tall") {
       (twice.height in 2 * word.height - 1..2 * word.height) shouldBe true
     }
@@ -99,7 +93,7 @@ class TextBlockSizeTest {
 
   private companion object {
     val FRAME = Size(1280, 720)
-    const val BLACK = 0xFF000000.toInt()
+    val BLACK = ArgbColor(0xFF000000)
 
     val METRICS_FRAME = Size(1920, 1080)
     const val WORD = "Filmstrip"

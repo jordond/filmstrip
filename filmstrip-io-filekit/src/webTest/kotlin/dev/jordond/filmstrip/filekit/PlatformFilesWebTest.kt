@@ -26,12 +26,6 @@ import kotlin.js.toJsString
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The browser mapping, and what releasing one of its sources frees.
- *
- * Whether a URL is still live is asked of the browser rather than of the string, since revoking is
- * the one thing about an object URL that leaves the string looking exactly the same.
- */
 class PlatformFilesWebTest {
   @Test
   fun aPickedFileReadsAsAnObjectUrl() =
@@ -55,7 +49,7 @@ class PlatformFilesWebTest {
       val source = pickedFile().toMediaSource()
 
       withClue("a freshly picked file should be readable") { source.isReadable() shouldBe true }
-      releasePicked(source)
+      revokePickedUrl(source)
       withClue("a released file should no longer be readable") { source.isReadable() shouldBe false }
     }
 
@@ -65,18 +59,17 @@ class PlatformFilesWebTest {
       val source = pickedFile().toImageSource()
 
       withClue("a freshly picked still should be readable") { source.isReadable() shouldBe true }
-      releasePicked(source)
+      revokePickedUrl(source)
       withClue("a released still should no longer be readable") { source.isReadable() shouldBe false }
     }
 
-  // Two picks are two URLs, so releasing one has to leave the other alone.
   @Test
   fun releasingOnePickLeavesAnotherPickReadable() =
     runTest {
       val released = pickedFile("first.mp4").toMediaSource()
       val kept = pickedFile("second.mp4").toMediaSource()
 
-      releasePicked(released)
+      revokePickedUrl(released)
 
       withClue("the released pick should no longer be readable") { released.isReadable() shouldBe false }
       withClue("the other pick should still be readable") { kept.isReadable() shouldBe true }
@@ -97,22 +90,22 @@ class PlatformFilesWebTest {
   @Test
   fun releasingAPathDoesNothing() =
     runTest {
-      releasePicked(MediaSource.of("/clips/beach.mp4"))
-      releasePicked(ImageSource.of("/stills/beach.png"))
+      revokePickedUrl(MediaSource.ofPath("/clips/beach.mp4"))
+      revokePickedUrl(ImageSource.ofPath("/stills/beach.png"))
     }
 
   @Test
   fun releasingAUriThatIsNotAnObjectUrlDoesNothing() =
     runTest {
-      releasePicked(MediaSource.ofUri("https://example.test/clip.mp4"))
-      releasePicked(ImageSource.ofUri("https://example.test/still.png"))
+      revokePickedUrl(MediaSource.ofUri("https://example.test/clip.mp4"))
+      revokePickedUrl(ImageSource.ofUri("https://example.test/still.png"))
     }
 
   @Test
   fun releasingBytesDoesNothing() =
     runTest {
-      releasePicked(MediaSource.ofBytes(byteArrayOf(1, 2, 3, 4)))
-      releasePicked(ImageSource.ofBytes(byteArrayOf(1, 2, 3, 4)))
+      revokePickedUrl(MediaSource.ofBytes(byteArrayOf(1, 2, 3, 4)))
+      revokePickedUrl(ImageSource.ofBytes(byteArrayOf(1, 2, 3, 4)))
     }
 
   private suspend fun MediaSource.isReadable(): Boolean = isReadable(this.shouldBeInstanceOf<MediaSource.Uri>().uri)
@@ -130,17 +123,10 @@ class PlatformFilesWebTest {
     PlatformFile(WebFile.FileWrapper(BrowserFile(arrayOf<JsAny?>(CONTENT.toJsString()).toJsArray(), name)))
 
   private companion object {
-    /**
-     * What the file behind every pick here holds. Nothing reads the bytes, only whether they can
-     * still be reached.
-     */
     const val CONTENT = "filmstrip"
   }
 }
 
-/**
- * Enough of a fetch response to say whether the URL still names anything.
- */
 private external interface FetchResponse : JsAny {
   val ok: Boolean
 }

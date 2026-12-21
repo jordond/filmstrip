@@ -11,14 +11,6 @@ import androidx.compose.ui.Modifier
 import dev.jordond.filmstrip.sample.ui.IconKey
 import dev.jordond.filmstrip.sample.ui.SampleIcons
 
-/**
- * The title row an overlay pane opens with.
- *
- * The close button is here rather than left to the scene, because a dialog is only dismissible by
- * clicking the window behind it, which is not obvious and is not reachable at all on a sheet.
- *
- * @param actions Anything that belongs beside the close button.
- */
 @Composable
 internal fun PaneHeader(
   title: String,

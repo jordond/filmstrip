@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.effects.filters.crt.Crt
@@ -19,9 +20,6 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A look every clip runs moves past the join only where it writes the same samples there.
- */
 class FfmpegCrtHoistMediaTest {
   private val draw = FilterFrames()
 

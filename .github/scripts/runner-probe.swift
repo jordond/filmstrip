@@ -1,6 +1,3 @@
-// The Apple half of runner-probe.sh. Compiles a fixed Metal shader from source and encodes a fixed H.264 clip, and
-// prints the milliseconds each took as "metal=<ms> encode=<ms>". Neither runs filmstrip code. A step that cannot run
-// prints null for its figure.
 import AVFoundation
 import CoreVideo
 import Foundation
@@ -28,7 +25,6 @@ fragment float4 probe(Vertex in [[stage_in]], texture2d<float> source [[texture(
   return float4(pow(sum.rgb / 28.0, float3(1.0 / 2.2)), SALT);
 }
 """
-  // A constant no earlier run compiled, so the system shader cache never answers for the compiler.
   .replacingOccurrences(of: "SALT", with: "\(1.0 + Double(DispatchTime.now().uptimeNanoseconds % 1_000_000) / 1e9)")
 
 let metal = milliseconds {
@@ -67,7 +63,6 @@ let encode = milliseconds {
     else { return false }
     CVPixelBufferLockBaseAddress(pixels, [])
     if let base = CVPixelBufferGetBaseAddress(pixels) {
-      // A moving gradient, so the encoder has something to do on every frame.
       let row = CVPixelBufferGetBytesPerRow(pixels)
       let bytes = base.assumingMemoryBound(to: UInt8.self)
       for y in 0..<height {

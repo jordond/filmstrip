@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.lut
 
+import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.math.abs
 
@@ -12,6 +13,7 @@ import kotlin.math.abs
  *
  * @property size How many grid points the table has along each axis.
  */
+@Immutable
 public class CubeLut private constructor(
   public val size: Int,
   internal val entries: FloatArray,
@@ -79,12 +81,12 @@ public class CubeLut private constructor(
     /**
      * The smallest grid a `.cube` table can hold, by the format's own rule.
      */
-    public const val MIN_SIZE: Int = 2
+    public val MIN_SIZE: Int = 2
 
     /**
      * The largest grid [parse] takes, which is well past the 65 points a grading tool exports.
      */
-    public const val MAX_SIZE: Int = 129
+    public val MAX_SIZE: Int = 129
 
     /**
      * Parses the text of a `.cube` file.
@@ -134,17 +136,13 @@ public class CubeLut private constructor(
 /**
  * The most characters [CubeLut.parse] reads, which fits a [CubeLut.MAX_SIZE] table at 64 characters a row.
  */
-public const val MAX_CUBE_CHARS: Int =
+public val MAX_CUBE_CHARS: Int =
   CubeLut.MAX_SIZE * CubeLut.MAX_SIZE * CubeLut.MAX_SIZE * 64
 
 internal const val CHANNELS = 3
 
-// Half a step of the atlas's 16 bits, the most a table can differ from identity and draw the same.
 private const val IDENTITY_TOLERANCE = 0.5f / 65535f
 
-/**
- * Reads [entries] of a [size] grid trilinearly at a colour, into [out]. Each code is held to `0..1` first.
- */
 internal fun trilinear(
   size: Int,
   entries: FloatArray,
@@ -179,9 +177,6 @@ internal fun trilinear(
   }
 }
 
-/**
- * Calls [action] with each entry's index and grid position, in `.cube` order.
- */
 internal inline fun forEachEntry(
   size: Int,
   action: (index: Int, red: Int, green: Int, blue: Int) -> Unit,

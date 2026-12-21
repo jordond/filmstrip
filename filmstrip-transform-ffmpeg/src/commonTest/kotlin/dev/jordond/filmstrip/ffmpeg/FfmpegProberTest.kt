@@ -14,8 +14,6 @@ import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 
-// None of these spawn anything. The toolchain is pointed at a path that does not exist, so the
-// answers cannot depend on what the machine has installed.
 class FfmpegProberTest {
   @Test
   fun `a source with no file behind it is refused before ffprobe is asked`() =
@@ -54,7 +52,7 @@ class FfmpegProberTest {
       val runtime = FfmpegRuntime.unshared(FfmpegConfig(executablePath = NOWHERE))
       val prober = FfmpegProber(runtime)
 
-      val failure = prober.probe(MediaSource.of("/nonexistent/clip.mp4")).shouldBeInstanceOf<ProbeResult.Failure>()
+      val failure = prober.probe(MediaSource.ofPath("/nonexistent/clip.mp4")).shouldBeInstanceOf<ProbeResult.Failure>()
 
       failure.error.shouldBeInstanceOf<FilmstripError.ToolchainMissing>().tool shouldBe "ffmpeg"
       runtime.probeSpawns shouldBe 0

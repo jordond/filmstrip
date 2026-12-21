@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.color
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -23,6 +24,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * the whole frame mid grey. Negative values are read as `0f`.
  * @throws IllegalArgumentException when [factor] is not a finite number.
  */
+@Immutable
 @Poko
 public class Contrast(
   public val factor: Float,
@@ -41,15 +43,8 @@ public class Contrast(
  */
 public fun EffectsBuilder.contrast(factor: Float): EffectsBuilder = add(Contrast(factor))
 
-/**
- * The gain a backend actually applies, computed here so all four apply the same number.
- */
 internal val Contrast.gain: Float get() = factor.coerceAtLeast(0f)
 
-/**
- * The matrix behind a contrast: each channel scaled by the gain, with the bias that keeps mid grey
- * where it was.
- */
 internal val Contrast.matrix: ColorMatrix
   get() {
     val bias = MID_GREY * (1f - gain)

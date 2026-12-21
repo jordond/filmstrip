@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.pixel
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectStage
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContainExactly
@@ -10,9 +10,6 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.string.shouldStartWith
 import kotlin.test.Test
 
-/**
- * What a [Pixel] declares to the planner, the ranges it holds, and what its shader carries from the signal.
- */
 class PixelTest {
   @Test
   fun declaresItsPlaceBeneathOverlaysAndThatItNeedsSdr() {
@@ -66,11 +63,8 @@ class PixelTest {
 
   @Test
   fun theBuilderAddsThePixelLookItWasGiven() {
-    val builder = EffectsBuilder()
-
-    builder.pixel(cells = 96, levels = 6, dither = 0.25f, palette = PixelPalette.Cga)
-
-    builder.build() shouldContainExactly listOf(Pixel(96, 6, 0.25f, PixelPalette.Cga))
+    effectsOf { pixel(cells = 96, levels = 6, dither = 0.25f, palette = PixelPalette.Cga) } shouldContainExactly
+      listOf(Pixel(96, 6, 0.25f, PixelPalette.Cga))
   }
 
   @Test
@@ -112,7 +106,6 @@ class PixelTest {
     assertUniformsMatchTheFragment(Pixel(cells = 90, levels = 5, dither = 0.5f))
   }
 
-  // media3 only registers a uniform the fragment holds, and setting any other fails the first frame.
   private fun assertUniformsMatchTheFragment(pixel: Pixel) {
     val fragment = PixelShader.fragment(pixel.palette)
     val declared =
@@ -124,7 +117,6 @@ class PixelTest {
     PixelShader.uniforms(pixel, WIDTH, HEIGHT).keys shouldBe declared
   }
 
-  // Through an array, since toFloat alone keeps the whole double on js and a uniform only has 32 bits.
   private fun asUniform(value: Double): Float = floatArrayOf(value.toFloat())[0]
 }
 

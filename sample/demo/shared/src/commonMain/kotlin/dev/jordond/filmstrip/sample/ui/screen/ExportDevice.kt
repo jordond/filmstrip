@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.Verdict
@@ -40,12 +41,10 @@ import dev.jordond.filmstrip.sample.ui.formatBytes
 import dev.jordond.filmstrip.sample.ui.timecode
 import dev.jordond.filmstrip.sample.ui.Verdict as VerdictWord
 
-/**
- * The `THIS DEVICE` column of a wide setup menu: the verdict and its facts, the run, and the keys that move things on.
- */
 @Composable
 internal fun WideDeviceColumn(
   state: SampleAppState,
+  overlays: OverlayBaker,
   modifier: Modifier = Modifier,
 ) {
   Column(
@@ -63,19 +62,19 @@ internal fun WideDeviceColumn(
         RunProgress(state)
       } else {
         state.exports.verdict?.let { VerdictWordFor(it) }
-          ?: IdleNote(state.exports.planFailure)
+          ?: IdleNote()
       }
       DeviceDetails(state)
     }
-    RunKey(state)
+    RunKey(state, overlays)
   }
 }
 
-/**
- * The strip under a phone's setup rows, the verdict in a line with the keys under it, or the run while one is going.
- */
 @Composable
-internal fun PhoneDeviceStrip(state: SampleAppState) {
+internal fun PhoneDeviceStrip(
+  state: SampleAppState,
+  overlays: OverlayBaker,
+) {
   Column(
     Modifier
       .fillMaxWidth()
@@ -89,7 +88,7 @@ internal fun PhoneDeviceStrip(state: SampleAppState) {
         RunProgress(state)
       }
       verdict == null -> {
-        IdleNote(state.exports.planFailure)
+        IdleNote()
       }
       else -> {
         Row(
@@ -98,7 +97,7 @@ internal fun PhoneDeviceStrip(state: SampleAppState) {
           verticalAlignment = Alignment.CenterVertically,
         ) {
           VerdictWordFor(verdict)
-          verdict.planOrNull()?.let { plan ->
+          (verdict as? Verdict.Runnable)?.plan?.let { plan ->
             Text(
               text = plan.oneLine(),
               style = MaterialTheme.typography.bodySmall,
@@ -109,13 +108,10 @@ internal fun PhoneDeviceStrip(state: SampleAppState) {
         }
       }
     }
-    RunKey(state)
+    RunKey(state, overlays)
   }
 }
 
-/**
- * The verdict's facts on a phone, inline at the end of the scrolling rows since they are too long for the strip.
- */
 @Composable
 internal fun DeviceDetailsBlock(
   state: SampleAppState,
@@ -140,15 +136,7 @@ internal fun DeviceDetailsBlock(
 }
 
 @Composable
-private fun IdleNote(planFailure: String?) {
-  if (planFailure != null) {
-    Text(
-      "The stories did not bake, so nothing was planned. $planFailure",
-      style = MaterialTheme.typography.bodySmall,
-      color = MaterialTheme.colorScheme.error,
-    )
-    return
-  }
+private fun IdleNote() {
   Text(
     "Nothing asked yet. The verdict covers this spec on this device, before anything decodes.",
     style = MaterialTheme.typography.bodySmall,
@@ -199,17 +187,17 @@ private fun PlanSummary(
 
   Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
     MenuStat("Frame", "${output.size.width} x ${output.size.height}")
-    MenuStat("Video", output.videoCodec.name)
+    MenuStat("Video", output.videoCodec.toString())
     MenuStat(
       "Audio",
-      output.audioFormat?.let { "${output.audioCodec.name} · ${it.sampleRate} Hz · ${it.channelCount} ch" }
-        ?: output.audioCodec.name,
+      output.audioFormat?.let { "${output.audioCodec} · ${it.sampleRate} Hz · ${it.channelCount} ch" }
+        ?: output.audioCodec.toString(),
     )
     output.bitrate?.let { MenuStat("Bitrate", it.toString()) }
-    MenuStat("Frame rate", "${output.frameRate} fps")
-    MenuStat("Path", plan.path.name.lowercase())
+    MenuStat("Frame rate", "${output.frameRate}")
+    MenuStat("Path", plan.path.toString().lowercase())
     if (plan.copyBlockedBy.isNotEmpty()) {
-      MenuStat("No copy because", plan.copyBlockedBy.joinToString { it.name })
+      MenuStat("No copy because", plan.copyBlockedBy.joinToString { it.toString() })
     }
     if (plan.inertNotices.isNotEmpty()) {
       MenuStat("Left out, renders nothing", plan.inertNotices.joinToString { it.subject })
@@ -232,9 +220,6 @@ private fun MenuStat(
   StatRow(label, value, valueColor = Tokens.vcrHeader)
 }
 
-/**
- * What the run is up to: `REC` blinking on its LED, how far along, 16 cells and the timecode reached.
- */
 @Composable
 private fun RunProgress(state: SampleAppState) {
   val progress = state.exports.exportProgress
@@ -293,14 +278,13 @@ private fun ProgressCells(fraction: Float) {
   }
 }
 
-/**
- * The keys that move the run on: ask the device, export, export without what it refused, or cancel. A verdict on show
- * keeps a second key to ask again.
- */
 @Composable
-private fun RunKey(state: SampleAppState) {
+private fun RunKey(
+  state: SampleAppState,
+  overlays: OverlayBaker,
+) {
   val verdict = state.exports.verdict
-  val plan = verdict?.planOrNull()
+  val plan = (verdict as? Verdict.Runnable)?.plan
   val modifier = Modifier.fillMaxWidth()
 
   when {
@@ -311,6 +295,7 @@ private fun RunKey(state: SampleAppState) {
       CheckKey(
         label = if (state.exports.planning) "PLANNING" else "CHECK WHAT THIS DEVICE WILL DO",
         state = state,
+        overlays = overlays,
         modifier = modifier,
       )
     }
@@ -335,7 +320,7 @@ private fun RunKey(state: SampleAppState) {
           )
         }
       }
-      CheckKey(label = "CHECK AGAIN", state = state, modifier = modifier)
+      CheckKey(label = "CHECK AGAIN", state = state, overlays = overlays, modifier = modifier)
     }
   }
 }
@@ -344,11 +329,12 @@ private fun RunKey(state: SampleAppState) {
 private fun CheckKey(
   label: String,
   state: SampleAppState,
+  overlays: OverlayBaker,
   modifier: Modifier,
 ) {
   Key(
     label = label,
-    onClick = state.exports::plan,
+    onClick = { state.exports.plan(state.edit.stories.bakerOn(overlays)) },
     modifier = modifier,
     style = KeyStyle.Secondary,
     enabled = !state.exports.planning,
@@ -357,29 +343,19 @@ private fun CheckKey(
   )
 }
 
-private fun Verdict.planOrNull(): ExportPlan? =
-  when (this) {
-    is Verdict.Capable -> plan
-    is Verdict.Degraded -> plan
-    is Verdict.Incapable -> null
-  }
-
 private fun ExportPlan.oneLine(): String {
   val size = "${output.size.width} x ${output.size.height}"
   val run = estimate.approximateDuration?.let { "about ${it.asClock()}" }
-  return listOfNotNull(size, output.videoCodec.name, run).joinToString(" · ")
+  return listOfNotNull(size, output.videoCodec.toString(), run).joinToString(" · ")
 }
 
-/**
- * What the device or the encoder changed, each line naming the setting, on an amber frame.
- */
 @Composable
 internal fun Adjustments(adjustments: List<Adjustment>) {
   AdjustedFrame {
     adjustments.forEach { adjustment ->
       Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-          "${adjustment.kind.name.lowercase()}: ${adjustment.requested} to ${adjustment.resolved}",
+          "${adjustment.kind.toString().lowercase()}: ${adjustment.requested} to ${adjustment.resolved}",
           style = MaterialTheme.typography.labelMedium,
           color = Tokens.amber,
         )
@@ -393,9 +369,6 @@ internal fun Adjustments(adjustments: List<Adjustment>) {
   }
 }
 
-/**
- * The amber frame anything adjusted sits in.
- */
 @Composable
 internal fun AdjustedFrame(content: @Composable () -> Unit) {
   Column(
@@ -410,9 +383,6 @@ internal fun AdjustedFrame(content: @Composable () -> Unit) {
   }
 }
 
-/**
- * One error, its kind in the red and its message below, on a red frame.
- */
 @Composable
 internal fun ErrorLine(error: FilmstripError) {
   Column(

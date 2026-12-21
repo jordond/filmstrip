@@ -4,7 +4,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.math.floor
 import kotlin.math.max
 
-// The 4 by 4 ordered dither matrix, row by row from the top left cell.
 private val BAYER = intArrayOf(0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
 
 internal const val BAYER_SIZE = 4

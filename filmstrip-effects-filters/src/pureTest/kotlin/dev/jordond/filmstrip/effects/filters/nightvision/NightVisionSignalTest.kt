@@ -11,9 +11,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
-/**
- * The numbers every night vision lowering reads, at the middle of their ranges.
- */
 class NightVisionSignalTest {
   private val params = NightVisionParams.at(1.0)
 

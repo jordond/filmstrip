@@ -8,13 +8,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Checks where [nearestReadable] lands a picture whose matrix a decoder cannot read, how far [landingError] measures
- * that landing and which side of [NEAREST_MATRIX_DELTA_E_BOUND] each kind of landing falls.
- */
 class NearestMatrixTest {
-  // A constant luminance curve with no linear toe re-encodes green near black through a steep power, which turns
-  // double rounding of about 1e-17 into up to a thousandth of a code on the 2.8 gamma curve.
   @Test
   fun `every reading read through itself lands with no error`() {
     for (reading in READINGS) {
@@ -166,8 +160,6 @@ class NearestMatrixTest {
     }
   }
 
-  // Full range samples read at limited range stretch away from mid grey, so a mid sample moves but stays inside the
-  // worst channel error.
   @Test
   fun `a mid range sample read at the moved range lands within the worst error`() {
     val source = ycbcrReading(6, 1, 1)
@@ -194,8 +186,6 @@ class NearestMatrixTest {
     const val MID_CB = 140
     const val MID_CR = 150
 
-    // Every reading but constant luminance on the two logarithmic curves, which hold light below their floor at zero
-    // signal and so cannot bring it back.
     val READINGS: List<YcbcrReading> =
       listOf(0, 1, 4, 6, 7, 8, 9).map { ycbcrReading(it, UNSPECIFIED, 1) } +
         listOf(1, 4, 5, 7, 8, 13, 17).map { ycbcrReading(10, 9, it) } +

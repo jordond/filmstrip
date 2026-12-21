@@ -12,8 +12,10 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.tape.tapePictureStep
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
@@ -45,12 +47,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * Reads the Core Image step a [Camcorder] draws, with no encoder in the way, against [CamcorderOsd.rasterAt].
- *
- * A ramp goes in and comes out in the codes of the BT.709 buffer, rendered to floats, so a pixel the display leaves
- * clear reads the ramp and a lit or edge pixel reads the raster's code. Rows of a render come back from the top.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("UNCHECKED_CAST")
 class CamcorderCoreImageHardwareTest {
@@ -92,8 +88,6 @@ class CamcorderCoreImageHardwareTest {
     assertOnRaster(rendered(back, WIDTH, HEIGHT), WIDTH, HEIGHT, OSD.rasterAt(BLINK_ON, WIDTH, HEIGHT))
   }
 
-  // Every pixel of a row the display lights is read against TapePictureSignal over the frame the display was drawn
-  // into.
   @Test
   fun `a display ahead of vhs is recorded on the tape`() {
     val vhs = Vhs(intensity = 0.5f)
@@ -220,7 +214,6 @@ class CamcorderCoreImageHardwareTest {
     return values
   }
 
-  // Core Image works in half floats unless told otherwise, whose rounding is wider than a read of 1e-4.
   private fun floatContext(): CIContext {
     val options =
       NSDictionary.dictionaryWithObject(
@@ -243,7 +236,6 @@ class CamcorderCoreImageHardwareTest {
     return imageOf(values, width, height)
   }
 
-  // Float RGBA codes with the top row first, tagged with the BT.709 buffer's own space.
   private fun imageOf(
     values: FloatArray,
     width: Int,
@@ -267,7 +259,6 @@ class CamcorderCoreImageHardwareTest {
     }
   }
 
-  // Red and blue running opposite ways, so a row read off by a pixel shows.
   private fun rampPixel(
     column: Int,
     width: Int,
@@ -304,8 +295,11 @@ class CamcorderCoreImageHardwareTest {
       layoutSize = size,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = FRAME_RATE,
+      frameRate = FrameRate.of(FRAME_RATE.toInt()),
       span = TimeRange(Duration.ZERO, SPAN),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
     )
   }
 
@@ -321,7 +315,7 @@ class CamcorderCoreImageHardwareTest {
             OsdElement.Clock(),
           ),
         ),
-        FRAME_RATE,
+        FrameRate.of(FRAME_RATE.toInt()),
       )
     val BLINK_ON = 250.milliseconds
     val BEFORE_SECOND = 1_900.milliseconds
@@ -335,8 +329,6 @@ class CamcorderCoreImageHardwareTest {
     const val HIDDEN = 0
     const val TOLERANCE = 1e-4
 
-    // The Core Image kernel's limit: the GPU samples the frame at float precision, and a hard edge between the display
-    // and the ramp turns that into up to this much off TapePictureSignal.
     const val KERNEL_HARD_EDGE = 9.3e-4
     const val MOVED_X = 40.0
     const val MOVED_Y = 25.0

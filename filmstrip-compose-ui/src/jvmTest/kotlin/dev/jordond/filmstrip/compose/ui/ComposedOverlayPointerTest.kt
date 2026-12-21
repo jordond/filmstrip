@@ -33,11 +33,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.compose.overlay.OverlayCanvas
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.drawnScale
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
-import dev.jordond.filmstrip.compose.ui.component.ElementOnStage
-import dev.jordond.filmstrip.compose.ui.component.HandlePoints
-import dev.jordond.filmstrip.compose.ui.component.handlePoints
-import dev.jordond.filmstrip.compose.ui.component.turnedBy
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
 import io.kotest.assertions.withClue
@@ -69,7 +64,7 @@ class ComposedOverlayPointerTest {
 
       onNodeWithTag(STAGE).performMouseInput { drag(grab) { CENTRE + (grab - CENTRE) * (1f + it) } }
 
-      stage.last.scale shouldBe ComposedOverlayDefaults.MAX_SCALE
+      stage.last.scale shouldBe ComposedOverlayDefaults.MaxScale
     }
 
   @Test
@@ -138,7 +133,7 @@ class ComposedOverlayPointerTest {
       }
 
       stage.all shouldBe listOf(stage.element().wheeled(-1f, turning = false))
-      stage.last.scale shouldBe (START.scale * ComposedOverlayDefaults.WHEEL_STEP plusOrMinus EPSILON)
+      stage.last.scale shouldBe (START.scale * ComposedOverlayDefaults.WheelStep plusOrMinus EPSILON)
     }
 
   @Test
@@ -155,7 +150,7 @@ class ComposedOverlayPointerTest {
 
       stage.all shouldBe listOf(stage.element().wheeled(1f, turning = true))
       stage.last.rotationDegrees shouldBe
-        (START.rotationDegrees + ComposedOverlayDefaults.TURN_STEP plusOrMinus EPSILON)
+        (START.rotationDegrees + ComposedOverlayDefaults.TurnStep plusOrMinus EPSILON)
     }
 
   @Test
@@ -256,7 +251,6 @@ class ComposedOverlayPointerTest {
       var transform by remember { mutableStateOf(start) }
       val density = LocalDensity.current
       staged.stalkPx = with(density) { OverlayHandleDefaults.StalkLength.toPx() }
-      // A parent sees a wheel after the element has had it, so it reads whether the element took it.
       val wheel =
         Modifier.pointerInput(Unit) {
           awaitPointerEventScope {
@@ -270,8 +264,6 @@ class ComposedOverlayPointerTest {
         VideoStage(player = null, outputAspect = OUTPUT.width.toFloat() / OUTPUT.height, Modifier.fillMaxSize()) {
           ComposedOverlay(
             transform = transform,
-            canvas = CANVAS,
-            output = OUTPUT,
             onTransformChange = {
               staged.all += it
               transform = it
@@ -308,7 +300,6 @@ class ComposedOverlayPointerTest {
     val last: OverlayTransform get() = all.last()
     var stalkPx = 0f
 
-    // The plate is laid out at the layout density of 3.
     val laidOut = IntSize((plate.first.value * LAYOUT_DENSITY).toInt(), (plate.second.value * LAYOUT_DENSITY).toInt())
 
     fun element(transform: OverlayTransform = start): ElementOnStage =

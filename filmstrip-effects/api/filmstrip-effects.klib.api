@@ -5,9 +5,13 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-effects>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-effects>
 abstract fun interface dev.jordond.filmstrip.effects.overlay/OverlayAnimation { // dev.jordond.filmstrip.effects.overlay/OverlayAnimation|null[0]
     abstract fun frameAt(dev.jordond.filmstrip.effects.overlay/OverlayTime): dev.jordond.filmstrip.effects.overlay/OverlayFrame // dev.jordond.filmstrip.effects.overlay/OverlayAnimation.frameAt|frameAt(dev.jordond.filmstrip.effects.overlay.OverlayTime){}[0]
+}
+
+abstract fun interface dev.jordond.filmstrip.effects.overlay/OverlayBaker { // dev.jordond.filmstrip.effects.overlay/OverlayBaker|null[0]
+    abstract suspend fun bake(dev.jordond.filmstrip.geometry/Size): kotlin.collections/List<dev.jordond.filmstrip.effects.overlay/ImageOverlay> // dev.jordond.filmstrip.effects.overlay/OverlayBaker.bake|bake(dev.jordond.filmstrip.geometry.Size){}[0]
 }
 
 abstract interface dev.jordond.filmstrip.effects.overlay/OverlayEffect : dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effects.overlay/OverlayEffect|null[0]
@@ -20,15 +24,15 @@ abstract interface dev.jordond.filmstrip.effects.overlay/OverlayEffect : dev.jor
 }
 
 sealed interface dev.jordond.filmstrip.effects.overlay/OverlayPosition { // dev.jordond.filmstrip.effects.overlay/OverlayPosition|null[0]
-    final class At : dev.jordond.filmstrip.effects.overlay/OverlayPosition { // dev.jordond.filmstrip.effects.overlay/OverlayPosition.At|null[0]
-        constructor <init>(dev.jordond.filmstrip.geometry/Anchor) // dev.jordond.filmstrip.effects.overlay/OverlayPosition.At.<init>|<init>(dev.jordond.filmstrip.geometry.Anchor){}[0]
+    final class Centered : dev.jordond.filmstrip.effects.overlay/OverlayPosition { // dev.jordond.filmstrip.effects.overlay/OverlayPosition.Centered|null[0]
+        constructor <init>(dev.jordond.filmstrip.geometry/Anchor) // dev.jordond.filmstrip.effects.overlay/OverlayPosition.Centered.<init>|<init>(dev.jordond.filmstrip.geometry.Anchor){}[0]
 
-        final val center // dev.jordond.filmstrip.effects.overlay/OverlayPosition.At.center|{}center[0]
-            final fun <get-center>(): dev.jordond.filmstrip.geometry/Anchor // dev.jordond.filmstrip.effects.overlay/OverlayPosition.At.center.<get-center>|<get-center>(){}[0]
+        final val center // dev.jordond.filmstrip.effects.overlay/OverlayPosition.Centered.center|{}center[0]
+            final fun <get-center>(): dev.jordond.filmstrip.geometry/Anchor // dev.jordond.filmstrip.effects.overlay/OverlayPosition.Centered.center.<get-center>|<get-center>(){}[0]
 
-        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.effects.overlay/OverlayPosition.At.equals|equals(kotlin.Any?){}[0]
-        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.effects.overlay/OverlayPosition.At.hashCode|hashCode(){}[0]
-        final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.overlay/OverlayPosition.At.toString|toString(){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.effects.overlay/OverlayPosition.Centered.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.effects.overlay/OverlayPosition.Centered.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.overlay/OverlayPosition.Centered.toString|toString(){}[0]
     }
 
     final class Corner : dev.jordond.filmstrip.effects.overlay/OverlayPosition { // dev.jordond.filmstrip.effects.overlay/OverlayPosition.Corner|null[0]
@@ -135,10 +139,10 @@ final class dev.jordond.filmstrip.effects.color/HueRotate : dev.jordond.filmstri
 final class dev.jordond.filmstrip.effects.color/Invert : dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effects.color/Invert|null[0]
     constructor <init>(kotlin/Float = ...) // dev.jordond.filmstrip.effects.color/Invert.<init>|<init>(kotlin.Float){}[0]
 
-    final val amount // dev.jordond.filmstrip.effects.color/Invert.amount|{}amount[0]
-        final fun <get-amount>(): kotlin/Float // dev.jordond.filmstrip.effects.color/Invert.amount.<get-amount>|<get-amount>(){}[0]
     final val id // dev.jordond.filmstrip.effects.color/Invert.id|{}id[0]
         final fun <get-id>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.color/Invert.id.<get-id>|<get-id>(){}[0]
+    final val intensity // dev.jordond.filmstrip.effects.color/Invert.intensity|{}intensity[0]
+        final fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.color/Invert.intensity.<get-intensity>|<get-intensity>(){}[0]
     final val stage // dev.jordond.filmstrip.effects.color/Invert.stage|{}stage[0]
         final fun <get-stage>(): dev.jordond.filmstrip.effect/EffectStage // dev.jordond.filmstrip.effects.color/Invert.stage.<get-stage>|<get-stage>(){}[0]
 
@@ -184,10 +188,10 @@ final class dev.jordond.filmstrip.effects.color/Saturation : dev.jordond.filmstr
 final class dev.jordond.filmstrip.effects.color/Sepia : dev.jordond.filmstrip.effect/EffectSpec { // dev.jordond.filmstrip.effects.color/Sepia|null[0]
     constructor <init>(kotlin/Float = ...) // dev.jordond.filmstrip.effects.color/Sepia.<init>|<init>(kotlin.Float){}[0]
 
-    final val amount // dev.jordond.filmstrip.effects.color/Sepia.amount|{}amount[0]
-        final fun <get-amount>(): kotlin/Float // dev.jordond.filmstrip.effects.color/Sepia.amount.<get-amount>|<get-amount>(){}[0]
     final val id // dev.jordond.filmstrip.effects.color/Sepia.id|{}id[0]
         final fun <get-id>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.color/Sepia.id.<get-id>|<get-id>(){}[0]
+    final val intensity // dev.jordond.filmstrip.effects.color/Sepia.intensity|{}intensity[0]
+        final fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.color/Sepia.intensity.<get-intensity>|<get-intensity>(){}[0]
     final val stage // dev.jordond.filmstrip.effects.color/Sepia.stage|{}stage[0]
         final fun <get-stage>(): dev.jordond.filmstrip.effect/EffectStage // dev.jordond.filmstrip.effects.color/Sepia.stage.<get-stage>|<get-stage>(){}[0]
 
@@ -337,11 +341,18 @@ final class dev.jordond.filmstrip.effects.overlay/ImageOverlay : dev.jordond.fil
     final fun toString(): kotlin/String // dev.jordond.filmstrip.effects.overlay/ImageOverlay.toString|toString(){}[0]
 
     final object Companion { // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion|null[0]
-        final const val DEFAULT_MARGIN // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_MARGIN|{}DEFAULT_MARGIN[0]
+        final val DEFAULT_MARGIN // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_MARGIN|{}DEFAULT_MARGIN[0]
             final fun <get-DEFAULT_MARGIN>(): kotlin/Float // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_MARGIN.<get-DEFAULT_MARGIN>|<get-DEFAULT_MARGIN>(){}[0]
-        final const val DEFAULT_SCALE // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_SCALE|{}DEFAULT_SCALE[0]
+        final val DEFAULT_SCALE // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_SCALE|{}DEFAULT_SCALE[0]
             final fun <get-DEFAULT_SCALE>(): kotlin/Float // dev.jordond.filmstrip.effects.overlay/ImageOverlay.Companion.DEFAULT_SCALE.<get-DEFAULT_SCALE>|<get-DEFAULT_SCALE>(){}[0]
     }
+}
+
+final class dev.jordond.filmstrip.effects.overlay/OverlayBakeException : kotlin/IllegalStateException { // dev.jordond.filmstrip.effects.overlay/OverlayBakeException|null[0]
+    constructor <init>(dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason, kotlin/String) // dev.jordond.filmstrip.effects.overlay/OverlayBakeException.<init>|<init>(dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason;kotlin.String){}[0]
+
+    final val reason // dev.jordond.filmstrip.effects.overlay/OverlayBakeException.reason|{}reason[0]
+        final fun <get-reason>(): dev.jordond.filmstrip/FilmstripError.OverlayBakeFailed.Reason // dev.jordond.filmstrip.effects.overlay/OverlayBakeException.reason.<get-reason>|<get-reason>(){}[0]
 }
 
 final class dev.jordond.filmstrip.effects.overlay/OverlayFrame { // dev.jordond.filmstrip.effects.overlay/OverlayFrame|null[0]
@@ -475,6 +486,8 @@ final class dev.jordond.filmstrip.effects.spatial/Vignette : dev.jordond.filmstr
 
     final val id // dev.jordond.filmstrip.effects.spatial/Vignette.id|{}id[0]
         final fun <get-id>(): dev.jordond.filmstrip.effect/EffectId // dev.jordond.filmstrip.effects.spatial/Vignette.id.<get-id>|<get-id>(){}[0]
+    final val intensity // dev.jordond.filmstrip.effects.spatial/Vignette.intensity|{}intensity[0]
+        final fun <get-intensity>(): kotlin/Float // dev.jordond.filmstrip.effects.spatial/Vignette.intensity.<get-intensity>|<get-intensity>(){}[0]
     final val isInert // dev.jordond.filmstrip.effects.spatial/Vignette.isInert|{}isInert[0]
         final fun <get-isInert>(): kotlin/Boolean // dev.jordond.filmstrip.effects.spatial/Vignette.isInert.<get-isInert>|<get-isInert>(){}[0]
     final val radius // dev.jordond.filmstrip.effects.spatial/Vignette.radius|{}radius[0]
@@ -483,8 +496,6 @@ final class dev.jordond.filmstrip.effects.spatial/Vignette : dev.jordond.filmstr
         final fun <get-softness>(): kotlin/Float // dev.jordond.filmstrip.effects.spatial/Vignette.softness.<get-softness>|<get-softness>(){}[0]
     final val stage // dev.jordond.filmstrip.effects.spatial/Vignette.stage|{}stage[0]
         final fun <get-stage>(): dev.jordond.filmstrip.effect/EffectStage // dev.jordond.filmstrip.effects.spatial/Vignette.stage.<get-stage>|<get-stage>(){}[0]
-    final val strength // dev.jordond.filmstrip.effects.spatial/Vignette.strength|{}strength[0]
-        final fun <get-strength>(): kotlin/Float // dev.jordond.filmstrip.effects.spatial/Vignette.strength.<get-strength>|<get-strength>(){}[0]
 
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.jordond.filmstrip.effects.spatial/Vignette.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.jordond.filmstrip.effects.spatial/Vignette.hashCode|hashCode(){}[0]
@@ -513,13 +524,13 @@ final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effe
 final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.geometry/kenBurns(dev.jordond.filmstrip.geometry/NormalizedRect, dev.jordond.filmstrip.geometry/NormalizedRect, dev.jordond.filmstrip.motion/Easing = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.geometry/kenBurns|kenBurns@dev.jordond.filmstrip.edit.EffectsBuilder(dev.jordond.filmstrip.geometry.NormalizedRect;dev.jordond.filmstrip.geometry.NormalizedRect;dev.jordond.filmstrip.motion.Easing){}[0]
 final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.geometry/rotate(kotlin/Int): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.geometry/rotate|rotate@dev.jordond.filmstrip.edit.EffectsBuilder(kotlin.Int){}[0]
 final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.geometry/scale(kotlin/Int, dev.jordond.filmstrip.geometry/Fit = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.geometry/scale|scale@dev.jordond.filmstrip.edit.EffectsBuilder(kotlin.Int;dev.jordond.filmstrip.geometry.Fit){}[0]
-final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/imageOverlay(dev.jordond.filmstrip.media/ImageSource, dev.jordond.filmstrip.geometry/Anchor, kotlin.ranges/ClosedRange<kotlin.time/Duration>, kotlin/Float = ..., kotlin/Float = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ..., dev.jordond.filmstrip.effects.overlay/SpriteSheet? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/imageOverlay|imageOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(dev.jordond.filmstrip.media.ImageSource;dev.jordond.filmstrip.geometry.Anchor;kotlin.ranges.ClosedRange<kotlin.time.Duration>;kotlin.Float;kotlin.Float;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?;dev.jordond.filmstrip.effects.overlay.SpriteSheet?){}[0]
+final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/imageOverlay(dev.jordond.filmstrip.media/ImageSource, dev.jordond.filmstrip.geometry/Anchor, kotlin.ranges/OpenEndRange<kotlin.time/Duration>, kotlin/Float = ..., kotlin/Float = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ..., dev.jordond.filmstrip.effects.overlay/SpriteSheet? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/imageOverlay|imageOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(dev.jordond.filmstrip.media.ImageSource;dev.jordond.filmstrip.geometry.Anchor;kotlin.ranges.OpenEndRange<kotlin.time.Duration>;kotlin.Float;kotlin.Float;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?;dev.jordond.filmstrip.effects.overlay.SpriteSheet?){}[0]
 final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/imageOverlay(dev.jordond.filmstrip.media/ImageSource, dev.jordond.filmstrip.geometry/Anchor, kotlin/Float = ..., kotlin/Float = ..., dev.jordond.filmstrip.edit/TimeRange? = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ..., dev.jordond.filmstrip.effects.overlay/SpriteSheet? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/imageOverlay|imageOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(dev.jordond.filmstrip.media.ImageSource;dev.jordond.filmstrip.geometry.Anchor;kotlin.Float;kotlin.Float;dev.jordond.filmstrip.edit.TimeRange?;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?;dev.jordond.filmstrip.effects.overlay.SpriteSheet?){}[0]
-final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/imageOverlay(dev.jordond.filmstrip.media/ImageSource, dev.jordond.filmstrip.geometry/Corner, kotlin.ranges/ClosedRange<kotlin.time/Duration>, kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ..., dev.jordond.filmstrip.effects.overlay/SpriteSheet? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/imageOverlay|imageOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(dev.jordond.filmstrip.media.ImageSource;dev.jordond.filmstrip.geometry.Corner;kotlin.ranges.ClosedRange<kotlin.time.Duration>;kotlin.Float;kotlin.Float;kotlin.Float;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?;dev.jordond.filmstrip.effects.overlay.SpriteSheet?){}[0]
+final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/imageOverlay(dev.jordond.filmstrip.media/ImageSource, dev.jordond.filmstrip.geometry/Corner, kotlin.ranges/OpenEndRange<kotlin.time/Duration>, kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ..., dev.jordond.filmstrip.effects.overlay/SpriteSheet? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/imageOverlay|imageOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(dev.jordond.filmstrip.media.ImageSource;dev.jordond.filmstrip.geometry.Corner;kotlin.ranges.OpenEndRange<kotlin.time.Duration>;kotlin.Float;kotlin.Float;kotlin.Float;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?;dev.jordond.filmstrip.effects.overlay.SpriteSheet?){}[0]
 final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/imageOverlay(dev.jordond.filmstrip.media/ImageSource, dev.jordond.filmstrip.geometry/Corner, kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ..., dev.jordond.filmstrip.edit/TimeRange? = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ..., dev.jordond.filmstrip.effects.overlay/SpriteSheet? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/imageOverlay|imageOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(dev.jordond.filmstrip.media.ImageSource;dev.jordond.filmstrip.geometry.Corner;kotlin.Float;kotlin.Float;kotlin.Float;dev.jordond.filmstrip.edit.TimeRange?;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?;dev.jordond.filmstrip.effects.overlay.SpriteSheet?){}[0]
 final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/textOverlay(kotlin/String, dev.jordond.filmstrip.style/TextStyle = ..., dev.jordond.filmstrip.geometry/Anchor = ..., dev.jordond.filmstrip.edit/TimeRange? = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/textOverlay|textOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(kotlin.String;dev.jordond.filmstrip.style.TextStyle;dev.jordond.filmstrip.geometry.Anchor;dev.jordond.filmstrip.edit.TimeRange?;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?){}[0]
-final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/textOverlay(kotlin/String, kotlin.ranges/ClosedRange<kotlin.time/Duration>, dev.jordond.filmstrip.style/TextStyle = ..., dev.jordond.filmstrip.geometry/Anchor = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/textOverlay|textOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(kotlin.String;kotlin.ranges.ClosedRange<kotlin.time.Duration>;dev.jordond.filmstrip.style.TextStyle;dev.jordond.filmstrip.geometry.Anchor;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?){}[0]
-final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.spatial/blur(kotlin/Float): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.spatial/blur|blur@dev.jordond.filmstrip.edit.EffectsBuilder(kotlin.Float){}[0]
+final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.overlay/textOverlay(kotlin/String, kotlin.ranges/OpenEndRange<kotlin.time/Duration>, dev.jordond.filmstrip.style/TextStyle = ..., dev.jordond.filmstrip.geometry/Anchor = ..., dev.jordond.filmstrip.effects.overlay/OverlayAnimation? = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.overlay/textOverlay|textOverlay@dev.jordond.filmstrip.edit.EffectsBuilder(kotlin.String;kotlin.ranges.OpenEndRange<kotlin.time.Duration>;dev.jordond.filmstrip.style.TextStyle;dev.jordond.filmstrip.geometry.Anchor;dev.jordond.filmstrip.effects.overlay.OverlayAnimation?){}[0]
+final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.spatial/gaussianBlur(kotlin/Float): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.spatial/gaussianBlur|gaussianBlur@dev.jordond.filmstrip.edit.EffectsBuilder(kotlin.Float){}[0]
 final fun (dev.jordond.filmstrip.edit/EffectsBuilder).dev.jordond.filmstrip.effects.spatial/vignette(kotlin/Float = ..., kotlin/Float = ..., kotlin/Float = ...): dev.jordond.filmstrip.edit/EffectsBuilder // dev.jordond.filmstrip.effects.spatial/vignette|vignette@dev.jordond.filmstrip.edit.EffectsBuilder(kotlin.Float;kotlin.Float;kotlin.Float){}[0]
 final fun (dev.jordond.filmstrip.effects.geometry/Crop).dev.jordond.filmstrip.effects.geometry/retainedRect(dev.jordond.filmstrip.geometry/Size): dev.jordond.filmstrip.geometry/NormalizedRect // dev.jordond.filmstrip.effects.geometry/retainedRect|retainedRect@dev.jordond.filmstrip.effects.geometry.Crop(dev.jordond.filmstrip.geometry.Size){}[0]
 final fun (dev.jordond.filmstrip.effects.geometry/KenBurns).dev.jordond.filmstrip.effects.geometry/regionAt(kotlin.time/Duration, dev.jordond.filmstrip.edit/TimeRange): dev.jordond.filmstrip.geometry/NormalizedRect // dev.jordond.filmstrip.effects.geometry/regionAt|regionAt@dev.jordond.filmstrip.effects.geometry.KenBurns(kotlin.time.Duration;dev.jordond.filmstrip.edit.TimeRange){}[0]
@@ -529,7 +540,9 @@ final fun (dev.jordond.filmstrip.effects.overlay/OverlayPlacement).dev.jordond.f
 final fun (dev.jordond.filmstrip.effects.overlay/TextOverlay).dev.jordond.filmstrip.effects.overlay/placedOn(dev.jordond.filmstrip.geometry/Size): dev.jordond.filmstrip.effects.overlay/OverlayPlacement // dev.jordond.filmstrip.effects.overlay/placedOn|placedOn@dev.jordond.filmstrip.effects.overlay.TextOverlay(dev.jordond.filmstrip.geometry.Size){}[0]
 final fun (dev.jordond.filmstrip.geometry/Anchor).dev.jordond.filmstrip.effects.overlay/nearestCornerInset(dev.jordond.filmstrip.geometry/Size): dev.jordond.filmstrip.effects.overlay/CornerInset // dev.jordond.filmstrip.effects.overlay/nearestCornerInset|nearestCornerInset@dev.jordond.filmstrip.geometry.Anchor(dev.jordond.filmstrip.geometry.Size){}[0]
 final fun (dev.jordond.filmstrip.geometry/NormalizedRect).dev.jordond.filmstrip.effects.geometry/applyTo(dev.jordond.filmstrip.geometry/Size): dev.jordond.filmstrip.geometry/Size // dev.jordond.filmstrip.effects.geometry/applyTo|applyTo@dev.jordond.filmstrip.geometry.NormalizedRect(dev.jordond.filmstrip.geometry.Size){}[0]
+final fun (dev.jordond.filmstrip/Filmstrip).dev.jordond.filmstrip.effects.overlay/export(dev.jordond.filmstrip.edit/Composition, dev.jordond.filmstrip.export/ExportSpec, dev.jordond.filmstrip.media/MediaSink, dev.jordond.filmstrip.effects.overlay/OverlayBaker): kotlinx.coroutines.flow/Flow<dev.jordond.filmstrip.export/ExportStatus> // dev.jordond.filmstrip.effects.overlay/export|export@dev.jordond.filmstrip.Filmstrip(dev.jordond.filmstrip.edit.Composition;dev.jordond.filmstrip.export.ExportSpec;dev.jordond.filmstrip.media.MediaSink;dev.jordond.filmstrip.effects.overlay.OverlayBaker){}[0]
 final fun (dev.jordond.filmstrip/FilmstripBuilder).dev.jordond.filmstrip.effects/builtInEffects(): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip.effects/builtInEffects|builtInEffects@dev.jordond.filmstrip.FilmstripBuilder(){}[0]
 final fun dev.jordond.filmstrip.effects.overlay/fade(kotlin.time/Duration = ..., kotlin.time/Duration = ...): dev.jordond.filmstrip.effects.overlay/OverlayAnimation // dev.jordond.filmstrip.effects.overlay/fade|fade(kotlin.time.Duration;kotlin.time.Duration){}[0]
 final fun dev.jordond.filmstrip.effects.overlay/slideIn(dev.jordond.filmstrip.effects.overlay/OverlayOffset, kotlin.time/Duration): dev.jordond.filmstrip.effects.overlay/OverlayAnimation // dev.jordond.filmstrip.effects.overlay/slideIn|slideIn(dev.jordond.filmstrip.effects.overlay.OverlayOffset;kotlin.time.Duration){}[0]
 final fun dev.jordond.filmstrip.effects.overlay/slideOut(dev.jordond.filmstrip.effects.overlay/OverlayOffset, kotlin.time/Duration): dev.jordond.filmstrip.effects.overlay/OverlayAnimation // dev.jordond.filmstrip.effects.overlay/slideOut|slideOut(dev.jordond.filmstrip.effects.overlay.OverlayOffset;kotlin.time.Duration){}[0]
+final suspend fun (dev.jordond.filmstrip/Filmstrip).dev.jordond.filmstrip.effects.overlay/plan(dev.jordond.filmstrip.edit/Composition, dev.jordond.filmstrip.export/ExportSpec, dev.jordond.filmstrip.effects.overlay/OverlayBaker): dev.jordond.filmstrip.export/Verdict // dev.jordond.filmstrip.effects.overlay/plan|plan@dev.jordond.filmstrip.Filmstrip(dev.jordond.filmstrip.edit.Composition;dev.jordond.filmstrip.export.ExportSpec;dev.jordond.filmstrip.effects.overlay.OverlayBaker){}[0]

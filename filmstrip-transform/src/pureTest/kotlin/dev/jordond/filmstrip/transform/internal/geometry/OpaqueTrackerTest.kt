@@ -14,10 +14,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Where [OpaqueTracker] says the frame entering each effect of a chain is opaque, followed through canvases, flips and
- * effects that read a canvas with bars.
- */
 class OpaqueTrackerTest {
   @Test
   fun `an effect after a letterboxing crop is told where the placed picture sits on the canvas`() {
@@ -75,7 +71,6 @@ class OpaqueTrackerTest {
     tracker.before(BLUR).shouldBeNull()
   }
 
-  // Moves past a crop that letterboxes a frame of [size] into a canvas of [ratio], and returns the canvas.
   private fun OpaqueTracker.walk(
     size: Size,
     ratio: AspectRatio,

@@ -106,12 +106,6 @@ private fun sampleTypography(
   )
 }
 
-/**
- * Wraps the sample in the look of the landing page, a VCR on a CRT.
- *
- * There is one theme and it is dark. Corners are square, and the only faces are Rubik Mono One for titles, VT323 for
- * anything a machine would print and Space Mono for sentences and values.
- */
 @Composable
 public fun SampleTheme(content: @Composable () -> Unit) {
   val display = FontFamily(Font(Res.font.rubik_mono_one_regular))

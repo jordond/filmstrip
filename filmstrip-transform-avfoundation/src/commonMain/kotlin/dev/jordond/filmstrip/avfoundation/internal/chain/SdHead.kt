@@ -11,14 +11,6 @@ import platform.CoreImage.CIImage
 import platform.CoreImage.CIKernel
 import platform.CoreImage.CIVector
 
-/**
- * This image's raw signal codes, moved off [color]'s primaries onto BT.709's through the shared BT.709 curve.
- *
- * It answers with this image itself on primaries that are not SD.
- *
- * @throws IllegalStateException When the kernel will not run, which [sdPrimariesKernelLimit] refused when the
- * composition was laid.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.sdPrimariesMoved(color: SdSourceColor): CIImage {
   val matrix = color.primariesToBt709 ?: return this
@@ -27,24 +19,11 @@ internal fun CIImage.sdPrimariesMoved(color: SdSourceColor): CIImage {
   return kernel.applyWithExtent(extent, arguments = arguments) ?: error(SD_PRIMARIES_KERNEL_LIMIT)
 }
 
-/**
- * Why this device cannot draw an SD clip's primaries, or null when it can.
- *
- * @param kernelsExist Whether this OS has the call that compiles a Metal kernel from source.
- * @param compiles Whether the kernel really compiles, only asked when [kernelsExist].
- */
 internal fun sdPrimariesKernelLimit(
   kernelsExist: Boolean = metalKernelsExist(),
   compiles: () -> Boolean = { SD_PRIMARIES_KERNEL != null },
 ): String? = SD_PRIMARIES_KERNEL_LIMIT.takeUnless { kernelsExist && compiles() }
 
-/**
- * Metal source for the Core Image colour kernel [SD_PRIMARIES_KERNEL_NAME], taking a BT.709 signal's linear light
- * through a 3x3 matrix given row by row.
- *
- * Every figure is read off the shared BT.709 curve, and the steps are those of `sdSourceDisplayed`. Signal and light
- * clamp onto zero to one on the way in and the way out.
- */
 internal fun sdPrimariesMetal(): String =
   """
   #include <metal_stdlib>
@@ -70,14 +49,10 @@ internal fun sdPrimariesMetal(): String =
   }}
   """.trimIndent()
 
-/**
- * What a composition is refused with on a device that cannot run the SD primaries kernel.
- */
 internal const val SD_PRIMARIES_KERNEL_LIMIT: String = "Drawing an SD clip's colour on Apple runs $METAL_KERNEL_NEED"
 
 private const val SD_PRIMARIES_KERNEL_NAME = "sdPrimariesToBt709"
 
-// Compiled once and shared by every frame of every plan. Null when this device cannot compile it.
 @OptIn(ExperimentalForeignApi::class)
 private val SD_PRIMARIES_KERNEL: CIColorKernel? by lazy {
   if (!metalKernelsExist()) return@lazy null

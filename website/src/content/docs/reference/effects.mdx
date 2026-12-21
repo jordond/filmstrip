@@ -8,11 +8,11 @@ to use them.
 
 | Effect           | Android | Apple | Browser       | JVM |
 | ---------------- | ------- | ----- | ------------- | --- |
-| `rotate`         | ✓       | ✓     | Quarter turns | ✓   |
+| `rotate`         | ✓       | ✓     | ✓             | ✓   |
 | `flip`           | ✓       | ✓     | ✓             | ✓   |
 | `crop`           | ✓       | ✓     | ✓             | ✓   |
 | `scale`          | ✓       | ✓     | ✓             | ✓   |
-| `kenBurns`       | ✓       | ✓     | ✓             | ✗   |
+| `kenBurns`       | ✓       | ✓     | ✓             | ✓   |
 | `brightness`     | ✓       | ✓     | ✓             | ✓   |
 | `contrast`       | ✓       | ✓     | ✓             | ✓   |
 | `saturation`     | ✓       | ✓     | ✓             | ✓   |
@@ -46,12 +46,14 @@ as an `Adjustment`, and it doesn't stop a stream copy.
 
 ### rotate
 
-Android, Apple and ffmpeg turn a frame by any angle. The browser only turns by multiples of 90 and refuses any other
-angle.
+Every backend turns a frame by any angle and fills the corners with opaque black. A turned edge is hard on ffmpeg, the
+browser and Android, and Apple's Core Image softens it across about two pixels.
 
 ### kenBurns
 
-ffmpeg refuses it.
+ffmpeg draws the pan with one `geq` node on the composition clock, so it runs on the CPU for every frame. Without a pan
+the same export ran at 52 fps at 1080p and 14 fps at 4K, and with one at 18 and 4.7. An RGB source goes through an 8 bit 4:4:4 frame before the pan, so its Y'CbCr planes land up to one code from the same
+clip with no pan, measured on ffmpeg against ffmpeg. That reads as up to 3 codes once the frame is back in RGB.
 
 ### Color effects
 

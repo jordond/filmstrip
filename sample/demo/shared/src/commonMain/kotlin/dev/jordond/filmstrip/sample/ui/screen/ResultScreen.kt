@@ -30,7 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.filekit.compose.rememberShareLauncher
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.sample.ResultVideoPlayer
 import dev.jordond.filmstrip.sample.SampleAppState
@@ -51,12 +51,6 @@ import dev.jordond.filmstrip.sample.ui.asClock
 import dev.jordond.filmstrip.sample.ui.isCompactWidth
 import dev.jordond.filmstrip.sample.ui.timecode
 
-/**
- * What came out: the file played back on the set, what filmstrip said it wrote, and what a fresh probe of the output
- * says it actually is.
- *
- * A wide window puts the set beside the facts, and a phone stacks them with the keys held under the scroll.
- */
 @Composable
 public fun ResultScreen(
   state: SampleAppState,
@@ -136,12 +130,6 @@ private fun ResultHeader(
   }
 }
 
-/**
- * The set with the written file on its tube, inset far enough that the tube's corners never touch the picture.
- *
- * The player is a platform view that does not report where it is, so the OSD carries the file's own length rather than
- * a running timecode.
- */
 @Composable
 private fun ResultSet(
   result: ExportStatus.Success,
@@ -235,9 +223,8 @@ private fun ResultKeys(
   result: ExportStatus.Success,
   modifier: Modifier = Modifier,
 ) {
-  // Sharing hands the sink over whole, so a content uri reaches the sheet as a content uri.
   val sharer = rememberShareLauncher()
-  val shareable = result.output !is MediaSink.Temporary
+  val shareable = result.output.isShareable()
 
   Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     Key(
@@ -260,15 +247,15 @@ private fun ResultKeys(
   }
 }
 
-/**
- * Where the file sits as the player needs it, which is only ever a string.
- */
 private fun ExportStatus.Success.playablePath(): String? =
-  when (val sink = output) {
-    is MediaSink.Path -> sink.path
-    is MediaSink.Uri -> sink.uri
-    MediaSink.Temporary -> null
+  when (val written = output) {
+    is MediaOutput.File -> written.path
+    is MediaOutput.Uri -> written.uri
+    is MediaOutput.ObjectUrl -> written.url
+    else -> null
   }
+
+internal fun MediaOutput.isShareable(): Boolean = this is MediaOutput.File || this is MediaOutput.Uri
 
 private const val WIDE_SET_WEIGHT = 1.6f
 private val HEADER_HEIGHT = 64.dp

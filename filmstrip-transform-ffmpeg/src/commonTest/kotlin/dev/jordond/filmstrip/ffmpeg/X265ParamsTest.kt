@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.VideoQuality
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.InputSource
@@ -11,6 +12,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
 import dev.jordond.filmstrip.ffmpeg.internal.process.FfmpegVersion
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
@@ -19,12 +21,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one `-x265-params` option an encode ends on, from filmstrip's own keys and a caller's extra arguments.
- */
 class X265ParamsTest {
-  // x265 does not read the container-level color tags back out of its own bitstream, so HDR10 has
-  // to be spelled again in its own params. hevc_videotoolbox has no such gap, so it stays untouched.
   @Test
   fun `repeats HDR10 signalling in x265-params only for libx265`() {
     argumentsFor(VideoCodec.Hevc, "libx265", HdrTransfer.Pq).after("-x265-params") shouldBe
@@ -32,7 +29,6 @@ class X265ParamsTest {
     argumentsFor(VideoCodec.Hevc, "hevc_videotoolbox", HdrTransfer.Pq).shouldNotContain("-x265-params")
   }
 
-  // libx265 4.1 aborts on these widths with cutree on, so the literals pin that encoder's own limit.
   @Test
   fun `turns cutree off for libx265 across the widths it crashes on`() {
     listOf(34, 42, 48).forEach { width ->
@@ -67,7 +63,37 @@ class X265ParamsTest {
     arguments.takeLast(3) shouldBe listOf("-metadata", "title=x", "/out.mp4")
   }
 
-  // 40 is the middle of the widths libx265 4.1 crashes on, so the literal pins that encoder's own limit.
+  @Test
+  fun `a caller's x265-params on the video stream specifier are lifted like the bare flag`() {
+    listOf("-x265-params:v", "-x265-params:v:0").forEach { flag ->
+      val arguments =
+        argumentsFor(
+          VideoCodec.Hevc,
+          "libx265",
+          HdrTransfer.Pq,
+          extraArgs = listOf(flag, "crf=18", "-metadata", "title=x"),
+        )
+
+      withClue(flag) {
+        arguments.shouldNotContain(flag)
+        arguments.count { it == "-x265-params" } shouldBe 1
+        arguments.after("-x265-params") shouldBe
+          "crf=18:colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:hdr10=1:repeat-headers=1"
+        arguments.takeLast(3) shouldBe listOf("-metadata", "title=x", "/out.mp4")
+      }
+    }
+  }
+
+  @Test
+  fun `a caller's x265-params on any other specifier stay in the tail`() {
+    val extra = listOf("-x265-params:v:1", "crf=18")
+    val arguments = argumentsFor(VideoCodec.Hevc, "libx265", HdrTransfer.Pq, extraArgs = extra)
+
+    arguments.after("-x265-params") shouldBe
+      "colorprim=bt2020:transfer=smpte2084:colormatrix=bt2020nc:hdr10=1:repeat-headers=1"
+    arguments.takeLast(3) shouldBe extra + "/out.mp4"
+  }
+
   @Test
   fun `a caller's cutree on a width libx265 crashes on still ends on cutree off`() {
     val arguments =
@@ -141,9 +167,12 @@ class X265ParamsTest {
           size = size,
           videoCodec = codec,
           audioCodec = AudioCodec.None,
-          bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), 30),
-          frameRate = 30,
+          bitrate = resolveVideoBitrate(VideoQuality.High, VideoCodec.H264, Size(1280, 720), FrameRate.of(30)),
+          frameRate = FrameRate.of(30),
           audioFormat = null,
+          keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       videoEncoder = encoder,
       duration = 2.seconds,

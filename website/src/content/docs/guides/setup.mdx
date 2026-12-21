@@ -39,13 +39,18 @@ filters.
 
 Anything you register in the block sits in front of those, so your own resolvers and factories are asked first.
 
+Every artifact checks it was built for the same filmstrip version as `filmstrip-core`. One that was not is left out,
+and the instance answers every call with `FilmstripError.VersionMismatch`, and a preview with
+`PlaybackError.VersionMismatch`, naming each artifact and its version. See
+[One version](/start/installation/#one-version).
+
 A `FilmstripBuilder` can build more than once. Each `build()` runs the builder's registrations again, so every instance
 holds components of its own and the options as they stood when it was built. An option set afterwards reaches only the
 instances built after it.
 
 ## Configure ffmpeg
 
-On the JVM, `ffmpeg { }` sets where the ffmpeg backend finds its programs. It can go anywhere in the block.
+On the JVM, `ffmpegBackend(config)` sets where the ffmpeg backend finds its programs. It can go anywhere in the block.
 
 <Snippet file="jvmMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.jvm.kt" region="setup-ffmpeg" />
 
@@ -54,7 +59,8 @@ Without it filmstrip reads `FILMSTRIP_FFMPEG` and `FILMSTRIP_FFPROBE`, then sear
 `extraArgs` adds arguments to every encode, right before the output file. No other backend reads them, so an edit that
 depends on them renders differently everywhere else. When libx265 encodes and filmstrip writes `-x265-params` of its
 own, for HDR10 signalling or a key frame spacing, a `-x265-params` value in `extraArgs` joins that one option ahead of
-filmstrip's keys. A key filmstrip sets as well keeps filmstrip's value.
+filmstrip's keys. It can be written bare, as `-x265-params:v` or as `-x265-params:v:0`. A key filmstrip sets as well
+keeps filmstrip's value.
 
 ## Bundle ffmpeg
 
@@ -69,7 +75,7 @@ unpacked into `~/.javacpp/cache` the first time the instance needs ffmpeg.
 
 filmstrip looks for ffmpeg in this order and takes the first it finds:
 
-1. `ffmpeg { executablePath = ... }`
+1. `FfmpegConfig(executablePath = ...)` passed to `ffmpegBackend`
 2. `FILMSTRIP_FFMPEG`
 3. The bundled ffmpeg
 4. `PATH`, only when the bundled artifact isn't a dependency
@@ -111,7 +117,7 @@ bytedeco built it from. Read [FFmpeg's licence page](https://ffmpeg.org/legal.ht
 
 ### With discovery off
 
-`ffmpegBundled()` registers the ffmpeg backend over the bundled ffmpeg.
+`ffmpegBundledBackend()` registers the ffmpeg backend over the bundled ffmpeg.
 
 <Snippet file="jvmMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.jvm.kt" region="setup-ffmpeg-bundled" />
 
@@ -126,7 +132,7 @@ An instance built this way with nothing in the block can only probe, and only on
 returns `FilmstripError.BackendMissing` on the JVM and in a browser. Anything else reports `BackendMissing` too,
 naming the artifact to add.
 
-`transformBackend()` registers the export backend and the built-in effects without the player.
+`exportBackend()` registers the export backend and the built-in effects without the player.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.kt" region="setup-export-only" />
 
@@ -148,10 +154,21 @@ Without the `filmstrip` bundle, call the engine's own function.
   </TabItem>
 </Tabs>
 
-On the JVM, `ffmpegBackend()` does the same and reads `ffmpeg { }` like discovery does.
+On the JVM, `ffmpegBackend()` does the same, and `ffmpegBackend(config)` sets its config as well.
 
 Each registration goes in at the front, so a backend registered later in the block wins over one registered
 before it. Calling a module's function twice, or calling it with discovery on, registers it once.
+
+## Video pipeline
+
+media3 draws one video input per frame by default, so Android refuses a transition between two clips and a video layer.
+A dissolve into a colour and everything else works on it. The multi input pipeline, media3's frame processor, draws
+both pictures from API 29. It is experimental, so `VideoPipeline.MultiInput` needs an opt in.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.kt" region="setup-multi-input" />
+
+The call goes in shared code next to `allBackends()`, and only the media3 backend reads it. Export, preview and
+thumbnails all draw through the pipeline it picks.
 
 ## Android context
 
@@ -169,7 +186,7 @@ and the build merges it into your app's, next to any other library's initializer
 </provider>
 ```
 
-If your app turns App Startup off, or a test runs outside it, pass a context yourself.
+If your app turns App Startup off, or a test runs outside it, install a context yourself before building.
 
 <Snippet
   file="androidMain/kotlin/dev/jordond/filmstrip/docs/guides/Setup.android.kt"
@@ -212,8 +229,8 @@ An app that runs no App Startup initializers at all removes the provider instead
     tools:node="remove" />
 ```
 
-Either way the app still builds, and `Filmstrip(context)` is then the only thing that hands filmstrip a
-context.
+Either way the app still builds, and `Filmstrip.installContext(context)` is then the only thing that hands
+filmstrip a context.
 
 ### Without a context
 
@@ -222,7 +239,7 @@ says so.
 
 ```text
 filmstrip could not reach an Application Context. Either keep androidx.startup's InitializationProvider in the
-merged manifest, or build with Filmstrip(context).
+merged manifest, or call Filmstrip.installContext(context).
 ```
 
 Previewing, rendering a frame and exporting always need a context. Probing and planning need one only for a uri or

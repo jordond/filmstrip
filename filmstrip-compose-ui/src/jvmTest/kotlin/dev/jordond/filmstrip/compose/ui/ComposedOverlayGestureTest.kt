@@ -29,7 +29,6 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.compose.overlay.OverlayCanvas
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
 import dev.jordond.filmstrip.compose.overlay.drawnScale
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
 import io.kotest.assertions.withClue
@@ -62,7 +61,6 @@ class ComposedOverlayGestureTest {
   @Test
   fun aDragFollowsTheFingerWhenTheElementMovesBetweenMoves() =
     runComposeUiTest {
-      // Unturned and moved in whole pixels, so the finger sits on the same point of the element after each move.
       val moves = staged(OverlayTransform(START.center))
 
       onNodeWithTag(STAGE).performTouchInput { down(CENTRE) }
@@ -108,7 +106,7 @@ class ComposedOverlayGestureTest {
 
       onNodeWithTag(STAGE).performTouchInput { twoFingers(fromSpan = SPAN, toSpan = SPAN * 1.5f, turn = 0f) }
 
-      moves.last.scale shouldBe ComposedOverlayDefaults.MAX_SCALE
+      moves.last.scale shouldBe ComposedOverlayDefaults.MaxScale
     }
 
   @Test
@@ -126,7 +124,6 @@ class ComposedOverlayGestureTest {
   fun aTouchInsideTheBoxButOffTheTurnedElementIsNotTaken() =
     runComposeUiTest {
       val moves = staged()
-      // Just past the element's lower edge, which is still well inside its upright bounding box.
       val beside = CENTRE + turned(Offset(0f, plateHalfHeight() + BESIDE_PX), START.rotationDegrees)
 
       onNodeWithTag(STAGE).performTouchInput {
@@ -147,8 +144,8 @@ class ComposedOverlayGestureTest {
       setContent {
         Stage {
           Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { tapped = true } })
-          ComposedOverlay(START, CANVAS, OUTPUT, onTransformChange = { bottom = it }) { Plate() }
-          ComposedOverlay(START, CANVAS, OUTPUT, onTransformChange = { top = it }) { Plate() }
+          ComposedOverlay(START, onTransformChange = { bottom = it }) { Plate() }
+          ComposedOverlay(START, onTransformChange = { top = it }) { Plate() }
         }
       }
       waitForIdle()
@@ -167,15 +164,45 @@ class ComposedOverlayGestureTest {
     }
 
   @Test
+  fun anElementThatIsNotShownPassesItsTouchBeneath() =
+    runComposeUiTest {
+      var hidden by mutableStateOf<OverlayTransform?>(null)
+      var bottom by mutableStateOf<OverlayTransform?>(null)
+      var selected by mutableStateOf(false)
+      setContent {
+        Stage {
+          ComposedOverlay(START, onTransformChange = { bottom = it }) { Plate() }
+          ComposedOverlay(
+            transform = START,
+            onTransformChange = { hidden = it },
+            shown = false,
+            onSelect = { selected = true },
+          ) { Plate() }
+        }
+      }
+      waitForIdle()
+
+      onNodeWithTag(STAGE).performTouchInput {
+        down(CENTRE)
+        moveBy(Offset(STEP_PX, 0f))
+        up()
+      }
+      waitForIdle()
+
+      withClue("the element that is not shown saw nothing") { hidden shouldBe null }
+      withClue("it was not selected either") { selected shouldBe false }
+      withClue("the element under it took the drag") { (bottom != null) shouldBe true }
+    }
+
+  @Test
   fun aTouchOnThePartClippedIntoTheLetterboxIsNotTaken() =
     runComposeUiTest {
       val moves = mutableListOf<OverlayTransform>()
       setContent {
         val size = with(LocalDensity.current) { Modifier.size(STAGE_WIDTH.toDp(), BANDED_HEIGHT.toDp()) }
-        // The stage holds its box at the widest aspect it lays out to, so the wider picture is letterboxed inside it.
         Box(size.testTag(STAGE)) {
           VideoStage(player = null, outputAspect = BANDED.width.toFloat() / BANDED.height, Modifier.fillMaxSize()) {
-            ComposedOverlay(START, CANVAS, BANDED, onTransformChange = { moves += it }) { Plate() }
+            ComposedOverlay(START, onTransformChange = { moves += it }) { Plate() }
           }
         }
       }
@@ -247,8 +274,6 @@ class ComposedOverlayGestureTest {
   @Test
   fun aGestureTakenAwayByAParentStillReportsItsEnd() =
     runComposeUiTest {
-      // The desktop test input has no cancel event, so the gesture is cut the other way a real one is, by a parent
-      // consuming the move before the element sees it.
       val log = mutableListOf<Boolean>()
       var taking by mutableStateOf(false)
       setContent {
@@ -263,7 +288,7 @@ class ComposedOverlayGestureTest {
           }
         Box(thief) {
           Stage {
-            ComposedOverlay(START, CANVAS, OUTPUT, onTransformChange = { }, onGestureChange = { log += it }) { Plate() }
+            ComposedOverlay(START, onTransformChange = { }, onGestureChange = { log += it }) { Plate() }
           }
         }
       }
@@ -289,7 +314,7 @@ class ComposedOverlayGestureTest {
       setContent {
         Stage {
           if (shown) {
-            ComposedOverlay(START, CANVAS, OUTPUT, onTransformChange = { }, onGestureChange = { log += it }) { Plate() }
+            ComposedOverlay(START, onTransformChange = { }, onGestureChange = { log += it }) { Plate() }
           }
         }
       }
@@ -314,8 +339,6 @@ class ComposedOverlayGestureTest {
       Stage {
         ComposedOverlay(
           transform = transform,
-          canvas = CANVAS,
-          output = OUTPUT,
           onTransformChange = {
             moves.all += it
             transform = it
@@ -339,7 +362,6 @@ class ComposedOverlayGestureTest {
     }
   }
 
-  // Two fingers either side of the centre, spreading from one span to another while turning together.
   private fun TouchInjectionScope.twoFingers(
     fromSpan: Float,
     toSpan: Float,
@@ -389,13 +411,11 @@ class ComposedOverlayGestureTest {
     const val STAGE_WIDTH = 320
     const val STAGE_HEIGHT = 180
 
-    // An 8:1 picture in a 5:1 box, 320 by 40 between two 12 pixel bars.
     val BANDED = Size(1600, 200)
     const val BANDED_HEIGHT = 64
     const val BAR_PX = 12f
     val CENTRE = Offset(STAGE_WIDTH * 0.5f, STAGE_HEIGHT * 0.5f)
 
-    // The plate is 60 dp tall at the layout density of 3.
     const val PLATE_HEIGHT_PX = 180f
     const val BESIDE_PX = 6f
     const val SPAN = 40f

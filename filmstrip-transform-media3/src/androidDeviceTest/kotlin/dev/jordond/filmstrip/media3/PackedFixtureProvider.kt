@@ -10,13 +10,6 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/**
- * Hands out a test fixture as a range of a larger file, the way a resource packed into an APK is opened.
- *
- * The file opens on [PADDING] bytes that belong to no fixture, so a reader that takes the file descriptor as the whole
- * fixture reads them first and finds no container there. A fixture missing from the test APK's resources fails to open,
- * so a test checks for it first and skips.
- */
 class PackedFixtureProvider : ContentProvider() {
   override fun onCreate(): Boolean = true
 
@@ -28,7 +21,6 @@ class PackedFixtureProvider : ContentProvider() {
     val fixture = fixtureBytes(name)
     val packed = File(requireNotNull(context).cacheDir, "packed-$name")
     if (!packed.exists()) {
-      // Written beside the file and renamed over it, so a run killed part way never leaves a truncated one behind.
       val partial = File.createTempFile("${packed.name}.", ".partial", packed.parentFile)
       try {
         partial.writeBytes(ByteArray(PADDING) + fixture)
@@ -79,9 +71,6 @@ class PackedFixtureProvider : ContentProvider() {
     private const val AUTHORITY = "dev.jordond.filmstrip.media3.test.packed"
     private const val PADDING = 4096
 
-    /**
-     * The `content://` URI the fixture [name] is handed out at.
-     */
     fun uriOf(name: String): String = "content://$AUTHORITY/$name"
   }
 }

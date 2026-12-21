@@ -15,9 +15,6 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * The shared file cache on the Android platform calls, which a host test can only stub.
- */
 class MediaBytesFileAndroidMediaTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
   private val root = File(context.cacheDir, "media-bytes-device-test-${System.nanoTime()}")
@@ -59,13 +56,32 @@ class MediaBytesFileAndroidMediaTest {
   fun aLinkNamedForAProcessThatIsGoneGoesAndWhatItPointsAtStays() {
     val kept = File(root, "kept/precious.mp4").also { it.parentFile?.mkdirs() }
     kept.writeBytes(BYTES)
-    val link = File(root, "filmstrip-media-bytes/${Int.MAX_VALUE - 1}").also { it.parentFile?.mkdirs() }
+    val link = File(root, "filmstrip-private-media/${Int.MAX_VALUE - 1}").also { it.parentFile?.mkdirs() }
     Os.symlink(kept.parent, link.path)
 
     MediaBytesFile.fileFor(root.path, BYTES, "mp4")
 
     kept.readBytes().toList() shouldBe BYTES.toList()
     entryAt(Path(link.path)) shouldBe null
+  }
+
+  @Test
+  fun oneEntryThatCannotBeRemovedLeavesTheRestOfTheSweepRunning() {
+    val parent = File(root, "filmstrip-private-media")
+    val stuck = File(parent, (Int.MAX_VALUE - 1).toString()).also { it.mkdirs() }
+    val held = File(stuck, "left.mp4").also { it.writeBytes(BYTES) }
+    val other = File(parent, (Int.MAX_VALUE - 2).toString()).also { it.mkdirs() }
+    File(other, "left.mp4").writeBytes(BYTES)
+    stuck.setWritable(false, false) shouldBe true
+
+    try {
+      MediaBytesFile.fileFor(root.path, BYTES, "mp4")
+
+      other.exists() shouldBe false
+      held.exists() shouldBe true
+    } finally {
+      stuck.setWritable(true, true)
+    }
   }
 
   @Test
@@ -92,7 +108,7 @@ class MediaBytesFileAndroidMediaTest {
 
   @Test
   fun aSourceLandsUnderTheAppsCache() {
-    val source = MediaSource.Bytes(BYTES)
+    val source = MediaSource.ofOwnedBytes(BYTES)
 
     val file = AndroidScratch.fileFor(context, source)
 

@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.diagnostics.DiagnosticEvent.Detail
 import dev.jordond.filmstrip.diagnostics.DiagnosticListener
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.EffectResolver
@@ -43,11 +44,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/**
- * A fake look with a live form and a drawn form that write one code per tick, read through a real ffmpeg.
- *
- * The drawn form is the oracle, so a frame that reads the wrong tick shows up against the graph's own clock.
- */
 class FfmpegLiveInputMediaTest {
   private var planeAt: (Int) -> ByteArray = { tick -> ByteArray(WIDTH * HEIGHT) { codeOf(tick).toByte() } }
   private val resolver =
@@ -125,7 +121,7 @@ class FfmpegLiveInputMediaTest {
 
       val reason = synchronized(events) { events.last { it.name == DiagnosticEvent.PREVIEW } }.detail[Detail.REASON]
       reason.shouldNotBeNull() shouldContain REFUSAL
-      synchronized(events) { events.last() }.detail[Detail.COMMAND].shouldNotBeNull() shouldNotContain "tcp://"
+      synchronized(events) { events.last() }.detail[Detail.COMMAND].shouldNotBeNull() shouldNotContain "unix:"
     }
 
   @Test
@@ -135,7 +131,7 @@ class FfmpegLiveInputMediaTest {
 
       val event = synchronized(events) { events.last { it.name == DiagnosticEvent.PREVIEW } }
       event.detail[Detail.REASON].shouldBeNull()
-      event.detail[Detail.COMMAND].shouldNotBeNull() shouldContain "tcp://127.0.0.1:"
+      event.detail[Detail.COMMAND].shouldNotBeNull() shouldContain "unix:"
     }
 
   @Test
@@ -224,7 +220,6 @@ class FfmpegLiveInputMediaTest {
       val opened = live.opened(plan(clip()))
       withTimeout(EXPORT_BOUND) {
         while (opened.next() != null) {
-          // Reads until the graph runs out of its stream.
         }
       }
 
@@ -260,7 +255,6 @@ class FfmpegLiveInputMediaTest {
     frame: ByteArray,
     slot: Int,
   ) {
-    // A frame exactly on a tick reads the side its source's stamp rounds to, which the drawn graph settles.
     if (slot * TICK_RATE % FILTER_RATE == 0) return
     val tick = FilmSignal.grainTickAt(slot.toDouble() / FILTER_RATE)
     val red = frame[0].toInt() and 0xFF

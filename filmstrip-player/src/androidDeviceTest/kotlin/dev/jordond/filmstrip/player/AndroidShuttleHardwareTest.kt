@@ -15,12 +15,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * How many pictures a second a shuttle puts on a real surface with the VHS look on, on a real phone.
- *
- * Counted off the surface, since media3 answers a seek it has not drawn yet. The floor is what picture search needs
- * to read as motion, and a phone is what it is measured on, so an emulator does not run this.
- */
 class AndroidShuttleHardwareTest {
   @Test
   fun aShuttleShowsAtLeastTenPicturesASecondUnderVhs() =
@@ -29,7 +23,6 @@ class AndroidShuttleHardwareTest {
       withContext(Dispatchers.Default) {
         withShuttleSurface(effects = listOf(Vhs()), configure = { filters() }) { surface ->
           for (rate in RATES) {
-            // Far enough from the edge the shuttle runs towards that it is still moving when the window closes.
             val window = (LONG_CLIP_LENGTH - MARGIN * 2) / rate.toDouble().let(Math::abs)
             surface.seekAndAwait(if (rate > 0) MARGIN else LONG_CLIP_LENGTH - MARGIN)
 

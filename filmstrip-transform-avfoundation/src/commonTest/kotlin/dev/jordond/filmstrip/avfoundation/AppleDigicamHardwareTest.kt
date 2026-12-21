@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.DARK
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.MID_RESPONSE
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.TIMEOUT
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.WIDE_CANVAS
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -25,14 +26,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Digicam] lands in a real Apple export: what it reaches at each scope, and what stays clean.
- *
- * Every read here is of the clip's push on a flat picture, whose figure is large enough to survive an encoder, and is
- * held against the signal worked over the same read with no [Digicam]. The halo and the noise are a pixel wide, which
- * an encoder does not keep, so how close each pixel lands to the signal is read off the kernels' own output in the
- * filters module.
- */
 class AppleDigicamHardwareTest {
   private val exports = GlowExports("digicam")
 
@@ -66,7 +59,7 @@ class AppleDigicamHardwareTest {
       val crop = Crop(WIDE_CANVAS, fit = Fit.Contain)
       val source = exports.flatClip("mid", MID_RESPONSE)
       val edit = { effects: List<EffectSpec> ->
-        Composition(listOf(Track(listOf(Clip(source, effects = effects)))), fill = Fill.Solid(BAR_FILL))
+        Composition(listOf(Track(listOf(Clip(source, effects = effects)))), fill = Fill.Solid(ArgbColor(BAR_FILL)))
       }
 
       val plain = exports.export(edit(listOf(crop)), "canvas-plain")
@@ -96,7 +89,6 @@ class AppleDigicamHardwareTest {
       withClue("the swatch read $drawn against $plain") { abs(drawn - plain) shouldBeLessThan WRITTEN_COLOUR_CODES }
     }
 
-  // A flat picture blurs to itself, so the halo leaves it where it was and the clip gain alone moves it.
   private fun pushed(picture: Rgb): Rgb {
     val params = DigicamParams.of(PUSH_ONLY)
     val at = { code: Double -> DigicamSignal.clipped(DigicamSignal.sharpened(code, code, params), params) }

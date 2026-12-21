@@ -1,7 +1,7 @@
 package dev.jordond.filmstrip.effects.geometry
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.EffectId
@@ -32,8 +32,8 @@ import kotlin.time.Duration
  * @property easing How the motion is paced between them.
  * @throws IllegalArgumentException when [from] or [to] has no area or reaches outside the frame.
  */
+@Immutable
 @Poko
-@ExperimentalFilmstripApi
 public class KenBurns(
   public val from: NormalizedRect,
   public val to: NormalizedRect,
@@ -58,7 +58,6 @@ public class KenBurns(
  * Valid on a clip alone, since the region it shows depends on where the frame sits inside that
  * clip.
  */
-@ExperimentalFilmstripApi
 public fun EffectsBuilder.kenBurns(
   from: NormalizedRect,
   to: NormalizedRect,
@@ -79,7 +78,6 @@ public fun EffectsBuilder.kenBurns(
  * @param span The clip's slot on that timeline.
  * @return The region that fills the frame at [time].
  */
-@ExperimentalFilmstripApi
 public fun KenBurns.regionAt(
   time: Duration,
   span: TimeRange,
@@ -93,8 +91,6 @@ public fun KenBurns.regionAt(
   )
 }
 
-// A span with no measurable length has no travel to be partway through, which is the trim that
-// collapsed to a single frame and the open-ended range nothing has probed yet.
 private fun TimeRange.fractionAt(time: Duration): Float {
   val length = duration ?: return 0f
   if (length <= Duration.ZERO) return 0f

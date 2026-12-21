@@ -13,9 +13,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * The browser preview says what it left out of an edit in the same words the export plan for that edit does.
- */
 class BrowserInertNoticeTest {
   @Test
   fun `a preview carries the notices the export plan carries`() =

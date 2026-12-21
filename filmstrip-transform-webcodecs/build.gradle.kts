@@ -5,12 +5,12 @@ plugins {
   id("filmstrip.library.web")
 }
 
-// The ffmpeg-written clips a browser test reads, served beside the test bundle as test resources.
 val browserFixtures =
   testMedia(
     name = "browser",
     specs =
       listOf(
+        SharedFixtures.Ntsc,
         SharedFixtures.ThreeAudio,
         SharedFixtures.ThreeAudioGapped,
         SharedFixtures.ThreeAudioMatroska,
@@ -28,13 +28,13 @@ kotlin {
       api(projects.filmstripCore)
       api(projects.filmstripEffects)
       api(projects.filmstripTransform)
-      implementation(npm("mediabunny", "1.66.0"))
+      npm("mediabunny", "1.66.7")
     }
 
     commonTest {
       resources.srcDir(browserFixtures.directory)
       dependencies {
-        implementation(projects.filmstripTest)
+        implementation(projects.filmstripTestFixtures)
         implementation(projects.filmstripEffectsFilters)
       }
     }

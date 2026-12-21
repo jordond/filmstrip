@@ -13,25 +13,44 @@ values, built through their companion factories.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesAndSinks.kt" region="sources" />
 
-- `of` reads a file path the process can read.
+- `ofPath` reads a file path the process can read.
 - `ofUri` reads a platform reference, an `android.net.Uri` string on Android or an `NSURL` string on Apple.
-- `ofBytes` reads media already in memory. On Android, Apple and ffmpeg the buffer is written to a temporary file, so
+- `ofBytes` reads media already in memory. The buffer is copied in, so writing into your array afterwards changes
+  nothing, and it is held twice until you drop yours. On Android, Apple and ffmpeg the buffer is written to a temporary file, so
   it costs its size on disk as well as in memory. The file stays until a later process first uses a buffer, so a
   process reading many distinct buffers grows disk use with no bound. ffmpeg moves its file when another user holds its
   directory. In a browser it stays in memory. The hint names the container, and without one it is read off the bytes.
   See [Limits](/reference/limits/#in-memory-sources).
+- Apple opens no Matroska or WebM file, so filmstrip remuxes one to a temporary MP4 first, as it does a transport
+  stream on iOS. The remux copies the streams without re-encoding, reads the whole file before the first frame and
+  happens once per process. See [Limits](/reference/limits/#audio).
 
 ## Sinks
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesAndSinks.kt" region="sinks" />
 
 A path sink needs its parent directory to exist and be writable. A temporary sink lets filmstrip pick the file, and
-the export reports where it went.
+the export reports where it went. The file is named after the container it is written in, see
+[Codecs](/reference/codecs/#containers).
+
+## Where an export went
+
+A finished export or still reports a `MediaOutput`, which is where the file is rather than what was asked for.
+
+- `File` is a path on disk. A path sink and a temporary sink come back as one on Android, Apple and the JVM.
+- `Uri` is the platform URI a `MediaSink.Uri` named, as it was handed in.
+- `ObjectUrl` is a `blob:` URL a browser hands back for a `MediaSink.Uri`. It's yours, pass it to
+  `URL.revokeObjectURL` when you're done with it.
+- `Download` is the name a browser offered the file under, for a path or a temporary sink. Nothing is left for the page
+  to read back.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesAndSinks.kt" region="temporary-output" />
 
+`toSourceOrNull()` turns an output back into a source to probe, preview or edit again, and is null for a `Download`.
+
 <Aside>
-The temporary file is yours once the export finishes. filmstrip never deletes it.
+The temporary file is yours once the export finishes. filmstrip never deletes it. On ffmpeg it is readable by its owner
+only, and an export that is refused, fails or is cancelled removes it.
 </Aside>
 
 ## Okio and kotlinx-io
@@ -42,7 +61,8 @@ The temporary file is yours once the export finishes. filmstrip never deletes it
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesKotlinx.kt" region="kotlinx-io" />
 
-Both also read a `BufferedSource` or `Source` into a bytes source with `readMediaSource()`.
+Both also read a `BufferedSource` or `Source` into a bytes source with `readMediaSource()`, and `toPathOrNull()` reads
+a `MediaOutput` back as a `Path`, null for anything that isn't a file.
 
 ## FileKit
 
@@ -51,6 +71,7 @@ source its backend reads, a content uri on Android, a file url on Apple and an o
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/SourcesFileKit.kt" region="filekit" />
 
-In a browser a sink becomes a download named after the file. `releasePicked(source)` frees the object url a browser
+In a browser a sink becomes a download named after the file. `toPlatformFileOrNull()` hands an export's `MediaOutput` back to
+FileKit on Android, Apple and the JVM, for a share sheet or a save dialog. `revokePickedUrl(source)` frees the object url a browser
 source holds. Calling it is optional, and does nothing on the other targets, but only call it once nothing reads the
 source any more.

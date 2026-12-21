@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.redactLocation
+import dev.jordond.filmstrip.diagnostics.reportPlaybackRecovery
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.PlaybackError
@@ -38,7 +39,7 @@ class PlayerFailureReportTest {
     val event = events.single()
     event.name shouldBe DiagnosticEvent.FAILURE
     event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "playback"
-    event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "DecoderUnavailable"
+    event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "decoder_unavailable"
     event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "Decoder failed."
     event.detail[DiagnosticEvent.Detail.SOURCES] shouldBe redactLocation(FIRST_PATH)
   }
@@ -70,7 +71,7 @@ class PlayerFailureReportTest {
     push(PlaybackStatus.Error(PlaybackError.Underlying(3, "Stopped.")))
     push(PlaybackStatus.Error(PlaybackError.SourceUnreadable("Gone.")))
 
-    events.map { it.detail[DiagnosticEvent.Detail.ERROR] } shouldBe listOf("Underlying", "SourceUnreadable")
+    events.map { it.detail[DiagnosticEvent.Detail.ERROR] } shouldBe listOf("underlying", "source_unreadable")
   }
 
   @Test
@@ -93,6 +94,21 @@ class PlayerFailureReportTest {
   }
 
   @Test
+  fun aRecoveryIsItsOwnEventCarryingWhatThePlatformSaid() {
+    val failure = PlatformFailure("media3", code = 7001, causes = listOf("java.util.concurrent.TimeoutException"))
+
+    components.reportPlaybackRecovery(failure, FIRST)
+
+    val event = events.single()
+    event.name shouldBe DiagnosticEvent.RECOVERY
+    event.source shouldBe "media3"
+    event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "playback"
+    event.detail[DiagnosticEvent.Detail.ERROR_CODE] shouldBe "7001"
+    event.detail[DiagnosticEvent.Detail.CAUSES] shouldBe "java.util.concurrent.TimeoutException"
+    event.detail[DiagnosticEvent.Detail.SOURCES] shouldBe redactLocation(FIRST_PATH)
+  }
+
+  @Test
   fun whatTheEngineAttachedIsReadAndTheBackendNamed() {
     val error = PlaybackError.DecoderUnavailable("Decoder failed.")
     components.attachFailure(error, PlatformFailure("media3", code = 4003, codecName = "c2.goldfish.h264.decoder"))
@@ -106,13 +122,13 @@ class PlayerFailureReportTest {
   }
 
   private fun push(status: PlaybackStatus) {
-    engine.push { onStateChanged(PlayerState(status, false, false, false, Duration.ZERO)) }
+    engine.push { onStateChanged(PlayerState(status, false, false, false, Duration.ZERO, shuttleRate = null)) }
   }
 
   private companion object {
     const val FIRST_PATH = "/Users/someone/Movies/first.mov"
     const val SECOND_PATH = "/Users/someone/Movies/second.mp4"
-    val FIRST = compositionOf { clip(MediaSource.of(FIRST_PATH)) }
-    val SECOND = compositionOf { clip(MediaSource.of(SECOND_PATH)) }
+    val FIRST = compositionOf { clip(MediaSource.ofPath(FIRST_PATH)) }
+    val SECOND = compositionOf { clip(MediaSource.ofPath(SECOND_PATH)) }
   }
 }

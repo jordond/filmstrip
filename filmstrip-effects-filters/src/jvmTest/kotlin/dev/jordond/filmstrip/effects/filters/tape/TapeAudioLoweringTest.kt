@@ -15,9 +15,6 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * The filters a [TapeAudio] is written as, against [tapeAudioParams].
- */
 class TapeAudioLoweringTest {
   @Test
   fun `the default tape bends then narrows the band with the hiss ahead of the low-pass`() {

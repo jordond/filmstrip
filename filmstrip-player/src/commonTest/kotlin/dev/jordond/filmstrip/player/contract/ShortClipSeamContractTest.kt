@@ -2,12 +2,14 @@ package dev.jordond.filmstrip.player.contract
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.shouldBe
@@ -15,17 +17,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The short clip cells that cut one source in two, `[a, b)` then `[b, c)`, and read the slots around where the cuts
- * meet.
- *
- * Each slot shows the frame the uncut source shows there, wherever the clip that covers it opens, so the last slot of
- * the first clip and the first of the second are consecutive frames at speed 1, none dropped and none shown twice. The
- * seam sits on a slot, between two, and with the first trim opening between two source frames, and the cells run at
- * speed 1 and at half, twice and four times it.
- *
- * Camel case test names, for the reason [PlayerEngineContractTest] gives.
- */
 abstract class ShortClipSeamContractTest(
   backend: ShortClipBackend,
 ) : ShortClipCellReader(backend) {
@@ -47,14 +38,10 @@ abstract class ShortClipSeamContractTest(
   fun cellSeamBetweenTwoSlotsAtHalfTheSpeed() =
     assertSeam(a = 110.milliseconds, b = 400.milliseconds, c = 700.milliseconds, speed = 0.5)
 
-  // Four source frames to a slot, so the slot before the seam sits two source frames ahead of the clip's first one.
   @Test
   fun cellSeamBetweenTwoSlotsAtFourTimesTheSpeed() =
     assertSeam(a = 110.milliseconds, b = 700.milliseconds, c = 1_400.milliseconds, speed = 4.0)
 
-  // Twice the speed with the seam a second into the source, where the source holds a sync sample. The slot before the
-  // seam reads back 23 ms to a source time of 976.7 ms, frame 29, where the trim's own nearest frame is 30, and frame
-  // 29 sits before that sync sample, so a read opened on the sample at the trim has no such frame.
   @Test
   fun cellSeamBetweenTwoSlotsOnASyncSampleAtTwiceTheSpeed() =
     assertSeam(
@@ -65,9 +52,6 @@ abstract class ShortClipSeamContractTest(
       syncAt = 1_000.milliseconds,
     )
 
-  // Four times the speed with the seam on the same sync sample. The slot before the seam reads source frame 27, nine
-  // frames short of the sample, and the slot after it reads from the sample on, so the second clip's read must reach
-  // back across the sample to meet the first.
   @Test
   fun cellSeamBetweenTwoSlotsOnASyncSampleAtFourTimesTheSpeed() =
     assertSeam(
@@ -78,9 +62,6 @@ abstract class ShortClipSeamContractTest(
       syncAt = 1_000.milliseconds,
     )
 
-  // The source runs at twice the grid, which the first clip of the track sets from its own rate. The trim sits on
-  // source frame 21 and the slot before the seam reads back 11.7 ms, so it shows frame 20, which a read opened at the
-  // trim's own frame does not hold.
   @Test
   fun cellSeamBetweenTwoSlotsOnASourceFasterThanTheGrid() =
     assertCell(source = { sourceAt(FASTER_RATE) }, sourceRate = FASTER_RATE) { source ->
@@ -118,9 +99,6 @@ abstract class ShortClipSeamContractTest(
       Cell(edit, reads, seam = Seam(seam, plain, differs = first.sourceFrame != second.sourceFrame))
     }
 
-  // The middle clip covers no slot and the one after it covers the slot ahead of its span, at 32 times speed. The run
-  // plays on from the clip that covers none, so the slot reads no earlier than that clip's trim, where reading back by
-  // its own lead would reach more than 300 ms before it.
   @Test
   fun cellARunHeadCoveringNoSlotHoldsTheSlotAfterItAtItsTrim() =
     assertCell { source ->
@@ -142,8 +120,6 @@ abstract class ShortClipSeamContractTest(
       Cell(editOf(source, run), reads)
     }
 
-  // The first clip's trim ends short of where the second begins, so the second plays on from nothing and its slot
-  // ahead of the span reads its own trim start, where one that played on would read back from it.
   @Test
   fun cellATrimGapBetweenTwoClipsHoldsTheSlotAtTheSecondTrim() =
     assertBoundary(
@@ -158,8 +134,6 @@ abstract class ShortClipSeamContractTest(
       Cut(TimeRange.of(585.milliseconds, 1_100.milliseconds), 2.0),
     )
 
-  // Two clips of one source laid by [cuts], with the slots either side of where the second opens read as the run
-  // lays them.
   private fun assertBoundary(
     first: Cut,
     second: Cut,
@@ -190,15 +164,13 @@ abstract class ShortClipSeamContractTest(
       outputSlotsOf(run.first().span, frameRate).last shouldBe seam - 1
     }
     withClue("no read sits on a tie between two frames") {
-      val ties = slots.filter { sitsOnATie(a + sourceOffsetAt(outputSlotTime(it, frameRate), speed), frameRate) }
+      val ties = slots.filter { sitsOnATie(a + sourceLengthOf(outputSlotTime(it, frameRate), speed), frameRate) }
       ties.isEmpty().shouldBeTrue()
     }
-    // A run at another speed shows some frames twice or skips some, so it reads every slot, which also counts the
-    // frames the file holds.
     val read = if (speed == 1.0) slots else outputSlotsOf(uncut.span, frameRate).toList()
     val reads = read.map { slot -> readOf(uncut, slot) }
     val seamReads = reads.filter { it.slot == seam - 1 || it.slot == seam }
-    val plain = Composition(listOf(Track(listOf(Clip(source, TimeRange.of(a, c), speed = speed)))))
+    val plain = Composition(listOf(Track(listOf(Clip(source, TimeRange.of(a, c), speed = ClipSpeed.Constant(speed))))))
     Cell(
       editOf(source, run),
       reads,
@@ -206,14 +178,12 @@ abstract class ShortClipSeamContractTest(
     )
   }
 
-  // The first slot the second clip covers, which is where the cuts meet.
   private fun seamSlotOf(run: List<PlacedClip>): Long = outputSlotsOf(run.last().span, frameRate).first
 
   private companion object {
     const val SLOTS_EACH_SIDE = 3
 
-    // Twice the grid, and the length of the first clip of the track that sets the grid at it.
-    const val FASTER_RATE = 60
+    val FASTER_RATE: FrameRate = FrameRate.of(60)
     val LEAD_IN = 500.milliseconds
   }
 }

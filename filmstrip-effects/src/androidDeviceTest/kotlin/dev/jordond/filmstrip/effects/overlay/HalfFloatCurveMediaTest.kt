@@ -12,7 +12,9 @@ import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.UNKNOWN_HALF_FLOAT_SPACE
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
@@ -34,22 +36,12 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Half float bitmaps read back by [rasterFor] through the curve [halfFloatCurve] reads off their color space.
- *
- * A sixteen-bit picture decoded into extended sRGB and the same picture decoded into linear extended sRGB raster onto
- * the codes [pictureSrgbCodes] gives the file's samples, on an SDR frame and a PQ one alike, and neither reports a
- * limit. A ten-bit AVIF decodes into half floats that hold the ten bits its YCbCr samples give it, landing where
- * [decoderConversionOf] says for a ten-bit picture, or refused where core refuses it or it lands past the bound, except
- * on API 33, whose AVIF decoder hands back no frame for it at all, so the overlay is refused naming that limit. A half
- * float bitmap in any other space is refused rather than read, by the raster and by the resolver.
- */
 class HalfFloatCurveMediaTest {
   @Test
   fun aSixteenBitPictureDecodesIntoExtendedSrgbAndRastersOntoItsSamples() {
     val bitmap =
       ImageSource
-        .Bytes(PICTURE)
+        .ofOwnedBytes(PICTURE)
         .decode(context = null)
         .shouldNotBeNull()
         .bitmap
@@ -58,7 +50,6 @@ class HalfFloatCurveMediaTest {
     assertSdrCodes(bitmap)
   }
 
-  // Android's own decoder on API 26 to 28, pinned so a platform that starts taking extended sRGB shows here.
   @Test
   fun beforeApi29AnExtendedSrgbRequestIsRefusedAndASixteenBitPictureLandsInLinearLight() {
     assumeTrue("This test pins API 26 to 28's decoder", Build.VERSION.SDK_INT < PREFERRED_EXTENDED_SRGB_API)
@@ -73,7 +64,7 @@ class HalfFloatCurveMediaTest {
     refusal.message.shouldNotBeNull() shouldContain "ICC parametric transfer function"
     val bitmap =
       ImageSource
-        .Bytes(PICTURE)
+        .ofOwnedBytes(PICTURE)
         .decode(context = null)
         .shouldNotBeNull()
         .bitmap
@@ -83,7 +74,7 @@ class HalfFloatCurveMediaTest {
   @Test
   fun aSixteenBitPictureDecodedIntoHalfFloatsKeepsItsDepth() {
     ImageSource
-      .Bytes(PICTURE)
+      .ofOwnedBytes(PICTURE)
       .decode(context = null)
       .shouldNotBeNull()
       .limits shouldBe emptyList()
@@ -93,7 +84,7 @@ class HalfFloatCurveMediaTest {
   fun aTenBitAvifDecodesIntoHalfFloatsThatHoldItsTenBits() {
     assumeTenBitAvifDecodes()
 
-    val picture = ImageSource.Bytes(TEN_BIT_AVIF).decode(context = null).shouldNotBeNull()
+    val picture = ImageSource.ofBytes(TEN_BIT_AVIF).decode(context = null).shouldNotBeNull()
     picture.bitmap.halfFloatCurve() shouldBe curveDecodedHere()
     picture.limits shouldBe emptyList()
     val codes = picture.bitmap.centreCodes()
@@ -121,7 +112,6 @@ class HalfFloatCurveMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty() shouldBe true }
   }
 
-  // Android's own AVIF decoder on API 34, pinned so a platform that starts reading the matrix shows here.
   @Test
   fun onApi34ATenBitBt709AvifAtLimitedRangeLandsThroughTheNearestMatrixAndSaysSo() {
     assumeTenBitAvifDecodes()
@@ -140,7 +130,6 @@ class HalfFloatCurveMediaTest {
     tenBitMiss("BT.709 limited", limited, conversion).shouldBeNull()
   }
 
-  // Android's own AVIF decoder on API 33, pinned so a platform that starts handing back a frame shows here.
   @Test
   fun onApi33ATenBitAvifHandsBackNoFrameAndItsOverlayIsRefusedByName() {
     assumeTrue("This test pins API 33's AVIF decoder", Build.VERSION.SDK_INT == TEN_BIT_API)
@@ -151,9 +140,9 @@ class HalfFloatCurveMediaTest {
       BitmapFactory.decodeByteArray(TEN_BIT_AVIF, 0, TEN_BIT_AVIF.size).shouldBeNull()
     }
 
-    val picture = ImageSource.Bytes(TEN_BIT_AVIF).read(context = null).shouldBeInstanceOf<RefusedPicture>()
+    val picture = ImageSource.ofBytes(TEN_BIT_AVIF).read(context = null).shouldBeInstanceOf<RefusedPicture>()
     picture.reason shouldBe DecoderRefusal.AvifTenBitNoFrame.message
-    val overlay = ImageOverlay(ImageSource.Bytes(TEN_BIT_AVIF), Corner.TopStart, 0f, OVERLAY_SCALE)
+    val overlay = ImageOverlay(ImageSource.ofBytes(TEN_BIT_AVIF), Corner.TopStart, 0f, OVERLAY_SCALE)
     val resolution = with(BuiltInEffectResolver()) { overlay.toOverlay(picture, ATTRIBUTES, ANY_SIDE) }
     resolution.shouldBeInstanceOf<EffectResolution.Unsupported>().message shouldBe
       DecoderRefusal.AvifTenBitNoFrame.message
@@ -164,7 +153,7 @@ class HalfFloatCurveMediaTest {
     val displayP3 = ColorSpace.get(ColorSpace.Named.DISPLAY_P3)
     val p3 = Bitmap.createBitmap(SIDE.width, SIDE.height, Bitmap.Config.RGBA_F16, true, displayP3)
     assumeTrue("This Android makes a half float bitmap in ${p3.colorSpace}", p3.colorSpace == displayP3)
-    val overlay = ImageOverlay(ImageSource.Bytes(PICTURE), Corner.TopStart, 0f, OVERLAY_SCALE)
+    val overlay = ImageOverlay(ImageSource.ofBytes(PICTURE), Corner.TopStart, 0f, OVERLAY_SCALE)
     val picture = DecodedPicture(p3, color = null)
 
     val resolution = with(BuiltInEffectResolver()) { overlay.toOverlay(picture, ATTRIBUTES, ANY_SIDE) }
@@ -187,7 +176,7 @@ class HalfFloatCurveMediaTest {
     assertSdrCodes(linear)
     val extended =
       ImageSource
-        .Bytes(PICTURE)
+        .ofOwnedBytes(PICTURE)
         .decode(context = null)
         .shouldNotBeNull()
         .bitmap
@@ -210,8 +199,6 @@ class HalfFloatCurveMediaTest {
     assertFailsWith<IllegalStateException> { p3.rasterFor(transfer = null) }
   }
 
-  // A half float carries the sample within a sixteenth of an eight-bit code, and the linear one goes through the sRGB
-  // curve and back, so either lands within a code of core's read of the file.
   private fun assertSdrCodes(bitmap: Bitmap) {
     val want = pictureSrgbCodes(null, ShortArray(TEXEL.size) { TEXEL[it].toShort() })[0]
     val read = bitmap.rasterFor(transfer = null).bitmap.getPixel(1, 1)
@@ -228,8 +215,6 @@ class HalfFloatCurveMediaTest {
     assumeTrue("This Android decodes a ten-bit AVIF to ${bounds.outConfig}", bounds.outConfig == RGBA_1010102)
   }
 
-  // How [file] read through read misses landing where [conversion] says at ten bits, with the limits it names, or null.
-  // One core refuses, which has no conversion, or one landing past the bound misses unless it is refused for it.
   private fun tenBitMiss(
     what: String,
     file: ByteArray,
@@ -237,7 +222,7 @@ class HalfFloatCurveMediaTest {
   ): String? {
     if (conversion.refused) return file.refusalMiss(what, conversion)
     checkNotNull(conversion)
-    val picture = ImageSource.Bytes(file).read(context = null)
+    val picture = ImageSource.ofBytes(file).read(context = null)
     if (picture !is DecodedPicture) return "$what came to $picture"
     if (picture.limits != conversion.limits) return "$what reported ${picture.limits}, not ${conversion.limits}"
     val codes = picture.bitmap.centreCodes()
@@ -249,7 +234,6 @@ class HalfFloatCurveMediaTest {
     return if (off <= ONE_CODE) null else "$what decoded $codes where its YCbCr gives ${want.toList()}"
   }
 
-  // Extended sRGB where the decoder takes the request for it, and the linear light it decodes into where it does not.
   private fun curveDecodedHere(): HalfFloatCurve =
     if (Build.VERSION.SDK_INT >= PREFERRED_EXTENDED_SRGB_API) HalfFloatCurve.Srgb else HalfFloatCurve.Linear
 
@@ -263,7 +247,6 @@ class HalfFloatCurveMediaTest {
   private companion object {
     val SIDE = Size(4, 4)
 
-    // A mid-range texel, so the linear and sRGB curves sit well apart on every channel.
     val TEXEL = listOf(0x6000, 0x9A00, 0x3400, 0xFFFF)
     val PICTURE = OverlayPixels.sixteenBitPngOf(SIDE, TEXEL)
     const val HALF_FLOAT_CODES = 1
@@ -280,11 +263,8 @@ class HalfFloatCurveMediaTest {
     const val ICTCP = 14
     const val MAX_CODE = 255f
 
-    // ycbcrToRgb rounds to eight-bit codes, so a read that keeps ten bits sits within a code of them.
     const val ONE_CODE = 1f
 
-    // The fixture's channels sit 0.36, 0.06 and 0.44 of a code past an eight-bit code, so one cut to eight bits sits
-    // under this on every channel.
     const val BETWEEN_CODES = 0.25f
     val RGBA_1010102: Bitmap.Config? = if (Build.VERSION.SDK_INT >= TEN_BIT_API) Bitmap.Config.RGBA_1010102 else null
     val TEN_BIT_YCBCR = listOf(526, 368, 733)
@@ -292,7 +272,6 @@ class HalfFloatCurveMediaTest {
     const val TEN_BIT_AVIF_UNDECODED = "Android's AVIF decoder on API 33 hands back no frame for a ten-bit AVIF"
     const val OVERLAY_SCALE = 0.2f
 
-    // A texture side no picture here reaches, so only how it was decoded refuses it.
     const val ANY_SIDE = Int.MAX_VALUE
     val FRAME = Size(64, 64)
     val ATTRIBUTES =
@@ -302,22 +281,17 @@ class HalfFloatCurveMediaTest {
         layoutSize = FRAME,
         colorSpace = dev.jordond.filmstrip.media.ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 1.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
 
-    // A flat AV1 still at ten bits, from ffmpeg 9.0.2 with SVT-AV1 4.2.0 on macOS. ten.yuv holds one 64 by 64 frame of
-    // little endian sixteen-bit samples, 4096 of luma 514, then 1024 of blue difference 386 and 1024 of red difference
-    // 706:
-    //   ffmpeg -f rawvideo -pix_fmt yuv420p10le -s 64x64 -i ten.yuv -frames:v 1 -color_range pc -c:v libsvtav1 \
-    //     -crf 1 -preset 8 -svtav1-params still-picture=1 -f avif ten.avif
-    // The codestream is the file's mdat payload and the configuration its av1C payload. Decoding it back with ffmpeg
-    // gives 526, 368 and 733 at every sample.
     const val TEN_BIT_AV1 = "0a0b02000005557ffc6af9c8403218100081020000000000800003402d101c97ffca72f6c242a8"
     const val TEN_BIT_AV1_CONFIGURATION = "81004c00"
     val TEN_BIT_AVIF = tenBitAvif(CicpTag(BT709_PRIMARIES, SRGB_TRANSFER, BT709, true))
 
-    // The ten-bit still with [nclx] as its color box. Its codestream states no color and full range.
     fun tenBitAvif(nclx: CicpTag): ByteArray =
       HeifStills.still(
         brand = "avif",

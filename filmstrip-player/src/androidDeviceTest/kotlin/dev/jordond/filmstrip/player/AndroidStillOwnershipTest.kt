@@ -9,7 +9,10 @@ import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.Media3Span
+import dev.jordond.filmstrip.media3.internal.route.FIRST_LANE
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import dev.jordond.filmstrip.player.internal.Media3StillFrames
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -18,19 +21,12 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 
-/**
- * Who owns the bitmap a still is drawn from.
- *
- * A photo enters the chain as a full size decode, so one that nothing frees is a leaked picture per
- * position a strip scrolls over. media3 recycles what it drew and drops what it did not, which
- * leaves every failing path to the caller.
- */
 class AndroidStillOwnershipTest {
   @Test
   fun aPhotoTheChainDrewIsFreed() =
     runTest {
       val source = flatPhoto()
-      val drawn = Media3StillFrames(contractContext()).draw(source, emptyList(), Duration.ZERO)
+      val drawn = Media3StillFrames(contractContext(), StillLimits()).draw(source, emptyList(), Duration.ZERO)
       drawn.recycle()
 
       withClue("a photo the chain drew still holds its pixels") { source.isRecycled.shouldBeTrue() }
@@ -41,7 +37,7 @@ class AndroidStillOwnershipTest {
     runTest {
       val source = flatPhoto()
       assertFailsWith<VideoFrameProcessingException> {
-        Media3StillFrames(contractContext()).draw(source, listOf(BrokenEffect), Duration.ZERO)
+        Media3StillFrames(contractContext(), StillLimits()).draw(source, listOf(BrokenEffect), Duration.ZERO)
       }
 
       withClue("a chain that failed stranded the photo it was handed") { source.isRecycled.shouldBeTrue() }
@@ -53,7 +49,7 @@ class AndroidStillOwnershipTest {
       val picture = flatPhoto()
       try {
         assertFailsWith<VideoFrameProcessingException> {
-          Media3StillFrames(contractContext()).drawAt(picture, brokenReadback(), Duration.ZERO)
+          Media3StillFrames(contractContext(), StillLimits()).drawAt(picture, brokenReadback(), Duration.ZERO)
         }
 
         withClue("one failed position emptied the decode the whole run reads") { picture.isRecycled.shouldBeFalse() }
@@ -68,11 +64,21 @@ private fun flatPhoto(): Bitmap =
 
 private fun brokenReadback(): Media3Readback =
   Media3Readback(
-    span = Media3Span(Duration.ZERO, PHOTO_LENGTH, MediaItem.EMPTY, emptyList(), still = true),
+    span =
+      Media3Span(
+        start = Duration.ZERO,
+        end = PHOTO_LENGTH,
+        item = MediaItem.EMPTY,
+        effects = emptyList(),
+        still = true,
+        shown = emptyList(),
+        speed = steadySpeedSteps(1.0, Duration.ZERO),
+        lane = FIRST_LANE,
+      ),
     effects = listOf(BrokenEffect),
+    mixedIn = emptyList(),
   )
 
-// A stage that cannot be built, which fails a draw the same way a shader that will not compile does.
 private object BrokenEffect : GlEffect {
   override fun toGlShaderProgram(
     context: Context,

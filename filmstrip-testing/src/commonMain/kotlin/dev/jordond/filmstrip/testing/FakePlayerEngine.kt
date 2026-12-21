@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -20,6 +21,9 @@ import dev.jordond.filmstrip.player.internal.BasePlayerEngine
 import dev.jordond.filmstrip.player.internal.frameStepLanding
 import dev.jordond.filmstrip.player.internal.seekLandingOf
 import dev.jordond.filmstrip.player.internal.shuttleBoundsOf
+import dev.jordond.filmstrip.player.previewFrameReadback
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,13 +32,11 @@ import kotlinx.coroutines.test.TestScope
 import kotlin.time.Duration
 import kotlin.time.TimeMark
 
-// An engine with a clock where a platform would be. The playhead runs on the test scheduler while the engine is
-// playing, ready and not stalled, a seek lands on the frame grid, and the end of the edit stops it.
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class FakePlayerEngine(
   private val testScope: TestScope,
   supported: Set<PlayerFeature>,
-  private val frameRate: Int,
+  private val frameRate: FrameRate,
   private var length: Duration,
 ) : BasePlayerEngine(testScope, timeSource = testScope.testScheduler.timeSource) {
   val compositions: MutableList<Composition> = mutableListOf()
@@ -55,9 +57,9 @@ internal class FakePlayerEngine(
 
   override val features: PlayerFeatures = PlayerFeatures(supported)
 
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
-  override val nativePlayer: Any? = null
+  override val commandDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
 
   override fun readPosition(): Duration = (anchor + (running?.elapsedNow() ?: Duration.ZERO)).coerceAtMost(length)
 
@@ -123,7 +125,6 @@ internal class FakePlayerEngine(
         show(PlaybackStatus.Error(result.error))
       }
       SetCompositionResult.Superseded -> {
-        // Nothing loads, so the player stays as it was.
       }
     }
     callback.onResult(result)

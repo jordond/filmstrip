@@ -19,9 +19,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An image overlay placed at a point lands its centre there in the file media3 writes.
- */
 class AndroidOverlayPointMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -35,7 +32,7 @@ class AndroidOverlayPointMediaTest {
 
   private suspend fun assertLandsWherePlaced(frame: Size) {
     val overlay =
-      ImageOverlay(ImageSource.of(badgeFile(probe.context).path), OverlayPosition.At(POINT), scale = SCALE)
+      ImageOverlay(ImageSource.ofPath(badgeFile(probe.context).path), OverlayPosition.Centered(POINT), scale = SCALE)
     val edit =
       compositionOf {
         solid(AuthoredColors.MID_GREY, 1.seconds)
@@ -66,8 +63,8 @@ class AndroidOverlayPointMediaTest {
         "above the top edge" to (middleX to rect.top - edgeY),
         "below the bottom edge" to (middleX to rect.bottom + edgeY),
       )
-    inside.forEach { (what, point) -> assertReads(written, point, BADGE_COLOR, "$what on $frame") }
-    outside.forEach { (what, point) -> assertReads(written, point, AuthoredColors.MID_GREY, "$what on $frame") }
+    inside.forEach { (what, point) -> assertReads(written, point, BADGE_COLOR.argb, "$what on $frame") }
+    outside.forEach { (what, point) -> assertReads(written, point, AuthoredColors.MID_GREY.argb, "$what on $frame") }
   }
 
   private fun assertReads(
@@ -89,11 +86,8 @@ class AndroidOverlayPointMediaTest {
     val LANDSCAPE = Size(640, 360)
     val PORTRAIT = Size(360, 640)
 
-    // How far a channel may read off its colour after a 4:2:0 encode. The badge and the solid sit over 100 codes
-    // apart on red and blue, so a reading on the wrong side of an edge cannot pass.
     const val DRIFT = 12
 
-    // How far from an edge a reading is centred, clear of the 4:2:0 chroma a sharp edge smears.
     const val EDGE_PX = 10f
   }
 }

@@ -19,10 +19,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * A browser preview on a page with no `VideoEncoder` and no `AudioEncoder`, which is a real page with those two globals
- * taken off it.
- */
 class WebNoEncoderPreviewTest {
   private val composition = webFixtureComposition(listOf(Brightness(0.2f)), AudioSpec.Keep)
 
@@ -45,7 +41,13 @@ class WebNoEncoderPreviewTest {
   fun `a page with no encoders reaches ready and renders its first frame`() =
     contractTest { scope ->
       withoutEncoders {
-        val engine = BrowserPlayerEngine(scope, BrowserPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig())
+        val engine =
+          BrowserPlayerEngine(
+            scope,
+            BrowserPreviewPlanner(CONTRACT_COMPONENTS),
+            PlayerConfig(),
+            keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+          )
         withEngine(engine) { recorder ->
           engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()
 
@@ -74,7 +76,6 @@ class WebNoEncoderPreviewTest {
       }
     }
 
-  // Export runs on this page and writes no audio, so the preview doesn't promise any.
   @Test
   fun `a page with a video encoder and no audio encoder previews as silent as its export`() =
     contractTest {

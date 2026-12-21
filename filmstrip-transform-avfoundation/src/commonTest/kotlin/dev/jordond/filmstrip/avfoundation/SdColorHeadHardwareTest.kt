@@ -24,6 +24,7 @@ import dev.jordond.filmstrip.effects.color.Invert
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -53,20 +54,22 @@ import platform.CoreImage.kCIFormatRGBAf
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.dataWithBytes
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * An SD clip through a composition naming BT.709, against the colour the shared function says it displays as.
- *
- * Every expected value starts from the file's own honest read, what a reader with no composition hands back, and goes
- * through `sdSourceDisplayed`.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SdColorHeadHardwareTest {
+  private val leases = SourceLeases()
+
+  @AfterTest
+  fun giveBackClaims() {
+    leases.close()
+  }
+
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
   @Test
@@ -93,11 +96,10 @@ class SdColorHeadHardwareTest {
   fun `an exported sd clip holds the colour it displays as`() =
     runTest(timeout = TIMEOUT) {
       val path = smpteC("export")
-      // An effect forces the encode, and two of them cancel out, so the frame reads the source's own colour.
       val output = temporaryPath("export-out")
       withContext(Dispatchers.Default) {
         filmstrip
-          .export(invertedTwice(path), SPEC, MediaSink.of(output))
+          .export(invertedTwice(path), SPEC, MediaSink.ofPath(output))
           .toList()
           .last()
           .shouldBeInstanceOf<ExportStatus.Success>()
@@ -200,9 +202,9 @@ class SdColorHeadHardwareTest {
           .first()
           .clips
           .first()
-      val refused = AssetCache(kernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
-      assertFailsWith<AvLoweringFailure> { refused.sdColorOf(clip) }.reason shouldBe SD_PRIMARIES_KERNEL_LIMIT
-      AssetCache(kernelLimit = { null }).sdColorOf(clip).shouldNotBeNull()
+      val refused = AssetCache(leases, kernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
+      assertFailsWith<AvLoweringFailure> { refused.sdColorOf(clip) }.error.message shouldBe SD_PRIMARIES_KERNEL_LIMIT
+      AssetCache(leases, kernelLimit = { null }).sdColorOf(clip).shouldNotBeNull()
       remove(path)
     }
 
@@ -210,11 +212,11 @@ class SdColorHeadHardwareTest {
   fun `a plan keeping a grade reads no sd colour and needs no kernel`() =
     runTest(timeout = TIMEOUT) {
       val path = smpteC("kept")
-      val track = laidTrack(TrackContent.Video, Duration.ZERO, MediaSource.of(path) to CLIP)
+      val track = laidTrack(TrackContent.Video, Duration.ZERO, MediaSource.ofPath(path) to CLIP)
       val graph =
         withContext(Dispatchers.Default) {
           laidPlan(listOf(track), CLIP, hdrTransfer = HdrTransfer.Hlg)
-            .toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
+            .toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT }, leases = leases)
         }
       graph.encodesHdr shouldBe true
       graph.drawnByCompositor shouldBe false
@@ -231,8 +233,8 @@ class SdColorHeadHardwareTest {
       val path = smpteC("tone-map")
       val plan = resolved(inOrder(hdrFixture(HdrTransfer.Hlg), path), TONE_MAP_SPEC)
       assertFailsWith<AvLoweringFailure> {
-        plan.toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT })
-      }.reason shouldBe SD_PRIMARIES_KERNEL_LIMIT
+        plan.toAvComposition(sdKernelLimit = { SD_PRIMARIES_KERNEL_LIMIT }, leases = leases)
+      }.error.message shouldBe SD_PRIMARIES_KERNEL_LIMIT
       remove(path)
     }
 
@@ -252,8 +254,8 @@ class SdColorHeadHardwareTest {
     second: String,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(first)) { trim(Duration.ZERO, CLIP) }
-      clip(MediaSource.of(second)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(first)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(second)) { trim(Duration.ZERO, CLIP) }
     }
 
   private fun flatCodes(colour: DoubleArray): CIImage {
@@ -303,21 +305,21 @@ class SdColorHeadHardwareTest {
     }
 
   private fun alone(path: String): Composition =
-    compositionOf { clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) } }
+    compositionOf { clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) } }
 
   private fun inverted(path: String): Composition =
     compositionOf {
-      clip(MediaSource.of(path)) {
+      clip(MediaSource.ofPath(path)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert()))
+        effects(listOf(Invert()))
       }
     }
 
   private fun invertedTwice(path: String): Composition =
     compositionOf {
-      clip(MediaSource.of(path)) {
+      clip(MediaSource.ofPath(path)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert(), Invert()))
+        effects(listOf(Invert(), Invert()))
       }
     }
 
@@ -336,13 +338,10 @@ class SdColorHeadHardwareTest {
     const val MIDDLE = 0.5f
     const val BARS = 8
 
-    // What a render and the shared function differ by, one 8-bit chroma step of the clip's H.264.
     const val SD_CODES = 2.0
 
-    // What the kernel's floats lose against the shared function's doubles, the simulator's being the coarser.
     const val KERNEL_CODES = 0.25
 
-    // Mid range, the darks under the curve's knee, and colours that land on the clamp.
     val KERNEL_COLOURS =
       listOf(
         doubleArrayOf(0.7, 0.5, 0.4),

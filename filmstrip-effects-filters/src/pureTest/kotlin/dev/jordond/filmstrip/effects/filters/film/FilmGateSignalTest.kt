@@ -13,9 +13,6 @@ import io.kotest.matchers.string.shouldContain
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The weave, flicker, dust, scratches and gate a [Film] draws, and the controls that set them.
- */
 class FilmGateSignalTest {
   @Test
   fun `today's film reads the same with every new control at zero`() {
@@ -49,7 +46,6 @@ class FilmGateSignalTest {
       withClue("tick $tick") {
         abs(offset[0]) shouldBeLessThanOrEqual weave * WEAVE_REACH_X
         abs(offset[1]) shouldBeLessThanOrEqual weave * WEAVE_REACH_Y
-        // An eased step between two knots moves at most 1.5 of their gap over a knot, a quarter of the reach a tick.
         abs(offset[0] - last[0]) shouldBeLessThanOrEqual weave * WEAVE_REACH_X * 0.5
         abs(offset[1] - last[1]) shouldBeLessThanOrEqual weave * WEAVE_REACH_Y * 0.5
       }

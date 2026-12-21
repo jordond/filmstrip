@@ -10,11 +10,6 @@ import kotlin.math.ceil
 import kotlin.math.sqrt
 import kotlin.time.Duration
 
-// The gain a backend applies, derived once. The planner folds every scope's level into one curve
-// here and a backend reads the segments or samples them, never multiplying the scopes again. Four
-// backends each folding their own gain off the same KDoc is how one fade ends up three lengths
-// long, and a shared curve is something a test can pin where a sentence is not.
-
 /**
  * The gain one clip contributes, as a run of linear segments in the clip's own time.
  *
@@ -79,6 +74,9 @@ public class ResolvedGain(
   /**
    * This curve multiplied by [other], over the breakpoints of both.
    *
+   * Where either curve steps, two segments meeting with different gains, the product steps there too and each side of
+   * the step reads the product of the two sides' own gains.
+   *
    * Every breakpoint of both curves is a breakpoint of the product, so between two of them each
    * side is a straight line and their product is a quadratic. A chord across that stretch sits at
    * worst `|da * db| / 4` away from the real curve, where `da` and `db` are how far each side moves
@@ -115,13 +113,9 @@ public class ResolvedGain(
       var cursor = left
       for (step in 1..steps) {
         val next = if (step == steps) right else left + (right - left) * (step.toDouble() / steps)
-        product +=
-          GainSegment(
-            start = cursor,
-            end = next,
-            startGain = gainAt(cursor) * other.gainAt(cursor),
-            endGain = gainAt(next) * other.gainAt(next),
-          )
+        val endGain =
+          if (step == steps) gainJustBefore(next) * other.gainJustBefore(next) else gainAt(next) * other.gainAt(next)
+        product += GainSegment(cursor, next, gainAt(cursor) * other.gainAt(cursor), endGain)
         cursor = next
       }
     }
@@ -152,24 +146,23 @@ public class ResolvedGain(
       (0 until breaks.lastIndex).map { index ->
         val left = breaks[index]
         val right = breaks[index + 1]
-        GainSegment(left - from, right - from, gainAt(left), gainAt(right))
+        GainSegment(left - from, right - from, gainAt(left), gainJustBefore(right))
       },
     )
   }
 
-  /**
-   * How many chords the product of this curve and [other] needs across `[from, to]` to stay within
-   * [PRODUCT_TOLERANCE] of the real quadratic.
-   *
-   * One whenever either side holds still, since a line times a constant is a line and no chord is
-   * an approximation at all.
-   */
+  private fun gainJustBefore(time: Duration): Float {
+    val before = segments.lastOrNull { it.start < time } ?: return segments.first().startGain
+    return before.gainAt(time)
+  }
+
   private fun chordsAcross(
     from: Duration,
     to: Duration,
     other: ResolvedGain,
   ): Int {
-    val bow = abs(gainAt(to) - gainAt(from)) * abs(other.gainAt(to) - other.gainAt(from)) / 4f
+    val bow =
+      abs(gainJustBefore(to) - gainAt(from)) * abs(other.gainJustBefore(to) - other.gainAt(from)) / 4f
     if (bow <= PRODUCT_TOLERANCE) return 1
     return ceil(sqrt(bow / PRODUCT_TOLERANCE)).toInt().coerceIn(1, MAX_PRODUCT_CHORDS)
   }
@@ -255,11 +248,6 @@ public fun AudioLevel.curveOver(length: Duration): ResolvedGain =
 public fun AudioSpec.curveOver(length: Duration): ResolvedGain =
   ResolvedGain.constant(flatGain(), Duration.ZERO, length)
 
-/**
- * The one gain the composition's own audio level applies on top of every track and clip.
- *
- * A composition has no envelope, so its level is always a single number.
- */
 internal fun AudioSpec.flatGain(): Float =
   when (this) {
     is AudioSpec.Keep, is AudioSpec.AudioOnly -> 1f
@@ -267,14 +255,6 @@ internal fun AudioSpec.flatGain(): Float =
     is AudioSpec.Volume -> gain
   }
 
-/**
- * A fade in over [fadeIn] and a fade out over [fadeOut] as a level of their own, with no points at
- * all when neither is asked for.
- *
- * Both ramps run between `0f` and `1f`, so multiplying this into another level leaves that level's
- * own gain at the top of the ramp. The fade out is written against [EnvelopeAnchor.End], which is
- * where a point lands once the plan settles how long the scope runs.
- */
 internal fun fadeEnvelope(
   fadeIn: Duration,
   fadeOut: Duration,
@@ -295,45 +275,22 @@ internal fun fadeEnvelope(
 /**
  * Whether this level can be applied over a scope [length] long.
  *
- * Every gain it names has to pass [isUsableGain]. An envelope's points also have to sit inside
- * `[0, length]` once anchored, with times that do not run backwards. The planner refuses a
- * composition this returns false for, which is where a level read off disk rather than built by the
- * DSL is checked.
+ * Every gain is already usable, since a level checks its own when built. An envelope's points also have to sit inside
+ * `[0, length]` once anchored, with times that do not run backwards, which only the scope's length can say.
  */
 @InternalFilmstripApi
 public fun AudioLevel.isValidOver(length: Duration): Boolean =
   when (this) {
-    is AudioLevel.Inherit, is AudioLevel.Mute -> true
-    is AudioLevel.Volume -> isUsableGain(gain)
+    is AudioLevel.Inherit, is AudioLevel.Mute, is AudioLevel.Volume -> true
     is AudioLevel.Envelope -> isValidOver(length)
   }
 
-/**
- * Whether the composition's level can be applied, held to the same [isUsableGain] rule a clip's or
- * a track's is.
- */
-@InternalFilmstripApi
-public val AudioSpec.isValid: Boolean
-  get() = this !is AudioSpec.Volume || isUsableGain(gain)
-
-/**
- * Whether [gain] is a scale a level can apply, which is any finite value from zero up.
- *
- * Above one boosts the audio, and nothing caps it, since levels multiply down the scopes and a
- * track can lift what a clip lowered.
- */
-@InternalFilmstripApi
-public fun isUsableGain(gain: Float): Boolean = gain.isFinite() && gain >= 0f
-
 private fun AudioLevel.Envelope.isValidOver(length: Duration): Boolean {
-  if (points.any { !isUsableGain(it.gain) || it.at < Duration.ZERO || it.at > length }) return false
+  if (points.any { it.at > length }) return false
   val times = points.resolvedOver(length).map { it.first }
   return times == times.sorted()
 }
 
-// Each point's anchored time paired with its gain, in the order the points were written. An End
-// anchored point is measured back from the scope's own end, which is the only place the length a
-// fade out sits at is known.
 private fun List<EnvelopePoint>.resolvedOver(length: Duration): List<Pair<Duration, Float>> =
   map { point ->
     val at =
@@ -344,7 +301,6 @@ private fun List<EnvelopePoint>.resolvedOver(length: Duration): List<Pair<Durati
     at.coerceIn(Duration.ZERO, length) to point.gain
   }
 
-// A curve spanning [0, length] that ramps between the pinned points and holds flat outside them.
 private fun envelopeCurve(
   points: List<Pair<Duration, Float>>,
   length: Duration,

@@ -1,0 +1,20 @@
+---
+title: Betamax
+description: Play a clip back from a Betamax tape, a cleaner look than VHS.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`betamax` is a cleaner tape than [`vhs`](/guides/filters/vhs/). It keeps more luma detail, with a quarter less noise and
+a quarter less colour bleed. The difference is small next to a `vhs` at `TapeSpeed.SP` and obvious next to the default
+`EP`.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="betamax" />
+
+## Settings
+
+`tape` takes `BetaSpeed.I`, `II` or `III`, from sharpest to softest. The default is `II`, the speed most tapes were
+recorded at. In a [camcorder](/guides/filters/camcorder/) display, `tape(speed)` shows them as `B1`, `B2` and `B3`.
+
+Everything else works as it does on [`vhs`](/guides/filters/vhs/#settings), including tracking, the clock and a recorded
+`camcorder`.

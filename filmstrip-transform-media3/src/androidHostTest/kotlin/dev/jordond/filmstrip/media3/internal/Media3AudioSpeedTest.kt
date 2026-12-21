@@ -1,23 +1,25 @@
 package dev.jordond.filmstrip.media3.internal
 
 import android.net.Uri
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
 import androidx.media3.common.audio.SonicAudioProcessor
 import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
-import androidx.media3.transformer.durationAfterEffectsUs
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
@@ -25,12 +27,12 @@ import dev.jordond.filmstrip.media3.internal.bounds.AudioPreroll
 import dev.jordond.filmstrip.media3.internal.bounds.AudioWindow
 import dev.jordond.filmstrip.media3.internal.bounds.Media3ClipReads
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -50,10 +52,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a clip's audio reaches media3 on an export, where filmstrip opens it on the trim start and runs its speed, and on
- * a preview and a copy, where it does neither.
- */
 class Media3AudioSpeedTest {
   @BeforeTest
   fun stubUri() {
@@ -71,30 +69,50 @@ class Media3AudioSpeedTest {
   fun `an exported clip opens on the unit before the one holding its trim start and runs no media3 speed`() {
     val clip = clip(SLOW)
 
-    val item = composition(clip).toMedia3(reads(clip)).audioItem()
+    val item = composition(clip).toMedia3OnDeviceRoute(reads(clip)).audioItem()
 
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe UNIT.inWholeMicroseconds
     item.mediaItem.clippingConfiguration.endPositionUs shouldBe (clip.end + ENCODER_DELAY).inWholeMicroseconds
     item.speedProvider shouldBeSameInstanceAs SpeedProvider.DEFAULT
   }
 
-  // media3 keeps the encoder delay of an item clipped past the source's start, so its first frame sits the delay ahead
-  // of its unit and the drop runs the delay longer.
   @Test
   fun `an exported clip opened past the source's start drops the encoder delay with its lead`() {
     val clip = clip(SLOW)
 
-    val drop = composition(clip).toMedia3(reads(clip)).audioItem().startDrop()
+    val drop = composition(clip).toMedia3OnDeviceRoute(reads(clip)).audioItem().startDrop()
 
     drop.getDurationAfterProcessorApplied(DECODED.inWholeMicroseconds) shouldBe
       (DECODED - (TRIM_START - UNIT + ENCODER_DELAY)).inWholeMicroseconds
   }
 
   @Test
+  fun `a previewed slowed clip pins its length without padding it`() {
+    val clip = clip(SLOW)
+
+    val item = composition(clip).toMedia3PreviewOnDeviceRoute(reads(clip)).composition.audioItem()
+
+    item.effects.audioProcessors
+      .filterIsInstance<AudioLengthPin>()
+      .map { it.pads } shouldContainExactly listOf(false)
+  }
+
+  @Test
+  fun `an exported slowed clip pins its length and pads it`() {
+    val clip = clip(SLOW)
+
+    val item = composition(clip).toMedia3OnDeviceRoute(reads(clip)).audioItem()
+
+    item.effects.audioProcessors
+      .filterIsInstance<AudioLengthPin>()
+      .map { it.pads } shouldContainExactly listOf(true)
+  }
+
+  @Test
   fun `an exported clip opened on the source's start drops only its lead`() {
     val clip = clip(SLOW, start = 10.milliseconds)
 
-    val drop = composition(clip).toMedia3(reads(clip, Duration.ZERO)).audioItem().startDrop()
+    val drop = composition(clip).toMedia3OnDeviceRoute(reads(clip, Duration.ZERO)).audioItem().startDrop()
 
     drop.getDurationAfterProcessorApplied(DECODED.inWholeMicroseconds) shouldBe
       (DECODED - 10.milliseconds).inWholeMicroseconds
@@ -105,12 +123,12 @@ class Media3AudioSpeedTest {
     listOf(1.0, SLOW, 0.3, 1.7).forEach { speed ->
       val clip = clip(speed)
 
-      val item = composition(clip).toMedia3(reads(clip)).audioItem()
+      val item = composition(clip).toMedia3OnDeviceRoute(reads(clip)).audioItem()
 
       val stretches = if (speed == 1.0) emptyList() else listOf(SonicAudioProcessor::class)
       item.effects.audioProcessors.map { it::class } shouldContainExactly
-        listOf(AudioStartDrop::class) + stretches + AudioLengthPin::class
-      item.durationAfterEffectsUs((clip.end + ENCODER_DELAY - UNIT).inWholeMicroseconds) shouldBe
+        listOf(AudioStartDrop::class) + stretches + AudioLengthPin::class + ChannelMixingAudioProcessor::class
+      item.audioDurationAfterEffectsUs((clip.end + ENCODER_DELAY - UNIT).inWholeMicroseconds) shouldBe
         outputLengthOf(clip.sourceDuration, speed).inWholeMicroseconds
     }
   }
@@ -119,22 +137,32 @@ class Media3AudioSpeedTest {
   fun `an exported clip opened on the source's start is clipped the encoder delay past its end`() {
     val clip = clip(SLOW, start = Duration.ZERO)
 
-    val item = composition(clip).toMedia3(reads(clip, Duration.ZERO)).audioItem()
+    val item = composition(clip).toMedia3OnDeviceRoute(reads(clip, Duration.ZERO)).audioItem()
 
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe 0
     item.mediaItem.clippingConfiguration.endPositionUs shouldBe (clip.end + ENCODER_DELAY).inWholeMicroseconds
-    item.durationAfterEffectsUs((clip.end + ENCODER_DELAY).inWholeMicroseconds) shouldBe
+    item.audioDurationAfterEffectsUs((clip.end + ENCODER_DELAY).inWholeMicroseconds) shouldBe
       clip.outputDuration.inWholeMicroseconds
+  }
+
+  @Test
+  fun `an exported clip cut at the source's end runs as long as the encoder delay past it`() {
+    val clip = clip(SLOW, start = Duration.ZERO, end = SOURCE_LENGTH)
+
+    val item = composition(clip).toMedia3OnDeviceRoute(reads(clip, Duration.ZERO)).audioItem()
+
+    item.mediaItem.clippingConfiguration.endPositionUs shouldBe (SOURCE_LENGTH + ENCODER_DELAY).inWholeMicroseconds
+    item.durationUs shouldBe (SOURCE_LENGTH + ENCODER_DELAY).inWholeMicroseconds
   }
 
   @Test
   fun `an exported clip whose unit was never read opens on its trim start`() {
     val clip = clip(SLOW)
 
-    val item = composition(clip).toMedia3(Media3ClipReads.None).audioItem()
+    val item = composition(clip).toMedia3OnDeviceRoute(Media3ClipReads.None).audioItem()
 
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe clip.start.inWholeMicroseconds
-    item.durationAfterEffectsUs(clip.sourceDuration.inWholeMicroseconds) shouldBe
+    item.audioDurationAfterEffectsUs(clip.sourceDuration.inWholeMicroseconds) shouldBe
       clip.outputDuration.inWholeMicroseconds
   }
 
@@ -142,7 +170,7 @@ class Media3AudioSpeedTest {
   fun `a preview keeps media3's speed and opens on the trim start`() {
     val clip = clip(SLOW)
 
-    val item = composition(clip).toMedia3Preview(reads(clip)).composition.audioItem()
+    val item = composition(clip).toMedia3PreviewOnDeviceRoute(reads(clip)).composition.audioItem()
 
     item.speedProvider shouldNotBe SpeedProvider.DEFAULT
     item.mediaItem.clippingConfiguration.startPositionUs shouldBe clip.start.inWholeMicroseconds
@@ -155,7 +183,7 @@ class Media3AudioSpeedTest {
     val copy = composition(clip, ExportPath.Copy)
 
     copy
-      .toMedia3(reads(clip))
+      .toMedia3OnDeviceRoute(reads(clip))
       .sequences
       .last()
       .editedMediaItems
@@ -165,7 +193,6 @@ class Media3AudioSpeedTest {
     runBlocking { copy.readClips() } shouldBeSameInstanceAs Media3ClipReads.None
   }
 
-  // A preview and a thumbnail lower with media3's own speed and never open on a unit, so their reads leave it out.
   @Test
   fun `the reads a preview takes read no audio unit`() {
     val clip = clip(SLOW)
@@ -205,7 +232,13 @@ class Media3AudioSpeedTest {
     ResolvedComposition(
       tracks =
         listOf(
-          ResolvedTrack(content = TrackContent.Audio, looping = false, start = Duration.ZERO, clips = listOf(clip)),
+          ResolvedTrack(
+            content = TrackContent.Audio,
+            looping = false,
+            start = Duration.ZERO,
+            clips = listOf(clip),
+            layer = null,
+          ),
         ),
       compositionEffects = emptyList(),
       output =
@@ -214,8 +247,11 @@ class Media3AudioSpeedTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
+          keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = Size(640, 360),
       fill = Fill.Black,
@@ -230,10 +266,11 @@ class Media3AudioSpeedTest {
   private fun clip(
     speed: Double,
     start: Duration = TRIM_START,
+    end: Duration = TRIM_END,
   ): ResolvedClip {
-    val length = outputLengthOf(TRIM_END - start, speed)
+    val length = outputLengthOf(end - start, speed)
     return ResolvedClip(
-      source = MediaSource.of("clip.m4a"),
+      source = MediaSource.ofPath("clip.m4a"),
       info =
         MediaInfo(
           duration = SOURCE_LENGTH,
@@ -253,13 +290,14 @@ class Media3AudioSpeedTest {
           isExportable = true,
         ),
       start = start,
-      end = TRIM_END,
+      end = end,
       effects = emptyList(),
       gain = ResolvedGain.constant(1f, Duration.ZERO, length),
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, length),
       sourceIndex = 0,
-      speed = speed,
+      lane = 0,
+      speed = steadySpeedSteps(speed, TRIM_END - start),
     )
   }
 
@@ -269,13 +307,10 @@ class Media3AudioSpeedTest {
     val TRIM_START = 210.milliseconds
     val TRIM_END = 335.milliseconds
 
-    // The AAC access unit of 1024 frames at 48 kHz before the one holding the trim start.
     val UNIT = 170_666.microseconds
 
-    // One access unit of priming at 48 kHz, which is what an AAC encoder names.
     val ENCODER_DELAY = 21_334.microseconds
 
-    // How much audio an item hands its first processor, long enough that no drop runs out of it.
     val DECODED = 1.seconds
   }
 }

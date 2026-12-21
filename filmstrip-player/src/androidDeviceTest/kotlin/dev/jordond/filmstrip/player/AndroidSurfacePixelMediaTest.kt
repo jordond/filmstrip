@@ -6,7 +6,7 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
@@ -14,6 +14,7 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.internal.toMediaMs
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
@@ -39,29 +40,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the display actually shows, read back off the `SurfaceView` the player draws into.
- *
- * Every other pixel test here reads through `FrameExtractor`, which builds a graph of its own from
- * the same plan. That graph is configured fresh on every request, so it draws the right
- * picture whatever state the player's standing graph is in. Only a copy off the surface sees what
- * the player is really rendering.
- *
- * Most cases load one edit into a running preview, change it, and compare the surface against a
- * second preview that loaded the changed edit from nothing. The two are the same edit, so they have
- * to be the same picture. A change the standing graph took but could not honour shows up here and
- * nowhere else.
- *
- * One case seeks instead, and compares the surface against the export's frame at the slot the seek
- * landed on and the frames either side of it.
- */
 class AndroidSurfacePixelMediaTest {
-  private val context = contractContext()
-
-  /**
-   * The one the sample hits: a quarter turn changes the output frame, so the surface the preview
-   * draws into is resized under a player that is already running.
-   */
   @Test
   fun aRotationThatResizesTheSurfaceShowsWhatAFreshLoadShows() =
     surfaceComparison(
@@ -98,30 +77,18 @@ class AndroidSurfacePixelMediaTest {
       second = androidFixtureComposition(listOf(Rotate(QUARTER), Brightness(BRIGHT))),
     )
 
-  /**
-   * A seek to a slot whose time falls between two whole milliseconds shows that slot's frame.
-   *
-   * media3 takes a seek in whole milliseconds, so the engine hands it the slot's time floored and the player shows the
-   * first frame at or after that. Rounding up instead shows the next slot, and a player that showed the last frame at
-   * or before the position would show the one before, so either change lands a slot off here.
-   *
-   * The probe sits inside the panned clip, where the picture moves a long way between two frames. The plain fixture's
-   * neighbouring frames differ by little more than grain, so its surface cannot be told apart from either neighbour.
-   */
   @Test
   fun aSeekToASlotThatIsNotWholeMillisecondsShowsThatSlot() =
     runTest(timeout = TIMEOUT) {
       realTime {
         val composition = androidPannedClipComposition()
-        // One on from a slot that sits on a whole millisecond, so its own time falls between two.
-        val slot = outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FIXTURE_FRAME_RATE) + 1
-        val landing = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+        val slot = outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FrameRate.of(FIXTURE_FRAME_RATE)) + 1
+        val landing = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
         withClue("the probe slot sits on a whole millisecond") { landing.toMediaMs().milliseconds shouldNotBe landing }
 
-        val before = androidExportFrame(composition, outputSlotTime(slot - 1, FIXTURE_FRAME_RATE))
+        val before = androidExportFrame(composition, outputSlotTime(slot - 1, FrameRate.of(FIXTURE_FRAME_RATE)))
         val exported = androidExportFrame(composition, landing)
-        val after = androidExportFrame(composition, outputSlotTime(slot + 1, FIXTURE_FRAME_RATE))
-        // Neighbours that matched each other would let a surface a slot off pass as this one.
+        val after = androidExportFrame(composition, outputSlotTime(slot + 1, FrameRate.of(FIXTURE_FRAME_RATE)))
         assertFramesDiffer(exported, before, SEEK_MIN_PSNR_DB, SEEK_MIN_SSIM, "slot $slot exports like the one before")
         assertFramesDiffer(exported, after, SEEK_MIN_PSNR_DB, SEEK_MIN_SSIM, "slot $slot exports like the one after")
 
@@ -138,12 +105,6 @@ class AndroidSurfacePixelMediaTest {
       }
     }
 
-  /**
-   * Plays [composition] on a real surface, pauses it, seeks to [at], and copies what the surface shows at the size of
-   * the frame the export writes.
-   *
-   * @return the copy, and the position the seek reported it landed on.
-   */
   private suspend fun surfaceAfterSeek(
     composition: Composition,
     at: Duration,
@@ -156,7 +117,7 @@ class AndroidSurfacePixelMediaTest {
         val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
         withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-        val player = Filmstrip(context) { playerBackend() }.preview(composition)
+        val player = contractFilmstrip { playerBackend() }.preview(composition)
         val events = mutableListOf<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
 
@@ -182,19 +143,12 @@ class AndroidSurfacePixelMediaTest {
       withClue("nothing was copied off the surface") { captured.shouldNotBeNull() }
     }
 
-  /**
-   * Loads [first], then [second], and compares the surface against a preview that only ever loaded
-   * [second].
-   */
   private fun surfaceComparison(
     first: Composition,
     second: Composition,
     resize: Boolean = false,
   ) = runTest(timeout = TIMEOUT) {
     realTime {
-      // The changed run starts on the shape the first edit asks for and is resized under the
-      // player, the way a preview surface sized to the output frame is. The fresh run only ever
-      // had the second edit, so it starts on the shape that edit asks for and never moves.
       val changed = surfaceOf(first, second, if (resize) LANDSCAPE else null, if (resize) PORTRAIT else null)
       val fresh = surfaceOf(second, null, if (resize) PORTRAIT else null, null)
 
@@ -208,10 +162,6 @@ class AndroidSurfacePixelMediaTest {
     }
   }
 
-  /**
-   * Plays [first] on a real surface, replaces it with [second] where there is one, and copies what
-   * the surface is showing.
-   */
   private suspend fun surfaceOf(
     first: Composition,
     second: Composition?,
@@ -226,7 +176,7 @@ class AndroidSurfacePixelMediaTest {
         val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
         withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-        val player = Filmstrip(context) { playerBackend() }.preview(first)
+        val player = contractFilmstrip { playerBackend() }.preview(first)
         val events = mutableListOf<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
 
@@ -248,7 +198,6 @@ class AndroidSurfacePixelMediaTest {
           awaitOrFail("the probe seek to land") {
             events.filterIsInstance<PlaybackEvent.SeekCompleted>().isNotEmpty()
           }
-          // The seek resolves when media3 accepts it, and the frame reaches the display after that.
           delay(SETTLE)
 
           captured = activity.surfaceView.copyPixels()
@@ -326,10 +275,9 @@ class AndroidSurfacePixelMediaTest {
     const val THREE_QUARTERS = 270
     const val DIM = 0.4f
     const val BRIGHT = 1.4f
-    val RED = 0xFFFF0000.toInt()
-    val BLUE = 0xFF0000FF.toInt()
+    val RED = ArgbColor(0xFFFF0000)
+    val BLUE = ArgbColor(0xFF0000FF)
 
-    // A 16:9 frame and the 9:16 one a quarter turn of it asks for, both inside the phone's window.
     val LANDSCAPE = Size(960, 540)
     val PORTRAIT = Size(540, 960)
 
@@ -338,14 +286,9 @@ class AndroidSurfacePixelMediaTest {
     const val GREEN_SHIFT = 8
     const val OPAQUE = 0xFF.toByte()
 
-    // Two runs of the same graph on the same display, so anything but decoder noise is a real
-    // difference. Well below the rebuild-versus-swap gap this exists to catch.
     const val MIN_PSNR_DB = 35.0
     const val MIN_SSIM = 0.97
 
-    // The surface against the export at the slot it showed, across the pan: 35.2 dB and 0.990, and 36.5 dB and 0.990
-    // a slot later. A slot off scores 14.6 dB and 0.90, and two neighbouring exports the same, so the floor sits well
-    // clear of both.
     const val SEEK_MIN_PSNR_DB = 32.0
     const val SEEK_MIN_SSIM = 0.975
   }

@@ -16,12 +16,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the planner trims a clip and snaps a copied cut back to a sync sample.
- *
- * Covers the snap tolerance, the length a copy actually writes, what a trim costs the copy, and trims that run past the
- * source or keep nothing.
- */
 class TrimPlanTest {
   private val fixture = PlannerFixture()
 
@@ -61,12 +55,9 @@ class TrimPlanTest {
 
     firstClipOf(resolved).start shouldBe 500.milliseconds
     firstClipOf(resolved).startsAtKeyFrame shouldBe true
-    // The plan reports what a backend writes, so the extra half second the copy opened on counts.
     resolved.duration shouldBe 2_500.milliseconds
   }
 
-  // The plan is the only thing a caller sizing a progress bar or an estimate has to read, and its
-  // own composition is the input echoed back, so a snap that moved the cut has to reach this.
   @Test
   fun `the plan reports the length the copy writes rather than the length asked for`() {
     val trimmed =
@@ -80,8 +71,6 @@ class TrimPlanTest {
     composition.duration shouldBe 2_000.milliseconds
   }
 
-  // The tolerance is a distance, so a probe halfway along it has to answer the same way both ends
-  // do. Read at 250ms, which only a tolerance measured against the real gap gets right.
   @Test
   fun `a tolerance is measured against how far the sync sample actually sits back`() {
     val gap = 500.milliseconds
@@ -120,7 +109,6 @@ class TrimPlanTest {
     verdict.plan.copyBlockedBy shouldBe listOf(CopyBlocker.TrimNotOnSyncSample)
   }
 
-  // A snap is what the clip asked for, so it is not a fallback and strict has nothing to refuse.
   @Test
   fun `strict accepts a cut that moved back to a sync sample`() {
     val trimmed =
@@ -142,24 +130,16 @@ class TrimPlanTest {
     verdict.plan.copyBlockedBy.shouldBeEmpty()
   }
 
-  // Upload trips several terms at once, and a caller who only heard about the first would drop a
-  // field and still not get the copy. The frame is not among them: 1080p asked of a 1080p source
-  // resizes nothing, and it is naming the height at all that costs the copy.
   @Test
   fun `an export names every term that cost it the copy`() {
     val verdict = fixture.plan(composition(fixture.clip()), ExportSpec.Upload)
 
     verdict.shouldBeInstanceOf<Verdict.Capable>()
     verdict.plan.path shouldBe ExportPath.Transcode
-    // The fixture is already 1080 tall, so the preset's height keeps the frame and costs nothing.
     verdict.plan.copyBlockedBy shouldContainExactlyInAnyOrder
       listOf(CopyBlocker.VideoCodecNamed, CopyBlocker.BitrateSet)
   }
 
-  /**
-   * The map [ExportPlanner.negotiate] reads a copy's opening from, with [clip]'s source pointed at
-   * [opening].
-   */
   private fun openings(
     clip: Clip,
     opening: Duration,

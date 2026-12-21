@@ -5,8 +5,14 @@ import androidx.media3.common.GlObjectsProvider
 import androidx.media3.common.GlTextureInfo
 import androidx.media3.common.MediaItem
 import androidx.media3.effect.GlShaderProgram
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.SpeedPoint
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media3.internal.preview.Media3Readback
 import dev.jordond.filmstrip.media3.internal.preview.Media3Span
+import dev.jordond.filmstrip.media3.internal.route.FIRST_LANE
+import dev.jordond.filmstrip.transform.internal.speedStepsOf
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.longs.shouldBeInRange
@@ -21,9 +27,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The link at the head of a reader's chain that moves each frame onto the composition's clock.
- */
 class CompositionClockTest {
   @Test
   fun `a frame is restamped by where its clip starts`() {
@@ -63,7 +66,7 @@ class CompositionClockTest {
   @Test
   fun `the item clock hands a reader back the time its frame was decoded at`() {
     for (speed in listOf(0.7, 1.5)) {
-      val clock = CompositionClock(SPAN_START, speed)
+      val clock = CompositionClock(SPAN_START, steadySpeedSteps(speed, 10.seconds))
       val back = roundTrip(clock, FRAME_TIMES_US)
 
       withClue("at $speed") {
@@ -75,10 +78,9 @@ class CompositionClockTest {
     }
   }
 
-  // A reader answers a read at the clip's start in milliseconds with the first frame when that frame carries it.
   @Test
   fun `no frame but the first comes back on the time of the first`() {
-    val clock = CompositionClock(FRAME_TIMES_US[2].microseconds, 1.5)
+    val clock = CompositionClock(FRAME_TIMES_US[2].microseconds, steadySpeedSteps(1.5, 10.seconds))
 
     val back = roundTrip(clock, FRAME_TIMES_US)
 
@@ -88,15 +90,13 @@ class CompositionClockTest {
 
   @Test
   fun `the head stamps a frame at the composition time the clock reports for it`() {
-    val clock = CompositionClock(SPAN_START, 1.5)
+    val clock = CompositionClock(SPAN_START, steadySpeedSteps(1.5, 10.seconds))
 
     val stamped = forwardedThrough(clock, *FRAME_TIMES_US.toLongArray()).map { it.second }
 
     stamped shouldBe FRAME_TIMES_US.map { clock.compositionTimeOf(it.microseconds).inWholeMicroseconds }
   }
 
-  // At 1/8 each source frame holds about eight slots, and the export writes it on the first of them, well before where
-  // the clip's speed alone puts it.
   @Test
   fun `a shown frame is stamped where its span writes it`() {
     val speed = 1.0 / 8
@@ -107,7 +107,7 @@ class CompositionClockTest {
 
     val written = FRAME_TIMES_US.map { (SPAN_START + writtenAt(it, speed).microseconds).inWholeMicroseconds }
     stamped shouldBe written
-    val linear = CompositionClock(SPAN_START, speed)
+    val linear = CompositionClock(SPAN_START, steadySpeedSteps(speed, 10.seconds))
     stamped.drop(1).zip(FRAME_TIMES_US.drop(1)).forEach { (at, position) ->
       at shouldNotBe linear.compositionTimeOf(position.microseconds).inWholeMicroseconds
     }
@@ -123,8 +123,6 @@ class CompositionClockTest {
     }
   }
 
-  // A frame between two shown ones, which a seek to a sync sample decodes on the way, lands between them and comes
-  // back where it was decoded.
   @Test
   fun `a frame between two shown ones lands between where they are written`() {
     val speed = 1.5
@@ -145,7 +143,20 @@ class CompositionClockTest {
     readback.compositionTimeOf(500) shouldBe readback.span.clock.compositionTimeOf(500.milliseconds)
   }
 
-  // The first slot of a 30 fps grid whose source time, at [speed], reads nearer [positionUs] than the frame before it.
+  @Test
+  fun `a ramp stamps each frame where its speed steps write it and reads it back`() {
+    val steps = speedStepsOf(RAMP, Duration.ZERO, 2.seconds, FrameRate.of(30))
+    val clock = CompositionClock(SPAN_START, steps)
+    val positionsUs = listOf(700.milliseconds, 1.seconds, 1_300.milliseconds).map { it.inWholeMicroseconds }
+
+    val stamped = forwardedThrough(clock, *positionsUs.toLongArray()).map { it.second }
+
+    stamped shouldBe positionsUs.map { (SPAN_START + steps.outputOffsetAt(it.microseconds)).inWholeMicroseconds }
+    roundTrip(clock, positionsUs).zip(positionsUs).forEach { (back, position) ->
+      (back - position) shouldBeInRange -1L..1L
+    }
+  }
+
   private fun writtenAt(
     positionUs: Long,
     speed: Double,
@@ -165,7 +176,6 @@ class CompositionClockTest {
     return forwardedBy(itemClock, *stamped.toLongArray()).map { it.second }
   }
 
-  // A span showing each position on the time paired with it, in microseconds into the span.
   private fun readbackShowing(
     speed: Double,
     shownUs: List<Pair<Long, Long>>,
@@ -178,9 +188,11 @@ class CompositionClockTest {
         effects = emptyList(),
         still = false,
         shown = shownUs.map { (position, written) -> written.microseconds to position.microseconds },
-        speed = speed,
+        speed = steadySpeedSteps(speed, 10.seconds),
+        lane = FIRST_LANE,
       ),
       effects = emptyList(),
+      mixedIn = emptyList(),
     )
 
   private fun forwardedThrough(
@@ -212,7 +224,9 @@ class CompositionClockTest {
     val TEXTURE = GlTextureInfo(7, -1, -1, 640, 360)
     val SPAN_START = 500.milliseconds
 
-    // A 30 fps source's first frames, the fourth sitting exactly on a millisecond.
+    val RAMP =
+      ClipSpeed.Ramp(listOf(SpeedPoint(Duration.ZERO, 1.0), SpeedPoint(1.seconds, 0.25), SpeedPoint(2.seconds, 1.0)))
+
     val FRAME_TIMES_US = listOf(0L, 33_367L, 66_733L, 100_000L, 133_367L)
 
     const val FRAME_US = 33_333L

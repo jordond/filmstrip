@@ -33,12 +33,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a shuttle does to the AVFoundation player underneath the engine.
- *
- * The long fixture has sync samples far enough apart that a frame asked for with a tolerance settles off the time it
- * was asked for, so the playhead has to come from the item and not from the request.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleShuttleMediaTest {
   init {
@@ -119,6 +113,7 @@ class AppleShuttleMediaTest {
       planner = AvPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
       muted = muted,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
   private companion object {
@@ -130,13 +125,15 @@ class AppleShuttleMediaTest {
           listOf(
             Track(
               listOf(
-                Clip(MediaSource.of(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, LONG_LENGTH)),
+                Clip(
+                  MediaSource.ofPath(appleFixture("apple_export_long.mp4")),
+                  TimeRange.of(Duration.ZERO, LONG_LENGTH),
+                ),
               ),
             ),
           ),
       )
 
-    // Far enough from both ends that a shuttle each way shows its frames before it reaches one.
     val START: Duration = 2.seconds
     const val FAST = 3f
     const val FRAMES = 4

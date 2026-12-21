@@ -22,7 +22,10 @@ import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.extractor.ts.AdtsExtractor
 import com.google.common.base.Supplier
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.media3.internal.bounds.BaseLayerExtractors
 import dev.jordond.filmstrip.media3.internal.bounds.ChosenTracks
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrack
+import dev.jordond.filmstrip.media3.internal.bounds.LoneTrackExtractors
 import dev.jordond.filmstrip.media3.internal.bounds.chosenTracks
 
 /**
@@ -40,6 +43,8 @@ import dev.jordond.filmstrip.media3.internal.bounds.chosenTracks
 public class ChosenTrackMediaSourceFactory private constructor(
   private val context: Context,
   private val fallback: DefaultMediaSourceFactory,
+  private val reach: KeySeekReach?,
+  private val hold: SeekHold?,
 ) : MediaSource.Factory {
   private val settings = mutableListOf<(MediaSource.Factory) -> Unit>()
 
@@ -50,13 +55,35 @@ public class ChosenTrackMediaSourceFactory private constructor(
    */
   public constructor(
     context: Context,
-  ) : this(context.applicationContext, playerFactory(context.applicationContext, null))
+  ) : this(context.applicationContext, playerFactory(context.applicationContext, null), null, null)
+
+  /**
+   * Builds the factory against [context]'s application context, which every source it builds reads through.
+   *
+   * Every source it builds starts decode where [reach] says while it is armed, and hands its decoders nothing while
+   * [hold] is held.
+   *
+   * @param context Any context of the app the preview runs in.
+   * @param reach The reach the sources read, which the preview's seeks arm.
+   * @param hold The hold the sources read, which the preview's seeks take.
+   */
+  public constructor(
+    context: Context,
+    reach: KeySeekReach,
+    hold: SeekHold,
+  ) : this(context.applicationContext, playerFactory(context.applicationContext, null), reach, hold)
 
   override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-    val chosen = mediaItem.chosenTracks ?: return fallback.createMediaSource(mediaItem)
-    val factory = playerFactory(context, chosen)
-    settings.forEach { it(factory) }
-    return factory.createMediaSource(mediaItem)
+    val chosen = mediaItem.chosenTracks
+    val source =
+      if (chosen == null) {
+        fallback.createMediaSource(mediaItem)
+      } else {
+        val factory = playerFactory(context, chosen)
+        settings.forEach { it(factory) }
+        factory.createMediaSource(mediaItem)
+      }
+    return if (reach != null && hold != null) KeySeekMediaSource(source, reach, hold, chosen?.track) else source
   }
 
   override fun getSupportedTypes(): IntArray = fallback.supportedTypes
@@ -105,33 +132,74 @@ public class ChosenTrackMediaSourceFactory private constructor(
 @InternalFilmstripApi
 public fun readbackSourceFactory(context: Context): MediaSource.Factory = ReadbackSources.factoryFor(context)
 
+/**
+ * The media source factory a frame reader builds the [index]th picture of a [Media3Readback.mixedIn] with, a
+ * [ChosenTrackMediaSourceFactory] of its own beside [readbackSourceFactory] and every other picture's.
+ *
+ * A readback that mixes pictures reads each one's frame and then the base clip's, one after the other. Naming a
+ * factory per picture makes media3 build a fresh player for each, so no picture's first frame is timed against the
+ * item read before it. Every call for one [index] hands back the same factory, and no caller may change a setting on
+ * it.
+ *
+ * @param context Any context of the app the reader runs in.
+ * @param index Where the picture sits in [Media3Readback.mixedIn].
+ */
+@InternalFilmstripApi
+public fun mixedInReadbackSourceFactory(
+  context: Context,
+  index: Int,
+): MediaSource.Factory = ReadbackSources.mixedInFor(context, index)
+
 private object ReadbackSources {
   private var factory: MediaSource.Factory? = null
+
+  private val mixedIn = mutableListOf<MediaSource.Factory>()
 
   @Synchronized
   fun factoryFor(context: Context): MediaSource.Factory =
     factory ?: ChosenTrackMediaSourceFactory(context).also { factory = it }
+
+  @Synchronized
+  fun mixedInFor(
+    context: Context,
+    index: Int,
+  ): MediaSource.Factory {
+    while (mixedIn.size <= index) mixedIn += ChosenTrackMediaSourceFactory(context)
+    return mixedIn[index]
+  }
 }
 
-/**
- * What `CompositionPlayer` builds when it is handed no factory, with the extractors narrowed to [chosen] when it is
- * set.
- */
 internal fun playerFactory(
   context: Context,
   chosen: ChosenTracks?,
 ): DefaultMediaSourceFactory {
+  val pictures = BaseLayerExtractors(containerExtractors(chosen?.lone))
+  return sourceFactory(context, chosen?.let { ChosenTrackExtractors(pictures, it) } ?: pictures)
+}
+
+internal fun exportFactory(
+  context: Context,
+  lone: LoneTrack?,
+): DefaultMediaSourceFactory = sourceFactory(context, BaseLayerExtractors(containerExtractors(lone)))
+
+internal fun copyFactory(
+  context: Context,
+  lone: LoneTrack?,
+): DefaultMediaSourceFactory = sourceFactory(context, containerExtractors(lone))
+
+private fun containerExtractors(lone: LoneTrack?): ExtractorsFactory {
   val extractors =
     DefaultExtractorsFactory()
       .setAdtsExtractorFlags(AdtsExtractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING)
       .setAmrExtractorFlags(AmrExtractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING)
-  val narrowed = chosen?.let { ChosenTrackExtractors(extractors, it) } ?: extractors
-  return DefaultMediaSourceFactory(context, narrowed).setEnableClippingInMediaPeriod(true)
+  return if (lone == null) extractors else LoneTrackExtractors(extractors, lone)
 }
 
-/**
- * Every extractor [extractors] makes, each one handing on only the tracks [chosen] names.
- */
+private fun sourceFactory(
+  context: Context,
+  extractors: ExtractorsFactory,
+): DefaultMediaSourceFactory = DefaultMediaSourceFactory(context, extractors).setEnableClippingInMediaPeriod(true)
+
 private class ChosenTrackExtractors(
   private val extractors: ExtractorsFactory,
   private val chosen: ChosenTracks,
@@ -146,9 +214,6 @@ private class ChosenTrackExtractors(
   private fun Array<Extractor>.narrowed(): Array<Extractor> = map { ChosenTrackExtractor(it, chosen) }.toTypedArray()
 }
 
-/**
- * [extractor] with its output narrowed to the tracks [chosen] names.
- */
 private class ChosenTrackExtractor(
   private val extractor: Extractor,
   private val chosen: ChosenTracks,
@@ -158,10 +223,6 @@ private class ChosenTrackExtractor(
   }
 }
 
-/**
- * Hands [output] the first video track and the audio track at [ChosenTracks.audioOrdinal], counted in the order the
- * extractor declares them, and every track of another type. A video or audio track past those is read and dropped.
- */
 private class ChosenTrackOutput(
   private val output: ExtractorOutput,
   private val chosen: ChosenTracks,

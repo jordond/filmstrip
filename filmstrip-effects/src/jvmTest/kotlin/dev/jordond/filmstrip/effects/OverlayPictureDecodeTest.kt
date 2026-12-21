@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effects.overlay.OverlayPictureRead
 import dev.jordond.filmstrip.effects.overlay.StoredSamples
 import dev.jordond.filmstrip.effects.overlay.slideIn
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
@@ -32,14 +33,7 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which color description a decoded overlay picture is drawn with, how an AVIF or HEIC reaches an SDR graph, how a
- * picture whose bytes this process cannot read is drawn, and where an animated overlay's size comes from when its
- * picture is decoded anyway.
- */
 class OverlayPictureDecodeTest {
-  // Only a JPEG XL keeps its color where the container reader cannot see it. Any other picture's decode infers a
-  // description core reads differently, so it is not taken.
   @Test
   fun `a picture other than a JPEG XL lands untagged on an HDR grade whatever its decode carries`() {
     for (bytes in listOf(UNREADABLE, HEIF)) {
@@ -58,12 +52,11 @@ class OverlayPictureDecodeTest {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(TEXELS), LINEAR_COLOR))
 
     val drawn = auxImage(overlayOf(HEIF), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
-    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.bytes).shouldBeNull() }
-    argbOf(drawn.bytes) shouldBe TEXELS
+    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.toByteArray()).shouldBeNull() }
+    argbOf(drawn.toByteArray()) shouldBe TEXELS
     withClue("the AVIF or HEIC was not decoded once") { decoder.decodes.size shouldBe 1 }
   }
 
-  // The graph repeats a still with -loop, which ffmpeg refuses for the demuxer that opens an AVIF or HEIC.
   @Test
   fun `an AVIF or HEIC without a decoder is refused on an SDR grade rather than handed to the graph`() {
     val resolution = resolverOf(null).resolve(overlayOf(HEIF), capabilities(), attributes(null))
@@ -80,8 +73,8 @@ class OverlayPictureDecodeTest {
     val spec = ImageOverlay(UNREACHABLE, Corner.TopStart)
 
     val drawn = auxImage(spec, decoder).shouldBeInstanceOf<ImageSource.Bytes>()
-    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.bytes).shouldBeNull() }
-    argbOf(drawn.bytes) shouldBe TEXELS
+    withClue("the PNG handed to the graph describes its color") { pictureColor(drawn.toByteArray()).shouldBeNull() }
+    argbOf(drawn.toByteArray()) shouldBe TEXELS
     for (transfer in HdrTransfer.entries) {
       val raster = mappedRaster(spec, transfer, decoder)
       TEXELS.indices.forEach { x ->
@@ -91,7 +84,6 @@ class OverlayPictureDecodeTest {
     decoder.decodes.distinct() shouldBe listOf(spec.image)
   }
 
-  // Its container's description is out of reach, and a decode infers descriptions core reads differently.
   @Test
   fun `a picture whose bytes this process cannot read is refused on every grade when its decode describes color`() {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(TEXELS), LINEAR_COLOR))
@@ -118,6 +110,9 @@ class OverlayPictureDecodeTest {
           hdrTransfer = transfer,
           frameRate = null,
           span = paced.span,
+          opaque = NormalizedRect.Full,
+          previewClock = null,
+          storedSize = paced.inputSize,
         )
 
       val resolution = resolverOf(decoder).resolve(sliding(ImageSource.ofBytes(HEIF)), capabilities(), unpaced)
@@ -157,8 +152,6 @@ class OverlayPictureDecodeTest {
     }
   }
 
-  // The decoder reads a lossy WebP's planes and converts them the way libwebp does, which the graph's own read
-  // does not.
   @Test
   fun `a lossy WebP still with a decoder reaches an SDR graph as an untagged PNG of its decode`() {
     val still = LossyWebpStills.EVEN
@@ -167,7 +160,7 @@ class OverlayPictureDecodeTest {
 
     val drawn = auxImage(overlayOf(bytes), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
 
-    argbOf(drawn.bytes) shouldBe TEXELS
+    argbOf(drawn.toByteArray()) shouldBe TEXELS
     withClue("the lossy WebP was decoded once and not measured") {
       decoder.decodes.size shouldBe 1
       decoder.measured shouldBe emptyList()
@@ -181,7 +174,7 @@ class OverlayPictureDecodeTest {
 
     val drawn = auxImage(overlayOf(bytes), decoder).shouldBeInstanceOf<ImageSource.Bytes>()
 
-    drawn.bytes shouldBe bytes
+    drawn.toByteArray() shouldBe bytes
     decoder.decodes shouldBe emptyList()
   }
 
@@ -195,7 +188,7 @@ class OverlayPictureDecodeTest {
 
     withClue("one batch of every frame") { decoder.batches shouldBe listOf(AnimatedPictures.COUNTER_FRAMES) }
     withClue("no frame is decoded or measured alone") { decoder.alone shouldBe 0 }
-    val atlas = ImageIO.read(ByteArrayInputStream(drawn.bytes))
+    val atlas = ImageIO.read(ByteArrayInputStream(drawn.toByteArray()))
     Size(atlas.width, atlas.height) shouldBe grid.size
   }
 
@@ -222,7 +215,6 @@ class OverlayPictureDecodeTest {
     refused.message shouldContain "without a picture decoder"
   }
 
-  // Answers every WebP frame of a counter file with a flat picture of the frame's size and counts how it was asked.
   private class BatchDecoder : OverlayPictureDecoder {
     val batches = mutableListOf<Int>()
     var alone = 0
@@ -257,11 +249,9 @@ class OverlayPictureDecodeTest {
     const val REASON = "Invalid data found when processing input"
     val UNREADABLE = "not a picture the JDK reads".encodeToByteArray()
 
-    // A URL ffmpeg would open and this process does not read.
     val UNREACHABLE = ImageSource.Uri("https://example.invalid/overlay.png")
     val SQUARE = Size(64, 64)
 
-    // The opening of an AVIF's ftyp box and nothing after it, which no reader here decodes.
     val HEIF = byteArrayOf(0, 0, 0, 0x14) + "ftypavif".encodeToByteArray() + ByteArray(8)
   }
 }

@@ -13,25 +13,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestResult
 import kotlin.time.Duration
 
-/**
- * What a transport command given before the first composition has loaded does, run by [PlayerEngineContractTest] on
- * every backend.
- *
- * `play` promises pixels start moving once data is available, so a case that plays reads the playhead moving. Reading
- * `isPlaying` alone passes on an engine that reports it with its clock stopped.
- *
- * @param createEngine Builds a fresh engine holding no composition.
- * @param fixture A composition the backend can load.
- * @param unreadable A composition the backend refuses to load.
- */
 internal class EarlyTransportContract(
   private val createEngine: (CoroutineScope) -> EngineUnderTest,
   private val fixture: Composition,
   private val unreadable: Composition,
 ) {
-  /**
-   * Plays with nothing loaded, then loads, and checks nothing plays until the load gives the playhead somewhere to go.
-   */
   fun playMovesThePlayheadOnceLoaded(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
@@ -47,9 +33,6 @@ internal class EarlyTransportContract(
       }
     }
 
-  /**
-   * Takes a play back before anything has loaded, then loads, and checks the playhead stays on the start.
-   */
   fun pauseHoldsThePlayheadOnTheStart(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
@@ -68,9 +51,6 @@ internal class EarlyTransportContract(
       }
     }
 
-  /**
-   * Has the first load refused, and checks the status goes on saying so once the platform has finished reacting to it.
-   */
   fun refusalStaysOnTheStatus(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
@@ -83,11 +63,6 @@ internal class EarlyTransportContract(
       }
     }
 
-  /**
-   * Has the first load refused, then loads something readable, and checks a play from before that load still happens.
-   *
-   * @param playFirst Whether the play comes ahead of the refused load, rather than after it.
-   */
   fun playOutlivesARefusedLoad(playFirst: Boolean): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
@@ -105,11 +80,6 @@ internal class EarlyTransportContract(
       }
     }
 
-  /**
-   * Plays, has a load's item fail, then loads something readable, and checks the play from before the failure happens.
-   *
-   * @param createFailing Builds an engine primed to fail on one edit.
-   */
   fun playOutlivesAFailedItem(createFailing: (CoroutineScope) -> FailingItem): TestResult =
     contractTest { scope ->
       val failing = createFailing(scope)
@@ -127,11 +97,6 @@ internal class EarlyTransportContract(
       }
     }
 
-  /**
-   * Plays, has a load's item fail, puts its source back, then loads the same edit again and checks that one plays.
-   *
-   * @param createFailing Builds an engine primed to fail on one edit.
-   */
   fun theSameEditPlaysAfterAFailedItem(createFailing: (CoroutineScope) -> FailingItem): TestResult =
     contractTest { scope ->
       val failing = createFailing(scope)
@@ -149,11 +114,6 @@ internal class EarlyTransportContract(
       }
     }
 
-  /**
-   * Has a load's item fail, puts its source back, plays, then edits only a parameter and checks that edit plays.
-   *
-   * @param createFailing Builds an engine primed to fail on one edit.
-   */
   fun aParameterEditPlaysAfterAFailedItem(createFailing: (CoroutineScope) -> FailingItem): TestResult =
     contractTest { scope ->
       val failing = createFailing(scope)
@@ -174,10 +134,6 @@ internal class EarlyTransportContract(
       }
     }
 
-  /**
-   * Loads, has a further edit refused, then edits only a parameter of the loaded one and checks the refusal lifts and
-   * a play goes ahead.
-   */
   fun aParameterEditLiftsARefusalOverAStandingGraph(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
@@ -210,7 +166,6 @@ internal class EarlyTransportContract(
     awaitContract("the item to fail") { recorder.lastState.status is PlaybackStatus.Error }
   }
 
-  // Two readings in a row past the start, so one reading a load or a seek happened to report does not count as moving.
   private suspend fun ContractRecorder.awaitPlayheadMoving() {
     awaitContract("the playhead to leave the start") { (playhead ?: Duration.ZERO) > Duration.ZERO }
     val first = playheads.last()

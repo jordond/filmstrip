@@ -1,10 +1,10 @@
 package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
-import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.lut.CubeLut
 import dev.jordond.filmstrip.effects.filters.lut.Lut
@@ -20,6 +20,7 @@ import dev.jordond.filmstrip.ffmpeg.support.lumaCode
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
@@ -35,11 +36,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads a [Lut] on ffmpeg against [CubeLut.at] of the same picture drawn plain, in 8 bit limited codes.
- *
- * Reads spread over a ramp at mid-range codes, on luma and on both chroma planes, each to its own measured limit.
- */
 @OptIn(InternalFilmstripApi::class)
 class FfmpegLutMediaTest {
   private val draw = FilterFrames()
@@ -54,7 +50,6 @@ class FfmpegLutMediaTest {
       assertLanded(frame, plain, CURVED)
     }
 
-  // 4:2:0 holds one chroma sample over four pixels, so each channel is read as RGBA with that spread on top of luma's.
   @Test
   fun `every channel reads like the table`() =
     runBlocking<Unit> {
@@ -108,7 +103,6 @@ class FfmpegLutMediaTest {
       assertLanded(frame, plain, CURVED)
     }
 
-  // The table holds green at r*g*b on two points, which tetrahedral reads as the smallest of the three at this code.
   @Test
   fun `the table reads trilinearly and not tetrahedrally`() =
     runBlocking<Unit> {
@@ -221,7 +215,6 @@ class FfmpegLutMediaTest {
   fun `a clip lut lands on the table from a ten bit source`() =
     runBlocking<Unit> { assertClipScopeReadsTable("yuv420p10le", "tv") }
 
-  // Film and CRT open on the same conversion as a Lut, so these two read its range and matrix for all three looks.
   @Test
   fun `a clip lut lands on the table from a full range source`() =
     runBlocking<Unit> { assertClipScopeReadsTable("yuv420p", "pc") }
@@ -272,15 +265,14 @@ class FfmpegLutMediaTest {
       abs(written.channelAt(WIDTH, x, y, 1) - preview.channelAt(WIDTH, x, y, 1)) shouldBeLessThan EXPORT_CODES
     }
 
-  // A picture ending ahead of its sound holds its last frame over the slots left, and the look holds with it.
   @Test
   fun `a clip lut runs under a held tail`() =
     runBlocking<Unit> {
-      val short = indexedClip(GRID_RATE, 1.seconds, blue = 200, sound = 1.seconds + 30.milliseconds)
-      val next = indexedClip(GRID_RATE, 2.seconds, blue = 60)
-      val sources = listOf(short, next).map { MediaSource.of(it.absolutePath) }
+      val short = indexedClip(FrameRate.of(GRID_RATE), 1.seconds, blue = 200, sound = 1.seconds + 30.milliseconds)
+      val next = indexedClip(FrameRate.of(GRID_RATE), 2.seconds, blue = 60)
+      val sources = listOf(short, next).map { MediaSource.ofPath(it.absolutePath) }
       val nextClip = Clip(sources[1], trim = TimeRange.of(Duration.ZERO, 1.seconds))
-      val spec = ExportSpec(frameRate = GRID_RATE)
+      val spec = ExportSpec(frameRate = FrameRate.of(GRID_RATE))
 
       val frame =
         draw.exportedFrame(
@@ -360,7 +352,6 @@ class FfmpegLutMediaTest {
     channel: Int,
   ): Float = (plain.channelAt(width, x, y, channel) / FULL).toFloat()
 
-  // What a tetrahedral read of the r*g*b table gives on the colour a plain frame holds, which is its smallest channel.
   private fun cubeAtTetrahedral(
     plain: ByteArray,
     width: Int,
@@ -387,12 +378,10 @@ class FfmpegLutMediaTest {
     const val READ_SLOT = 6
     const val FRAME_RATE = 30
     const val FULL = 255.0
-    const val SLATE = 0xFF405060.toInt()
+    val SLATE = ArgbColor(0xFF405060)
     const val BAR_CODES = 2
     const val EXPORT_CODES = 8
 
-    // Worst measured on ffmpeg 8.0.1 x86_64 over this class: 1.72 on luma, 1.17 on chroma, 2.59 on a channel read as
-    // RGBA.
     const val LUT_CODES = 2.0
     const val LUT_CHROMA_CODES = 1.5
     const val LUT_CHANNEL_CODES = 3.0

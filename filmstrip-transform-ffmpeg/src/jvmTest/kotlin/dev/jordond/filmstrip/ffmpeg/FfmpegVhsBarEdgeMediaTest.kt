@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
@@ -13,6 +15,7 @@ import dev.jordond.filmstrip.ffmpeg.support.lumaCode
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
@@ -22,14 +25,9 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.DurationUnit
 
-/**
- * Reads a [Vhs] on a clip beside a clear bar of its canvas against [TapePictureSignal.pixelAt].
- */
 class FfmpegVhsBarEdgeMediaTest {
   private val draw = FilterFrames()
 
-  // The canvas holds clear bars either side of the picture, so the slid read beside one weighs by alpha, and alpha
-  // itself mixes the two columns either side. Luma is read since 4:2:0 holds one chroma sample across that edge.
   @Test
   fun `a clip vhs read between the picture and a clear bar weighs by alpha`() =
     runBlocking<Unit> {
@@ -40,11 +38,11 @@ class FfmpegVhsBarEdgeMediaTest {
       val params = TapePictureParams.of(vhs)
       val tick =
         TapePictureSignal.tickAt(
-          outputSlotTime(READ_SLOT.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS),
         )
       val pictureLeft = (RAMP_WIDTH - RAMP_HEIGHT) / 2
       val pictureRight = pictureLeft + RAMP_HEIGHT
-      val fill = listOf(BAR_FILL shr 16 and BYTE, BAR_FILL shr 8 and BYTE, BAR_FILL and BYTE).map { it / FULL }
+      val fill = listOf(BAR_FILL.red, BAR_FILL.green, BAR_FILL.blue).map { it / FULL }
       val laid = { colour: DoubleArray, alpha: Double ->
         lumaCode(DoubleArray(3) { colour[it] * alpha + fill[it] * (1.0 - alpha) })
       }
@@ -73,7 +71,7 @@ class FfmpegVhsBarEdgeMediaTest {
     const val RAMP_WIDTH = 640
     const val RAMP_HEIGHT = 360
     const val LUMA_CODES = 4.0
-    const val BAR_FILL = 0xFF20C040.toInt()
+    val BAR_FILL = ArgbColor(0xFF20C040)
     const val INTENSITY = 0.5f
     const val MIN_SLIDE = 0.1
     const val BOUNDARY_READS = 6

@@ -15,12 +15,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * The pump's side of a preview, against a child that hands over numbered one byte frames.
- *
- * The graph renders the frames the split takes from it and the pump holds the last of them for the rest, so what
- * reaches a caller is the rendered run followed by that last frame again.
- */
 class FfmpegPreviewStreamTest {
   @Test
   fun `holds the last rendered frame once the graph has rendered them all`() =
@@ -30,8 +24,6 @@ class FfmpegPreviewStreamTest {
       drain(stream) shouldBe (1..RENDERED).toList() + List(HELD) { RENDERED }
     }
 
-  // A child that dies short of the frames it was asked for has no last frame to hold, and a held frame would hide that
-  // it died.
   @Test
   fun `ends with a child that renders short of the split`() =
     runTest {
@@ -61,7 +53,6 @@ class FfmpegPreviewStreamTest {
       drain(stream) shouldBe (1..RENDERED).toList()
     }
 
-  // Each exit names a different input, so a stream classifying against anything but its own inputs fails here.
   @Test
   fun `classifies a failed exit the way an export does`() =
     runTest {
@@ -105,7 +96,6 @@ class FfmpegPreviewStreamTest {
       stream.close()
     }
 
-  // Writes frames numbered from one up to [count], then ends.
   private class Numbered(
     private val count: Int,
     private val stderr: String = "",

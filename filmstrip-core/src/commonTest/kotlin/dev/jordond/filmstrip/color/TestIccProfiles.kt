@@ -3,41 +3,17 @@ package dev.jordond.filmstrip.color
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/**
- * Builds the ICC profile bytes the picture light tests read.
- *
- * Holds only bytes and the figures they were built from. Every expected color is worked out in the test that reads
- * the profile.
- */
 internal object TestIccProfiles {
-  /**
-   * The colorants of the sRGB profile most pictures embed, in s15Fixed16 steps, red, green and blue in turn.
-   */
   val SRGB_COLORANTS = intArrayOf(28578, 14581, 912, 25241, 46981, 6362, 9376, 3972, 46799)
 
-  /**
-   * The sRGB curve as a type 3 `para` curve, g, a, b, c and d.
-   */
   val SRGB_PARAMS = doubleArrayOf(2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.04045)
 
-  /**
-   * Display P3's red, green and blue chromaticities, x then y.
-   */
   val P3_PRIMARIES = doubleArrayOf(0.680, 0.320, 0.265, 0.690, 0.150, 0.060)
 
-  /**
-   * BT.709's red, green and blue chromaticities, x then y, the primaries sRGB shares.
-   */
   val BT709_PRIMARIES = doubleArrayOf(0.64, 0.33, 0.30, 0.60, 0.15, 0.06)
 
-  /**
-   * BT.2020's red, green and blue chromaticities, x then y.
-   */
   val BT2020_PRIMARIES = doubleArrayOf(0.708, 0.292, 0.170, 0.797, 0.131, 0.046)
 
-  /**
-   * A mixing matrix whose rows sum to under one, so its output stays inside the XYZ encoding's range.
-   */
   val MAB_MIX = doubleArrayOf(0.20, 0.15, 0.08, 0.10, 0.30, 0.05, 0.02, 0.04, 0.30)
 
   val srgb: ByteArray = matrixTrc(SRGB_COLORANTS, para(3, SRGB_PARAMS))
@@ -53,27 +29,13 @@ internal object TestIccProfiles {
 
   val displayP3: ByteArray = matrixTrc(d50Colorants(P3_PRIMARIES), para(3, SRGB_PARAMS))
 
-  /**
-   * sRGB with colorants adapted to D50 here from BT.709's chromaticities, rather than the figures most embedded sRGB
-   * profiles carry, which sit several s15Fixed16 steps away.
-   */
   val bradfordSrgb: ByteArray = matrixTrc(d50Colorants(BT709_PRIMARIES), para(3, SRGB_PARAMS))
 
-  /**
-   * sRGB with its curve as a sixteen entry `curv` table, each entry on the sRGB curve, so it matches sRGB only at its
-   * own entries.
-   */
   val sparseSrgbTable: ByteArray =
     matrixTrc(SRGB_COLORANTS, curv(IntArray(16) { sixteenBit(srgbToLinear(it / 15f).toDouble()) }))
 
   val grey22: ByteArray = profile("GRAY", "XYZ ", listOf("kTRC" to gammaCurv(2.2)))
 
-  /**
-   * An `mAB` profile with a gamma 1.8 A curve, a three point lookup table sampling [MAB_MIX], a gamma 1.2 M curve, a
-   * matrix that scales each channel and adds an offset, and identity B curves.
-   *
-   * Every stage between grid points is linear in the table's own input, so a trilinear and a tetrahedral reader agree.
-   */
   val mab: ByteArray =
     profile(
       "RGB ",
@@ -108,10 +70,6 @@ internal object TestIccProfiles {
       ),
     )
 
-  /**
-   * An `mAB` tag with three inputs and outputs. [sample] gives the table's value at each grid point, red, green and
-   * blue in the range zero to one, and the result is stored in sixteen bits.
-   */
   fun mAB(
     aCurves: List<ByteArray>?,
     grid: IntArray?,
@@ -157,10 +115,6 @@ internal object TestIccProfiles {
     return body.bytes()
   }
 
-  /**
-   * A `lut8` or `lut16` tag with identity input and output tables and a two point table. [corner] gives the raw
-   * stored value at each corner, red, green and blue each zero or one.
-   */
   fun legacyLut(
     wide: Boolean,
     corner: (Int, Int, Int) -> IntArray,
@@ -221,14 +175,8 @@ internal object TestIccProfiles {
         params.forEach { s15Fixed16(it) }
       }.bytes()
 
-  /**
-   * Rounds [value] to the s15Fixed16 step a profile stores it at.
-   */
   fun quantized(value: Double): Double = (value * 65536).roundToInt() / 65536.0
 
-  /**
-   * Builds a profile of [colorSpace] whose connection space is [pcs], with a D50 white point tag added to [tags].
-   */
   fun profile(
     colorSpace: String,
     pcs: String,
@@ -266,9 +214,6 @@ internal object TestIccProfiles {
     return out.bytes()
   }
 
-  /**
-   * Converts [primaries] with a D65 white to the D50 colorants a profile stores, adapting with Bradford.
-   */
   fun d50Colorants(primaries: DoubleArray): IntArray {
     val toXyz = TestColorMath.rgbToXyz(primaries)
     val adapt = TestColorMath.bradford(TestColorMath.D65, TestColorMath.D50)
@@ -295,9 +240,6 @@ internal object TestIccProfiles {
       }.bytes()
 }
 
-/**
- * Color matrices worked out from chromaticities, kept apart from the ones the code under test derives.
- */
 internal object TestColorMath {
   val D65 = doubleArrayOf(0.3127 / 0.3290, 1.0, (1 - 0.3127 - 0.3290) / 0.3290)
   val D50 = doubleArrayOf(63190 / 65536.0, 1.0, 54061 / 65536.0)
@@ -326,9 +268,6 @@ internal object TestColorMath {
     return multiply(invert(cone), multiply(diagonal, cone))
   }
 
-  /**
-   * Converts CIELAB to XYZ against the D50 white, by the CIE formula.
-   */
   fun labToXyz(
     lightness: Double,
     a: Double,

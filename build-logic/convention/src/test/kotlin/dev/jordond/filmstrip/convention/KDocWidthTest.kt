@@ -8,10 +8,6 @@ import org.gradle.testkit.runner.GradleRunner
 import java.nio.file.Files
 import kotlin.test.Test
 
-/**
- * Checks which lines [kdocWidthViolations] flags, then runs `checkKDocWidth` on a stub module to read the file:line it
- * fails with.
- */
 class KDocWidthTest {
   private fun kdocLine(width: Int): String = " * " + "x".repeat(width - 3)
 

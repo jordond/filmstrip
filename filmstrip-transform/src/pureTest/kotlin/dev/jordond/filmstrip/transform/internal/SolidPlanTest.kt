@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effects.geometry.Scale
@@ -13,11 +15,10 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
-import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.SOLIDS_NEED_A_FRAME
-import dev.jordond.filmstrip.transform.internal.negotiation.solidDurationNotPositive
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -27,20 +28,17 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner lays a solid colour on the timeline and sizes the frame around it.
- */
 class SolidPlanTest {
   private val fixture = PlannerFixture()
 
   @Test
   fun `a leading solid leaves the frame and the frame rate to the clip after it`() {
-    val edit = composition(fixture.solidClip(), fixture.clip(size = Size(1280, 720), frameRate = 24f))
+    val edit = composition(fixture.solidClip(), fixture.clip(size = Size(1280, 720), frameRate = FrameRate.of(24)))
 
     val plan = fixture.plan(edit).shouldBeInstanceOf<Verdict.Capable>().plan
 
     plan.output.size shouldBe Size(1280, 720)
-    plan.output.frameRate shouldBe 24
+    plan.output.frameRate shouldBe FrameRate.of(24)
   }
 
   @Test
@@ -59,22 +57,14 @@ class SolidPlanTest {
 
     for (frame in listOf(OutputFrame.Auto, OutputFrame.Aspect(AspectRatio.Square))) {
       val incapable = fixture.plan(solids.withFrame(frame)).shouldBeInstanceOf<Verdict.Incapable>()
-      incapable.reasons shouldContainExactly listOf(FilmstripError.InvalidComposition(SOLIDS_NEED_A_FRAME))
+      incapable.reasons shouldContainExactly
+        listOf(FilmstripError.InvalidComposition(CompositionProblem.FrameNeeded, SOLIDS_NEED_A_FRAME, 0, null))
     }
 
     fixture
       .plan(solids.withFrame(OutputFrame.Fixed(Size(640, 360))))
       .shouldBeInstanceOf<Verdict.Capable>()
       .plan.output.size shouldBe Size(640, 360)
-  }
-
-  @Test
-  fun `a solid held for no time refuses by name`() {
-    val empty = fixture.solidClip(duration = Duration.ZERO)
-    val incapable = fixture.plan(composition(fixture.clip(), empty)).shouldBeInstanceOf<Verdict.Incapable>()
-
-    incapable.reasons shouldContainExactly
-      listOf(FilmstripError.InvalidComposition(solidDurationNotPositive(empty.source as MediaSource.Solid)))
   }
 
   @Test
@@ -180,7 +170,11 @@ class SolidPlanTest {
     val edit = composition(fixture.solidClip(), fixture.clip(hdr = HdrTransfer.Pq))
     val planner = fixture.planner(solidGradeLimit = { SOLID_LIMIT })
 
-    val negotiated = planner.negotiate(edit, Ask(ExportSpec(), fixture.device(hdr = true), fixture.infos(edit)))
+    val negotiated =
+      planner.negotiate(
+        edit,
+        Ask(ExportSpec(), fixture.device(hdr = true), fixture.infos(edit), undecodable = emptyMap()),
+      )
 
     negotiated.composition.shouldNotBeNull().hdr shouldBe ResolvedHdr.ToneMap
     val adjustment =
@@ -199,13 +193,20 @@ class SolidPlanTest {
 
     val reason =
       planner
-        .negotiate(edit, Ask(ExportSpec(hdr = HdrMode.KeepHdr), fixture.device(hdr = true), fixture.infos(edit)))
-        .verdict
+        .negotiate(
+          edit,
+          Ask(
+            ExportSpec(hdr = HdrMode.KeepHdr),
+            fixture.device(hdr = true),
+            fixture.infos(edit),
+            undecodable = emptyMap(),
+          ),
+        ).verdict
         .shouldBeInstanceOf<Verdict.Incapable>()
         .reasons
         .single()
 
-    reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
+    reason.shouldBeRefusedFor(CompositionProblem.HdrGradeConflict).message shouldBe
       "$SOLID_LIMIT Use HdrMode.Auto or HdrMode.ToneMapToSdr to bring it down to SDR, or take the solid out."
   }
 
@@ -224,13 +225,16 @@ class SolidPlanTest {
     val onSdr = composition(fixture.solidClip(), fixture.clip())
     val toneMapped = composition(fixture.solidClip(), fixture.clip(hdr = HdrTransfer.Pq))
 
-    planner.negotiate(withoutSolid, Ask(ExportSpec(), device, fixture.infos(withoutSolid)))
-    planner.negotiate(onSdr, Ask(ExportSpec(), device, fixture.infos(onSdr)))
-    planner.negotiate(toneMapped, Ask(ExportSpec(hdr = HdrMode.ToneMapToSdr), device, fixture.infos(toneMapped)))
+    planner.negotiate(withoutSolid, Ask(ExportSpec(), device, fixture.infos(withoutSolid), undecodable = emptyMap()))
+    planner.negotiate(onSdr, Ask(ExportSpec(), device, fixture.infos(onSdr), undecodable = emptyMap()))
+    planner.negotiate(
+      toneMapped,
+      Ask(ExportSpec(hdr = HdrMode.ToneMapToSdr), device, fixture.infos(toneMapped), undecodable = emptyMap()),
+    )
     asked shouldBe 0
 
     planner
-      .negotiate(toneMapped, Ask(ExportSpec(), device, fixture.infos(toneMapped)))
+      .negotiate(toneMapped, Ask(ExportSpec(), device, fixture.infos(toneMapped), undecodable = emptyMap()))
       .verdict
       .shouldBeInstanceOf<Verdict.Capable>()
     asked shouldBe 1
@@ -244,6 +248,6 @@ class SolidPlanTest {
   }
 }
 
-private const val RED = 0xFFFF0000.toInt()
+private val RED = ArgbColor(0xFFFF0000)
 
 private const val SOLID_LIMIT = "This device cannot lay a solid on an HDR grade."

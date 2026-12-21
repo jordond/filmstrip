@@ -12,10 +12,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Runs the suite's toolchain gate against scripts that print an ffmpeg version banner and nothing else, and against a
- * path with no binary at all.
- */
 class ToolchainGateTest {
   private val directory = Files.createTempDirectory("filmstrip-gate").toFile()
 
@@ -82,9 +78,6 @@ class ToolchainGateTest {
       suiteToolchainProblem().shouldBeNull()
     }
 
-  /**
-   * An ffmpeg that lists [encoders] and encodes with them, lists [bitstreamFilters], and fails any ten-bit encode.
-   */
   private fun stub(
     version: String,
     encoders: List<String> = emptyList(),

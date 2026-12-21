@@ -80,7 +80,6 @@ public object PlaneLanes {
    */
   public val TARGETS: List<Target> = listOf(OPAQUE, WITH_ALPHA)
 
-  // Every plane name, the color planes of each family in slot order and alpha last, which is the order a node writes.
   private val slotOrder = (RGB_SLOTS + YCBCR_SLOTS).distinct().sortedBy { it == ALPHA }
 
   /**

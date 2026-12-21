@@ -14,9 +14,6 @@ import kotlin.math.ceil
 import kotlin.math.sqrt
 import kotlin.test.Test
 
-/**
- * The numbers every film lowering reads, at the middle of their ranges.
- */
 class FilmSignalTest {
   @Test
   fun `grainTickAt counts 24 a second and floors between them`() {
@@ -96,7 +93,6 @@ class FilmSignalTest {
     val mean = values.average()
     val spread = sqrt(values.sumOf { (it - mean) * (it - mean) } / values.size)
 
-    // A triangle on -1 to 1 has a variance of a sixth, where a single uniform draw on it would have a third.
     spread shouldBe (sqrt(1.0 / 6.0) plusOrMinus 0.01)
     (values.count { abs(it) < 0.5 } / values.size.toDouble()) shouldBe (0.75 plusOrMinus 0.02)
   }
@@ -143,7 +139,6 @@ class FilmSignalTest {
       val variance = 2.0 * plan.weights.indices.sumOf { it * it * plan.weights[it] }
       val effective = sqrt(variance) / plan.width
 
-      // Cutting a Gaussian off at 3 sigma takes about 1.4 percent off its second moment's root.
       effective shouldBe (HALATION_SIGMA plusOrMinus HALATION_SIGMA * 0.02)
     }
   }

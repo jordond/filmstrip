@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -21,6 +22,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -41,13 +43,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A [Bloom] drawn through the real browser compositor, read against [BloomSignal.bloomed] over [BloomSignal.glow].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Bloom], so what the fixture's encoder and the decoder did to it is
- * in the expected value as well.
- */
 class BrowserBloomMediaTest {
   @Test
   fun aCompositionBloomLandsOnTheSignalAtMidControls() =
@@ -154,7 +149,7 @@ class BrowserBloomMediaTest {
       val preview = previewOf(edit(Clip(edgeClip()), listOf(Bloom())), SPEC)
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         again.pixels.contentEquals(first.pixels) shouldBe true
@@ -189,7 +184,10 @@ class BrowserBloomMediaTest {
   fun aClipBloomLeavesACanvasBarClearOverTheFill() =
     runTest {
       val bloom = Bloom(1f, MID, 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+      val square =
+        MediaSource.ofOwnedBytes(
+          makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT },
+        )
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, bloom)), fill = Fill.Solid(SLATE_ARGB)))
@@ -261,20 +259,17 @@ class BrowserBloomMediaTest {
     audio = AudioSpec.Remove,
   )
 
-  // Bright on the left and grey on the right, with a warm tint so the glow carries a colour.
   private suspend fun edgeClip(
     width: Int = WIDTH,
     height: Int = HEIGHT,
   ): MediaSource.Bytes =
-    MediaSource.Bytes(
-      makePixelClip(width, height, FRAMES, FRAME_RATE) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
+    MediaSource.ofOwnedBytes(
+      makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
     )
 
   private suspend fun brightClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
 
-  // The largest gap between the frame and the signal over every pixel a step apart, in eight bit codes, with the glow
-  // worked out from the picture with no Bloom on it.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -326,9 +321,9 @@ private const val SMALL_HEIGHT = 120
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
-private const val BLACK_ARGB = 0xFF000000.toInt()
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
+private val BLACK_ARGB = ArgbColor(0xFF000000)
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val BAR_BLACK_CODES = 32
 private const val SWATCH_CODE = 0x20
 private const val SWATCH_ARGB = 0xFF202020.toInt()
@@ -337,12 +332,8 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A read that stands clear of rounding one sigma past a bright edge.
 private const val GLOW_CODES = 2.0
 
-// A read and the picture it is held against each round to one eight bit code, and the blur targets each hold eight
-// bits under the gain.
 private const val SIGNAL_CODES = 1.5
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

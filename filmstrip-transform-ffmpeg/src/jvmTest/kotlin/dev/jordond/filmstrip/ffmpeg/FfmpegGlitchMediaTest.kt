@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.glitch.Glitch
@@ -21,6 +23,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -39,15 +42,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * Reads the frames ffmpeg draws for a [Glitch] straight off the preview pump against [GlitchSignal], with no encoder
- * in the way.
- *
- * The picture a read is held against is the same clip drawn with no [Glitch], read between pixels by the signal.
- * The picture is grey teeth steep enough that a split or a slide lands well past the tolerance. Rows within two pixels
- * of a change of shift and reads near a tooth's wrap are left out, since 4:2:0 averages chroma across them, and that
- * is ffmpeg's limit. The seed is the first whose burst is rising at the read, found through the signal.
- */
 class FfmpegGlitchMediaTest {
   private val draw = FilterFrames()
 
@@ -79,7 +73,6 @@ class FfmpegGlitchMediaTest {
   @Test
   fun `a smaller preview draws the same burst at its own rows`() =
     runBlocking<Unit> {
-      // Half the teeth, so the preview draws them as many pixels apart as the export does.
       val clip = draw.clipOf(WIDTH, HEIGHT, sawtooth(TEETH / 2))
 
       assertLands(
@@ -102,8 +95,6 @@ class FfmpegGlitchMediaTest {
       assertLands(clip, listOf(BURSTING), BURSTING, UHD_WIDTH, UHD_HEIGHT, teeth)
     }
 
-  // Coded at half the width with teeth 16 coded pixels apart, so the picture reaches the look at whatever size the
-  // backend draws and each tooth spans as many coded pixels as the square-pixel tests.
   @Test
   fun `a clip glitch on non-square pixels lands on the signal at the display size`() =
     runBlocking<Unit> {
@@ -212,9 +203,6 @@ class FfmpegGlitchMediaTest {
       withClue("another time") { elsewhere.contentEquals(fromStart) shouldBe false }
     }
 
-  // The canvas holds clear bars either side of the picture, so a read that lands between the two weighs by alpha. A
-  // read of straight colour would take the bar's black in on top of its clear. Luma is read since 4:2:0 holds one
-  // chroma sample across that edge.
   @Test
   fun `a clip glitch read between the picture and a clear bar weighs by alpha`() =
     runBlocking<Unit> {
@@ -239,7 +227,6 @@ class FfmpegGlitchMediaTest {
         columns.forEach { x ->
           val shown = shownAt(x, y, DoubleArray(RGB + 1))
           val wanted = laid(shown, shown[RGB])
-          // The colour read with the bar's black mixed in straight, which only weighing by alpha keeps out.
           val straight = laid(shownAt(x, y, doubleArrayOf(0.0, 0.0, 0.0, 1.0)), shown[RGB])
           worst = max(worst, abs(frame.luma(x, y).toDouble() - wanted))
           tells = max(tells, abs(wanted - straight))
@@ -252,7 +239,6 @@ class FfmpegGlitchMediaTest {
       withClue("worst $worst") { worst shouldBeLessThan MIXED_CODES }
     }
 
-  // Only reads well inside one tooth are held to the signal, since 4:2:0 averages colour across a tooth's wrap.
   private suspend fun assertLands(
     clip: Clip,
     effects: List<EffectSpec>,
@@ -308,7 +294,6 @@ class FfmpegGlitchMediaTest {
     withClue("worst $worst") { worst shouldBeLessThan ROUND_TRIP_CODES }
   }
 
-  // The rows whose shift holds for EDGE_PIXELS either side, so the rows 4:2:0 shares their chroma with slid as far.
   private fun steadyRows(
     height: Int,
     shiftAt: (Int) -> Double,
@@ -317,7 +302,6 @@ class FfmpegGlitchMediaTest {
       (y - EDGE_PIXELS..y + EDGE_PIXELS).all { shiftAt(it) == shiftAt(y) }
     }
 
-  // A still coded at half the width with twice-wide pixels, so it shows at the export size.
   private fun anamorphicStill(teeth: Int): MediaSource {
     val still = File.createTempFile("glitch-anamorphic", ".mkv").apply { deleteOnExit() }
     val encode =
@@ -338,7 +322,7 @@ class FfmpegGlitchMediaTest {
         still.path,
       ).inheritIO().start()
     encode.waitFor() shouldBe 0
-    return MediaSource.of(still.path)
+    return MediaSource.ofPath(still.path)
   }
 
   private suspend fun frameOf(composition: Composition): ByteArray = draw.frames(composition, READ_TIME, 1).single()
@@ -384,29 +368,26 @@ class FfmpegGlitchMediaTest {
     const val ROW_EVERY = 5
     const val COLUMNS = 160
 
-    // Teeth across the export width, each 16 pixels wide, and how far a read keeps clear of a tooth's wrap.
     const val TEETH = 40
     const val TOOTH_MARGIN = 3
     const val TOOTH_LOW = 0.1
     const val TOOTH_HIGH = 0.9
     const val SEED_SEARCH = 100_000
     val GREY = doubleArrayOf(0.4, 0.4, 0.4)
-    const val SLATE_ARGB = 0xFF204060.toInt()
+    val SLATE_ARGB = ArgbColor(0xFF204060)
     val SLATE_CODES = listOf(0x20.toDouble(), 0x40.toDouble(), 0x60.toDouble())
     val BRIGHT = doubleArrayOf(0.745, 0.725, 0.706)
     const val BOUNDARY_READS = 6
 
-    // A luma read between the picture and a clear bar, against the signal, through gbrap and 4:2:0 and back.
     const val MIXED_CODES = 4.0
     const val SWATCH_ARGB = 0xFFD0D0D0.toInt()
     const val SWATCH_PX = 64
     const val SWATCH_SCALE = 0.3f
 
-    val READ_TIME = outputSlotTime(READ_SLOT.toLong(), FILTER_RATE)
+    val READ_TIME = outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE))
     val TICK = GlitchSignal.tickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
     val MID = GlitchParams.at(0.5)
 
-    // The first seed whose burst at the read is still rising, and the first with no burst there.
     val BURSTING =
       Glitch(
         0.5f,
@@ -419,17 +400,12 @@ class FfmpegGlitchMediaTest {
       )
     val QUIET = Glitch(0.5f, seed = (1..SEED_SEARCH).first { GlitchSignal.burstAt(it, TICK, MID) == null })
 
-    // The mean of rounded channels on a flat area.
     const val FLAT_CODES = 2.0
 
-    // Going through gbrap and back rounds twice, and the preview's RGBA rounds once more, which is ffmpeg's limit.
     const val ROUND_TRIP_CODES = 3.0
 
-    // The sawtooth's teeth as a geq luma expression on full codes, read at each pixel's centre.
     fun teethLuma(teeth: Int): String = "255*($TOOTH_LOW+mod((X+0.5)*$teeth/W\\,1)*${TOOTH_HIGH - TOOTH_LOW})"
 
-    // Grey teeth across the width, all three channels on one slope, so a read a split or a slide away lands codes off
-    // while the colour stays flat enough inside a tooth for 4:2:0 to hold it.
     fun sawtooth(teeth: Int): (Double) -> DoubleArray =
       { x ->
         val across = x.coerceIn(0.0, 1.0) * teeth

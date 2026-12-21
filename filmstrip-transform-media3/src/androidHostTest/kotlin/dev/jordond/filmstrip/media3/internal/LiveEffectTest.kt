@@ -12,12 +12,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Which position in a lowered chain each effect gets, and what may be swapped into it.
- *
- * Nothing here draws. A slot is judged on what it accepts and on what the next draw would read,
- * which is the seam a preview's parameter change travels through.
- */
 class LiveEffectTest {
   @Test
   fun `a color matrix on a kept grade gets a slot that swaps without a rebuild`() {
@@ -50,8 +44,6 @@ class LiveEffectTest {
     slot.current shouldBeSameInstanceAs next
   }
 
-  // A live position must survive the chain being built, and media3 drops a no-op effect while it
-  // builds one.
   @Test
   fun `the slot is never a no-op whatever the matrix says`() {
     val slot = liveSlotFor(hdrMatrix(ColorMatrix.Identity, HdrTransfer.Pq)).shouldBeInstanceOf<LiveHdrColorMatrix>()

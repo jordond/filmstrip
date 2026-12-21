@@ -10,6 +10,8 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -23,7 +25,6 @@ import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.test.videoSampleTimesOf
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.transform.internal.seekTolerance
 import io.kotest.assertions.withClue
@@ -42,13 +43,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * A clip trimmed before its source ends is drawn to its last slot by everything that reads it.
- *
- * The fixture stores its frames out of the order they are shown in, so the first sample at or past a trim's end sits
- * in the file ahead of frames shown before that end. The moving source is this backend's own export, which stores its
- * frames in the order they are shown.
- */
 class AndroidClipEndReadMediaTest {
   @Test
   fun aReadbackShowsEverySlotOfAClipWhoseFramesAreStoredOutOfOrder() =
@@ -81,12 +75,17 @@ class AndroidClipEndReadMediaTest {
   @Test
   fun aPreciseThumbnailShowsTheLastSlotsOfAClipWhoseFramesAreStoredOutOfOrder() =
     contractTest(BODY_BUDGET) { scope ->
-      val source = Media3ThumbnailSource(scope, contractContext(), Media3ThumbnailPlanner(CONTRACT_COMPONENTS))
+      val source =
+        Media3ThumbnailSource(
+          scope,
+          contractContext(),
+          Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+        )
       val misses = mutableListOf<String>()
       for (end in ENDS) {
         val edit = reorderedEdit(end)
         for (slot in slotsOf(edit).takeLast(LAST_SLOTS)) {
-          val at = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+          val at = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
           val thumbnail =
             source.awaitThumbnail(ThumbnailRequest(edit, at, FIXTURE_FRAME.height, REVISION, precise = true))
           try {
@@ -102,13 +101,18 @@ class AndroidClipEndReadMediaTest {
   @Test
   fun aRelaxedThumbnailOfTheLastSlotShowsAFrameOfAClipWhoseFramesAreStoredOutOfOrder() =
     contractTest(BODY_BUDGET) { scope ->
-      val source = Media3ThumbnailSource(scope, contractContext(), Media3ThumbnailPlanner(CONTRACT_COMPONENTS))
+      val source =
+        Media3ThumbnailSource(
+          scope,
+          contractContext(),
+          Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+        )
       val edit = reorderedEdit(ENDS.last())
       val last = slotsOf(edit).last()
-      val at = outputSlotTime(last, FIXTURE_FRAME_RATE)
+      val at = outputSlotTime(last, FrameRate.of(FIXTURE_FRAME_RATE))
       val thumbnail = source.awaitThumbnail(ThumbnailRequest(edit, at, FIXTURE_FRAME.height, REVISION, precise = false))
       try {
-        val landed = outputSlotOf(thumbnail.presentationTime, FIXTURE_FRAME_RATE)
+        val landed = outputSlotOf(thumbnail.presentationTime, FrameRate.of(FIXTURE_FRAME_RATE))
         withClue("asked for slot $last at $at, it landed on slot $landed at ${thumbnail.presentationTime}") {
           landed shouldBeLessThanOrEqual last
           (at - thumbnail.presentationTime).absoluteValue shouldBeLessThanOrEqualTo
@@ -127,15 +131,11 @@ class AndroidClipEndReadMediaTest {
         val edit = reorderedEdit(end)
         val written = videoSampleTimesOf(androidExportedFile(edit))
         withClue("the file of the clip ending at $end holds frames at $written") {
-          written.map { outputSlotOf(it, FIXTURE_FRAME_RATE) } shouldBe slotsOf(edit)
+          written.map { outputSlotOf(it, FrameRate.of(FIXTURE_FRAME_RATE)) } shouldBe slotsOf(edit)
         }
       }
     }
 
-  /**
-   * What is wrong with the preview's readback of [edit] at each of [slots], nothing when every one reads its own slot
-   * and the frame the file holds there.
-   */
   private suspend fun readbackMisses(
     engine: PlayerEngine,
     edit: Composition,
@@ -147,7 +147,7 @@ class AndroidClipEndReadMediaTest {
       engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
       awaitContract("the edit to be presentable") { recorder.lastState.hasComposition }
       for (slot in slots) {
-        val shown = engine.readback.awaitFrame(outputSlotTime(slot, FIXTURE_FRAME_RATE))
+        val shown = engine.readback.awaitFrame(outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE)))
         misses += missesAt(edit, slot, shown.presentationTime, shown.asTestFrame())
       }
     }
@@ -161,10 +161,10 @@ class AndroidClipEndReadMediaTest {
     drawn: TestFrame,
   ): List<String> {
     val length = checkNotNull(edit.duration)
-    val exported = AndroidClipParity.exportFrame(edit, outputSlotTime(slot, FIXTURE_FRAME_RATE))
+    val exported = AndroidClipParity.exportFrame(edit, outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE)))
     val scored = compareFrames(AndroidClipParity.comparedPart(exported), AndroidClipParity.comparedPart(drawn))
     return buildList {
-      val landedSlot = outputSlotOf(landed, FIXTURE_FRAME_RATE)
+      val landedSlot = outputSlotOf(landed, FrameRate.of(FIXTURE_FRAME_RATE))
       if (landedSlot != slot) add("slot $slot of $length landed on slot $landedSlot at $landed")
       if (scored.psnrDb < MIN_PSNR_DB || scored.ssim < encodedMinSsimAt(slot, MIN_SSIM)) {
         add("slot $slot of $length is not the frame the file shows there: $scored")
@@ -182,12 +182,8 @@ class AndroidClipEndReadMediaTest {
     )
 
   private fun slotsOf(edit: Composition): List<Long> =
-    (0 until outputSlotOf(checkNotNull(edit.duration), FIXTURE_FRAME_RATE)).toList()
+    (0 until outputSlotOf(checkNotNull(edit.duration), FrameRate.of(FIXTURE_FRAME_RATE))).toList()
 
-  /**
-   * The time of every video sample of [source] in the order its file stores them, which is the order a decoder is
-   * handed them in.
-   */
   private fun storedSampleTimesOf(source: MediaSource): List<Duration> {
     val file = File(source.shouldBeInstanceOf<MediaSource.Path>().path)
     val extractor = MediaExtractorCompat().apply { setDataSource(Uri.fromFile(file), 0L) }
@@ -212,34 +208,31 @@ class AndroidClipEndReadMediaTest {
     }
   }
 
-  private fun ThumbnailResult.Success.drawn(): TestFrame =
+  private fun FrameResult.Success.drawn(): TestFrame =
     TestFrame(image.toRgba8888(), Size(image.widthPx, image.heightPx))
 
   private fun List<Duration>.isAscending(): Boolean = zipWithNext().all { (earlier, later) -> earlier < later }
 
-  private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+  private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
     suspendCancellableCoroutine { continuation ->
       val handle =
         requestThumbnail(request) { result ->
           if (!continuation.isActive) return@requestThumbnail
           when (result) {
-            is ThumbnailResult.Success -> continuation.resume(result)
-            is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+            is FrameResult.Success -> continuation.resume(result)
+            is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
           }
         }
       continuation.invokeOnCancellation { handle.cancel() }
     }
 
   private companion object {
-    // Each end falls where the fixture stores a later frame ahead of the last ones shown before it.
     val ENDS: List<Duration> = listOf(500.milliseconds, 1_500.milliseconds)
 
-    // One more than the most slots the fixture stores behind the first sample past either end.
     const val LAST_SLOTS = 4
 
     const val REVISION = 1L
 
-    // The floors a pan over a clip holds against its export, as AndroidPausedSurfaceMediaTest holds a surface to it.
     const val MIN_PSNR_DB = 32.0
     const val MIN_SSIM = 0.975
 

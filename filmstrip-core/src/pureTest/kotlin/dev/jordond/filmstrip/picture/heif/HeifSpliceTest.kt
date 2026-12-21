@@ -16,10 +16,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Splices bytes into a hand-built HEIF of an `ftyp`, a `meta` holding an `iloc` and a `free` box, and an `mdat` whose
- * payload is the one item's data, and checks every box size and item location the splices move.
- */
 class HeifSpliceTest {
   @Test
   fun `a splice ahead of the item data grows its boxes and moves the item's offset`() {
@@ -147,9 +143,6 @@ class HeifSpliceTest {
     view.leadingBoxes(limit = 2).map { it.type } shouldBe file.top.take(2).map { it.type }
   }
 
-  /**
-   * The file every test splices into, with where its parts sit read back out of it.
-   */
   private class TestFile(
     mdatSize: BoxSize = BoxSize.Exact,
   ) {
@@ -180,7 +173,6 @@ class HeifSpliceTest {
 
     fun fields(splices: List<Splice>): List<Field> = sizes(splices) + locations.fields(splices, null).shouldNotBeNull()
 
-    // A version 0 iloc with 4-byte offsets and lengths and no base offset, listing one item of one extent.
     private fun iloc(offset: Long): ByteArray =
       fullBox(
         "iloc",

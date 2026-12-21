@@ -12,9 +12,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
-/**
- * Downloads one built-in clip at a time and hands it to whoever asked.
- */
 @Stable
 internal class PresetLoader(
   private val scope: CoroutineScope,
@@ -26,10 +23,6 @@ internal class PresetLoader(
 
   private var job: Job? = null
 
-  /**
-   * Downloads [preset] unless another download is running, then calls [onLoaded] with it or [onFailed] with why
-   * it could not be had.
-   */
   fun load(
     preset: SamplePreset,
     onFailed: (String) -> Unit,
@@ -53,15 +46,11 @@ internal class PresetLoader(
           onFailed(reason)
           recorder.record("preset.failed", "clip" to preset.fileName, "reason" to reason)
         } finally {
-          // A cancelled download has already handed loading over to whoever cancelled it.
           if (isActive) loading = null
         }
       }
   }
 
-  /**
-   * Drops the download in flight, if there is one.
-   */
   fun cancel() {
     job?.cancel()
     loading = null

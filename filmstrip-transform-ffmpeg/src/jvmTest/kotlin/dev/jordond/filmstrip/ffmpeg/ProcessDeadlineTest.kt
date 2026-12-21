@@ -5,19 +5,22 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.TIMED_OUT
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/**
- * Runs children past a short deadline, so the stop a deadline sets off is shown to be the same `q`, then terminate
- * sequence a cancelled export goes through.
- */
 class ProcessDeadlineTest {
   private val directory = Files.createTempDirectory("filmstrip-process-deadline").toFile()
   private val pidFile = File(directory, "child.pid")
@@ -28,7 +31,6 @@ class ProcessDeadlineTest {
     directory.deleteRecursively()
   }
 
-  // sleep never reads its stdin, so it is only gone once the grace for `q` has passed and it was terminated.
   @Test
   fun `a child that ignores q is terminated once its grace has passed`() =
     runTest(timeout = TEST_TIMEOUT) {
@@ -53,8 +55,6 @@ class ProcessDeadlineTest {
       childIsGone()
     }
 
-  // The shell runs its sleep as a child of its own and keeps it, so the sleep holds the pipes after the shell is gone.
-  // Linux leaves a read on them blocked until the sleep ends.
   @Test
   fun `a child whose own child holds its pipes is stopped with it`() =
     runTest(timeout = TEST_TIMEOUT) {
@@ -80,7 +80,22 @@ class ProcessDeadlineTest {
       output.stdout.trim() shouldBe "listed"
     }
 
-  // The script writes its process id and then runs [body] as that same process.
+  @Test
+  fun `a cancelled child is stopped rather than waited for`() =
+    runBlocking<Unit> {
+      val job =
+        launch(Dispatchers.IO) {
+          runner.run(listOf(script("exec sleep 30").path), Duration.INFINITE, onStdout = {}, onStderr = {})
+        }
+      withTimeout(HELD_PIPES_BOUND) { while (!pidFile.isFile || pidFile.length() == 0L) delay(10) }
+      val started = TimeSource.Monotonic.markNow()
+
+      job.cancelAndJoin()
+
+      started.elapsedNow() shouldBeLessThan HELD_PIPES_BOUND
+      childIsGone()
+    }
+
   private fun script(body: String): File =
     File(directory, "child").apply {
       writeText("#!/bin/sh\necho $$ > '${pidFile.path}'\n$body\n")
@@ -99,7 +114,6 @@ class ProcessDeadlineTest {
     val GRACE = 500.milliseconds
     val TEST_TIMEOUT = 20.seconds
 
-    // The deadline, the stop's grace twice over and room for a loaded machine, and far short of the sleep.
     val HELD_PIPES_BOUND = 5.seconds
   }
 }

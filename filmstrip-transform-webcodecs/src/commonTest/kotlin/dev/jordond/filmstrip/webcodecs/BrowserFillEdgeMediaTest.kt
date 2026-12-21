@@ -17,13 +17,7 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Where the browser paints bars for a contained clip, which has to be exactly where the shared test says the clip
- * leaves them.
- */
 class BrowserFillEdgeMediaTest {
-  // Against a 64 by 36 frame, a 384 by 218 clip falls 0.59 of a pixel short and a 384 by 220 one 1.16 pixels, so the
-  // two sit either side of the line. The fixtures stay small since their encoder is pinned to level 3.1.
   @Test
   fun barsLandWhereTheSharedTestPutsThem() =
     runTest {
@@ -34,8 +28,8 @@ class BrowserFillEdgeMediaTest {
               listOf(
                 Track(
                   listOf(
-                    Clip(MediaSource.Bytes(makeClip(OUTPUT.width, OUTPUT.height, frames = FRAMES) { _, _ -> GREY })),
-                    Clip(MediaSource.Bytes(makeClip(second.width, second.height, frames = FRAMES) { _, _ -> GREY })),
+                    Clip(MediaSource.ofBytes(makeClip(OUTPUT.width, OUTPUT.height, frames = FRAMES) { _, _ -> GREY })),
+                    Clip(MediaSource.ofBytes(makeClip(second.width, second.height, frames = FRAMES) { _, _ -> GREY })),
                   ),
                 ),
               ),
@@ -50,7 +44,7 @@ class BrowserFillEdgeMediaTest {
   @Test
   fun aCanvasThatFillsTheFrameHasNoCoverToDraw() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(36, 36, frames = FRAMES) { _, _ -> GREY })
+      val square = MediaSource.ofBytes(makeClip(36, 36, frames = FRAMES) { _, _ -> GREY })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
       val pan = KenBurns(NormalizedRect.Full, NormalizedRect(0f, 0f, 0.5f, 0.5f))
       val composition =
@@ -62,7 +56,7 @@ class BrowserFillEdgeMediaTest {
 
       val clip = renderOf(composition).clips.single()
 
-      clip.canvases.size shouldBe 1
+      clip.levels.size shouldBe 1
       clip.hasBars shouldBe false
     }
 

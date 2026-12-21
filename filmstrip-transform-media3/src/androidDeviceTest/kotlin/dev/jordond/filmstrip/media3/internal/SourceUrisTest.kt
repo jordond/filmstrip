@@ -16,13 +16,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The URI media3 opens each kind of source through, with in-memory sources found in or written to the cache.
- *
- * On a device because every answer is Android's own `Uri`, which the host stubs do not answer.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a method name.
- */
 class SourceUrisTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -35,17 +28,16 @@ class SourceUrisTest {
   fun aPathOpensAsAFileUriAndAUriAsItself() {
     val path = File(context.cacheDir, "clip.mp4").path
 
-    MediaSource.of(path).toAndroidUri().path shouldBe path
-    MediaSource.of(path).toAndroidUri().scheme shouldBe "file"
+    MediaSource.ofPath(path).toAndroidUri().path shouldBe path
+    MediaSource.ofPath(path).toAndroidUri().scheme shouldBe "file"
     MediaSource.ofUri(CONTENT).toAndroidUri().toString() shouldBe CONTENT
-    ImageSource.of(path).toAndroidUri(format = null).path shouldBe path
+    ImageSource.ofPath(path).toAndroidUri(format = null).path shouldBe path
     ImageSource.ofUri(CONTENT).toAndroidUri(format = null).toString() shouldBe CONTENT
   }
 
-  // The probe wrote the bytes under a name taken from them, so lowering finds that file rather than writing another.
   @Test
   fun inMemoryVideoOpensFromTheFileTheCacheKeepsForIt() {
-    val source = MediaSource.Bytes(BYTES)
+    val source = MediaSource.ofOwnedBytes(BYTES)
 
     val uri = source.toAndroidUri()
 
@@ -66,16 +58,16 @@ class SourceUrisTest {
   fun anInMemoryStillNobodyNamedTheFormatOfIsRefused() {
     val failure = assertFailsWith<Media3LoweringFailure> { ImageSource.ofBytes(BYTES).toAndroidUri(null) }
 
-    failure.reason shouldContain "nothing that read it named the format to write it under"
+    failure.error.message shouldContain "nothing that read it named the format to write it under"
   }
 
   @Test
   fun aStillAsAVideoSourceIsRefusedByName() {
-    val still = MediaSource.Image(ImageSource.of("/sdcard/still.jpg"), 2.seconds)
+    val still = MediaSource.Image(ImageSource.ofPath("/sdcard/still.jpg"), 2.seconds)
 
     val failure = assertFailsWith<Media3LoweringFailure> { still.toAndroidUri() }
 
-    failure.reason shouldBe "/sdcard/still.jpg is a still, which is not lowered as a plain URI."
+    failure.error.message shouldBe "/sdcard/still.jpg is a still, which is not lowered as a plain URI."
   }
 
   private companion object {

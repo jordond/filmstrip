@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.effects.assertRasterReads
@@ -44,13 +45,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * The CoreText rasteriser, including which way up it draws.
- *
- * A bitmap context is bottom-left with +Y up and so is Core Image, so nothing should be flipped on
- * the way through. That claim is only worth anything if a glyph whose ink sits at one end of the
- * box is measured, which is what the full stop is for.
- */
 @OptIn(ExperimentalForeignApi::class)
 class OverlayRasterHardwareTest {
   @Test
@@ -60,8 +54,6 @@ class OverlayRasterHardwareTest {
     val size = raster.size
 
     val (top, bottom) = raster.codes.inkByHalf(size, context)
-    // A full stop sits on the baseline, so its ink belongs in the lower half. A flipped context
-    // puts it in the upper one and nothing else about the image changes.
     withClue("ink was $top above and $bottom below, so the raster is upside down") { (bottom > top) shouldBe true }
   }
 
@@ -69,9 +61,8 @@ class OverlayRasterHardwareTest {
   fun `draws glyphs in the authored color`() {
     val context = renderingContext()
 
-    // Two saturated colors, since one alone lets a run that swaps a channel read as correct.
     for (authored in listOf(RED, BLUE)) {
-      val raster = drawnText("H", TextStyle(fontSize = 0.5f, color = authored), FRAME)
+      val raster = drawnText("H", TextStyle(fontSize = 0.5f, color = ArgbColor(authored)), FRAME)
       val drawn =
         raster.enteringFrame(transfer = null, ColorSpace.Bt709).opaqueInk(raster.size, context, inCodes = true)
 
@@ -83,9 +74,6 @@ class OverlayRasterHardwareTest {
     }
   }
 
-  // Rendered back into the frame's own codes, a plate entering an SDR frame reads as authored. The
-  // mid grey is where BT.709's curve and sRGB's part company, so the raster matched from device RGB
-  // lands elsewhere and that gap is what the tolerance is taken from.
   @Test
   fun `a plate enters an sdr frame as its own codes`() {
     val context = renderingContext()
@@ -96,19 +84,17 @@ class OverlayRasterHardwareTest {
     val entered = sdr.opaqueInk(raster.size, context, inCodes = true)
     val managed =
       raster.codes.matchedFrom(CGColorSpaceCreateDeviceRGB()).opaqueInk(raster.size, context, inCodes = true)
-    val gap = distance(managed, GREY)
+    val gap = distance(managed, GREY.argb)
 
     withClue("the managed plate drew ${managed.hex()}, the same as its own codes") { (gap > 0) shouldBe true }
-    withClue("asked for ${GREY.hex()} and drew ${entered.hex()}") { (distance(entered, GREY) * 2 < gap) shouldBe true }
+    withClue("asked for $GREY and drew ${entered.hex()}") { (distance(entered, GREY.argb) * 2 < gap) shouldBe true }
   }
 
-  // Read back in the transfer's own space, a plate on an HDR frame carries the signal a fill of its color does. The
-  // read runs in a float working format, so the bound is the stored sample's alone.
   @Test
   fun `a plate enters an hdr frame at the shared fill signal`() {
     val context = renderingContext(floatFormat = true)
     val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = GREY), FRAME)
-    val code = greyCode(GREY)
+    val code = greyCode(GREY.argb)
 
     HdrTransfer.entries.forEach { transfer ->
       val expected = transfer.signalFromNits(authoredHdrNits(GREY))
@@ -124,20 +110,17 @@ class OverlayRasterHardwareTest {
     }
   }
 
-  // The color is mapped before the alpha multiplies it, so a translucent texel keeps the straight signal of its
-  // color and carries its alpha alongside. The read runs in a float working format, so the bound is the stored
-  // sample's alone.
   @Test
   fun `a translucent texel keeps its color's signal on an hdr frame`() {
     val context = renderingContext(floatFormat = true)
 
     for (plate in TRANSLUCENT_PLATES) {
-      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = plate), FRAME)
+      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = ArgbColor(plate)), FRAME)
       val code = greyCode(plate)
       val authoredAlpha = plate ushr ALPHA_SHIFT
 
       HdrTransfer.entries.forEach { transfer ->
-        val expected = transfer.signalFromNits(authoredHdrNits(plate))
+        val expected = transfer.signalFromNits(authoredHdrNits(ArgbColor(plate)))
         val corner = raster.enteringFrame(transfer, ColorSpace.Bt2020).signalAt(0, 0, raster.size, context, transfer)
         val alpha = corner[ALPHA]
         val bound = straightSignalTolerance(authoredAlpha, code, transfer)
@@ -152,8 +135,6 @@ class OverlayRasterHardwareTest {
     }
   }
 
-  // Premultiplied on the eight-bit grid and divided back out, a plate's straight sample lands far enough off that its
-  // signal leaves the bound the HDR plate is read within, on both transfers and at both plates.
   @Test
   fun `an eight bit store falls outside the hdr signal bound`() {
     for (plate in TRANSLUCENT_PLATES) {
@@ -175,21 +156,18 @@ class OverlayRasterHardwareTest {
     }
   }
 
-  // Premultiplied on the eight-bit grid, color 0x80 at alpha 0x80 reads back straight 128.5 samples short and color
-  // 0xC8 at alpha 0x40 200.8 samples off, both outside what a sixteen-bit store rounds away.
   @Test
   fun `a translucent texel stores its authored straight color`() {
     assertRasterReads()
 
     for (plate in TRANSLUCENT_PLATES) {
-      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = plate), FRAME)
+      val raster = drawnText("H", TextStyle(color = GREY, backgroundColor = ArgbColor(plate)), FRAME)
       val samples = raster.stored.shouldNotBeNull()
       val alpha = plate ushr ALPHA_SHIFT
 
       val corner = (0 until CHANNELS).map { samples[it].toInt() and SAMPLE_MASK }
       val authored =
         listOf(RED_SHIFT, GREEN_SHIFT, BLUE_SHIFT, ALPHA_SHIFT).map { sampleOfCode((plate ushr it) and BYTE) }
-      // The alpha is stored as it is, the way an opaque texel's color is, so it never divides by itself.
       val tolerances =
         authored.indices.map { channel ->
           straightSampleTolerance(if (channel == ALPHA) OPAQUE else alpha)
@@ -219,8 +197,6 @@ class OverlayRasterHardwareTest {
     ImageSource.ofBytes(ByteArray(0)).read().shouldBeInstanceOf<PictureRead.Unreadable>()
   }
 
-  // Matched from the sRGB space the PNG names, a mid grey lands off its own codes in a BT.709
-  // frame. Decoded bare and entering an SDR frame, it lands as authored.
   @Test
   fun `decodes an image as its own codes`() {
     val context = renderingContext()
@@ -233,11 +209,11 @@ class OverlayRasterHardwareTest {
         .matchedFrom(CGColorSpaceCreateWithName(kCGColorSpaceSRGB))
         .opaqueInk(PNG_SIZE, context, inCodes = true)
     val entered = pixels.enteringFrame(transfer = null, ColorSpace.Bt709).opaqueInk(PNG_SIZE, context, inCodes = true)
-    val gap = distance(managed, GREY)
+    val gap = distance(managed, GREY.argb)
 
     withClue("the managed image drew ${managed.hex()}, the same as its own codes") { (gap > 0) shouldBe true }
-    withClue("the PNG holds ${GREY.hex()} and drew ${entered.hex()}") {
-      (distance(entered, GREY) * 2 < gap) shouldBe true
+    withClue("the PNG holds $GREY and drew ${entered.hex()}") {
+      (distance(entered, GREY.argb) * 2 < gap) shouldBe true
     }
   }
 
@@ -256,12 +232,8 @@ class OverlayRasterHardwareTest {
       rasterizeText(text, style, frame).shouldBeInstanceOf<TextRaster.Drawn<OverlayPixels>>()
     }.pixels
 
-  // An alpha stored at sixteen bits reads back within one sample, as a fraction of full.
   private fun alphaTolerance(): Float = straightSampleTolerance(OPAQUE) / sampleOfCode(OPAQUE)
 
-  /**
-   * Total alpha above and below the horizontal midline.
-   */
   private fun CIImage.inkByHalf(
     size: Size,
     context: CIContext,
@@ -274,18 +246,11 @@ class OverlayRasterHardwareTest {
         for (column in 0 until size.width) {
           line += bitmap[row * rowBytes + column * CHANNELS + ALPHA].toLong()
         }
-        // Row zero of the rendered bitmap is the top of the image.
         if (row < size.height / 2) top += line else bottom += line
       }
       top to bottom
     }
 
-  /**
-   * The color of the most opaque pixel, packed as `0xRRGGBB`.
-   *
-   * The bitmap is premultiplied, so a pixel at full alpha already carries the color it was drawn
-   * with and the multiply never has to be undone.
-   */
   private fun CIImage.opaqueInk(
     size: Size,
     context: CIContext,
@@ -309,11 +274,6 @@ class OverlayRasterHardwareTest {
       ink
     }
 
-  /**
-   * Renders the image to an eight-bit RGBA bitmap and hands [read] the buffer with its row stride.
-   *
-   * The bitmap is device RGB, or the codes an SDR BT.709 frame is written with when [inCodes] is set.
-   */
   private fun <T> CIImage.pixels(
     size: Size,
     context: CIContext,
@@ -336,9 +296,6 @@ class OverlayRasterHardwareTest {
       read(bitmap, rowBytes)
     }
 
-  /**
-   * These codes read as colors in [space] and carried into the working space. Releases [space].
-   */
   private fun CIImage.matchedFrom(space: CGColorSpaceRef?): CIImage {
     val matched = imageByColorMatchingColorSpaceToWorkingSpace(space.shouldNotBeNull()) ?: this
     CGColorSpaceRelease(space)
@@ -351,10 +308,6 @@ class OverlayRasterHardwareTest {
     transfer: HdrTransfer,
   ): FloatArray = signalAt(size.width / 2, size.height / 2, size, context, transfer)
 
-  /**
-   * The premultiplied red, green, blue and alpha at ([column], [row]), rendered into [transfer]'s own space so the
-   * color reads as that transfer's signal. Row zero is the top of the image.
-   */
   private fun CIImage.signalAt(
     column: Int,
     row: Int,
@@ -386,7 +339,6 @@ class OverlayRasterHardwareTest {
 
   private fun Int.hex(): String = "0x${toUInt().toString(HEX)}"
 
-  // The one code a grey color holds in every channel, which a grey signal bound is read at.
   private fun greyCode(argb: Int): Int {
     val code = (argb shr RED_SHIFT) and BYTE
     require(code == (argb shr GREEN_SHIFT) and BYTE && code == argb and BYTE) { "${argb.hex()} is not grey" }
@@ -405,7 +357,7 @@ class OverlayRasterHardwareTest {
     const val ALPHA = 3
     const val RED = 0xFFFF0000.toInt()
     const val BLUE = 0xFF0000FF.toInt()
-    const val GREY = 0xFF808080.toInt()
+    val GREY = ArgbColor(0xFF808080)
     const val ALPHA_SHIFT = 24
     const val OPAQUE = 0xFF
     const val FULL = 255f
@@ -415,7 +367,6 @@ class OverlayRasterHardwareTest {
     const val BYTE = 0xFF
     const val HEX = 16
 
-    // A four by two opaque mid grey PNG tagged sRGB.
     val GREY_PNG =
       ImageSource.ofBytes(
         (
@@ -425,11 +376,8 @@ class OverlayRasterHardwareTest {
       )
     val PNG_SIZE = Size(4, 2)
 
-    // Headroom for the trip through Core Image's working space, which need not land back on the
-    // exact code value it started from.
     const val TOLERANCE = 2
 
-    // Color equal to alpha, and color apart from it at a low alpha, where a divide by alpha widens any rounding most.
     val TRANSLUCENT_PLATES = listOf(0x80808080.toInt(), 0x40C8C8C8)
   }
 }

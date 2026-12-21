@@ -4,6 +4,7 @@ import androidx.media3.common.Effect
 import androidx.media3.effect.AlphaScale
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.EBU_PRIMARIES
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.color.sdPrimariesToBt709
@@ -15,6 +16,7 @@ import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.AspectRatio
@@ -23,6 +25,7 @@ import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -45,9 +48,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a clip's chain ends on the pass that places it in the output frame. Nothing here touches GL.
- */
 class ClipPlacementLoweringTest {
   @Test
   fun `places every clip in the output frame at its drawn rect`() {
@@ -85,6 +85,13 @@ class ClipPlacementLoweringTest {
   }
 
   @Test
+  fun `an hevc clip whose alpha is joined opens on no straight alpha head`() {
+    val lowered = clip(hasAlpha = true, codec = "hvc1").clipVideoEffects(Fill.Black, OUTPUT)
+
+    lowered.none { it == StraightAlphaHead } shouldBe true
+  }
+
+  @Test
   fun `an sd clip opens on its primaries head ahead of what the wrapper sees`() {
     val seen = mutableListOf<Effect>()
     val lowered =
@@ -108,9 +115,6 @@ class ClipPlacementLoweringTest {
     sdPrimariesToBt709(EBU_PRIMARIES).any { figure -> !shader.contains(figure.toString()) } shouldBe true
   }
 
-  // The crop lowers to nothing that removes pixels, so the canvas is built right behind it and the pan after it reads
-  // the canvas, bars included. The bars stay clear for the flatten pass, and under a blurred fill they turn black once
-  // the clip's effects have run, the way every backend builds them.
   @Test
   fun `builds a clip's canvas right after the crop that makes it`() {
     val crop = AlphaScale(1f)
@@ -131,8 +135,6 @@ class ClipPlacementLoweringTest {
       listOf(crop, canvas, pan, FillFlatten(BLACK))
   }
 
-  // The composition's turn reads the clip's square canvas and runs on that canvas. Its crop then makes a portrait
-  // canvas nothing reads, which the clip's drawn rect folds in, so the turned content keeps the source's aspect.
   @Test
   fun `builds the canvas a composition turn reads and folds the one after it into the drawn rect`() {
     val square = AlphaScale(1f)
@@ -180,7 +182,6 @@ class ClipPlacementLoweringTest {
       .isNoOp(OUTPUT.width, OUTPUT.height) shouldBe false
   }
 
-  // A portrait clip in the landscape output, pillarboxed under the default fit.
   private val barred: ResolvedClip =
     clip(size = PORTRAIT, placement = placementOf(PORTRAIT, listOf(emptyList()), OUTPUT))
 
@@ -194,8 +195,11 @@ class ClipPlacementLoweringTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = null,
+          keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,
@@ -213,9 +217,10 @@ class ClipPlacementLoweringTest {
     placement: ClipPlacement = ClipPlacement.Filling,
     canvasEffectIndices: List<Int> = emptyList(),
     hasAlpha: Boolean = false,
+    codec: String = "avc1",
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of("clip.mp4"),
+      source = MediaSource.ofPath("clip.mp4"),
       info =
         MediaInfo(
           duration = 1.seconds,
@@ -225,8 +230,8 @@ class ClipPlacementLoweringTest {
               displaySize = size,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
-              codec = trackCodecOf("avc1"),
+              frameRate = FrameRate.of(30),
+              codec = trackCodecOf(codec),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
               hdrTransfer = null,
@@ -243,6 +248,7 @@ class ClipPlacementLoweringTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, 1.seconds),
       sourceIndex = 0,
+      lane = 0,
       placement = placement,
       canvasEffectIndices = canvasEffectIndices,
     )
@@ -258,11 +264,10 @@ class ClipPlacementLoweringTest {
     val PAN = KenBurns(NormalizedRect(0f, 0f, 0.5f, 0.5f), NormalizedRect.Full)
     val LANDSCAPE = Size(640, 360)
     const val QUARTER_TURN = 90
-    const val BLACK = 0xFF000000.toInt()
-    const val HALF_WHITE = 0x80FFFFFF.toInt()
+    val BLACK = ArgbColor(0xFF000000)
+    val HALF_WHITE = ArgbColor(0x80FFFFFF)
     const val BLURRED_CHAIN = 4
 
-    // A placement read off a whole-pixel frame lands within this of the aspect it was asked for.
     const val ASPECT_SLACK = 0.02f
   }
 }

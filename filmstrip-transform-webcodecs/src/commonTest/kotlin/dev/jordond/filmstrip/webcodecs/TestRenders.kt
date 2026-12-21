@@ -10,6 +10,10 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.internal.platformProber
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaProber
+import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BROWSER_OPUS_ENCODER
@@ -17,6 +21,7 @@ import dev.jordond.filmstrip.webcodecs.internal.BrowserCapabilities
 import dev.jordond.filmstrip.webcodecs.internal.BrowserExportEngine
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
+import dev.jordond.filmstrip.webcodecs.internal.browserMaxTextureSide
 import dev.jordond.filmstrip.webcodecs.internal.browserRenderOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.JsOptions
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
@@ -28,28 +33,17 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * The render the planner lowers [composition] to, the same one an export of it would run.
- */
 internal suspend fun renderOf(
   composition: Composition,
   spec: ExportSpec = ExportSpec(videoCodec = VideoCodec.H264, audioCodec = AudioCodec.None),
+  textureSide: Int = browserMaxTextureSide(),
 ): BrowserRender {
   val resolved = engine().resolve(composition, spec).shouldBeInstanceOf<ResolveResult.Resolved>().composition
-  return browserRenderOf(resolved, composition)
+  return browserRenderOf(resolved, composition, textureSide)
 }
 
-/**
- * An H.264 export that leaves the audio codec to the planner, which picks one this browser encodes and the file
- * carries.
- */
 internal fun autoAudioSpec(): ExportSpec = ExportSpec(videoCodec = VideoCodec.H264)
 
-/**
- * The audio codec an export of [composition] under [spec] writes, read off the plan this browser makes for it.
- *
- * Every caller has audio to hear, so a plan that writes none fails the test here.
- */
 internal suspend fun plannedAudioOf(
   composition: Composition,
   spec: ExportSpec,
@@ -59,9 +53,6 @@ internal suspend fun plannedAudioOf(
   return codec
 }
 
-/**
- * Checks that the file behind [success] carries its audio in [planned].
- */
 internal fun shouldCarryAudioIn(
   success: ExportStatus.Success,
   planned: AudioCodec,
@@ -72,10 +63,6 @@ internal fun shouldCarryAudioIn(
   }
 }
 
-/**
- * An engine reading this browser's own encoders with only Opus left for audio, which is what a browser without AAC
- * reports.
- */
 internal fun opusOnlyEngine(): BrowserExportEngine =
   BrowserExportEngine(
     ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
@@ -90,15 +77,11 @@ internal fun opusOnlyEngine(): BrowserExportEngine =
     )
   }
 
-/**
- * One flat grey frame of [width] by [height] at output slot [index] of a [frameRate] grid, for a test
- * that feeds an encoder directly. The caller closes it.
- */
 internal fun greyFrame(
   index: Int,
   width: Int = 64,
   height: Int = 64,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
 ): VideoSample {
   val pixels = ByteArray(width * height * 4) { if (it % 4 == 3) -1 else GREY }
   return VideoSample(
@@ -107,13 +90,22 @@ internal fun greyFrame(
       .put("format", "RGBA")
       .put("codedWidth", width)
       .put("codedHeight", height)
-      .put("timestamp", index.toDouble() / frameRate)
-      .put("duration", 1.0 / frameRate)
+      .put("timestamp", index.toDouble() / frameRate.toDouble())
+      .put("duration", 1.0 / frameRate.toDouble())
       .build(),
   )
 }
 
 internal fun engine(): BrowserExportEngine =
-  BrowserExportEngine(ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(), BrowserProber())
+  BrowserExportEngine(
+    ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
+    stillAwareProber(),
+  )
+
+private fun stillAwareProber(): MediaProber {
+  val browser = BrowserProber()
+  val pictures = platformProber()
+  return MediaProber { source -> if (source is MediaSource.Image) pictures.probe(source) else browser.probe(source) }
+}
 
 private const val GREY: Byte = 120

@@ -2,12 +2,6 @@ package dev.jordond.filmstrip.picture.fixtures
 
 import dev.jordond.filmstrip.picture.bytes.ascii
 
-// Pictures tagged with an orientation in each container pictureOrientationOf reads, written field by field so the
-// tag a test asks for is a number in the test.
-
-/**
- * A classic TIFF block whose first directory holds a width and then the orientation tag of [type] set to [value].
- */
 internal fun exifBlock(
   value: Int,
   little: Boolean = false,
@@ -15,14 +9,8 @@ internal fun exifBlock(
   big: Boolean = false,
 ): ByteArray = tiffWith(null, Triple(256, 3, 64), Triple(EXIF_ORIENTATION_TAG, type, value), little = little, big = big)
 
-/**
- * Where the orientation value of [exifBlock] ends, which is as much of a classic block as a read has to see.
- */
 internal const val EXIF_VALUE_END = 8 + 2 + 2 * 12 - 2
 
-/**
- * A one pixel PNG carrying [block] in an `eXIf` chunk, ahead of its `IDAT` unless [afterImageData] is set.
- */
 internal fun pngWithExif(
   block: ByteArray,
   afterImageData: Boolean = false,
@@ -31,15 +19,8 @@ internal fun pngWithExif(
   return if (afterImageData) png(afterImageData = chunk) else png(chunk)
 }
 
-/**
- * Where the `eXIf` chunk of a [pngWithExif] written ahead of its `IDAT` starts, past the signature and `IHDR`.
- */
 internal const val PNG_EXIF_AT = 8 + 25
 
-/**
- * An extended WebP whose `VP8X` flags an Exif chunk when [flagged] is set, with an odd sized image chunk and then
- * [block] in its `EXIF` chunk.
- */
 internal fun webpWithExif(
   block: ByteArray,
   flagged: Boolean = true,
@@ -59,12 +40,6 @@ internal fun webpWithExif(
   }
 }
 
-/**
- * A HEIF whose primary item turns [turns] quarter turns in an `irot` and mirrors on [axis] in an `imir`, leaving
- * either property out when it is null.
- *
- * The item lists the `irot` first unless [mirrorFirst] is true. An AVIF unless [fileType] says otherwise.
- */
 internal fun heifOriented(
   turns: Int?,
   axis: Int?,
@@ -78,12 +53,6 @@ internal fun heifOriented(
   return heifItems(listOf(ispe) + transforms.filterNotNull(), fileType = fileType)
 }
 
-/**
- * A JPEG XL codestream with the given orientation in its image metadata, or with none when [orientation] is null.
- *
- * [small] writes the SizeHeader's sides in eighths and a ratio, and otherwise writes both sides in full with the 13
- * and 18 bit selectors. [allDefault] marks the metadata as all default.
- */
 internal fun jxlCodestream(
   orientation: Int?,
   small: Boolean = false,
@@ -103,16 +72,11 @@ internal fun jxlCodestream(
   if (!allDefault) {
     bits.write(if (orientation != null) 1 else 0, 1)
     orientation?.let { bits.write(it - 1, 3) }
-    // have_intr_size, have_preview and have_animation, then some of the bit depth.
     bits.write(0b1011, 4)
   }
   return byteArrayOf(0xFF.toByte(), 0x0A) + bits.toByteArray() + ByteArray(8) { 0x5A }
 }
 
-/**
- * [codestream] boxed in a JPEG XL container, whole in one `jxlc` box, or split into `jxlp` boxes at [splitAt] when
- * that is set.
- */
 internal fun jxlBoxed(
   codestream: ByteArray,
   splitAt: Int? = null,
@@ -128,9 +92,6 @@ internal fun jxlBoxed(
   return jxlOpening() + boxes
 }
 
-/**
- * The signature box and file type box every boxed JPEG XL opens with, ahead of the boxes holding its codestream.
- */
 internal fun jxlOpening(): ByteArray =
   byteArrayOf(0, 0, 0, 0x0C) + asciiBytes("JXL ") + byteArrayOf(0x0D, 0x0A, 0x87.toByte(), 0x0A) + ftyp("jxl ", "jxl ")
 

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -11,6 +12,7 @@ import dev.jordond.filmstrip.effects.filters.pixel.PixelPalette
 import dev.jordond.filmstrip.effects.filters.pixel.PixelSignal
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
 import io.kotest.assertions.withClue
@@ -23,12 +25,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.test.Test
 
-/**
- * A [Pixel] drawn through the real browser compositor, read against [PixelSignal.pixelAt].
- *
- * The picture a read is held against is the same clip drawn with no [Pixel], read at whole pixels, so what the
- * fixture's encoder and the decoder did to it is in the expected value as well.
- */
 class BrowserPixelMediaTest : BrowserCrtFixture() {
   @Test
   fun aCompositionPixelLandsOnTheSignalWithLevelsAndDither() =
@@ -70,7 +66,11 @@ class BrowserPixelMediaTest : BrowserCrtFixture() {
       val preview = previewOf(composition, SPEC)
       try {
         looks.forEachIndexed { index, look ->
-          val frame = preview.frameAt(outputSlotTime(index * CLIP_FRAMES + READ_SLOT, FRAME_RATE)).shouldNotBeNull()
+          val frame =
+            preview
+              .frameAt(
+                outputSlotTime(index * CLIP_FRAMES + READ_SLOT, FrameRate.of(FRAME_RATE)),
+              ).shouldNotBeNull()
           withClue("clip $index") { worstCodes(frame, picture, look) shouldBeLessThan SIGNAL_CODES }
         }
       } finally {
@@ -123,8 +123,6 @@ class BrowserPixelMediaTest : BrowserCrtFixture() {
     worstCodes(frame, picture, pixel) shouldBeLessThan SIGNAL_CODES
   }
 
-  // The largest gap between the frame and the signal over a spread of rows and columns that crosses many cell edges,
-  // in eight bit codes.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -163,7 +161,6 @@ class BrowserPixelMediaTest : BrowserCrtFixture() {
     return worst
   }
 
-  // Every pixel through the middle, so each cell edge there is crossed, plus a spread out to both sides.
   private fun reads(size: Int): List<Int> =
     ((size / 2 - MIDDLE_READS until size / 2 + MIDDLE_READS) + (0 until size step SPREAD_STRIDE) + (size - 1))
       .distinct()
@@ -172,7 +169,6 @@ class BrowserPixelMediaTest : BrowserCrtFixture() {
 private val LEVELS = Pixel(cells = 90, levels = 6, dither = 0.5f)
 private val PALETTE = Pixel(cells = 90, dither = 0.5f, palette = PixelPalette.GameBoy)
 
-// A full palette on a diagonal, so the gradient crosses many of its entries.
 private val SIXTEEN =
   Pixel(
     cells = 90,
@@ -182,9 +178,8 @@ private val SIXTEEN =
 private val SPEC = ExportSpec(videoCodec = VideoCodec.H264)
 private val GREY = Rgb(120, 120, 120)
 private const val CELLS = 90
-private const val BLACK_ARGB = 0xFF000000.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
 
-// The fixture's clip length and frame rate, and the frame it reads inside each clip.
 private const val CLIP_FRAMES = 12L
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
@@ -198,11 +193,8 @@ private const val SWATCH_CODE = 0x20
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A step lands on a whole code, so a read that took the right cell and step is off by at most its own rounding.
 private const val SIGNAL_CODES = 1.0
 
-// Well past SIGNAL_CODES, so a read landing inside it says the look is there.
 private const val EFFECT_CODES = 6.0
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

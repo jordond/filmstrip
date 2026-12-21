@@ -35,21 +35,17 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The audio tracks of a source with three of them, as ffprobe reads them and as an export plays the one a clip chose.
- */
 class FfmpegAudioTrackMediaTest {
   private val fixture = FfmpegExportFixture()
   private val threeAudio = File(fixture.fixtures, ThreeAudio.FILE_NAME)
-  private val source = MediaSource.of(threeAudio.absolutePath)
+  private val source = MediaSource.ofPath(threeAudio.absolutePath)
 
-  // The ids 5, 9 and 12 are no track's place, so they can only come off the track headers.
   @Test
   fun `the probe names the tracks of a gapped fixture by their track headers`() =
     runTest(timeout = TIMEOUT) {
       val gapped = File(fixture.fixtures, ThreeAudioGapped.fileName)
 
-      ThreeAudioGapped.assertProbed(probe(MediaSource.of(gapped.absolutePath)))
+      ThreeAudioGapped.assertProbed(probe(MediaSource.ofPath(gapped.absolutePath)))
     }
 
   @Test
@@ -61,13 +57,15 @@ class FfmpegAudioTrackMediaTest {
   @Test
   fun `the probe reads a matroska file's tracks by their place and its own default flag`() =
     runTest(timeout = TIMEOUT) {
-      ThreeAudioMatroska.assertProbed(probe(MediaSource.of(File(fixture.fixtures, ThreeAudioMatroska.fileName).path)))
+      ThreeAudioMatroska.assertProbed(
+        probe(MediaSource.ofPath(File(fixture.fixtures, ThreeAudioMatroska.fileName).path)),
+      )
     }
 
   @Test
   fun `the probe reads a transport stream's tracks by their place`() =
     runTest(timeout = TIMEOUT) {
-      ThreeAudioTs.assertProbed(probe(MediaSource.of(File(fixture.fixtures, ThreeAudioTs.fileName).path)))
+      ThreeAudioTs.assertProbed(probe(MediaSource.ofPath(File(fixture.fixtures, ThreeAudioTs.fileName).path)))
     }
 
   @Test
@@ -83,7 +81,7 @@ class FfmpegAudioTrackMediaTest {
   @Test
   fun `a re-encoded transport stream clip plays each track it names by its place`() =
     runTest(timeout = TIMEOUT) {
-      val ts = MediaSource.of(File(fixture.fixtures, ThreeAudioTs.fileName).path)
+      val ts = MediaSource.ofPath(File(fixture.fixtures, ThreeAudioTs.fileName).path)
       ThreeAudioTs.tracks.forEach { track ->
         val audio = exported(Clip(ts, effects = listOf(Brightness(0.1f)), audioTrack = track.id))
 
@@ -136,13 +134,12 @@ class FfmpegAudioTrackMediaTest {
   ) {
     val finished =
       fixture.filmstrip
-        .export(composition, ExportSpec(), MediaSink.of(output.absolutePath))
+        .export(composition, ExportSpec(), MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
   }
 
-  // The chosen tone stands well clear of the other two, which a track mixed in or swapped for another would not.
   private fun assertHears(
     audio: FloatArray,
     id: AudioTrackId,

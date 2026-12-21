@@ -25,14 +25,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * An AVIF with no `nclx` whose sequence header core does not read, decoded by this ffmpeg.
- *
- * Its header is the BT.709 limited one of [AvifColorPictures.AVIF_CODESTREAM_BT709_LIMITED] with a padding byte that
- * is not zero after its trailing bits. Core gives up on it, while dav1d only checks trailing bits in strict mode.
- * Core's coding of it holds the BT.601 limited stand-ins of a silent codestream, so the picture must go through
- * untouched and land where the decoder reads its header, not as BT.601 limited.
- */
 class FfmpegPictureUnreadCodestreamMediaTest {
   private val fixture = FfmpegExportFixture()
   private val picture = AvifColorPictures.AVIF_CODESTREAM_BT709_LIMITED
@@ -74,7 +66,6 @@ class FfmpegPictureUnreadCodestreamMediaTest {
     withClue("decoded $landed, not $expected") { near.shouldBeTrue() }
   }
 
-  // The codestream with a padding byte of 1 after its leading sequence header's trailing bits, its size one larger.
   private fun padded(codestream: ByteArray): ByteArray {
     codestream[0].toInt() shouldBe SEQUENCE_HEADER_WITH_SIZE
     val size = codestream[1].toInt()
@@ -87,7 +78,6 @@ class FfmpegPictureUnreadCodestreamMediaTest {
     const val SEQUENCE_HEADER_WITH_SIZE = 0x0A
     const val LEB128_CONTINUES = 0x7F
 
-    // Read as BT.601 limited, this texel moves nine codes, well past PICTURE_DRIFT.
     const val BT601 = 6
   }
 }

@@ -5,21 +5,31 @@ package dev.jordond.filmstrip.webcodecs.internal.preview
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.transform.internal.heldTail
+import dev.jordond.filmstrip.transform.internal.KeyAsk
+import dev.jordond.filmstrip.transform.internal.SHUTTER_REACH
+import dev.jordond.filmstrip.transform.internal.SyncNeighbours
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.drawsSameFormatAs
+import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
 import dev.jordond.filmstrip.webcodecs.internal.BrowserRender
+import dev.jordond.filmstrip.webcodecs.internal.ClipKey
 import dev.jordond.filmstrip.webcodecs.internal.FrameSampler
 import dev.jordond.filmstrip.webcodecs.internal.FrameWindow
-import dev.jordond.filmstrip.webcodecs.internal.NO_CLIP
 import dev.jordond.filmstrip.webcodecs.internal.RenderedClip
+import dev.jordond.filmstrip.webcodecs.internal.ShownFrame
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
+import dev.jordond.filmstrip.webcodecs.internal.StillSamples
 import dev.jordond.filmstrip.webcodecs.internal.browserRenderOf
 import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
+import dev.jordond.filmstrip.webcodecs.internal.microseconds
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
+import dev.jordond.filmstrip.webcodecs.internal.render.LayerSide
+import dev.jordond.filmstrip.webcodecs.internal.render.TransitionSide
 import dev.jordond.filmstrip.webcodecs.internal.solidSample
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,7 +47,8 @@ import kotlin.time.Duration.Companion.microseconds
  *
  * Two decoders reach one clip. Playback pulls a forward run into a bounded window, and a read-back
  * away from the playhead lands on a sampler of its own, so asking for a frame elsewhere neither
- * uses nor discards what playback is holding.
+ * uses nor discards what playback is holding. Windows and samplers are keyed by track and clip, so
+ * a layer decodes beside the primary track on its own windows.
  *
  * Not thread safe in the sense that matters here: every entry point that touches the compositor or
  * the window takes the same lock, so two frames are never drawn into one canvas at once. A flush or
@@ -50,9 +61,11 @@ public class BrowserPreview internal constructor(
   render: BrowserRender,
 ) {
   private val sources = SourceCache()
-  private val readbackSamplers = mutableMapOf<Int, FrameSampler>()
-  private val playbackSamplers = mutableMapOf<Int, FrameSampler>()
-  private val window = FrameWindow(PREVIEW_LOOK_AHEAD)
+  private val readbackSamplers = mutableMapOf<ClipKey, FrameSampler>()
+  private val playbackSamplers = mutableMapOf<ClipKey, FrameSampler>()
+  private val windows = mutableListOf<FrameWindow>()
+  private val stills = StillSamples(render.textureSide, STILL_PICTURES)
+  private val oriented = HashMap<RenderedClip, RenderedClip>()
   private val lock = Mutex()
 
   private var render: BrowserRender = render
@@ -68,6 +81,11 @@ public class BrowserPreview internal constructor(
     private set
 
   /**
+   * What the browser could not keep of the still images drawn so far, as adjustments.
+   */
+  public val stillAdjustments: List<Adjustment> get() = stills.limits.stillLimitAdjustments()
+
+  /**
    * The frame the composition outputs, which is the frame [frameAt] hands back.
    */
   public val outputSize: Size get() = Size(render.width, render.height)
@@ -75,7 +93,7 @@ public class BrowserPreview internal constructor(
   /**
    * The output frame rate, which is the grid every position snaps to.
    */
-  public val frameRate: Int get() = render.frameRate
+  public val frameRate: FrameRate get() = render.frameRate
 
   /**
    * Whether anything in this composition contributes audible audio that this page can decode.
@@ -108,27 +126,16 @@ public class BrowserPreview internal constructor(
     ).also { audio = it }
   }
 
-  /**
-   * How many decoded frames the look-ahead is holding.
-   */
-  internal val buffered: Int get() = window.size
+  internal val buffered: Int get() = windows.sumOf { it.size }
 
-  /**
-   * How many decoded frames the look-ahead has closed, counted against how many it opened.
-   */
-  internal val closedFrames: Int get() = window.closed
+  internal val closedFrames: Int get() = windows.sumOf { it.closed }
 
-  internal val openedFrames: Int get() = window.opened
+  internal val openedFrames: Int get() = windows.sumOf { it.opened }
 
-  /**
-   * Where the slot drawn last sits on the output timeline, in microseconds, or null while the
-   * preview holds no compositor.
-   */
+  internal val readbackSamplerCount: Int get() = readbackSamplers.size
+
   internal val drawnAtUs: Double? get() = compositor?.compositionUs
 
-  /**
-   * The texture of every table the compositor holds right now, and nothing when this preview holds no compositor.
-   */
   internal val tableTextures: List<JsAny> get() = compositor?.tableTextures.orEmpty()
 
   /**
@@ -173,7 +180,7 @@ public class BrowserPreview internal constructor(
     if (released) return
     if (lock.tryLock()) {
       try {
-        window.clear()
+        clearWindows()
       } finally {
         lock.unlock()
       }
@@ -183,16 +190,15 @@ public class BrowserPreview internal constructor(
   }
 
   /**
-   * The composition time of the output slot the sync sample at or before [position] lands on, or [position] itself.
+   * The sync samples of [source] on either side of the time [ask] names, read inside the reach [ask] carries.
    *
-   * What a relaxed seek lands on, which is never later than [position]. A sync sample in front of
-   * the clip's own trim lands on the slot the clip opens on. A position in the held tail is its own
-   * sync sample, since every slot there draws the primary's last frame, and one past the tail lands
-   * on its last slot. A clip with no sync sample before the position, a source the container cannot
-   * answer for, and a position in the gap before the primary track starts all come back as
-   * [position] itself.
+   * Null when the source cannot be read or the preview is released. A relaxed seek reads these through the shared
+   * landing rule and never picks a sync sample of its own.
    */
-  public suspend fun syncSampleAt(position: Duration): Duration = exclusively { syncSample(position) } ?: position
+  public suspend fun syncNeighbours(
+    source: MediaSource,
+    ask: KeyAsk,
+  ): SyncNeighbours? = exclusively { sources.open(source)?.syncNeighbours(ask) }
 
   /**
    * Swaps in the effect parameters [next] carries, for every frame drawn from here on.
@@ -228,12 +234,6 @@ public class BrowserPreview internal constructor(
     }
   }
 
-  /**
-   * Runs [work] with sole use of the window and the compositor, then settles whatever arrived while
-   * it was suspended.
-   *
-   * @return What [work] came back with, or null when this preview was already released.
-   */
   private suspend fun <T> exclusively(work: suspend () -> T): T? =
     lock.withLock {
       if (released) return@withLock null
@@ -244,21 +244,22 @@ public class BrowserPreview internal constructor(
       }
     }
 
-  /**
-   * Carries out the flush or the release that was asked for while the lock was held.
-   */
   private fun settle() {
     if (released) {
       teardown()
     } else if (flushRequested) {
       flushRequested = false
-      window.clear()
+      clearWindows()
     }
+  }
+
+  private fun clearWindows() {
+    windows.forEach(FrameWindow::clear)
   }
 
   private fun teardown() {
     flushRequested = false
-    window.clear()
+    clearWindows()
     audio?.release()
     audio = null
     compositor?.release()
@@ -276,15 +277,15 @@ public class BrowserPreview internal constructor(
 
     val incoming = browserRenderOf(next, edit)
     if (incoming.clips.size != render.clips.size) return false
+    if (incoming.layers.map { it.clips.size } != render.layers.map { it.clips.size }) return false
 
-    // The fill is cleared into the canvas and a blurred one builds its own passes once, so a fill
-    // that moved needs a fresh compositor. The decoded frames are untouched by it and stay.
     if (incoming.fill != render.fill) {
       compositor?.release()
       compositor = null
     }
-    // The swap resolved every overlay again, so what the old plan uploaded is never drawn.
     compositor?.forgetUploads()
+    stills.forget()
+    oriented.clear()
     render = incoming
     resolved = next
     return true
@@ -294,105 +295,156 @@ public class BrowserPreview internal constructor(
     position: Duration,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
-    leadAt(position)?.let { return fillFrame(it, read) }
-    val slot = slotAt(position) ?: return null
-    val sourceUs = slot.sourceUs
-    // A solid draws one pixel of its colour and decodes nothing.
-    val solid = (slot.clip.source as? MediaSource.Solid)?.let(::solidSample)
+    val layers = mutableListOf<Taken>()
+    try {
+      render.leadAt(position)?.let { return fillFrame(it, takeLayers(position, layers) ?: return null, read) }
+      val slot = render.previewSlotAt(position) ?: return null
+      val own = take(slot) ?: return null
+      try {
+        val other = slot.partner
+        val taken = if (other == null) null else take(other) ?: return null
+        try {
+          val side =
+            if (other == null ||
+              taken == null
+            ) {
+              null
+            } else {
+              TransitionSide(taken.clip, taken.sample, taken.reference)
+            }
+          val sides = takeLayers(position, layers) ?: return null
+          return composite(slot, own, side, sides, read)
+        } finally {
+          taken?.release()
+        }
+      } finally {
+        own.release()
+      }
+    } finally {
+      layers.forEach(Taken::release)
+    }
+  }
 
+  private suspend fun takeLayers(
+    position: Duration,
+    taken: MutableList<Taken>,
+  ): List<LayerSide>? {
+    val written = render.writtenSlotOf(position)
+    return render.layerSlotsAt(written).map { (layer, slot) ->
+      val frame = take(slot) ?: return null
+      taken += frame
+      val behind = slot.partner?.let { take(it) ?: return null }
+      behind?.let { taken += it }
+      val other = behind?.let { TransitionSide(it.clip, it.sample, it.reference) }
+      LayerSide(layer, frame.clip, frame.sample, other, frame.reference)
+    }
+  }
+
+  private suspend fun take(slot: PreviewSlot): Taken? {
+    val sourceUs = slot.sourceUs
+    val solid = (slot.clip.source as? MediaSource.Solid)?.let(::solidSample)
+    if (solid != null) return Taken(slot.clip, ShownFrame(solid), owned = true)
+    val still = slot.clip.source as? MediaSource.Image
+    if (still != null) {
+      val opened = stills.open(slot.clip, still.image)
+      val upright = oriented.getOrPut(slot.clip) { slot.clip.orientedAs(opened.orientation) }
+      return Taken(upright, ShownFrame(opened.sample), owned = true, opened.release)
+    }
+
+    val window = windows.firstOrNull { it.holds(slot.key) && it.blursFrom == slot.clip.blursFrom }
     val ready =
-      if (solid == null && window.holds(slot.index)) {
+      if (window != null) {
         window.advanceTo(sourceUs)
-        if (window.reaches(sourceUs)) window.nearest(sourceUs) else null
+        if (window.reaches(sourceUs)) window.shownAt(sourceUs) else null
       } else {
         null
       }
-    val own =
-      solid ?: if (ready == null) sampler(readbackSamplers, slot)?.nearestAt(sourceUs, slot.clip.trimEndUs) else null
-    val sample = ready ?: own ?: return null
-    return try {
-      composite(slot, sample, read)
-    } finally {
-      own?.close()
-    }
+    if (ready != null) return Taken(slot.clip, ready, owned = false)
+    val own = sampler(readbackSamplers, slot)?.shownAt(sourceUs, slot.clip) ?: return null
+    return Taken(slot.clip, own, owned = true)
   }
 
   private suspend fun decodeAhead(from: Duration) {
-    // Inside the leading gap this is the first clip's opening slot, so playback finds that clip
-    // already decoded when it gets there.
-    val slot = slotAt(from) ?: return
-    if (slot.clip.source is MediaSource.Solid) return
-    if (!window.holds(slot.index) || window.startsAfter(slot.sourceUs)) {
-      val sampler = sampler(playbackSamplers, slot) ?: return
-      window.seat(slot.index, sampler.stream(slot.sourceUs, slot.clip.trimEndUs))
+    val slot = render.previewSlotAt(from) ?: return
+    val wanted = wantedAt(slot, outputSlotOf(from, render.frameRate), render.writtenSlotOf(from))
+    windows
+      .filter { window -> window.key != null && wanted.none { it.key == window.key } }
+      .forEach(FrameWindow::clear)
+    for (target in wanted) {
+      if (released || flushRequested) return
+      if (target.clip.source is MediaSource.Solid || target.clip.source is MediaSource.Image) continue
+      val sourceUs = target.sourceUs
+      val window =
+        windows.firstOrNull { it.key == target.key } ?: windows.firstOrNull { it.key == null }
+          ?: FrameWindow(PREVIEW_LOOK_AHEAD).also(windows::add)
+      val blursAlike = window.blursFrom == target.clip.blursFrom
+      if (!window.holds(target.key) || !blursAlike || window.startsAfter(sourceUs)) {
+        val sampler = sampler(playbackSamplers, target) ?: continue
+        val startUs = target.clip.lookBackFrom(sourceUs)
+        window.seat(target.key, sampler.stream(startUs, target.clip.trimEndUs), startUs, target.clip.blursFrom)
+      }
+      window.advanceTo(sourceUs)
+      window.fill()
     }
-    window.advanceTo(slot.sourceUs)
-    window.fill()
   }
 
-  private suspend fun syncSample(position: Duration): Duration {
-    if (leadAt(position) != null) return position
-    val slot = slotAt(position) ?: return position
-    val landed = heldSlotAt(position) ?: syncSlotOf(slot) ?: return position
-    // A position the grid rounds up sits just short of its own slot, and a seek never lands later
-    // than it was asked to.
-    return render.slotUs(landed).microseconds.coerceAtMost(position)
+  private fun wantedAt(
+    slot: PreviewSlot,
+    position: Long,
+    written: Long,
+  ): List<PreviewSlot> {
+    val ahead =
+      render.clips.withIndex().filter { (index, clip) ->
+        index > slot.key.clip && clip.frames > 0 && clip.firstSlot - position in 1..PREVIEW_LOOK_AHEAD
+      }
+    val layersAhead =
+      render.layers.withIndex().filter { it.value.draws }.flatMap { (track, layer) ->
+        layer.clips
+          .withIndex()
+          .filter { (_, clip) -> clip.firstSlot - written in 1..PREVIEW_LOOK_AHEAD }
+          .map { (index, clip) -> PreviewSlot(render, ClipKey(track + 1, index), clip, 0) }
+      }
+    val primary =
+      listOfNotNull(slot, slot.partner) + ahead.map { (index, clip) -> PreviewSlot(render, primaryKey(index), clip, 0) }
+    return primary + render.layerSlotsAt(written).map { it.second } + layersAhead
   }
 
-  /**
-   * The slot [position] lands on when that slot is in the composition's held tail, or null when it comes before the
-   * tail or there is none.
-   *
-   * Every slot in the tail draws the primary's last frame, so each one is its own sync sample. A position past the tail
-   * lands on its last slot, the last one the file has.
-   */
-  private fun heldSlotAt(position: Duration): Long? {
-    val tail = resolved.heldTail
-    val slot = outputSlotOf(position, render.frameRate)
-    return if (tail.isEmpty() || slot < tail.first) null else minOf(slot, tail.last)
-  }
-
-  /**
-   * The output slot the sync sample at or before [slot]'s source time lands on, or null when the source has none there
-   * or cannot say.
-   */
-  private suspend fun syncSlotOf(slot: Slot): Long? {
-    // Every frame of a solid is the same picture, so each of its slots is a sync sample of its own.
-    if (slot.clip.source is MediaSource.Solid) return outputSlotOf(slot.writtenUs.microseconds, render.frameRate)
-    val reader = sources.open(slot.clip.source) ?: return null
-    val keyUs = reader.keyFrameAt(slot.sourceUs) ?: return null
-    if (keyUs > slot.sourceUs) return null
-
-    // The sync sample's own time on the composition timeline, counted from where the clip's span
-    // opens, then put on the grid the way every other time is. One in front of the clip's own trim
-    // lands on the clip's first slot, so a seek never reaches back into the clip before it.
-    val keyAt = slot.clip.spanStart + slot.clip.outputUsOf(keyUs - slot.clip.trimStartUs).microseconds
-    return maxOf(outputSlotOf(keyAt, render.frameRate), slot.clip.firstSlot)
-  }
-
-  /**
-   * Draws [sample] through the clip's pass and reads the composite through [read].
-   */
   private suspend fun <T> composite(
-    slot: Slot,
-    sample: VideoSample,
+    slot: PreviewSlot,
+    own: Taken,
+    partner: TransitionSide?,
+    layers: List<LayerSide>,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
     val pass = compositor()
-    pass.clip(slot.clip)
-    pass.draw(sample, slot.outputUs, render.compositionOverlays, render.compositionPasses)
+    pass.clip(own.clip)
+    pass.draw(
+      own.sample,
+      slot.outputUs,
+      render.compositionOverlays,
+      render.compositionPasses,
+      render.compositionPassesOverOverlays,
+      partner,
+      layers,
+      slot.writtenUs,
+      own.reference,
+    )
     return read(pass, slot.writtenUs)
   }
 
-  /**
-   * Draws the fill with no clip over it, for a slot in the gap before the primary track starts.
-   */
   private suspend fun <T> fillFrame(
     outputUs: Double,
+    layers: List<LayerSide>,
     read: suspend (BrowserCompositor, Double) -> T?,
   ): T? {
     val pass = compositor()
-    pass.drawFill(outputUs, render.compositionOverlays, render.compositionPasses)
+    pass.drawFill(
+      outputUs,
+      render.compositionOverlays,
+      render.compositionPasses,
+      render.compositionPassesOverOverlays,
+      layers,
+    )
     return read(pass, outputUs)
   }
 
@@ -402,68 +454,33 @@ public class BrowserPreview internal constructor(
       .also { compositor = it }
 
   private suspend fun sampler(
-    cache: MutableMap<Int, FrameSampler>,
-    slot: Slot,
+    cache: MutableMap<ClipKey, FrameSampler>,
+    slot: PreviewSlot,
   ): FrameSampler? {
-    cache[slot.index]?.let { return it }
+    cache[slot.key]?.let { return it }
     val reader = sources.open(slot.clip.source) ?: return null
-    return reader.sampler(tenBit = render.readsPlanes(slot.clip))?.also { cache[slot.index] = it }
-  }
-
-  /**
-   * The output time of the grid slot [position] lands on when that slot is one of the render's lead slots, or null
-   * when it is not.
-   *
-   * The lead slots sit on the grid from zero and there are [BrowserRender.leadFrames] of them, the same count the
-   * export encodes. A position on a later slot is left to [slotAt].
-   */
-  private fun leadAt(position: Duration): Double? {
-    if (render.leadFrames == 0L || render.frameRate <= 0) return null
-
-    val slot = outputSlotOf(position, render.frameRate)
-    return if (slot < render.leadFrames) render.slotUs(slot) else null
-  }
-
-  /**
-   * Which clip is on screen at [position], and which of that clip's output slots the position lands on.
-   *
-   * A clip that covers no slot is never on screen. A position past the end holds on the last frame the composition
-   * draws rather than answering with nothing, so a playhead sitting on the duration still has a picture. One before
-   * the first clip lands on that clip's opening slot, so [leadAt] is asked first wherever the gap is drawn.
-   */
-  private fun slotAt(position: Duration): Slot? {
-    if (render.frameRate <= 0) return null
-    val slot = outputSlotOf(position, render.frameRate)
-
-    var held = NO_CLIP
-    render.clips.forEachIndexed { index, clip ->
-      if (clip.frames == 0L) return@forEachIndexed
-      if (slot < clip.firstSlot + clip.frames) return Slot(index, clip, (slot - clip.firstSlot).coerceAtLeast(0))
-      held = index
-    }
-    if (held == NO_CLIP) return null
-    val last = render.clips[held]
-    // a held slot reports the slot the export writes it on, up to the last one the file has.
-    val lastWritten = last.firstSlot + last.frames + last.heldFrames - 1
-    return Slot(held, last, last.frames - 1, writtenSlot = minOf(slot, lastWritten))
-  }
-
-  /**
-   * One output slot of one clip: where to decode from, and what composition time it carries.
-   */
-  private inner class Slot(
-    val index: Int,
-    val clip: RenderedClip,
-    private val slot: Long,
-    private val writtenSlot: Long = clip.firstSlot + slot,
-  ) {
-    val sourceUs: Double get() = clip.sourceUsOf(slot, render.frameRate)
-
-    val outputUs: Double get() = render.slotUs(clip.firstSlot + slot)
-
-    val writtenUs: Double get() = render.slotUs(writtenSlot)
+    return reader.sampler(tenBit = render.readsPlanes(slot.clip))?.also { cache[slot.key] = it }
   }
 }
+
+private class Taken(
+  val clip: RenderedClip,
+  private val frame: ShownFrame,
+  private val owned: Boolean,
+  private val onRelease: (() -> Unit)? = null,
+) {
+  val sample: VideoSample get() = frame.sample
+
+  val reference: VideoSample? get() = frame.reference
+
+  fun release() {
+    if (owned) frame.close()
+    onRelease?.invoke()
+  }
+}
+
+private fun RenderedClip.lookBackFrom(sourceUs: Double): Double =
+  if (shutter == null) sourceUs else maxOf(readStartUs, sourceUs - SHUTTER_REACH.microseconds())
 
 /**
  * Lowers this plan for a preview, through the same lowering an export of [edit] runs.
@@ -476,3 +493,5 @@ public fun ResolvedComposition.toBrowserPreview(edit: Composition): BrowserPrevi
   BrowserPreview(this, browserRenderOf(this, edit))
 
 private const val STEREO_CHANNELS = 2
+
+private const val STILL_PICTURES = 4

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.filmstrip.core.SeekMediaTest" tests="2" skipped="0" failures="0" errors="1" timestamp="2026-12-04T10:00:00" hostname="localhost" time="3.1">
+  <testcase name="seeks to a key frame" classname="io.filmstrip.core.SeekMediaTest" time="1.0"/>
+  <testcase name="seeks inside a gop" classname="io.filmstrip.core.SeekMediaTest" time="2.1">
+    <error message="java.io.IOException: Stream closed" type="java.io.IOException">java.io.IOException: Stream closed</error>
+  </testcase>
+</testsuite>

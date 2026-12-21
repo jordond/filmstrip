@@ -23,9 +23,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports under an [OutputFrame], read back from the written file.
- */
 class FfmpegOutputFrameMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -39,8 +36,8 @@ class FfmpegOutputFrameMediaTest {
         val second = if (portraitFirst) fixture.landscape else fixture.portrait
         val composition =
           compositionOf {
-            clip(MediaSource.of(first.absolutePath)) { trim(0.seconds, 1.seconds) }
-            clip(MediaSource.of(second.absolutePath)) { trim(0.seconds, 1.seconds) }
+            clip(MediaSource.ofPath(first.absolutePath)) { trim(0.seconds, 1.seconds) }
+            clip(MediaSource.ofPath(second.absolutePath)) { trim(0.seconds, 1.seconds) }
             fill(Fill.Solid(RED))
             frame(OutputFrame.Fixed(FIXED))
           }
@@ -62,7 +59,7 @@ class FfmpegOutputFrameMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val source = MediaSource.of(fixture.landscape.absolutePath)
+      val source = MediaSource.ofPath(fixture.landscape.absolutePath)
       val height =
         fixture.filmstrip
           .probe(source)
@@ -91,7 +88,6 @@ class FfmpegOutputFrameMediaTest {
   private companion object {
     val FIXED = Size(640, 360)
 
-    // Well inside the portrait clip's second, clear of the cut on either side.
     val PORTRAIT_READ = 500.milliseconds
   }
 }

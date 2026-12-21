@@ -3,9 +3,6 @@ package dev.jordond.filmstrip.color
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.HdrTransfer
 
-// The reference levels and transfer coefficients every HDR conversion reads, in HdrSignalDouble.kt and HdrSignal.kt
-// alike.
-
 /**
  * The luminance a diffuse white sits at on an HDR export, in cd/m2.
  *

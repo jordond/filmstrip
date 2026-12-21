@@ -32,13 +32,6 @@ import platform.AVFoundation.currentItem
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * How the Apple preview takes a change to an edit's audio: its gains and its audio effects.
- *
- * The timeline does not move in any of these, so the item the player holds is the one that keeps playing wherever
- * the taps or the ramps can take the change, and only an edit gaining its first audio effect or losing its last
- * builds a new one.
- */
 class ApplePreviewAudioEffectMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
@@ -63,7 +56,6 @@ class ApplePreviewAudioEffectMediaTest {
       }
     }
 
-  // With no audio effect there is no tap to take the level, so it reaches the item as ramps in a mix of its own.
   @Test
   fun `a changed level with no audio effect hands the same item a new mix`() =
     contractTest { scope ->
@@ -120,14 +112,20 @@ class ApplePreviewAudioEffectMediaTest {
 
   private fun engine(scope: CoroutineScope): AvPlayerEngine {
     val components = ComponentRegistry.Builder(CONTRACT_COMPONENTS).addAudioEffectResolver(Kernels).build()
-    return AvPlayerEngine(scope, AvPreviewPlanner(components), PlayerConfig(), muted = true)
+    return AvPlayerEngine(
+      scope,
+      AvPreviewPlanner(components),
+      PlayerConfig(),
+      muted = true,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+    )
   }
 
   private fun edit(
     level: AudioLevel = AudioLevel.Inherit,
     effect: AudioEffectSpec? = null,
   ): Composition {
-    val clip = Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH), audio = level)
+    val clip = Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH), audio = level)
     return Composition(listOf(Track(listOf(clip)))).withAudioEffects(listOfNotNull(effect))
   }
 

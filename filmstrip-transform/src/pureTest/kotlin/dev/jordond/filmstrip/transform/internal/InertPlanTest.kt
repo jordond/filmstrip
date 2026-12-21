@@ -1,11 +1,17 @@
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.AudioCrossfade
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.LayerPlacement
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -15,6 +21,7 @@ import dev.jordond.filmstrip.effects.color.ColorMatrix
 import dev.jordond.filmstrip.effects.color.HueRotate
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
+import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
@@ -29,23 +36,21 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.style.TextStyle
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the planner takes every part of an edit that renders nothing out before it settles, and names each one.
- *
- * Each inert part gets a notice with its reason and reaches no backend, the same part at a value that changes the
- * frame gets none, and an edit whose only effects did nothing still copies.
- */
+@OptIn(ExperimentalFilmstripApi::class)
 class InertPlanTest {
   private val fixture = PlannerFixture()
 
@@ -125,8 +130,6 @@ class InertPlanTest {
     clipEffectsOf(edit).size shouldBe 1
   }
 
-  // The track brightness undoes the first clip's and darkens the second, so neither half of the first clip's run can
-  // go without the other.
   @Test
   fun `a track brightness that undoes only one clip is kept along with that clip's`() {
     val edit =
@@ -157,6 +160,62 @@ class InertPlanTest {
   }
 
   @Test
+  fun `a pan from the whole frame to the whole frame is left out and named for every easing`() {
+    Easing.entries.forEach { easing ->
+      val edit = single(fixture.clip(effects = listOf(KenBurns(NormalizedRect.Full, NormalizedRect.Full, easing))))
+
+      reasonsOf(edit) shouldContainExactly listOf(EffectIds.KEN_BURNS.value to InertReason.NoChangeToFrame)
+      clipEffectsOf(edit).shouldBeEmpty()
+    }
+  }
+
+  @Test
+  fun `a pan that holds one region of the frame is kept`() {
+    val edit = single(fixture.clip(effects = listOf(KenBurns(REGION, REGION))))
+
+    reasonsOf(edit).shouldBeEmpty()
+    clipEffectsOf(edit).size shouldBe 1
+  }
+
+  @Test
+  fun `a pan that starts on the whole frame and ends on a region is kept`() {
+    val edit = single(fixture.clip(effects = listOf(KenBurns(NormalizedRect.Full, REGION))))
+
+    reasonsOf(edit).shouldBeEmpty()
+    clipEffectsOf(edit).size shouldBe 1
+  }
+
+  @Test
+  fun `a whole frame pan beside a crop drops only the pan`() {
+    val crop = Crop(AspectRatio(4, 3))
+    val both = single(fixture.clip(effects = listOf(crop, KenBurns(NormalizedRect.Full, NormalizedRect.Full))))
+    val alone = single(fixture.clip(effects = listOf(crop)))
+
+    reasonsOf(both) shouldContainExactly listOf(EffectIds.KEN_BURNS.value to InertReason.NoChangeToFrame)
+    clipEffectsOf(both).map { it.specId } shouldBe clipEffectsOf(alone).map { it.specId }
+    val withPan =
+      fixture
+        .resolve(both)
+        .tracks
+        .single()
+        .clips
+        .single()
+        .placement
+    val without =
+      fixture
+        .resolve(alone)
+        .tracks
+        .single()
+        .clips
+        .single()
+        .placement
+    withPan.drawnSize shouldBe without.drawnSize
+    withPan.drawnRect shouldBe without.drawnRect
+    withPan.canvasInFrame shouldBe without.canvasInFrame
+    withPan.fit shouldBe without.fit
+  }
+
+  @Test
   fun `a whole turn is left out and a quarter turn is kept`() {
     reasonsOf(single(fixture.clip(effects = listOf(Rotate(360))))) shouldContainExactly
       listOf(EffectIds.ROTATE.value to InertReason.NoChangeToFrame)
@@ -182,7 +241,26 @@ class InertPlanTest {
     reasonsOf(halfInside).shouldBeEmpty()
   }
 
-  // The resolver refuses every text overlay, so text that reached it would leave the plan incapable rather than inert.
+  @Test
+  fun `a layer at opacity zero is listed once and stays laid with its sound`() {
+    val layer = fixture.clip(audioRate = 48_000)
+    val placement = LayerPlacement(NormalizedRect(0.5f, 0.5f, 1f, 1f), opacity = 0f)
+    val edit = Composition(listOf(Track(listOf(fixture.clip())), Track(listOf(layer), placement = placement)))
+
+    val plan = fixture.plan(edit).shouldBeInstanceOf<Verdict.Capable>().plan
+    val notice = plan.inertNotices.single()
+    notice.subjectAndReason() shouldBe ("placement" to InertReason.NeverVisible)
+    notice.message shouldContain "track 1"
+    val laid =
+      fixture
+        .resolve(edit)
+        .tracks[1]
+        .clips
+        .single()
+    laid.source shouldBe layer.source
+    (laid.audioTrack != null) shouldBe true
+  }
+
   @Test
   fun `empty text is never visible and never reaches a backend`() {
     val edit = single(fixture.clip(effects = listOf(TextOverlay(""))))
@@ -350,7 +428,7 @@ class InertPlanTest {
       .first()
       .clips
       .single()
-      .speed shouldBe 1.0
+      .speed.constantFactor shouldBe 1.0
   }
 
   @Test
@@ -364,13 +442,128 @@ class InertPlanTest {
       .first()
       .clips
       .single()
-      .speed shouldBe 0.7
+      .speed.constantFactor shouldBe 0.7
   }
 
   @Test
   fun `a speed on a video clip is not inert`() {
     reasonsOf(single(fixture.clip().withSpeed(0.7))).shouldBeEmpty()
   }
+
+  @Test
+  fun `a transition in on a silent audio track clip is left out and named`() {
+    val edit = withAudioTrack(fixture.clip().withTransitionIn(DISSOLVE))
+
+    reasonsOf(edit) shouldContainExactly listOf("transitionIn" to InertReason.NoStreamToApplyTo)
+    fixture
+      .resolve(edit)
+      .tracks[1]
+      .clips
+      .single()
+      .transitionIn
+      .shouldBeNull()
+  }
+
+  @Test
+  fun `a transition out on a silent audio track clip is left out and named`() {
+    val edit = withAudioTrack(fixture.clip().withTransitionOut(DISSOLVE))
+
+    reasonsOf(edit) shouldContainExactly listOf("transitionOut" to InertReason.NoStreamToApplyTo)
+  }
+
+  @Test
+  fun `a transition on a clip that sounds is kept on an audio track`() {
+    withAudioTrack(fixture.clip(audioRate = AUDIO_RATE).withTransitionIn(DISSOLVE)).let {
+      reasonsOf(it).shouldBeEmpty()
+    }
+    withAudioTrack(fixture.clip(audioRate = AUDIO_RATE).withTransitionOut(DISSOLVE)).let {
+      reasonsOf(it).shouldBeEmpty()
+    }
+  }
+
+  @Test
+  fun `a transition that draws the picture is kept on a clip that is silent`() {
+    reasonsOf(single(fixture.clip().withTransitionIn(DISSOLVE))).shouldBeEmpty()
+    reasonsOf(single(fixture.clip().withTransitionOut(DISSOLVE))).shouldBeEmpty()
+  }
+
+  @Test
+  fun `a fade through with a cut on an audio track draws and ramps nothing`() {
+    val cut = Transition(TransitionKind.FadeThrough(), 1.seconds, audio = AudioCrossfade.Cut)
+    val edit =
+      withAudioTrack(fixture.clip(audioRate = AUDIO_RATE), fixture.clip(audioRate = AUDIO_RATE).withTransitionIn(cut))
+
+    reasonsOf(edit) shouldContainExactly listOf("transitionIn" to InertReason.NoStreamToApplyTo)
+  }
+
+  @Test
+  fun `a fade through on an audio track is kept when either side sounds`() {
+    val fade = Transition(TransitionKind.FadeThrough(), 1.seconds)
+
+    reasonsOf(withAudioTrack(fixture.clip(audioRate = AUDIO_RATE), fixture.clip().withTransitionIn(fade)))
+      .shouldBeEmpty()
+    reasonsOf(withAudioTrack(fixture.clip(), fixture.clip(audioRate = AUDIO_RATE).withTransitionIn(fade)))
+      .shouldBeEmpty()
+    reasonsOf(withAudioTrack(fixture.clip(), fixture.clip().withTransitionIn(fade))) shouldContainExactly
+      listOf("transitionIn" to InertReason.NoStreamToApplyTo)
+  }
+
+  @Test
+  fun `a dissolve that moves a clip on a silent audio track is kept`() {
+    reasonsOf(withAudioTrack(fixture.clip(), fixture.clip().withTransitionIn(DISSOLVE))).shouldBeEmpty()
+  }
+
+  @Test
+  fun `a fill a first clip dissolves from is kept`() {
+    val edit = Composition(listOf(Track(listOf(fixture.clip().withTransitionIn(DISSOLVE)))), fill = Fill.White)
+
+    reasonsOf(edit).shouldBeEmpty()
+    fixture.resolve(edit).fill shouldBe Fill.White
+  }
+
+  @Test
+  fun `a fill a last clip dissolves out to is kept`() {
+    val edit = Composition(listOf(Track(listOf(fixture.clip().withTransitionOut(DISSOLVE)))), fill = Fill.White)
+
+    reasonsOf(edit).shouldBeEmpty()
+    fixture.resolve(edit).fill shouldBe Fill.White
+  }
+
+  @Test
+  fun `a fill a fade through never shows is still left out`() {
+    val fade = Transition(TransitionKind.FadeThrough(), 1.seconds)
+    val edit = Composition(listOf(Track(listOf(fixture.clip().withTransitionIn(fade)))), fill = Fill.White)
+
+    reasonsOf(edit) shouldContainExactly listOf("fill" to InertReason.NoChangeToFrame)
+    fixture.resolve(edit).fill shouldBe Fill.Black
+  }
+
+  @Test
+  fun `a fill is left out when the dissolve that would show it is left out`() {
+    val edit =
+      Composition(
+        listOf(
+          Track(listOf(fixture.clip())),
+          Track(listOf(fixture.clip().withTransitionIn(DISSOLVE)), TrackContent.Audio),
+        ),
+        fill = Fill.White,
+      )
+
+    reasonsOf(edit) shouldContainExactly
+      listOf("transitionIn" to InertReason.NoStreamToApplyTo, "fill" to InertReason.NoChangeToFrame)
+  }
+
+  @Test
+  fun `an overlay reads the span of a clip a dissolve opened early`() {
+    val outside = TimeRange.of(11.seconds, 12.seconds)
+    val second = fixture.clip(effects = listOf(overlay(window = outside))).withTransitionIn(DISSOLVE)
+    val edit = Composition(listOf(Track(listOf(fixture.clip(), second))))
+
+    reasonsOf(edit) shouldContainExactly listOf(EffectIds.IMAGE_OVERLAY.value to InertReason.NeverVisible)
+  }
+
+  private fun withAudioTrack(vararg clips: Clip): Composition =
+    Composition(listOf(Track(listOf(fixture.clip())), Track(clips.toList(), TrackContent.Audio)))
 
   private fun single(clip: Clip): Composition = Composition(listOf(Track(listOf(clip))))
 
@@ -379,8 +572,6 @@ class InertPlanTest {
   private fun reasonsOf(edit: Composition): List<Pair<String, InertReason>> =
     planOf(edit).inertNotices.map(InertNotice::subjectAndReason)
 
-  // The notices at the natural frame, at an export asked for a smaller and a larger frame, and at a preview capped
-  // under the natural frame, which lays text out against it.
   private fun noticesAtEveryHeight(edit: Composition): List<List<Pair<String, InertReason>>> =
     listOf(
       fixture.plan(edit),
@@ -407,12 +598,15 @@ class InertPlanTest {
     opacity: Float = 1f,
     window: TimeRange? = null,
   ): ImageOverlay =
-    ImageOverlay(ImageSource.of("/logo.png"), Corner.TopStart, opacity = opacity, visibleDuring = window)
+    ImageOverlay(ImageSource.ofPath("/logo.png"), Corner.TopStart, opacity = opacity, visibleDuring = window)
 
   private companion object {
     val BLUR = Fill.Blurred(radius = 0.1f)
     val HALF = Brightness(0.5f)
-    const val PLATE = 0xFF000000.toInt()
+    val REGION = NormalizedRect(0.1f, 0.1f, 0.6f, 0.7f)
+    val PLATE = ArgbColor(0xFF000000)
+    val DISSOLVE = Transition(TransitionKind.Dissolve, 1.seconds)
+    const val AUDIO_RATE = 48_000
     val REFUSES_TEXT = listOf(FakeResolver(refuse = setOf(EffectIds.TEXT_OVERLAY)))
   }
 }

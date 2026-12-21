@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.geometry.Anchor
@@ -23,14 +24,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * A translucent text plate in a browser preview frame read, against the shared blend of its color over the same frame
- * read without it.
- *
- * The plate reads back as its color drawn source over the frame at its alpha, within the eight-bit tolerance of a
- * frame read, so the preview composites the raster the export draws the export's way. The frame read is eight bits, so
- * how precisely the raster stores the plate is pinned by the raster's own tests, not here.
- */
 class WebTextPlateParityMediaTest {
   @Test
   fun aFrameReadBlendsATranslucentPlateOverTheFrameTheSharedWay() =
@@ -38,11 +31,9 @@ class WebTextPlateParityMediaTest {
       val plated = readback(scope, webFixtureComposition(listOf(TextOverlay(WORD, PLATED, Anchor.BottomCenter))))
       val bare = readback(scope, webFixtureComposition())
 
-      // The block's bottom edge sits on the frame's, so two rows up from it is inside the plate's padding, below the
-      // text.
       val x = plated.size.width / 2
       val y = plated.size.height - PADDING_ROW
-      val opacity = (PLATE ushr ALPHA_SHIFT) / FULL
+      val opacity = PLATE.alpha / FULL
       val under = bare.codesAt(x, y)
       val expected =
         under.zip(AuthoredColors.channelsOf(PLATE)) { frame, over ->
@@ -59,7 +50,13 @@ class WebTextPlateParityMediaTest {
     scope: CoroutineScope,
     composition: Composition,
   ): TestFrame {
-    val engine = BrowserPlayerEngine(scope, BrowserPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig())
+    val engine =
+      BrowserPlayerEngine(
+        scope,
+        BrowserPreviewPlanner(CONTRACT_COMPONENTS),
+        PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     var frame: TestFrame? = null
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
@@ -83,17 +80,14 @@ class WebTextPlateParityMediaTest {
   private companion object {
     val AT = PROBE_POSITIONS.first()
 
-    // Color apart from its alpha, so a blend that swaps the two reads off.
-    const val PLATE = 0x40C8C8C8
+    val PLATE = ArgbColor(0x40C8C8C8)
     val PLATED = TextStyle(fontSize = 0.1f, backgroundColor = PLATE)
     const val WORD = "Plate"
 
-    // The plate pads its text by about a third of its cap height, and the text's descent sits above that.
     const val PADDING_ROW = 2
 
     const val CHANNELS = 4
     const val BYTE_MASK = 0xFF
-    const val ALPHA_SHIFT = 24
     const val FULL = 255f
   }
 }

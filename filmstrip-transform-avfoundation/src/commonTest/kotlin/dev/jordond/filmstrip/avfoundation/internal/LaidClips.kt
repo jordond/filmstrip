@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
@@ -12,6 +13,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
@@ -25,12 +27,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-// Clips, tracks and plans built the way a planner lays them, for the internal lowering tests that hand
-// one piece of the lowering exactly what the plan would.
-
-/**
- * A clip reading `[from, from + length)` of [source], laid on the timeline at [at].
- */
 internal fun laidClip(
   source: MediaSource,
   at: Duration,
@@ -50,7 +46,7 @@ internal fun laidClip(
             displaySize = size,
             rotationDegrees = 0,
             pixelAspectRatio = 1f,
-            frameRate = 30f,
+            frameRate = FrameRate.of(30),
             codec = trackCodecOf("avc1"),
             bitDepth = 8,
             colorSpace = ColorSpace.Bt709,
@@ -71,11 +67,9 @@ internal fun laidClip(
     startsAtKeyFrame = false,
     span = TimeRange.of(at, at + length),
     sourceIndex = 0,
+    lane = 0,
   )
 
-/**
- * [clips] laid end to end from [start] on one track of [content].
- */
 internal fun laidTrack(
   content: TrackContent,
   start: Duration,
@@ -83,16 +77,13 @@ internal fun laidTrack(
 ): ResolvedTrack {
   var at = start
   val clips = lengths.map { (source, length) -> laidClip(source, at, length).also { at += length } }
-  return ResolvedTrack(content = content, looping = false, start = start, clips = clips)
+  return ResolvedTrack(content = content, looping = false, start = start, clips = clips, layer = null)
 }
 
-/**
- * A transcode of [tracks] into a 320 by 180 output at [frameRate], running for [duration].
- */
 internal fun laidPlan(
   tracks: List<ResolvedTrack>,
   duration: Duration,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   path: ExportPath = ExportPath.Transcode,
   hdrTransfer: HdrTransfer? = null,
 ): ResolvedComposition {
@@ -108,6 +99,9 @@ internal fun laidPlan(
         bitrate = null,
         frameRate = frameRate,
         audioFormat = null,
+        keyFrameSpacing = null,
+        audioBitrate = null,
+        container = Container.Mp4,
       ),
     layoutSize = output,
     fill = Fill.Black,

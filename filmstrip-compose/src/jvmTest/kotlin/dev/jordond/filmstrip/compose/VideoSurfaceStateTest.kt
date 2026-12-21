@@ -7,14 +7,6 @@ import dev.jordond.filmstrip.player.PlaybackStatus
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * When the surface state lets a new output size through.
- *
- * The engine reports the frame it has been asked to deliver as soon as it starts building the graph
- * for it, which is a few hundred milliseconds before anything draws at that size. A host sizing its
- * preview from the eager figure moves the box first and the picture second, so the size is held here
- * until the frame that fills it arrives.
- */
 class VideoSurfaceStateTest {
   @Test
   fun `the first size is taken at once, since nothing is on screen to protect`() {
@@ -52,7 +44,6 @@ class VideoSurfaceStateTest {
   fun `a size that arrives with the surface uncovered is taken at once`() {
     val state = presenting(WIDE)
 
-    // What a parameter-only change looks like: a live graph keeps drawing and no shutter closes.
     state.onOutputSize(TALL)
 
     state.outputSize shouldBe TALL
@@ -82,9 +73,6 @@ class VideoSurfaceStateTest {
     state.outputSize shouldBe SQUARE
   }
 
-  /**
-   * A state showing [size], the way it stands once a first composition has drawn.
-   */
   private fun presenting(size: Size): VideoSurfaceState =
     VideoSurfaceState().apply {
       onOutputSize(size)

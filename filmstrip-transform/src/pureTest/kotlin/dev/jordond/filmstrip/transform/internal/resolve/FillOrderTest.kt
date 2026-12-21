@@ -119,7 +119,7 @@ class FillOrderTest {
     val device = fixture.device(video = listOf(fixture.encoder(VideoCodec.H264)))
     return fixture
       .planner(ladder = listOf(VideoCodec.H264))
-      .negotiate(composition, Ask(ExportSpec(), device, fixture.infos(composition)))
+      .negotiate(composition, Ask(ExportSpec(), device, fixture.infos(composition), undecodable = emptyMap()))
       .composition
       .shouldNotBeNull()
   }
@@ -133,10 +133,6 @@ class FillOrderTest {
   }
 }
 
-/**
- * An effect that places itself in [EffectStage.Composite] the way an overlay does, with nothing to
- * draw, so a test can see where the planner and the fill order put one.
- */
 private class FakeOverlay(
   override val id: EffectId,
 ) : EffectSpec {

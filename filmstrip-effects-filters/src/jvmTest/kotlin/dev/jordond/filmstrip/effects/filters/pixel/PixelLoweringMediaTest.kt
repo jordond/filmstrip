@@ -13,12 +13,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.test.Test
 
-/**
- * Reads what ffmpeg makes of [pixelCells] and [pixelFragment] against [PixelSignal.pixelAt].
- *
- * The cell reads run on a `gbrap` frame drawn by its own `geq`, with no conversion to 4:2:0 in the way, so every code
- * is one the signal reads too. The ffmpeg reads run [hostFfmpeg], the one the build declares as this suite's input.
- */
 class PixelLoweringMediaTest {
   @Test
   fun `levels and dither land on the signal at a mid cell count`() {
@@ -130,7 +124,6 @@ class PixelLoweringMediaTest {
     "color=c=black:s=${frame.width}x${frame.height}:d=0.04,format=gbrap," +
       "geq=r='$RED_RAMP':g='$GREEN_RAMP':b='$BLUE_RAMP':a='255'"
 
-  // Every pixel through the middle, so each cell edge there is crossed, plus a spread out to both sides.
   private fun reads(size: Int): List<Int> =
     ((size / 2 - MIDDLE_READS until size / 2 + MIDDLE_READS) + (0 until size step SPREAD_STRIDE) + (size - 1))
       .filter { it in 0 until size }
@@ -164,7 +157,6 @@ class PixelLoweringMediaTest {
     return out.toByteArray()
   }
 
-  // The source on the pad the branches read as their input, and the last branch's pad as the graph's output.
   private fun graph(
     source: String,
     branches: List<FilterBranch>,
@@ -182,7 +174,6 @@ class PixelLoweringMediaTest {
   private fun FilterNode.rendered(): String =
     if (arguments.isEmpty()) name else name + "=" + arguments.joinToString(":") { "${it.key}='${it.value}'" }
 
-  // gbrap lays out green, blue, red and alpha.
   private fun ByteArray.code(
     frame: Size,
     x: Int,
@@ -207,7 +198,6 @@ class PixelLoweringMediaTest {
     val LEVELS = Pixel(cells = CELLS, levels = 6, dither = 0.5f)
     val PALETTE = Pixel(cells = CELLS, dither = 0.5f, palette = PixelPalette.GameBoy)
 
-    // A full palette on a diagonal, so the ramps cross many of its entries.
     val SIXTEEN =
       Pixel(
         cells = CELLS,
@@ -227,14 +217,11 @@ class PixelLoweringMediaTest {
     const val SPREAD_STRIDE = 13
     const val HALF_ALPHA = 128
 
-    // The clip's first frame a frame before zero, ahead of any map drawn at zero.
     const val BEFORE_ZERO = ",setpts=PTS-0.04/TB"
     const val CLEAR_READ = 40
 
-    // A cut lands on a whole code and a palette entry is one, so only the round to eight bits is left.
     const val SIGNAL_CODES = 0.51
 
-    // Well past SIGNAL_CODES, so a read landing inside it says the look is there.
     const val EFFECT_CODES = 6.0
   }
 }

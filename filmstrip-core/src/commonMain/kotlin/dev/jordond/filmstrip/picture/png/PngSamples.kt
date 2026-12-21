@@ -63,11 +63,6 @@ public fun pngSamples(
   }
 }
 
-/**
- * A PNG's `IHDR` fields and the sizes that follow from them.
- *
- * [decodeBytes] is what a decode holds at once, the inflated rows of every pass plus four 16-bit samples a pixel.
- */
 internal class PngHeader(
   val width: Int,
   val height: Int,
@@ -78,12 +73,10 @@ internal class PngHeader(
   val samplesPerPixel = SAMPLES_PER_PIXEL.getValue(colorType)
   val bitsPerPixel = depth * samplesPerPixel
 
-  // The distance back to the byte a filter predicts from, a whole pixel or one byte when pixels are smaller.
   val filterStride = maxOf(1, bitsPerPixel / 8)
 
   fun rowBytes(pixels: Int): Int = ((pixels.toLong() * bitsPerPixel + 7) / 8).toInt()
 
-  // The reduced images the pixels are stored in, one for a plain PNG and seven for Adam7, some of them empty.
   val passes: List<PngPass> =
     if (!interlaced) {
       listOf(PngPass(0, 0, 1, 1, width, height))
@@ -96,7 +89,6 @@ internal class PngHeader(
   val imageDataSize: Long =
     passes.sumOf { if (it.width == 0 || it.height == 0) 0L else it.height * (1L + rowBytes(it.width)) }
 
-  // The inflated rows and the decoded samples, the two buffers a decode holds at once.
   val decodeBytes: Long = imageDataSize + width.toLong() * height * RGBA16_BYTES
 
   private fun cover(
@@ -106,12 +98,6 @@ internal class PngHeader(
   ): Int = if (size > start) (size - start + step - 1) / step else 0
 }
 
-/**
- * One reduced image of a PNG's pixels, starting at column [x] and row [y] and stepping [xStep] and [yStep] between
- * them.
- *
- * A plain PNG has one pass covering every pixel. Adam7 has seven, some of them empty.
- */
 internal data class PngPass(
   val x: Int,
   val y: Int,
@@ -147,7 +133,6 @@ private fun ByteView.readPng(maxBytes: Long): PngSamples? {
         greyPalette = imageData.isEmpty()
       }
       chunk.type == PNG_PLTE -> {
-        // An RGB picture's palette is only a suggestion, so it is skipped however broken.
       }
       chunk.type == PNG_TRNS -> {
         if (transparency == null && imageData.isEmpty() && fits(chunk, header, palette) && crcHolds(chunk)) {
@@ -188,13 +173,6 @@ private fun ByteView.readPng(maxBytes: Long): PngSamples? {
   return PngSamples(header.width, header.height, rgba, header.depth == 16)
 }
 
-/**
- * Reads the `IHDR` fields at [start], or returns null when PNG does not allow them or decoding needs more than
- * [maxBytes].
- *
- * The pixel count is held to [maxBytes] before the passes are sized, so their sums cannot overflow. Throws
- * [MalformedPicture] when the fields run past the end of the view.
- */
 internal fun ByteView.readPngHeader(
   start: Int,
   maxBytes: Long,
@@ -206,9 +184,6 @@ internal fun ByteView.readPngHeader(
   return header.takeIf { it.decodeBytes <= maxBytes }
 }
 
-/**
- * Whether PNG allows the `IHDR` fields at [start]. Throws [MalformedPicture] when they run past the end of the view.
- */
 internal fun ByteView.allowsPngHeader(start: Int): Boolean =
   u32(start) in 1..Int.MAX_VALUE &&
     u32(start + 4) in 1..Int.MAX_VALUE &&
@@ -231,7 +206,6 @@ private fun fits(
     else -> false
   }
 
-// The PLTE entries an index can reach, those past 2^depth being dropped the way libpng truncates them.
 private fun PngHeader.paletteEntries(palette: PngChunk): Int = minOf(palette.size / 3, 1 shl depth)
 
 private fun ByteView.inflateImageData(
@@ -248,7 +222,6 @@ private fun ByteView.inflateImageData(
   return inflatePngImage(joined, ends, header.imageDataSize.toInt())
 }
 
-// Writes one row of an 8-bit RGBA picture, whose samples need only scaling, every step shorts from at.
 private fun readRgba8Row(
   data: ByteArray,
   line: Int,
@@ -288,7 +261,6 @@ private class PixelReader(
       IntArray(transparency.size / 2) { png.u16(transparency.start + it * 2) and maxSample }
     }
 
-  // Writes the pixel at column into rgba, or returns false for a palette index past the end of the palette.
   fun read(
     data: ByteArray,
     line: Int,
@@ -367,9 +339,6 @@ private val Byte.unsigned: Int get() = toInt() and 0xFF
 
 private const val RGBA16_BYTES = 8
 
-/**
- * The longest side of the largest overlay picture [MAX_PNG_DECODE_BYTES] is sized to hold.
- */
 internal const val MAX_PNG_OVERLAY_SIDE = 4096L
 
 private const val GREY = 0
@@ -392,7 +361,6 @@ private val DEPTHS =
     RGBA to setOf(8, 16),
   )
 
-// Each Adam7 pass's first column, first row, column step and row step.
 private val ADAM7 =
   listOf(
     listOf(0, 0, 8, 8),
@@ -404,15 +372,6 @@ private val ADAM7 =
     listOf(0, 1, 1, 2),
   )
 
-/**
- * The most bytes [pngSamples] holds for one picture's inflated rows and decoded samples together.
- *
- * It is exactly what a [MAX_PNG_OVERLAY_SIDE] square 16-bit RGBA picture needs in whichever layout costs more, each
- * stored row's filter byte and 8 bytes a pixel inflated, plus 8 bytes a pixel of samples. Adam7 stores 7680 shorter
- * rows for 4096 lines, so the interlaced picture is the larger by 3584 filter bytes and the plain one fits with that to
- * spare. Any picture needing no more fits, so a plain 8-bit RGBA one holding 12 bytes a pixel can be 4096 by 5461. A
- * header asking for more returns null before anything is allocated for it.
- */
 internal val MAX_PNG_DECODE_BYTES: Long =
   listOf(false, true).maxOf { interlaced ->
     val side = MAX_PNG_OVERLAY_SIDE.toInt()

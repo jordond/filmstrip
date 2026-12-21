@@ -23,22 +23,26 @@ public enum class AudioCodec {
   Alac,
 
   /**
-   * Opus. Only the browser encodes it, and every other backend reaches it by copy alone.
+   * Opus. MP4 and WebM carry it, MOV does not.
+   * It is the audio an export into WebM writes when none is asked for.
    */
   Opus,
 
   /**
-   * MP3. No backend encodes it, so it only ever reaches an output by copy.
+   * MP3. MP4 and MOV carry it, WebM does not.
+   * It is stereo at most, so a surround source is mixed down.
    */
   Mp3,
 
   /**
-   * FLAC. No backend encodes it, so it only ever reaches an output by copy.
+   * FLAC. MP4 carries it, MOV and WebM do not.
+   * It is lossless and takes no bitrate.
    */
   Flac,
 
   /**
-   * Vorbis. No backend encodes it, so it only ever reaches an output by copy.
+   * Vorbis. WebM carries it, MP4 and MOV do not.
+   * An export that writes it writes WebM.
    */
   Vorbis,
 

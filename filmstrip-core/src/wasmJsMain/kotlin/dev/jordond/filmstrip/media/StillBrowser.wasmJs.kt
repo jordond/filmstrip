@@ -4,9 +4,6 @@ package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 
-// The wasm half. Bytes have to be copied rather than viewed, because wasm linear memory is not the
-// JavaScript heap. They go over in latin-1 chunks, which costs one pass and no base64 inflation.
-
 internal actual fun imageDataOf(
   pixels: ByteArray,
   width: Int,

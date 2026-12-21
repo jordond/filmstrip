@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.compose.ui
 
-import dev.jordond.filmstrip.compose.ui.geometry.TimelineScale
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -37,8 +36,6 @@ class ClockLabelTest {
 
   @Test
   fun `two ticks a tick apart never read the same`() {
-    // The finest step the ruler can choose. A label coarser than this would repeat itself, which is
-    // what a tick ladder finer than the label would cause.
     val finest = TimelineScale(1.hours, 1_000_000f).tickInterval(minSpacingPx = 56f)
 
     label(finest, finest) shouldNotBeLabel label(finest * 2, finest)
@@ -51,5 +48,5 @@ class ClockLabelTest {
   private fun label(
     time: Duration,
     interval: Duration,
-  ): String = FilmstripTimelineDefaults.clockLabel(time, interval)
+  ): String = TimelineDefaults.clockLabel(time, interval)
 }

@@ -3,10 +3,6 @@ package dev.jordond.filmstrip.picture.heif
 import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.fourcc
 
-// Splices bytes into an AVIF or HEIC and moves every box size and item location the splices shift, then checks the
-// result against the file it came from.
-
-// Replaces the bytes from start up to end with replacement.
 internal class Splice(
   val start: Int,
   val end: Int,
@@ -15,38 +11,30 @@ internal class Splice(
   val delta: Int get() = replacement.size - (end - start)
 }
 
-// A big endian field of width bytes at a position in the original file, given a new value.
 internal class Field(
   val at: Int,
   val width: Int,
   val value: Long,
 )
 
-// The top-level boxes up to the first one that does not parse, past which a reader ignores the file, the first limit of
-// them.
 internal fun ByteView.leadingBoxes(limit: Int = Int.MAX_VALUE): List<Box> = parsing(0, end).take(limit).toList()
 
-// A file with its splices made, checked against the file it came from before it is handed back.
 internal class Rewritten(
   val bytes: ByteArray,
   val splices: List<Splice>,
 ) {
   val file = ByteView(bytes, bytes.size)
 
-  // The boxes of the file's meta box, the item locations and idat among them.
   private val parts by lazy { file.metaParts() }
 
-  // Where a byte at position in the input sits once the splices before it are made.
   fun moved(position: Int): Int = position + splices.filter { it.end <= position }.sumOf { it.delta }
 
-  // Whether the top-level boxes walk exactly to where the input's end up, of the same types in the same order.
   fun keepsBoxes(top: List<Box>): Boolean {
     val covered = moved(top.last().end)
     val boxes = file.within(covered).boxes(0, covered).toList()
     return boxes.map { it.type } == top.map { it.type } && boxes.last().end == covered
   }
 
-  // Whether every item lists the extents it did and each holds the input's bytes with the splices inside it made.
   fun keepsItemData(
     input: ByteView,
     locations: ItemLocations?,
@@ -79,7 +67,6 @@ internal class Rewritten(
     }
 }
 
-// Grows or shrinks each box holding a splice by the splices inside it, descending into meta, iprp and ipco.
 internal fun ByteView.sizeFields(
   boxes: List<Box>,
   splices: List<Splice>,
@@ -104,7 +91,6 @@ internal fun ByteView.sizeFields(
   }
 }
 
-// The new base offsets, extent offsets and extent lengths of every item whose data the splices move or resize.
 internal fun ItemLocations.fields(
   splices: List<Splice>,
   idat: Box?,
@@ -132,7 +118,6 @@ internal fun ItemLocations.fields(
   return fields
 }
 
-// The file with every field written and every splice made, or null when a field does not fit its width.
 internal fun spliced(
   bytes: ByteArray,
   fields: List<Field>,
@@ -147,7 +132,6 @@ internal fun spliced(
   return patched.splicing(0, patched.size, splices)
 }
 
-// The bytes from from up to to with each splice that sits inside them made.
 private fun ByteArray.splicing(
   from: Int,
   to: Int,

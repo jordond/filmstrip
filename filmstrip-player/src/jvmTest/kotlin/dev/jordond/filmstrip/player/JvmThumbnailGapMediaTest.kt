@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.FilmstripBuilder
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -14,6 +16,7 @@ import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -26,7 +29,6 @@ import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
@@ -46,18 +48,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A strip frame and a frame read asked for inside a gap in the timeline, both of which have to be the frame the export
- * writes there.
- *
- * The export paints the composition's fill across a gap and draws the composition's overlays over it, so a frame there
- * reads the fill and the overlay rather than whichever clip sits nearest. Every color is read off the fill or the
- * badge the case painted, and every position off the overlay's own placement.
- *
- * An overlay composites in RGB and the frame goes back to 4:2:0 for the encoder, which can cost a fill a code of luma
- * in ffmpeg's scaler. That fits the authored tolerance, so a fill under an overlay reads both the codes it was painted
- * with and the export's own, and a shift in both fails.
- */
 class JvmThumbnailGapMediaTest {
   @Test
   fun `a thumbnail inside a leading gap reads the fill as its own codes`() =
@@ -136,10 +126,6 @@ class JvmThumbnailGapMediaTest {
       }
     }
 
-  /**
-   * The bar that holds a thumbnail to the export has to turn away the frames either side of it, or a thumbnail one
-   * frame out would pass. Nothing here dims the picture, since the grain is what tells two frames of the fixture apart.
-   */
   @Test
   fun `a thumbnail inside the clip fails the encoded bar against the frames either side of it`() =
     contractTest {
@@ -168,7 +154,8 @@ class JvmThumbnailGapMediaTest {
     }
 
   private fun source(request: ThumbnailRequest): ThumbnailSource =
-    createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the fixture")
+    platformPlayback(FilmstripBuilder()).createThumbnailSource(request, CONTRACT_COMPONENTS)
+      ?: fail("no thumbnail source claimed the fixture")
 
   private fun request(
     composition: Composition,
@@ -176,16 +163,15 @@ class JvmThumbnailGapMediaTest {
     revision: Long,
   ) = ThumbnailRequest(composition, position, FIXTURE_FRAME.height, revision, precise = true)
 
-  // The fixture clip waits GAP_LENGTH on its track, so the video opens on a gap the fill covers.
   private fun lateComposition(
     effects: List<EffectSpec> = emptyList(),
-    fill: Int = FILL_ARGB,
+    fill: ArgbColor = FILL_ARGB,
   ): Composition =
     Composition(
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(jvmFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+            listOf(Clip(MediaSource.ofPath(jvmFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
             start = GAP_LENGTH,
           ),
         ),
@@ -196,7 +182,6 @@ class JvmThumbnailGapMediaTest {
   private fun badge(): ImageOverlay =
     ImageOverlay(ImageSource.ofBytes(badgePng), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
 
-  // The badge's middle reads its own color, the point mirrored across the frame reads the fill, and so does the centre.
   private suspend fun TestFrame.assertBadgeOverFill(
     mark: ImageOverlay,
     composition: Composition,
@@ -227,22 +212,20 @@ class JvmThumbnailGapMediaTest {
     val GAP_LENGTH = 1.seconds
     val IN_GAP = 400.milliseconds
 
-    // Two authored colors, which sit apart on red and blue.
-    const val FILL_ARGB = AuthoredColors.MID_GREEN
-    const val BADGE_ARGB = AuthoredColors.MID_GREY
+    val FILL_ARGB = AuthoredColors.MID_GREEN
+    val BADGE_ARGB = AuthoredColors.MID_GREY
 
     val BADGE = Size(64, 64)
     const val BADGE_MARGIN = 0.04f
     const val BADGE_SCALE = 0.25f
 
-    // Close to the top start corner, clear of the edge row a resize can blend.
     const val CORNER_FRACTION = 0.05f
     const val HALF = 0.5f
 
     val badgePng: ByteArray by lazy {
       val image = BufferedImage(BADGE.width, BADGE.height, BufferedImage.TYPE_INT_ARGB)
       val graphics = image.createGraphics()
-      graphics.color = Color(BADGE_ARGB, true)
+      graphics.color = Color(BADGE_ARGB.argb, true)
       graphics.fillRect(0, 0, BADGE.width, BADGE.height)
       graphics.dispose()
       ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
@@ -250,7 +233,6 @@ class JvmThumbnailGapMediaTest {
   }
 }
 
-// The red, green and blue codes at a point given as a fraction of this frame's width and height.
 private fun TestFrame.colorAt(
   fx: Float,
   fy: Float,
@@ -261,28 +243,25 @@ private fun TestFrame.colorAt(
   return List(RGB) { pixels[offset + it].toInt() and BYTE_MASK }
 }
 
-// Every channel within the tolerance an authored color is held to, so a reading that is the nearest clip, or a
-// color-managed move of the authored codes, fails.
 private infix fun List<Int>.shouldBeCloseTo(expected: List<Int>) {
   val within = zip(expected).all { (read, want) -> abs(read - want) <= AuthoredColors.TOLERANCE }
   if (!within) fail("read $this, expected $expected within ${AuthoredColors.TOLERANCE}")
 }
 
-private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   suspendCancellableCoroutine { continuation ->
     val handle: Cancellable =
       requestThumbnail(request) { result ->
         if (!continuation.isActive) return@requestThumbnail
         when (result) {
-          is ThumbnailResult.Success -> continuation.resume(result)
-          is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+          is FrameResult.Success -> continuation.resume(result)
+          is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
         }
       }
     continuation.invokeOnCancellation { handle.cancel() }
   }
 
-private fun ThumbnailResult.Success.frame(): TestFrame =
-  TestFrame(image.toRgba8888(), Size(image.widthPx, image.heightPx))
+private fun FrameResult.Success.frame(): TestFrame = TestFrame(image.toRgba8888(), Size(image.widthPx, image.heightPx))
 
 private const val CHANNELS = 4
 private const val RGB = 3

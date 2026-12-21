@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -21,6 +22,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
@@ -41,13 +43,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A [Digicam] drawn through the real browser compositor, read against [DigicamSignal.pixelAt].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Digicam], so what the fixture's encoder and the decoder did to it is
- * in the expected value as well.
- */
 class BrowserDigicamMediaTest {
   @Test
   fun aCompositionDigicamLandsOnTheSignalAtMidControls() =
@@ -127,7 +122,7 @@ class BrowserDigicamMediaTest {
   fun noiseSpreadsChromaInADarkPatchAndAveragesOut() =
     runTest {
       val digicam = Digicam(sharpness = 0f, noise = MID, clip = 0f)
-      val clip = MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> DARK })
+      val clip = MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> DARK })
 
       val frame = drawn(edit(Clip(clip), listOf(digicam)))
       val picture = drawn(edit(Clip(clip)))
@@ -193,7 +188,7 @@ class BrowserDigicamMediaTest {
       val preview = previewOf(edit(Clip(rampClip()), listOf(Digicam())), SPEC)
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        val other = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        val other = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         again.pixels.contentEquals(first.pixels) shouldBe true
@@ -206,7 +201,7 @@ class BrowserDigicamMediaTest {
   @Test
   fun aClipDigicamLeavesACanvasBarClearOverTheFill() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> DARK })
+      val square = MediaSource.ofOwnedBytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> DARK })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, Digicam.Ccd)), fill = Fill.Solid(SLATE_ARGB)))
@@ -278,14 +273,12 @@ class BrowserDigicamMediaTest {
     audio = AudioSpec.Remove,
   )
 
-  // A warm ramp from dark at the top to bright at the bottom on the left, against flat grey on the right, so the edge
-  // between them is dark against light at one end and light against dark at the other.
   private suspend fun rampClip(
     width: Int = WIDTH,
     height: Int = HEIGHT,
   ): MediaSource.Bytes =
-    MediaSource.Bytes(
-      makePixelClip(width, height, FRAMES, FRAME_RATE) { _, x, y ->
+    MediaSource.ofOwnedBytes(
+      makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         if (x >= width / 2) {
           GREY
         } else {
@@ -295,8 +288,6 @@ class BrowserDigicamMediaTest {
       },
     )
 
-  // The largest gap between the frame and the signal over every pixel a step apart, in eight bit codes, with the blur
-  // worked out from the picture with no Digicam on it.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -321,15 +312,11 @@ class BrowserDigicamMediaTest {
     return worst
   }
 
-  // A read rounds to one eight bit code, and the blur's target holds eight bits, which the halo and the clip gain
-  // scale up.
   private fun signalCodes(digicam: Digicam): Double {
     val params = DigicamParams.of(digicam)
     return ROUNDING_CODES + ROUNDING_CODES * params.haloGain * params.clipGain + SLACK_CODES
   }
 
-  // A frame scaled on the way in reaches the look finer than the eight bits the picture reads back at, and the halo
-  // and the clip gain scale that rounding up too.
   private fun scaledCodes(digicam: Digicam): Double {
     val params = DigicamParams.of(digicam)
     return signalCodes(digicam) + ROUNDING_CODES * (1.0 + params.haloGain) * params.clipGain
@@ -363,9 +350,9 @@ private const val SMALL_HEIGHT = 120
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
-private const val BLACK_ARGB = 0xFF000000.toInt()
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
+private val BLACK_ARGB = ArgbColor(0xFF000000)
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val SWATCH_CODE = 0x20
 private const val SWATCH_ARGB = 0xFF202020.toInt()
 private const val SWATCH_PX = 64
@@ -373,24 +360,19 @@ private const val SWATCH_SCALE = 0.3f
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// The ramp's top colour and how far it climbs, which ends under white with a warm tint.
 private const val RAMP_RED = 40
 private const val RAMP_GREEN = 30
 private const val RAMP_BLUE = 20
 private const val RAMP_SPAN = 200
 
-// A halo that stands clear of rounding beside an edge, the columns read either side of it, and a blur weight that
-// moves a code.
 private const val HALO_CODES = 2.0
 private const val EDGE_COLUMNS = 4
 private const val REACHING_WEIGHT = 0.1
 
-// How much of the noise's reach a patch of this size has to show, and how far its mean may sit from nothing.
 private const val NEAR_REACH = 0.8
 private const val MEAN_CODES = 1.0
 
 private const val ROUNDING_CODES = 0.5
 private const val SLACK_CODES = 0.25
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

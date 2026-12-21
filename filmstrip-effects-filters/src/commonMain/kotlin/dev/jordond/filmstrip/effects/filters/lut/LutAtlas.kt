@@ -93,9 +93,6 @@ public fun lutAtlasLimit(
   }
 }
 
-/**
- * What a table entry's 16 bits count up to.
- */
 internal const val MAX_ENTRY: Float = 65535f
 
 private const val RGBA_BYTES = 4

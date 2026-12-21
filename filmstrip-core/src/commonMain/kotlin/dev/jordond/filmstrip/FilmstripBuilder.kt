@@ -7,6 +7,8 @@ import dev.jordond.filmstrip.edit.FilmstripDsl
 import dev.jordond.filmstrip.effect.EffectResolver
 import dev.jordond.filmstrip.export.ExportEngineFactory
 import dev.jordond.filmstrip.internal.DefaultFilmstrip
+import dev.jordond.filmstrip.internal.MismatchedFilmstrip
+import dev.jordond.filmstrip.internal.VersionSkew
 import dev.jordond.filmstrip.media.MediaProberFactory
 import dev.jordond.filmstrip.player.PlayerEngineFactory
 import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
@@ -20,7 +22,7 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
  * asks for.
  *
  * On Android the application context comes from App Startup. Where App Startup is disabled or does
- * not run, such as a bare JVM test, install one with the Android-only `Filmstrip(context)` overload.
+ * not run, such as a bare JVM test, install one first with the Android-only `Filmstrip.installContext(context)`.
  *
  * @param block Registers components on the builder.
  * @return The configured instance.
@@ -38,11 +40,11 @@ public fun Filmstrip(block: FilmstripBuilder.() -> Unit = {}): Filmstrip = Films
  */
 @FilmstripDsl
 public class FilmstripBuilder private constructor(
-  // Everything asked of a caller's builder, in order. Null on the builder a build runs them against.
   private val steps: MutableList<FilmstripBuilder.() -> Unit>?,
 ) {
   private val registry: ComponentRegistry.Builder = ComponentRegistry.Builder()
   private val installed = mutableSetOf<RegistrarId>()
+  private val skews = mutableListOf<VersionSkew>()
   private var options = mutableMapOf<OptionKey<*>, Any>()
   private var autoRegister = true
 
@@ -63,16 +65,33 @@ public class FilmstripBuilder private constructor(
   public fun autoRegister(enabled: Boolean): FilmstripBuilder = apply { autoRegister = enabled }
 
   /**
+   * Sets the pipeline every plan draws through on a backend that reads one, replacing any earlier choice.
+   *
+   * Unset, a backend draws through [VideoPipeline.SingleInput]. The call goes in shared code, and only the media3
+   * backend reads it.
+   *
+   * @param pipeline The pipeline every plan draws through.
+   * @return This builder.
+   */
+  public fun videoPipeline(pipeline: VideoPipeline): FilmstripBuilder = option(VIDEO_PIPELINE, pipeline)
+
+  /**
    * Has every build run [registrar], unless one with the same id was installed ahead of it.
    *
-   * It runs where this call sits among the builder's other registrations, once for each build.
+   * It runs where this call sits among the builder's other registrations, once for each build. A registrar built for
+   * another filmstrip version, or over a `filmstrip-transform` built for one, is never run. The instance built then
+   * answers every call with [FilmstripError.VersionMismatch].
    *
    * @param registrar The artifact's registrar.
    * @return This builder.
    */
   @InternalFilmstripApi
   public fun install(registrar: FilmstripRegistrar): FilmstripBuilder =
-    step { if (installed.add(registrar.id)) registrar.register(this) }
+    step {
+      if (!installed.add(registrar.id)) return@step
+      val skew = registrar.skew()
+      if (skew == null) registrar.register(this) else skews += skew
+    }
 
   /**
    * Sets the value a registrar reads for [key], replacing any earlier one.
@@ -107,14 +126,6 @@ public class FilmstripBuilder private constructor(
   }
 
   /**
-   * Registers components through a receiver lambda.
-   *
-   * @param block Registers components on the registry builder.
-   * @return This builder.
-   */
-  public fun components(block: ComponentRegistry.Builder.() -> Unit): FilmstripBuilder = step { registry.block() }
-
-  /**
    * Registers one effect resolver.
    *
    * @param resolver The resolver to register.
@@ -138,6 +149,7 @@ public class FilmstripBuilder private constructor(
    * @param factory The factory to register.
    * @return This builder.
    */
+  @InternalFilmstripApi
   public fun addPlayerEngineFactory(factory: PlayerEngineFactory): FilmstripBuilder =
     step { registry.addPlayerEngineFactory(factory) }
 
@@ -192,34 +204,56 @@ public class FilmstripBuilder private constructor(
    * Builds the configured [Filmstrip].
    *
    * Unless [autoRegister] turned it off, every discovered artifact this builder did not install is added behind what
-   * it registered.
+   * it registered. When any artifact was refused for its version, the instance answers every call with
+   * [FilmstripError.VersionMismatch].
    */
-  public fun build(): Filmstrip = DefaultFilmstrip(components())
-
-  internal fun components(): ComponentRegistry {
-    val recorded = steps ?: return assembled(autoRegister)
-    val built = FilmstripBuilder(null)
-    recorded.forEach { built.it() }
-    return built.assembled(autoRegister)
+  public fun build(): Filmstrip {
+    val skews = mutableListOf<VersionSkew>()
+    val components = components(skews)
+    if (skews.isEmpty()) return DefaultFilmstrip(components)
+    return MismatchedFilmstrip(components, skews.distinctBy { it.artifact }.sortedBy { it.artifact })
   }
 
-  private fun assembled(discovers: Boolean): ComponentRegistry {
+  internal fun components(): ComponentRegistry = components(mutableListOf())
+
+  private fun components(skews: MutableList<VersionSkew>): ComponentRegistry {
+    val recorded = steps ?: return assembled(autoRegister, skews)
+    val built = FilmstripBuilder(null)
+    recorded.forEach { built.it() }
+    return built.assembled(autoRegister, skews)
+  }
+
+  private fun assembled(
+    discovers: Boolean,
+    skews: MutableList<VersionSkew>,
+  ): ComponentRegistry {
+    skews += this.skews
     val own = registry.build()
     if (!discovers) return own
     val discovered = FilmstripRegistrars.discovered().filterNot { it.id in installed }
     if (discovered.isEmpty()) return own
-    // A second builder sharing this one's options and starting from its installed ids, so registrars on either side
-    // read what the other set and a dependency the block installed is not added twice.
     val seed = FilmstripBuilder(null)
     seed.installed += installed
     seed.options = options
     discovered.forEach { seed.install(it) }
+    skews += seed.skews
     return own.layeredOver(seed.registry.build())
   }
 
-  // Recorded on a caller's builder for every build to run, and run at once on the builder a build made.
+  private fun FilmstripRegistrar.skew(): VersionSkew? {
+    val own = version()
+    if (own != FilmstripVersion.name) return VersionSkew("$GROUP:${id.value}", own)
+    val transform = transformVersion() ?: return null
+    if (transform != FilmstripVersion.name) return VersionSkew("$GROUP:filmstrip-transform", transform)
+    return null
+  }
+
   private fun step(action: FilmstripBuilder.() -> Unit): FilmstripBuilder =
     apply {
       if (steps == null) action() else steps.add(action)
     }
+
+  private companion object {
+    const val GROUP = "dev.jordond.filmstrip"
+  }
 }

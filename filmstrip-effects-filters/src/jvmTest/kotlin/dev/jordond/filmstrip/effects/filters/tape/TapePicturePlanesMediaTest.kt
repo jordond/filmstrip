@@ -18,12 +18,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Runs [TapePictureExpressions]' maps through ffmpeg's own `geq` and reads the planes [TapePicturePlanes] draws against
- * them.
- *
- * The ffmpeg is [hostFfmpeg], the one the build declares as this suite's input.
- */
 class TapePicturePlanesMediaTest {
   @Test
   fun `the planes equal the geq's at mid-range ticks and strengths`() {
@@ -166,7 +160,6 @@ class TapePicturePlanesMediaTest {
     return plane.indices.count { plane[it] != frame[it] }
   }
 
-  // Two 4:2:0 frames HEIGHT rows tall as one, [left] then [right] along each row of every plane.
   private fun beside(
     left: ByteArray,
     leftWidth: Int,
@@ -246,7 +239,6 @@ class TapePicturePlanesMediaTest {
     val SETTLING_EVENTS_UP =
       Vhs(intensity = 1f, tracking = Tracking.Events(chance = 1f, snow = 0.4f), settle = TapeSettle(0.5f, 4.seconds))
 
-    // A tick of a settle up where the band of the default seed is part way in, so the fade arm is read mid range.
     const val MID_FADE_TICK = 160
     val EVENT_SNOW = Vhs(tracking = Tracking.Events(chance = 1f, height = 0.12f, snow = 0.4f))
   }

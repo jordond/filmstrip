@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.filekit
 
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.filePathOf
@@ -9,12 +10,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 
-/**
- * The JVM mapping, in both directions. A desktop picker only ever hands back a file on disk, so
- * every arm here is a path.
- */
 class PlatformFilesJvmTest {
   private val file = File("clip.mp4").absoluteFile
 
@@ -35,17 +31,19 @@ class PlatformFilesJvmTest {
 
   @Test
   fun `a path sink comes back as the same file`() {
-    MediaSink
-      .of(file.absolutePath)
-      .toPlatformFile()
+    MediaOutput
+      .File(file.absolutePath)
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .file.absolutePath shouldBe file.absolutePath
   }
 
   @Test
   fun `a file url sink comes back as the same file`() {
-    MediaSink
-      .ofUri(file.toURI().toString())
-      .toPlatformFile()
+    MediaOutput
+      .Uri(file.toURI().toString())
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .file.absolutePath shouldBe file.absolutePath
   }
 
@@ -53,9 +51,10 @@ class PlatformFilesJvmTest {
   fun `a file url sink is percent-decoded`() {
     val uri = "file:///tmp/my%20clip.mp4"
 
-    MediaSink
-      .ofUri(uri)
-      .toPlatformFile()
+    MediaOutput
+      .Uri(uri)
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .file.path shouldBe filePathOf(uri)
   }
 
@@ -63,9 +62,10 @@ class PlatformFilesJvmTest {
   fun `a file url sink is read without regard to the scheme's case`() {
     val uri = "FILE:///tmp/clip.mp4"
 
-    MediaSink
-      .ofUri(uri)
-      .toPlatformFile()
+    MediaOutput
+      .Uri(uri)
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .file.path shouldBe filePathOf(uri).shouldNotBeNull()
   }
 
@@ -85,16 +85,14 @@ class PlatformFilesJvmTest {
   }
 
   @Test
-  fun `a temporary sink has no file`() {
-    assertFailsWith<IllegalStateException> { MediaSink.temporary().toPlatformFile() }
+  fun `a browser output has no file`() {
+    MediaOutput.Download("clip.mp4").toPlatformFileOrNull() shouldBe null
+    MediaOutput.ObjectUrl("blob:clip").toPlatformFileOrNull() shouldBe null
   }
 
-  // Core's decoder answers null for every one of these, so each is refused the same way.
   private fun assertRefused(uri: String) {
     filePathOf(uri) shouldBe null
 
-    val refusal = assertFailsWith<IllegalArgumentException> { MediaSink.ofUri(uri).toPlatformFile() }
-
-    refusal.message shouldBe "$uri is not a local file: URL."
+    MediaOutput.Uri(uri).toPlatformFileOrNull() shouldBe null
   }
 }

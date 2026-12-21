@@ -11,9 +11,6 @@ import kotlin.math.roundToLong
 import kotlin.math.sqrt
 import kotlin.test.Test
 
-/**
- * The hiss and the bend as functions of the timeline frame.
- */
 class TapeAudioSignalTest {
   @Test
   fun `a hiss draw depends on the seed the channel and the frame alone`() {
@@ -127,7 +124,6 @@ class TapeAudioSignalTest {
     noiseGainOf(sections) shouldBe (sqrt(out / into) plusOrMinus 0.01)
   }
 
-  // The largest change in delay from one frame to the next, which is the largest change in pitch.
   private fun steepest(
     params: TapeAudioParams,
     frames: Long,

@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.Attributes
@@ -30,9 +31,6 @@ private val NO_GRADE: suspend (
   ExportSpec,
 ) -> ExportGrade = { _, _ -> ExportGrade.Settled(ResolvedHdr.Keep) }
 
-/**
- * Lowerings of one engine run one at a time, so a resolver's prepared reads belong to the lowering drawing them.
- */
 class EngineLoweringTest {
   private val composition = Composition(emptyList())
   private val spec = ExportSpec()
@@ -154,7 +152,7 @@ class EngineLoweringTest {
       val lowering =
         EngineLowering<Any>(listOf(resolver), NO_GRADE, { _, _, _, _, _ ->
           steps += "lower"
-          refusedLowering(FilmstripError.InvalidComposition(refusal))
+          refusedLowering(FilmstripError.InvalidComposition(CompositionProblem.NoTracks, refusal, null, null))
         }, { _, _, _ -> emptyFlow<ExportStatus>() })
 
       val refusing = async(start = CoroutineStart.UNDISPATCHED) { lowering.lowered(composition, spec) }
@@ -177,7 +175,8 @@ class EngineLoweringTest {
       steps shouldContainExactly listOf("prepare", "lower", "prepare", "lower")
     }
 
-  private fun refused(): LoweredExport<Nothing> = refusedLowering(FilmstripError.InvalidComposition("refused"))
+  private fun refused(): LoweredExport<Nothing> =
+    refusedLowering(FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "refused", null, null))
 
   private class PreparingResolver(
     private val onPrepare: suspend () -> Unit,

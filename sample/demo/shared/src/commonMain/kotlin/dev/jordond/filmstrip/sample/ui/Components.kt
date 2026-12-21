@@ -34,10 +34,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.compose.toColor
 
-/**
- * A titled block of controls, which is the unit every tool panel is built out of.
- */
 @Composable
 public fun ControlGroup(
   label: String,
@@ -62,10 +61,6 @@ public fun ControlGroup(
   }
 }
 
-/**
- * A row of chips, one of which is selected. The sample's only picker, so every choice in the editor
- * looks and behaves the same whether it holds four options or nine.
- */
 @Composable
 public fun <T> ChipGroup(
   options: List<Pair<String, T>>,
@@ -90,16 +85,6 @@ public fun <T> ChipGroup(
   }
 }
 
-/**
- * What a [Chip] paints with on a ground that isn't the theme's, such as the blue setup menu.
- *
- * A chip under one of these keeps its selection on show while disabled.
- *
- * @property selectedFill The fill and edge of a selected chip.
- * @property selectedInk The word on a selected chip.
- * @property border The edge of any other chip.
- * @property ink The word on any other chip.
- */
 public class ChipPalette(
   public val selectedFill: Color,
   public val selectedInk: Color,
@@ -107,15 +92,8 @@ public class ChipPalette(
   public val ink: Color,
 )
 
-/**
- * The [ChipPalette] chips below this point paint with, or null for the theme's amber.
- */
 public val LocalChipPalette: ProvidableCompositionLocal<ChipPalette?> = staticCompositionLocalOf { null }
 
-/**
- * One square key in a [ChipGroup], also usable on its own as a toggle. It fills amber while selected and grows to
- * the touch size on a phone.
- */
 @Composable
 public fun Chip(
   label: String,
@@ -158,10 +136,6 @@ public fun Chip(
   }
 }
 
-/**
- * A switch with a label and an optional line of supporting text. The control is an LED beside a word that always
- * changes with it.
- */
 @Composable
 public fun SwitchRow(
   label: String,
@@ -186,9 +160,6 @@ public fun SwitchRow(
   }
 }
 
-/**
- * An on or off control made of an LED and the word ON or OFF. It reports itself as a switch named [label].
- */
 @Composable
 public fun LedSwitch(
   label: String,
@@ -228,10 +199,6 @@ public fun LedSwitch(
   }
 }
 
-/**
- * A key and its value, for the read-only facts filmstrip hands back. A value holding a number reads in coral unless
- * [valueColor] says otherwise.
- */
 @Composable
 public fun StatRow(
   label: String,
@@ -256,10 +223,6 @@ public fun StatRow(
   }
 }
 
-/**
- * A small outlined label for a fact, used for parity and anything else with a few states and no room. It is not
- * pressable. A plain fact passes [borderColor] as the quiet line and keeps a readable [color].
- */
 @Composable
 public fun Pill(
   text: String,
@@ -277,9 +240,6 @@ public fun Pill(
   }
 }
 
-/**
- * The three-by-three grid an anchor is picked from, which is easier to aim at than nine names.
- */
 @Composable
 public fun AnchorGrid(
   selectedX: Float,
@@ -336,14 +296,11 @@ private fun AnchorCell(
   }
 }
 
-/**
- * A row of color swatches, with an optional "none" well for a nullable color.
- */
 @Composable
 public fun SwatchRow(
-  colors: List<Int>,
-  selected: Int?,
-  onSelect: (Int?) -> Unit,
+  colors: List<ArgbColor>,
+  selected: ArgbColor?,
+  onSelect: (ArgbColor?) -> Unit,
   modifier: Modifier = Modifier,
   includeNone: Boolean = false,
 ) {
@@ -355,8 +312,8 @@ public fun SwatchRow(
     if (includeNone) {
       Swatch(color = null, selected = selected == null, onClick = { onSelect(null) })
     }
-    colors.forEach { argb ->
-      Swatch(color = Color(argb), selected = selected == argb, onClick = { onSelect(argb) })
+    colors.forEach { swatch ->
+      Swatch(color = swatch.toColor(), selected = selected == swatch, onClick = { onSelect(swatch) })
     }
   }
 }

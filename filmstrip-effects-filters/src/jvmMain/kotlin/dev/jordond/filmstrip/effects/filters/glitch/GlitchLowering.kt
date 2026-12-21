@@ -6,19 +6,6 @@ import dev.jordond.filmstrip.effects.RgbRoundTrip
 import dev.jordond.filmstrip.effects.filters.internal.HASH_RANGE
 import dev.jordond.filmstrip.effects.filters.internal.HashExpression
 
-/**
- * The filter chain that draws a [Glitch] on ffmpeg, every figure read from [GlitchSignal].
- *
- * Red, green and blue each read from their own place, so the chain runs in `gbrap` with the matrix named both ways.
- * One `geq` writes every plane, working out its row's shift on the row's first pixel and reading the plane at that
- * shift and the plane's split between the two columns either side, held at the edge of the frame. The planes are
- * straight, so each read weighs its two columns by their alpha, and a clear column lends its neighbour no colour. Alpha
- * reads where green does. Going through `gbrap` and back rounds twice, and 4:2:0 cannot hold the split's colour fringe
- * narrower than its chroma samples. Both are ffmpeg's own limits, and a test pins how close they land.
- *
- * A glitch with [Glitch.blocks] runs a second `geq` ahead of the tear that reads each pixel from where
- * [GlitchBlocks.sourceOf] sends it, whole pixels on every plane, so the tear slides the broken frame.
- */
 internal fun glitchFragment(glitch: Glitch): FilterFragment {
   val expressions = GlitchExpressions(glitch.seed, GlitchParams.of(glitch))
   val broken = if (glitch.blocks > 0f) listOf(expressions.blocks()) else emptyList()
@@ -28,23 +15,12 @@ internal fun glitchFragment(glitch: Glitch): FilterFragment {
   )
 }
 
-/**
- * Writes [GlitchSignal]'s functions as ffmpeg expressions.
- *
- * An expression's ten registers last across its pixels, so the row's shift is worked out on the row's first pixel.
- * Registers 0 and 1 hold a hash being computed, 2 the tick, 3 the virtual row, 4 the burst's strength and 9 the row's
- * shift as a fraction. 5, 6, 7 and 8 are scratch. Once the row is worked out, 7 holds the whole columns a read steps
- * from its own and 9 the share of the next column past them, 0 and 1 hold a read's two alpha weights and 8 their sum.
- */
 internal class GlitchExpressions(
   seed: Int,
   private val params: GlitchParams,
 ) {
   private val hasher = HashExpression(seed)
 
-  /**
-   * The `geq` that slides every row and splits red and blue either side of green.
-   */
   fun tear(): FilterNode =
     FilterNode(
       "geq",
@@ -55,9 +31,6 @@ internal class GlitchExpressions(
       "interpolation" to "nearest",
     )
 
-  /**
-   * The `geq` that reads every plane of each pixel from [GlitchBlocks.sourceOf]'s pixel.
-   */
   fun blocks(): FilterNode {
     val read = { plane: String -> "${blockSource()};$plane(clip(X+ld(8),0,W-1),clip(ld(9),0,H-1))" }
     return FilterNode(
@@ -70,14 +43,6 @@ internal class GlitchExpressions(
     )
   }
 
-  /**
-   * [GlitchBlocks.sourceOf] at the frame's own tick, leaving the column's offset in register 8 and the row it reads in
-   * register 9, held inside the frame by whoever reads them.
-   *
-   * The row's first pixel works out the tick into 2, the block's side into 3, [GlitchBlocks.breakBelow] into 4, the
-   * row of blocks into 5 and its run's first block and length into 6 and 7, with 7 at 0 when the row is whole. Each
-   * block's first pixel works out where its pixels read.
-   */
   fun blockSource(tick: String = "floor(T*$GLITCH_TICK_RATE+$GLITCH_TICK_MARGIN)"): String {
     val steps = { hash: String, count: String -> "floor(floor(($hash)/256)*$count/65536)" }
     val row =
@@ -109,10 +74,6 @@ internal class GlitchExpressions(
     return "if(X,0,$row);if(eq(mod(X,ld(3)),0),$block,0)"
   }
 
-  /**
-   * [GlitchSignal.rowShift] of the tick in register 2 and the row in register 3, with the burst's strength in
-   * register 4, as the value of the expression.
-   */
   fun rowShift(): String {
     val rows = { index: String ->
       "($SLICE_MIN_ROWS+floor((${hash(PASS_SLICE_HEIGHT, index)})*$SLICE_SPREAD/$HASH_RANGE))"
@@ -134,14 +95,8 @@ internal class GlitchExpressions(
     return "st(9,0);if(gt(ld(4),0),$shifted,0);ld(9)"
   }
 
-  /**
-   * [GlitchSignal.channelSplit] with the burst's strength in register 4, as the value of the expression.
-   */
   fun split(): String = "(${params.split}+${params.burstSplit}*ld(4))"
 
-  /**
-   * [GlitchSignal.burstAt]'s strength at the tick in register 2, 0 outside a burst, as the value of the expression.
-   */
   fun strength(): String {
     val window = "floor(ld(2)/$BURST_WINDOW_TICKS)"
     val roll = { cell: Int -> "(${hasher.hash(PASS_BURST, window, "$cell")})" }
@@ -154,10 +109,6 @@ internal class GlitchExpressions(
     return "if(lt((${roll(BURST_CELL_FIRES)})/$HASH_RANGE,${params.burstChance}),$length;$into;$shape,0)"
   }
 
-  // One plane read at the row's shift, and the split away from it the way [sign] points for red and blue. A read mixes
-  // the two whole columns either side of it, each held inside the frame, weighted by their alpha and divided by the
-  // mixed alpha, which is the signal's premultiplied read on straight planes. Alpha mixes plain, and a read with no
-  // alpha under it is black. Green and alpha on a row with no shift read their own pixel.
   private fun plane(
     read: String,
     sign: String?,
@@ -182,7 +133,6 @@ internal class GlitchExpressions(
       } else {
         "if(gt(ld(8),0),0.5+(ld(0)*$read($left,Y)+ld(1)*$read($right,Y))/ld(8),0)"
       }
-    // A row with no shift reads its own pixel, the mix with all of its weight there.
     val still =
       when {
         sign != null -> null

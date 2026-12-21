@@ -11,7 +11,7 @@ surface. It draws no controls.
 
 ## Player and surface
 
-`rememberFilmstripPlayer` builds a player and closes it when it leaves composition. A new composition is loaded for you,
+`rememberVideoPlayer` builds a player and closes it when it leaves composition. A new composition is loaded for you,
 so ordinary editing needs no debounce. `VideoSurface` renders the player and nothing else, and anything you draw after it
 composites on top of the video.
 
@@ -20,11 +20,11 @@ composites on top of the video.
 Size the surface to the composition's output aspect, not the source's. `videoAspect` does that from
 `rememberVideoSurfaceState`, and stays inert until the engine reports a size.
 
-`contentScale` is a fit in the view. `VideoContentScale.Fit` shows bars in the view that never reach the file, unlike
-letterboxing in the composition, which writes real pixels.
+`contentScale` and `alignment` place the picture in the view, the way they place an `Image`. `ContentScale.Fit` shows
+bars in the view that never reach the file, unlike letterboxing in the composition, which writes real pixels.
 
 On Android the video is drawn into a `SurfaceView`, which shows HDR but sits outside the UI layer, so it can't be
-faded, clipped to a shape or transformed. Pass `type = VideoSurfaceType.Texture` to draw into a `TextureView` instead,
+faded, clipped to a shape or transformed. It still stays inside its box, so a crop that overflows shows nothing past it. Pass `type = VideoSurfaceType.Texture` to draw into a `TextureView` instead,
 which behaves like any other composable. It shows SDR only, so an HDR edit is previewed tone mapped, and it copies every
 frame once more. iOS, the JVM and the browser draw the same way for either.
 
@@ -45,9 +45,9 @@ read at `PlayheadDefaults.Tick` unless you ask for another `tick`.
 
 ## Scrubbing
 
-`rememberScrubState` holds the three calls a drag makes. Call `onScrubStart` on touch down, `onScrubTo` on every delta and
-`onScrubEnd` on touch up, which settles on the exact frame. `onScrubTo` is ignored outside a gesture. A second form takes
-your own `onSeek`, for a preview you run on your own clock. The [timeline](/compose/timeline/) wires this up for you.
+`rememberScrubState` holds the three calls a drag makes. Call `beginScrub` on touch down, `scrubTo` on every delta and
+`endScrub` on touch up, which settles on the exact frame. `scrubTo` is ignored outside a gesture. A second form takes
+your own `onScrubTo`, for a preview you run on your own clock. The [timeline](/compose/timeline/) wires this up for you.
 
 ## Events
 

@@ -15,34 +15,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import dev.jordond.filmstrip.compose.ui.FilmstripTimeline
+import dev.jordond.filmstrip.compose.ui.Timeline
+import dev.jordond.filmstrip.compose.ui.TimelinePlayhead
+import dev.jordond.filmstrip.compose.ui.TimelineTrim
+import dev.jordond.filmstrip.compose.ui.rememberTimelineState
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.sample.stories.StoryClock
 import dev.jordond.filmstrip.sample.stories.StoryEditor
 import dev.jordond.filmstrip.sample.ui.Tokens
 import dev.jordond.filmstrip.still.FrameRenderer
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * When the selected element shows: a strip of the clip with a window whose two handles set the element's start and
- * end.
- *
- * Nothing is drawn with no element selected or before the clip's length is known.
- *
- * @param editor The session being edited.
- * @param renderer Draws the strip's frames.
- * @param composition The edit the strip shows.
- */
 @Composable
 internal fun TimingBar(
   editor: StoryEditor,
+  clock: StoryClock,
   renderer: FrameRenderer,
   composition: Composition,
   modifier: Modifier = Modifier,
 ) {
   val element = editor.story.selected ?: return
-  val duration = editor.duration
+  val duration = clock.duration
   if (duration <= Duration.ZERO) return
   Column(
     modifier = modifier.fillMaxWidth().background(Tokens.backdrop, BarShape).padding(10.dp),
@@ -64,20 +59,25 @@ internal fun TimingBar(
       }
     }
     Box(Modifier.testTag(StoryTags.TIMING_STRIP)) {
-      FilmstripTimeline(
+      Timeline(
         renderer = renderer,
         composition = composition,
-        duration = duration,
-        position = { editor.playhead },
-        isPlaying = editor.playing,
-        trim = element.window ?: TimeRange(Duration.ZERO, duration),
-        onTrimChange = { range ->
-          editor.story.window(
-            id = element.id,
-            timed = true,
-            startSeconds = range.start.seconds(),
-            endSeconds = (range.endExclusive ?: duration).seconds(),
+        state = rememberTimelineState(duration),
+        position = { clock.playhead },
+        isPlaying = clock.playing,
+        overlay = {
+          TimelineTrim(
+            range = element.window ?: TimeRange(Duration.ZERO, duration),
+            onRangeChange = { range ->
+              editor.story.window(
+                id = element.id,
+                timed = true,
+                startSeconds = range.start.seconds(),
+                endSeconds = (range.endExclusive ?: duration).seconds(),
+              )
+            },
           )
+          TimelinePlayhead({ clock.playhead })
         },
       )
     }

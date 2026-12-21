@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.AudioEncoderCapability
 import dev.jordond.filmstrip.codec.AudioCodec
@@ -8,29 +9,29 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
-import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * The codecs, audio format, frame rate, HDR handling and frame an export settles on against what the device encodes.
- */
 class EncoderChoiceTest {
   private val fixture = PlannerFixture()
 
@@ -138,7 +139,11 @@ class EncoderChoiceTest {
     choice.codec shouldBe AudioCodec.Aac
     val fallback = choice.fallback.shouldNotBeNull()
     fallback.adjustment shouldBe Adjustment(AdjustmentKind.CodecFallback, "Flac", "Aac", message)
-    fallback.strictRefusal.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe message
+    fallback.strictRefusal
+      .shouldBeRefusedFor(
+        CompositionProblem.StrictRefused(AdjustmentKind.CodecFallback),
+      ).message shouldBe
+      message
   }
 
   @Test
@@ -149,7 +154,11 @@ class EncoderChoiceTest {
     choice.codec shouldBe AudioCodec.None
     val dropped = choice.fallback.shouldNotBeNull()
     dropped.adjustment shouldBe Adjustment(AdjustmentKind.AudioDropped, "Aac", "None", message)
-    dropped.strictRefusal.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe message
+    dropped.strictRefusal
+      .shouldBeRefusedFor(
+        CompositionProblem.StrictRefused(AdjustmentKind.AudioDropped),
+      ).message shouldBe
+      message
   }
 
   @Test
@@ -158,55 +167,6 @@ class EncoderChoiceTest {
 
     choice.codec shouldBe AudioCodec.None
     choice.fallback.shouldBeNull()
-  }
-
-  @Test
-  fun `a codec the container does not carry falls to the next encoder it does`() {
-    val device = fixture.device(audio = listOf(AAC, OPUS))
-    val opusOnly = { codec: AudioCodec -> codec == AudioCodec.Opus }
-
-    val auto = resolveAudioCodec(ExportSpec(), device, silent = false, carried = opusOnly)
-    val aac = resolveAudioCodec(ExportSpec(audioCodec = AudioCodec.Aac), device, silent = false, carried = opusOnly)
-
-    auto.codec shouldBe AudioCodec.Opus
-    auto.fallback.shouldBeNull()
-    val message = "This export's container does not carry Aac, so Opus is used instead."
-    aac.fallback.shouldNotBeNull().adjustment shouldBe Adjustment(AdjustmentKind.CodecFallback, "Aac", "Opus", message)
-  }
-
-  @Test
-  fun `a container that carries none of the device's codecs drops the audio`() {
-    val choice = resolveAudioCodec(ExportSpec(), fixture.device(audio = listOf(AAC)), false, carried = { false })
-
-    choice.codec shouldBe AudioCodec.None
-    choice.fallback
-      .shouldNotBeNull()
-      .adjustment.kind shouldBe AdjustmentKind.AudioDropped
-  }
-
-  // The webm file a VP9 export writes takes Opus only, and this device encodes AAC alone.
-  @Test
-  fun `a container that drops the audio is named with the video codec that chose it`() {
-    val vp9 = listOf(VideoCodec.Vp9)
-    val planner =
-      fixture.planner(
-        ladder = vp9,
-        containerCarries = { video, audio, _ -> video != VideoCodec.Vp9 || audio == AudioCodec.Opus },
-        containerName = { video, _ -> if (video == VideoCodec.Vp9) "webm" else "mp4" },
-      )
-    val edit = composition(fixture.clip(audioRate = 48_000))
-    val device = fixture.device(video = listOf(fixture.encoder(VideoCodec.Vp9)))
-
-    val verdict =
-      planner
-        .negotiate(edit, Ask(ExportSpec(videoCodec = VideoCodec.Vp9), device, fixture.infos(edit)))
-        .verdict
-        .shouldBeInstanceOf<Verdict.Degraded>()
-
-    val message =
-      "The webm file this Vp9 export writes carries no codec this device encodes audio with, so the export is " +
-        "written without audio."
-    verdict.adjustments.single() shouldBe Adjustment(AdjustmentKind.AudioDropped, "Auto", "None", message)
   }
 
   @Test
@@ -243,7 +203,6 @@ class EncoderChoiceTest {
     resolveAudioCodec(ExportSpec(), device, silent = false, graded = true).codec shouldBe AudioCodec.Auto
   }
 
-  // An export runs here and writes no audio, and the preview reads what it writes.
   @Test
   fun `a device with a video encoder and no audio encoder drops the audio with or without a grade`() {
     val device = fixture.device(audio = emptyList())
@@ -283,7 +242,6 @@ class EncoderChoiceTest {
     audioFormat(tracks, aac(listOf(32_000, 48_000), 2)) shouldBe AudioFormat(48_000, 2)
   }
 
-  // Both rates sit off the list, one nearer the rate below and one nearer the rate above.
   @Test
   fun `a rate the encoder does not list snaps to the nearest one it does`() {
     val rates = listOf(32_000, 44_100, 48_000)
@@ -315,14 +273,16 @@ class EncoderChoiceTest {
   }
 
   @Test
-  fun `the asked rate wins then the source's rounded rate and the encoder's ceiling holds either`() {
-    resolveFrameRate(ExportSpec(frameRate = 24), 59.94f, null) shouldBe 24
-    resolveFrameRate(ExportSpec(), 29.97f, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), 0f, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), null, null) shouldBe 30
-    resolveFrameRate(ExportSpec(), 59.94f, 48) shouldBe 48
-    resolveFrameRate(ExportSpec(frameRate = 120), null, 60) shouldBe 60
-    resolveFrameRate(ExportSpec(frameRate = 120), null, 0) shouldBe 120
+  fun `the asked rate wins then the source's own rate and the encoder's ceiling holds either`() {
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(24)), FrameRate.ntsc(60), null) shouldBe FrameRate.of(24)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(30), null) shouldBe FrameRate.ntsc(30)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(60), 60) shouldBe FrameRate.ntsc(60)
+    resolveFrameRate(ExportSpec(), FrameRate.of(2997, 100), null) shouldBe FrameRate.ntsc(30)
+    resolveFrameRate(ExportSpec(), FrameRate.of(1, 3), null) shouldBe FrameRate.of(30)
+    resolveFrameRate(ExportSpec(), null, null) shouldBe FrameRate.of(30)
+    resolveFrameRate(ExportSpec(), FrameRate.ntsc(60), 48) shouldBe FrameRate.of(48)
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(120)), null, 60) shouldBe FrameRate.of(60)
+    resolveFrameRate(ExportSpec(frameRate = FrameRate.of(120)), null, 0) shouldBe FrameRate.of(120)
   }
 
   @Test
@@ -380,14 +340,12 @@ class EncoderChoiceTest {
     MeasuredFrame(source).fittedTo(max, 2) shouldBe within
   }
 
-  // Rounding 1080 to the nearest multiple of 16 is 1088, past the maximum the frame already sat on.
   @Test
   fun `the height rounds down to the alignment so a frame on the maximum stays inside it`() {
     MeasuredFrame(Size(1920, 1080)).fittedTo(Size(1920, 1080), 16) shouldBe Size(1904, 1072)
     MeasuredFrame(Size(1000, 600)).fittedTo(null, 16) shouldBe Size(992, 592)
   }
 
-  // Each row is the exact width for the height, and the aligned frame nearest to it.
   @Test
   fun `the width follows the aspect to the nearest multiple of the alignment`() {
     MeasuredFrame(Size(68, 51), 4f / 3).fittedTo(null, 2) shouldBe Size(66, 50)
@@ -397,7 +355,6 @@ class EncoderChoiceTest {
     MeasuredFrame(Size(341, 192), 16f / 9).fittedTo(null, 2) shouldBe Size(342, 192)
   }
 
-  // A frame wider than its size says, so its width runs past the ceiling before the height does.
   @Test
   fun `a width that passes the ceiling leads and the height follows it`() {
     MeasuredFrame(Size(100, 100), 2f).fittedTo(Size(100, 100), 2) shouldBe Size(100, 50)
@@ -423,19 +380,31 @@ class EncoderChoiceTest {
     val clip = fixture.clip(codec = "hvc1", audioRate = 37_800)
     val edit = composition(clip)
     val infos = fixture.infos(edit)
-    val ask = Ask(ExportSpec(), fixture.device(), infos, emptyMap(), null)
+    val ask = Ask(ExportSpec(), fixture.device(), infos, emptyMap(), null, undecodable = emptyMap())
 
     val format =
       outputFormatOf(
         ask,
         framingOf(clip, infos.getValue(clip.source)),
         gradeOf(path = ExportPath.Copy),
-        encodingOf(SIZE, frameRate = 30),
+        encodingOf(SIZE, frameRate = FrameRate.of(30)),
         CodecChoice(AudioCodec.Opus, null),
         fixture.resolve(edit).tracks,
+        Container.Mp4,
       )
 
-    format shouldBe OutputFormat(SIZE, VideoCodec.Hevc, AudioCodec.Aac, null, 30, AudioFormat(37_800, 2))
+    format shouldBe
+      OutputFormat(
+        SIZE,
+        VideoCodec.Hevc,
+        AudioCodec.Aac,
+        null,
+        FrameRate.of(30),
+        AudioFormat(37_800, 2),
+        null,
+        null,
+        Container.Mp4,
+      )
   }
 
   @Test
@@ -444,7 +413,7 @@ class EncoderChoiceTest {
     val edit = composition(clip)
     val infos = fixture.infos(edit)
     val device = fixture.device(audio = listOf(aac(listOf(44_100, 48_000), 1)))
-    val ask = Ask(ExportSpec(), device, infos, emptyMap(), null)
+    val ask = Ask(ExportSpec(), device, infos, emptyMap(), null, undecodable = emptyMap())
     val framing = framingOf(clip, infos.getValue(clip.source))
     val tracks = fixture.resolve(edit).tracks
 
@@ -453,23 +422,39 @@ class EncoderChoiceTest {
         ask,
         framing,
         gradeOf(),
-        encodingOf(SIZE, frameRate = 25),
+        encodingOf(SIZE, frameRate = FrameRate.of(25)),
         CodecChoice(AudioCodec.Aac, null),
         tracks,
+        Container.Mp4,
       )
     val silent =
       outputFormatOf(
         ask,
         framing,
         gradeOf(),
-        encodingOf(SIZE, frameRate = 25),
+        encodingOf(SIZE, frameRate = FrameRate.of(25)),
         CodecChoice(AudioCodec.None, null),
         tracks,
+        Container.Mp4,
       )
 
-    encoded shouldBe OutputFormat(SIZE, VideoCodec.H264, AudioCodec.Aac, null, 25, AudioFormat(44_100, 1))
+    val mono = AudioFormat(44_100, 1)
+    val audioBitrate = resolveAudioBitrate(ask.spec, AudioCodec.Aac, mono, null)
+    encoded shouldBe
+      OutputFormat(
+        SIZE,
+        VideoCodec.H264,
+        AudioCodec.Aac,
+        null,
+        FrameRate.of(25),
+        mono,
+        null,
+        audioBitrate,
+        Container.Mp4,
+      )
     silent.audioCodec shouldBe AudioCodec.None
     silent.audioFormat.shouldBeNull()
+    silent.audioBitrate.shouldBeNull()
   }
 
   private fun tracksOf(vararg clips: Clip): List<ResolvedTrack> = fixture.resolve(composition(*clips)).tracks

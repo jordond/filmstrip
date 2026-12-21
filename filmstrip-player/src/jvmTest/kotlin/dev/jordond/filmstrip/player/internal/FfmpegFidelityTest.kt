@@ -6,9 +6,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * What the ffmpeg preview says about how the exported grade looks, which follows the grade the plan settled on.
- */
 class FfmpegFidelityTest {
   @Test
   fun `a kept grade is not what the pump shows`() {

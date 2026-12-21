@@ -4,18 +4,6 @@ import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.ExportPath
 
-/**
- * The adjustment an export on [path] reports when it ran on [encoder] and that encoder spaces its key frames further
- * apart than the [spacing] the plan settled, or null when it honours it.
- *
- * `OMX.google.h264.encoder` writes an I frame at the spacing it is asked for but an IDR only every
- * [OMX_IDR_SPACING] frames, and only an IDR is a sync sample in the file. That is the encoder's limit. It is the only
- * H.264 encoder on an API 30 emulator, and the one media3 picks on some devices of that age. An [ExportPath.Copy]
- * export encodes nothing, so it never reports one.
- *
- * @param encoder The name of the video encoder the export ran on, or null where it ran on none.
- * @param spacing How many frames apart the plan places key frames, or null where it settled none.
- */
 internal fun keyFrameReport(
   path: ExportPath,
   encoder: String?,
@@ -37,7 +25,4 @@ internal fun keyFrameReport(
 
 internal const val OMX_H264_ENCODER = "OMX.google.h264.encoder"
 
-/**
- * How many frames apart [OMX_H264_ENCODER] writes an IDR, whatever key frame spacing it is asked for.
- */
 internal const val OMX_IDR_SPACING = 1000

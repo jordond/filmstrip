@@ -11,7 +11,7 @@ class AppleLibraryPlugin : Plugin<Project> {
       apply("org.jetbrains.kotlin.multiplatform")
       apply("dev.drewhamilton.poko")
       apply("org.jetbrains.dokka")
-      apply("com.vanniktech.maven.publish")
+      apply("com.vanniktech.maven.publish.base")
       apply("org.jetbrains.kotlinx.kover")
     }
 

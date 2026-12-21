@@ -16,10 +16,6 @@ import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.roundToInt
 
-// The frame a chain of geometry effects leaves behind, derived once. Every backend has to agree on
-// the frame a clip's own effects hand to the composition's, and on the frame the composition's own
-// geometry hands to everything after it, so that arithmetic lives here and every backend reads it.
-
 /**
  * A frame's size and the aspect that size stands for.
  *
@@ -91,21 +87,11 @@ public fun frameAfter(
   }
 }
 
-/**
- * The frame that comes out of [sourceSize] once every stage in [stages] has run.
- *
- * Each stage is sorted into canonical order on its own, and the stages themselves run in the order
- * given. A clip's own geometry always finishes before the composition's starts, so folding each
- * stage on its own is what keeps this the frame a backend actually draws against.
- */
 internal fun frameThrough(
   sourceSize: Size,
   stages: List<List<EffectSpec>>,
 ): Size = measuredThrough(MeasuredFrame(sourceSize), stages).size
 
-/**
- * [frameThrough] from a [source] that already holds an aspect, which the frame it ends on keeps.
- */
 internal fun measuredThrough(
   source: MeasuredFrame,
   stages: List<List<EffectSpec>>,

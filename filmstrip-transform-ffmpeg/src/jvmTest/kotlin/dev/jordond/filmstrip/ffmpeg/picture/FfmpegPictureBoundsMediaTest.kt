@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.picture.heif.OVERLAY_INPUT_OUT_OF_RANGE_REASON
 import dev.jordond.filmstrip.picture.heif.OVERLAY_NESTED_INPUT_REASON
 import dev.jordond.filmstrip.picture.heif.OVERLAY_TOO_LARGE_REASON
 import dev.jordond.filmstrip.picture.heif.heifCodedImages
+import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
 import dev.jordond.filmstrip.picture.heif.heifPrimaryGrid
 import dev.jordond.filmstrip.picture.heif.heifPrimaryOverlay
 import dev.jordond.filmstrip.test.AlphaPlanes
@@ -26,6 +27,7 @@ import dev.jordond.filmstrip.test.HeifAlphaPlane
 import dev.jordond.filmstrip.test.HeifOverlays
 import dev.jordond.filmstrip.test.HeifStills
 import dev.jordond.filmstrip.test.HeifThumbnail
+import dev.jordond.filmstrip.test.MisdeclaredHeifs
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -38,10 +40,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * The bounds an AVIF or HEIC built from other images is held to before ffmpeg reads it, core's ceiling on the bytes a
- * picture holds, and a grid past the coded images ffmpeg opens in one file, which is read without opening it.
- */
 class FfmpegPictureBoundsMediaTest {
   private val fixture = FfmpegExportFixture()
   private val directory = createTempDirectory("filmstrip-bounds").toFile()
@@ -124,9 +122,7 @@ class FfmpegPictureBoundsMediaTest {
   fun `a grid of fifteen hundred tiles reads its middle and both sides of a run boundary`() {
     if (!fixture.available()) return
     val edge = ColorPictures.NCLX_BT709_FULL_EDGE_CHROMA.thumbnail()
-    // A second av1C that differs only past the fields a decoder reads, so the tiles after it start a run of their own.
     val second = tile.configuration.copyOf().also { it[it.size - 1] = SECOND_RUN_DELAY }
-    // One instance each, since the generator writes a configuration for every distinct image.
     val firstTile = HeifThumbnail(tile.itemType, tile.configuration, tile.codestream, tile.size)
     val firstEdge = HeifThumbnail(tile.itemType, tile.configuration, edge.codestream, tile.size)
     val laterTile = HeifThumbnail(tile.itemType, second, tile.codestream, tile.size)
@@ -182,7 +178,39 @@ class FfmpegPictureBoundsMediaTest {
     directory.deleteRecursively()
   }
 
-  // A decoder whose ffmpeg only records that it was launched.
+  @Test
+  fun `a picture whose coded item holds another size than it declares is refused before any child starts`() {
+    val recording = recording()
+    val lying =
+      mapOf(
+        "larger" to MisdeclaredHeifs.avif(Size(16, 16)),
+        "smaller" to MisdeclaredHeifs.heic(Size(32, 48)),
+        "tiles" to MisdeclaredHeifs.avifGrid(Size(16, 16)),
+        "alpha" to MisdeclaredHeifs.avifAlpha(Size(16, 8)),
+      )
+    for ((name, bytes) in lying) {
+      val reason = heifCodedSizeRefusal(bytes).shouldNotBeNull()
+      withClue("decode, $name") {
+        recording.decode(ImageSource.ofBytes(bytes)).shouldBeInstanceOf<OverlayPictureRead.Refused>().reason shouldBe
+          reason
+      }
+      withClue("measure, $name") {
+        recording.measure(ImageSource.ofBytes(bytes)).shouldBeInstanceOf<OverlayPictureRead.Refused>().reason shouldBe
+          reason
+      }
+    }
+    withClue("children started") { launches.exists() shouldBe false }
+  }
+
+  @Test
+  fun `a picture whose coded items hold the sizes they declare is measured and decoded`() {
+    val decoder = FfmpegPictureDecoder(hostFfmpeg)
+    val honest = MisdeclaredHeifs.avifAlpha(Size(8, 8))
+    decoder.measure(ImageSource.ofBytes(honest)).shouldBeInstanceOf<OverlayPictureRead.Read<Size>>().value shouldBe
+      Size(8, 8)
+    decoder.decode(ImageSource.ofBytes(honest)).shouldBeInstanceOf<OverlayPictureRead.Read<DecodedPicture>>()
+  }
+
   private fun recording(): FfmpegPictureDecoder {
     val binary = File(directory, "recording-ffmpeg")
     binary.writeText("#!/bin/sh\necho launched >> '${launches.absolutePath}'\nexit 1\n")
@@ -223,7 +251,6 @@ class FfmpegPictureBoundsMediaTest {
   private companion object {
     val decoder = FfmpegPictureDecoder(hostFfmpeg)
 
-    // Fifty columns of thirty rows, fifteen hundred tiles, past the thousand streams ffmpeg opens in one file.
     const val BIG_COLUMNS = 50
     const val BIG_ROWS = 30
     const val SECOND_RUN_DELAY: Byte = 0x10

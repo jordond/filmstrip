@@ -11,54 +11,54 @@ public object ComposedOverlayDefaults {
    *
    * A pinch that would shrink the element further holds it here.
    */
-  public const val MIN_SCALE: Float = 0.1f
+  public val MinScale: Float = 0.1f
 
   /**
    * The largest scale a pinch takes an element to, ten times its canvas size.
    *
    * A pinch that would grow the element further holds it here.
    */
-  public const val MAX_SCALE: Float = 10f
+  public val MaxScale: Float = 10f
 
   /**
    * What one wheel notch or one press of plus multiplies the scale by, an eighth of a doubling.
    *
    * A notch the other way and a press of minus divide by it.
    */
-  public const val WHEEL_STEP: Float = 1.0905077f
+  public val WheelStep: Float = 1.0905077f
 
   /**
    * How many degrees one wheel notch turns an element while Shift is held.
    *
    * The sign follows the wheel, so a notch back turns the other way.
    */
-  public const val TURN_STEP: Float = 5f
+  public val TurnStep: Float = 5f
 
   /**
    * How far one arrow key press moves an element's centre, as a share of the frame along that axis.
    *
    * Half a percent of the frame, so two hundred presses cross it.
    */
-  public const val NUDGE: Float = 0.005f
+  public val Nudge: Float = 0.005f
 
   /**
-   * How far an arrow key press moves an element's centre while Shift is held, ten times [NUDGE].
+   * How far an arrow key press moves an element's centre while Shift is held, ten times [Nudge].
    *
    * Twenty presses cross the frame.
    */
-  public const val COARSE_NUDGE: Float = 0.05f
+  public val CoarseNudge: Float = 0.05f
 
   /**
    * How many degrees one press of a bracket key turns an element.
    *
    * The closing bracket turns clockwise and the opening one the other way.
    */
-  public const val KEY_TURN_STEP: Float = 1f
+  public val KeyTurnStep: Float = 1f
 
   /**
    * How many degrees one press of a bracket key turns an element while Shift is held.
    *
    * Six presses make a quarter turn.
    */
-  public const val COARSE_KEY_TURN_STEP: Float = 15f
+  public val CoarseKeyTurnStep: Float = 15f
 }

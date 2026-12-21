@@ -28,10 +28,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.test.Test
 
-/**
- * The frame a composition writes under a canvas crop and a scale, which has to follow the aspect asked for and not the
- * size of whichever clip comes first.
- */
 class FrameRuleTest {
   private val fixture = PlannerFixture()
 
@@ -55,7 +51,6 @@ class FrameRuleTest {
     }
   }
 
-  // The compositions an app failed on: a portrait beside a landscape clip, and a 4K clip beside a 4:3 one.
   @Test
   fun `an app's pairs of clips under a canvas crop and a scale write one frame in either order`() {
     for (sizes in APP_PAIRS) {
@@ -95,7 +90,6 @@ class FrameRuleTest {
     }
   }
 
-  // 86x50 holds a 4:3 canvas of 67x50, which stands for 4:3 exactly: 324 high is 432 wide, where 67x50 rounds to 434.
   private fun turnedCanvas(
     turn: Rotate,
     height: Int = SCALED,
@@ -120,8 +114,6 @@ class FrameRuleTest {
     turnedCanvas(Rotate(0)) shouldBe Size(432, SCALED)
   }
 
-  // At 1080 high the exact aspect writes 1166 wide, where the aspect of the turned 67x50 frame's rounded pixels writes
-  // 1165.
   @Test
   fun `a turn that is not a quarter follows the exact aspect of the turned canvas and not its rounded pixels`() {
     val turn = Rotate(30)
@@ -133,7 +125,6 @@ class FrameRuleTest {
     turnedCanvas(turn, TURNED_HEIGHT).width shouldBe 1166
   }
 
-  // A height the spec asks for moves the frame along the aspect the canvas was asked for, whichever clip is first.
   @Test
   fun `a height the spec asks for under a canvas crop writes one frame in either order`() {
     for (sizes in APP_PAIRS) {
@@ -157,7 +148,6 @@ class FrameRuleTest {
     }
   }
 
-  // The default crop fits the picture to the aspect by cutting it, and the frame still stands for that aspect.
   @Test
   fun `a crop that cuts and a scale write one frame in either order`() {
     for (sizes in APP_PAIRS + listOf(listOf(Size(181, 320), Size(640, 480)))) {
@@ -226,7 +216,6 @@ class FrameRuleTest {
     }
   }
 
-  // A height never scales up, so a cap above the first clip's frame leaves that frame, and the first clip decides.
   @Test
   fun `a cap above a clip leaves the first clip's frame where a scale does not`() {
     val sizes = listOf(Size(180, 320), Size(320, 180))
@@ -277,13 +266,11 @@ class FrameRuleTest {
     fixture.resolve(composition).naturalSize shouldBe Size(720, 540)
   }
 
-  // The size an encoder that writes even sides takes for a frame of this aspect.
   private fun onEvenGrid(
     size: Size,
     aspect: AspectRatio,
   ) = MeasuredFrame(size, aspect.value).fittedTo(null, 2)
 
-  // The frames crop-join found drifting: the width followed the rounded pixels and not the aspect asked for.
   @Test
   fun `a contain crop at the first clip's height writes the width the aspect asks for`() {
     val aspect = AspectRatio(4, 3)
@@ -342,7 +329,6 @@ class FrameRuleTest {
     export shouldBe Size(66, 50)
   }
 
-  // Every ordering of [count] of [sizes].
   private fun orders(
     sizes: List<Size>,
     count: Int,

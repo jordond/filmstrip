@@ -3,9 +3,6 @@ package dev.jordond.filmstrip.media3.internal
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * How the device's longest texture side is floored at what OpenGL ES 3.0 promises.
- */
 class Media3TextureSideProbeTest {
   @Test
   fun `a device that cannot be asked reads the es 3 floor`() {

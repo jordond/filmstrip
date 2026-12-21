@@ -10,9 +10,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * When a redraw is asked of media3 and when the frame drawn for it is reported, with the player's thread run inline.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3RedrawsTest {
   @Test
@@ -86,8 +83,6 @@ class Media3RedrawsTest {
     runTest {
       val rig = Rig(this, playbackRunsAtOnce = false)
 
-      // A held redraw is in flight with a frame to come, and the change's redraw is queued behind it on media3's
-      // thread.
       rig.redraws.requestHeld()
       rig.redraws.requestChanged()
       runCurrent()
@@ -159,9 +154,6 @@ class Media3RedrawsTest {
     var reported = 0
     private val queued = mutableListOf<Runnable>()
 
-    /**
-     * Runs what has been posted to media3's playback thread, as that thread gets to it.
-     */
     fun runPlayback() {
       queued.toList().also { queued.clear() }.forEach { it.run() }
     }
@@ -191,8 +183,6 @@ class Media3RedrawsTest {
         playback = { playback },
         redraw = {
           drawn++
-          // media3 draws the frame once its playback thread has run what was queued ahead of the redraw, and before
-          // it gets to anything queued behind.
           if (drawsAtOnce) {
             runPlayback()
             frameDrawn()

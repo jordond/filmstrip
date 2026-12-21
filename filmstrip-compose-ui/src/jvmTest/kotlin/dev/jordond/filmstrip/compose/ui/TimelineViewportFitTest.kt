@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.compose.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,11 +20,12 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
-import dev.jordond.filmstrip.compose.ui.component.scrollStripTo
-import dev.jordond.filmstrip.compose.ui.geometry.TimelineZoom
-import dev.jordond.filmstrip.compose.ui.interaction.timelineKeys
-import dev.jordond.filmstrip.compose.ui.interaction.wheelZoomTimeline
-import dev.jordond.filmstrip.compose.ui.interaction.zoomTimeline
+import dev.jordond.filmstrip.compose.rememberFilmstripFrames
+import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.floats.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
@@ -39,15 +42,14 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
-        strip(state)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
+        strip(state, viewportWidthPx)
       }
 
       state.zoomTo(TimelineZoom.of(5), focusViewportPx = 50f)
       waitForIdle()
       state.zoom shouldBe TimelineZoom.of(5)
 
-      // A resize, such as a window resize, must not refit the ladder and undo it.
       viewportWidthPx = 300f
       settle()
 
@@ -60,12 +62,12 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
       val built = state
 
-      listOf(390f, 1000f, 1272f, 1920f, 700f).forEach { width ->
+      listOf(390f, 1000f, 640f, 920f, 700f).forEach { width ->
         viewportWidthPx = width
         settle()
 
@@ -84,13 +86,12 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
       val fit = state.zoom
       val positions = state.grid.positions.toList()
 
-      // A drag's worth of widths, closer together than the settle.
       (802..1000 step 2).forEach { width ->
         viewportWidthPx = width.toFloat()
         waitForIdle()
@@ -114,7 +115,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
       val fit = state.zoom
@@ -133,7 +134,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
 
@@ -155,7 +156,8 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(duration, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(duration, tileWidth = pxToDp(TILE_WIDTH_PX))
+        strip(state, viewportWidthPx)
       }
 
       viewportWidthPx = RESIZED_WIDTH_PX
@@ -171,7 +173,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(100f)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
 
@@ -192,7 +194,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
 
@@ -213,7 +215,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
 
@@ -235,7 +237,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(390f)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(duration, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(duration, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
       val fit = state.zoom
@@ -258,7 +260,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(390f)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(duration, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(duration, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx)
       }
       val fit = state.zoom
@@ -275,46 +277,54 @@ class TimelineViewportFitTest {
     }
 
   @Test
-  fun `a non null zoom never refits`() =
+  fun `the timeline's first frame is fit with no settle`() =
     runComposeUiTest {
-      var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
-      var zoom by mutableStateOf<TimelineZoom?>(TimelineZoom.of(6))
+      val renderer = RecordingRenderer()
       lateinit var state: TimelineState
+      lateinit var firstZoom: TimelineZoom
+      var drawn = false
+      mainClock.autoAdvance = false
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX, zoom = zoom)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
+        Box(Modifier.width(pxToDp(VIEWPORT_WIDTH_PX.toInt()))) {
+          Timeline(
+            renderer = renderer,
+            composition = COMPOSITION,
+            state = state,
+            position = { Duration.ZERO },
+            isPlaying = false,
+            overlay = {
+              if (!drawn) {
+                firstZoom = timeline.zoom
+                drawn = true
+              }
+            },
+          )
+        }
       }
-
-      viewportWidthPx = RESIZED_WIDTH_PX
-      settle()
-      state.zoom shouldBe TimelineZoom.of(6)
-
-      // The host letting go of the zoom leaves the state where the host put it.
-      zoom = null
+      mainClock.advanceTimeByFrame()
       waitForIdle()
-      viewportWidthPx = VIEWPORT_WIDTH_PX
-      settle()
-      state.zoom shouldBe TimelineZoom.of(6)
+
+      firstZoom shouldBe TimelineZoom.fitting(DURATION, VIEWPORT_WIDTH_PX)
+      renderer.asked.first().toSet() shouldBe state.grid.positions.toSet()
     }
 
   @Test
-  fun `a host zoom arriving after a fit stops the refitting`() =
+  fun `a strip laid out alone only ever asks for the fitted tiles`() =
     runComposeUiTest {
-      var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
-      var zoom by mutableStateOf<TimelineZoom?>(null)
+      val renderer = RecordingRenderer()
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX, zoom = zoom)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
+        val frames = rememberFilmstripFrames(renderer, COMPOSITION, state.grid.positions, heightPx = 72)
+        Box(Modifier.width(pxToDp(VIEWPORT_WIDTH_PX.toInt()))) {
+          TimelineStrip(frames = frames, grid = state.grid, state = state.listState)
+        }
       }
+      waitForIdle()
+
       state.zoom shouldBe TimelineZoom.fitting(DURATION, VIEWPORT_WIDTH_PX)
-
-      zoom = TimelineZoom.of(6)
-      waitForIdle()
-      zoom = null
-      waitForIdle()
-      viewportWidthPx = RESIZED_WIDTH_PX
-      settle()
-
-      state.zoom shouldBe TimelineZoom.of(6)
+      renderer.asked.map { it.toSet() } shouldBe listOf(state.grid.positions.toSet())
     }
 
   @Test
@@ -323,7 +333,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx, Modifier.zoomTimeline(state))
       }
 
@@ -348,7 +358,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state, viewportWidthPx, Modifier.wheelZoomTimeline(state, requireModifier = false))
       }
 
@@ -367,7 +377,7 @@ class TimelineViewportFitTest {
       var viewportWidthPx by mutableStateOf(VIEWPORT_WIDTH_PX)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, viewportWidthPx, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
         val focusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
         strip(
@@ -386,18 +396,12 @@ class TimelineViewportFitTest {
       zoomStaysThroughAResize(state, resize = { viewportWidthPx = it })
     }
 
-  /**
-   * Runs past [REFIT_SETTLE], so a width set just before this has had its chance to refit.
-   */
   private fun ComposeUiTest.settle() {
     waitForIdle()
     mainClock.advanceTimeBy(REFIT_SETTLE.inWholeMilliseconds + 100)
     waitForIdle()
   }
 
-  /**
-   * Checks the gesture just performed stepped [state] in from its fit, then that a resize leaves the zoom where it is.
-   */
   private fun ComposeUiTest.zoomStaysThroughAResize(
     state: TimelineState,
     resize: (Float) -> Unit,
@@ -413,8 +417,13 @@ class TimelineViewportFitTest {
 
   private companion object {
     val DURATION = 60.seconds
+
+    val COMPOSITION =
+      Composition(
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("timeline.mp4"), TimeRange.of(Duration.ZERO, DURATION))))),
+      )
     const val VIEWPORT_WIDTH_PX = 800f
-    const val RESIZED_WIDTH_PX = 1300f
+    const val RESIZED_WIDTH_PX = 1000f
     const val TILE_WIDTH_PX = 46
   }
 }

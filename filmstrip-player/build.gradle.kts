@@ -47,7 +47,7 @@ kotlin {
     }
 
     commonTest.dependencies {
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
       implementation(projects.filmstripEffectsFilters)
     }
 
@@ -55,7 +55,7 @@ kotlin {
       kotlin.srcDir("src/commonTest/kotlin/dev/jordond/filmstrip/player/contract")
       dependencies {
         implementation(kotlin("test"))
-        implementation(projects.filmstripTest)
+        implementation(projects.filmstripTestFixtures)
         implementation(projects.filmstripEffectsFilters)
         implementation(libs.kotest.assertions)
         implementation(libs.kotlinx.coroutines.test)
@@ -74,7 +74,9 @@ val playerFixtures =
       listOf(
         FixtureSpec("apple_export_a", 640, 360, 30, 2.0, 48000, 2, bitrateKbps = 1_500),
         FixtureSpec("apple_export_long", 1280, 720, 30, 12.0, 48000, 2, bitrateKbps = 6_000),
+        SharedFixtures.Ntsc,
         SharedFixtures.ThreeAudio,
+        SharedFixtures.SurroundMatroska,
         FixtureSpec(
           "android_export_hdr",
           1280,

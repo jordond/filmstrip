@@ -20,40 +20,25 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.compose.ui.ComposedOverlay
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.geometry.Anchor
-import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.sample.stories.DRAWING_TRANSFORM
 import dev.jordond.filmstrip.sample.stories.StoryBrush
 import dev.jordond.filmstrip.sample.stories.StoryDrawingContent
 import dev.jordond.filmstrip.sample.stories.StoryEditor
 
-/**
- * The story's drawing over the picture, with the stroke under the finger on top of it.
- *
- * It is one element the size of the frame that takes no touch, drawn the way the export bakes it.
- */
 @Composable
-internal fun VideoStageScope.StoryDrawing(
-  editor: StoryEditor,
-  output: Size,
-) {
+internal fun VideoStageScope.StoryDrawing(editor: StoryEditor) {
   val strokes = editor.story.strokes + listOfNotNull(editor.pendingStroke)
   if (strokes.isEmpty()) return
   ComposedOverlay(
     transform = DRAWING_TRANSFORM,
-    canvas = editor.canvas,
-    output = output,
     onTransformChange = { },
     enabled = false,
   ) { StoryDrawingContent(strokes) }
 }
 
-/**
- * Takes every touch on the stage while draw mode is open and turns it into a stroke, its points fractions of the
- * picture.
- */
 @Composable
 internal fun VideoStageScope.DrawInput(editor: StoryEditor) {
   val picture by rememberUpdatedState(frame.contentRect)
@@ -73,10 +58,6 @@ internal fun VideoStageScope.DrawInput(editor: StoryEditor) {
   )
 }
 
-/**
- * Draw mode's controls: the brushes with Undo and Done along the top, the width slider on the left edge and the
- * colours along the bottom.
- */
 @Composable
 internal fun DrawModeControls(
   editor: StoryEditor,

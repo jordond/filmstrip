@@ -13,6 +13,7 @@ import dev.jordond.filmstrip.filekit.compose.rememberImagePickerLauncher
 import dev.jordond.filmstrip.filekit.compose.rememberMediaPickerLauncher
 import dev.jordond.filmstrip.filekit.compose.rememberShareLauncher
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 
@@ -56,7 +57,7 @@ internal fun SaveExport() {
 }
 
 @Composable
-internal fun ShareExport(output: MediaSink) {
+internal fun ShareExport(output: MediaOutput) {
   // region share
   val share = rememberShareLauncher()
 

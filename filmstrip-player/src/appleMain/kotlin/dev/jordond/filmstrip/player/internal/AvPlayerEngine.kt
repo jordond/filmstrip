@@ -2,14 +2,19 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
+import dev.jordond.filmstrip.avfoundation.internal.composition.builtOnIo
 import dev.jordond.filmstrip.avfoundation.internal.composition.toPreviewComposition
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
+import dev.jordond.filmstrip.avfoundation.internal.interop.AvSyncReader
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.failureDetail
+import dev.jordond.filmstrip.internal.AppleScratch
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
+import dev.jordond.filmstrip.player.AvLayerTarget
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -33,6 +38,7 @@ import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerLayer
 import platform.AVFoundation.AVPlayerRateDidChangeNotification
 import platform.AVFoundation.AVPlayerRateDidChangeReasonKey
+import platform.AVFoundation.AVPlayerRateDidChangeReasonSetRateCalled
 import platform.AVFoundation.AVVideoComposition
 import platform.AVFoundation.audioMix
 import platform.AVFoundation.currentTime
@@ -51,31 +57,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The AVFoundation preview engine.
- *
- * Everything a frame goes through is the object an export of the same edit would run: one
- * `ResolvedComposition` lowered by [toPreviewComposition] into one `AVMutableComposition`, one
- * `AVVideoComposition` carrying one `CoreImageChain`, and an `AVPlayerItem` over both. Preview and export are not two
- * pipelines that agree, they are the same one.
- *
- * Seeking lives in [AvSeekCoordinator], the loop range in [AvLoopRangeController], the playhead and the transport in
- * [AvTransport], what AVFoundation reports about the item in [AvItemObservers], and which failures the caller hears
- * about in [AvItemFailures]. This class loads compositions and wires those together.
- *
- * Not thread safe, and neither is [BasePlayerEngine]. Every platform callback hops onto [scope]
- * before it touches anything here, and nothing here dispatches to the main queue: a host test drives
- * the engine from its own dispatcher and has no main run loop to pump.
- *
- * @param parent The scope this engine's own is a child of, on the dispatcher everything is
- *   confined to.
- * @param planner Lowers an edit the way an export of it would be lowered.
- * @param config How the player was built.
- * @param muted Silences the player's output without touching its volume. Audio still decodes and plays, nothing
- * reaches the speakers.
- * @param lower Builds the composition a plan plays through, throwing what the AVFoundation lowering throws.
- * @param itemOf Builds the item a lowered composition plays through.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class AvPlayerEngine(
   parent: CoroutineScope,
@@ -84,29 +65,44 @@ internal class AvPlayerEngine(
   private val muted: Boolean = false,
   private val lower: suspend (PreviewPlan) -> AvComposition = { it.resolved.toPreviewComposition() },
   private val itemOf: (AvComposition) -> AVPlayerItem = ::previewItem,
-) : PlannedPlayerEngine<PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner) {
+  private val keyReadDeadline: Duration,
+) : PlannedPlayerEngine<PreviewPlan>(parent, config.qualityPolicy, config.exportSpec, planner),
+  AvLayerTarget {
   private val player = AVPlayer().apply { setMuted(muted) }
 
   /**
    * The queue AVFoundation calls the engine's time observers on, and the one a test posts to when staging a late one.
    */
   val callbackQueue: dispatch_queue_t = dispatch_queue_create("dev.jordond.filmstrip.player", null)
+  private val boundary =
+    AvCallbackBoundary { broken ->
+      scope.launch {
+        failPlayback(
+          PlaybackError.Underlying(
+            null,
+            "A filmstrip handler failed inside an AVFoundation callback. ${broken.failureDetail()}",
+          ),
+        )
+      }
+    }
   private val observers: AvItemObservers =
     AvItemObservers(
       scope = scope,
       player = player,
+      boundary = boundary,
       onChanged = ::onPlatformChanged,
       onReachedEnd = ::onReachedEnd,
       onFailedToPlayToEnd = { stopped, reason -> failures.stoppedShort(stopped, reason) },
       onStalled = { setStalled(true) },
       onFirstFrame = { emitEvent(PlaybackEvent.FirstFrameRendered) },
     )
-  private val interruptions = AvInterruptions(player) { scope.launch { onInterrupted() } }
+  private val interruptions = AvInterruptions(player, boundary) { scope.launch { onInterrupted() } }
   private val rateChanges =
-    AvNotificationObserver(AVPlayerRateDidChangeNotification, player) { notification ->
+    AvNotificationObserver(AVPlayerRateDidChangeNotification, player, boundary) { notification ->
       val stopped = player.rate == 0f
       val reason = notification.userInfo?.get(AVPlayerRateDidChangeReasonKey) as? String
-      scope.launch { transport.onRateChanged(stopped && reason == null) }
+      val nativePause = stopped && reason == AVPlayerRateDidChangeReasonSetRateCalled && !transport.pausing
+      scope.launch { onRateChanged(platformStopped = stopped && reason == null, nativePause) }
     }
 
   private var lowered: AvComposition? = null
@@ -114,14 +110,11 @@ internal class AvPlayerEngine(
   private var reachedEnd = false
   private var playbackRange: TimeRange? = null
 
-  // The load refused since the last one applied. The status reports it over anything the platform does until then.
   private var refusal: PlaybackError? = null
 
   private val drawFailure = AvDrawFailure(scope, current = { lowered }) { failPlayback(it) }
   private val wrapGuard = WrapGuard()
 
-  // Halting the transport pauses the player, which raises a time control change that reads a failed item back here, so
-  // only the first read may halt.
   private val failures =
     AvItemFailures(
       attached = { item },
@@ -141,6 +134,7 @@ internal class AvPlayerEngine(
       item = { item },
       resolved = { plan?.resolved },
       guard = wrapGuard,
+      boundary = boundary,
       loopWrap = { loop.wrap() },
       playhead = { reportedPosition },
       onIssued = {
@@ -149,7 +143,15 @@ internal class AvPlayerEngine(
         transport.cancelStopReading()
       },
       onLanded = { transport.onSeekLanded(it) },
+      nearestLanding = { position ->
+        val reader = syncReader
+        val resolved = plan?.resolved
+        resolved?.nearestSeekLanding(position, keyReadDeadline) { source, ask -> reader.read(source, ask) }
+          ?: NearestSeekLanding(resolved?.seekLandingOf(position) ?: position, onKey = false)
+      },
     )
+
+  private val syncReader = AvSyncReader(AppleScratch.defaultRoot)
 
   /**
    * Waits out the seeks handed to the item and the callbacks AVFoundation has posted to the engine.
@@ -164,6 +166,7 @@ internal class AvPlayerEngine(
       callbackQueue = callbackQueue,
       resolved = { plan?.resolved },
       guard = wrapGuard,
+      boundary = boundary,
       onBoundary = { transport.onPlayhead(itemTime()) },
     )
 
@@ -185,7 +188,7 @@ internal class AvPlayerEngine(
       emitPosition = { emitPosition(it) },
       reportedPlayhead = { reportedPosition },
       settle = ::settlePause,
-      rest = AvTimebaseRest(scope, timebase = { item?.timebase }, itemTime = ::itemTime),
+      rest = AvTimebaseRest(scope, boundary, timebase = { item?.timebase }, itemTime = ::itemTime),
     )
 
   /**
@@ -218,8 +221,6 @@ internal class AvPlayerEngine(
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.avfoundation")
 
-  // HdrPreview is left unclaimed: whether a grade survives to the panel is the display's answer,
-  // and nothing here has measured it. A claimed feature that is not there reads as a frozen UI.
   override val features: PlayerFeatures =
     PlayerFeatures(
       setOf(
@@ -227,6 +228,7 @@ internal class AvPlayerEngine(
         PlayerFeature.LiveParameterRedraw,
         PlayerFeature.FrameStepping,
         PlayerFeature.Shuttle,
+        PlayerFeature.AudioMonitoring,
       ),
     )
 
@@ -245,10 +247,7 @@ internal class AvPlayerEngine(
   val hdrReadback: HdrPreviewReadback =
     AvHdrReadback(composition = { lowered }, frameRate = { plan?.resolved?.frameRate })
 
-  override val nativePlayer: Any get() = player
-
   init {
-    registerEngine(player, this)
     observers.observePlayer()
   }
 
@@ -270,11 +269,6 @@ internal class AvPlayerEngine(
 
   override val redrawsHeldFrames: Boolean get() = true
 
-  // AVFoundation draws a paused frame once and keeps it, and has no call that draws it again. Handing the item a copy
-  // of the composition it already holds does, once for each copy, with the playhead where it was. A seek to the time
-  // the item rests on draws nothing, and neither does handing it the same composition object. The copy carries the
-  // same instructions, so the same chain draws it. A player that is running is left alone, since a new composition
-  // under one stalls its render.
   override fun redrawHeld() {
     if (player.rate != 0f) return
     val held = item?.takeIf { it.status != AVPlayerItemStatusFailed } ?: return
@@ -282,7 +276,6 @@ internal class AvPlayerEngine(
     held.videoComposition = copy
   }
 
-  // Lands between the frame showing and the playhead, so the playhead reported is the frame AVFoundation settled on.
   override fun presentFrame(
     position: Duration,
     onPresented: (landed: Duration) -> Unit,
@@ -302,9 +295,6 @@ internal class AvPlayerEngine(
     player.setMuted(shuttling || muted)
   }
 
-  // A frame a shuttle presented lands anywhere its tolerance allows and reports the slot that time rounds to. Past the
-  // middle of a slot that is the next one, while the clock a play starts from is still the earlier slot's. Before a
-  // play, that slot is presented exactly, so a play from it never reads behind the slot reported.
   private fun settleBeforePlay() {
     val resolved = plan?.resolved ?: return
     if (seeks.inFlight) return
@@ -315,8 +305,6 @@ internal class AvPlayerEngine(
   }
 
   override fun onPlay() {
-    // A failed status is terminal for the item, so only a new load can play. The status read reports it if that read
-    // hasn't landed yet.
     if (item?.status == AVPlayerItemStatusFailed) return
     reachedEnd = false
     failures.resumed()
@@ -325,12 +313,10 @@ internal class AvPlayerEngine(
   }
 
   override fun onPause() {
-    player.pause()
+    transport.pausePlayer()
     transport.stop(settle = true)
   }
 
-  // Moves the picture of a pause on to [slot], the slot its clock rounds to, unless that slot is past the playback range
-  // or the loop range playing, where the pause stays on the picture it stopped on.
   private fun settlePause(slot: Duration): Boolean {
     val rate = plan?.resolved?.frameRate ?: return false
     val rangeEnd = playbackRange?.endExclusive
@@ -342,8 +328,8 @@ internal class AvPlayerEngine(
   }
 
   override fun onRelease() {
-    registerEngine(player, null)
     pending.supersede()
+    syncReader.close()
     transport.release()
     loop.dispose()
     interruptions.dispose()
@@ -351,7 +337,7 @@ internal class AvPlayerEngine(
     val released = lowered
     detachItem()
     observers.dispose()
-    player.pause()
+    transport.pausePlayer()
     player.replaceCurrentItemWithPlayerItem(null)
     released?.discard()
   }
@@ -359,8 +345,6 @@ internal class AvPlayerEngine(
   override fun onStepFrames(frames: Int) {
     if (frames == 0 || item == null) return
     val landing = plan?.resolved?.frameStepLanding(reportedPosition, frames) ?: return
-    // Not stepByCount. Measured on the macOS host, one step from 300 ms at 30 fps put the item at 550 ms rather than on
-    // the next output frame.
     seekTo(landing, SeekAccuracy.Exact)
   }
 
@@ -379,20 +363,18 @@ internal class AvPlayerEngine(
     range?.start?.takeIf { readPosition() < it }?.let { seekTo(it, SeekAccuracy.Exact) }
   }
 
-  /**
-   * Watches [layer] for the moment it starts showing this player's pixels.
-   *
-   * A surface calls this with the layer it draws into, and [PlaybackEvent.FirstFrameRendered] is emitted off it.
-   */
-  fun attachSurfaceLayer(layer: AVPlayerLayer) {
-    scope.launch { observeSurfaceLayer(layer) }
+  override fun attachSurfaceLayer(layer: AVPlayerLayer) {
+    scope.launch {
+      layer.player = player
+      observeSurfaceLayer(layer)
+    }
   }
 
-  /**
-   * Stops watching [layer], leaving a layer another surface has since attached alone.
-   */
-  fun detachSurfaceLayer(layer: AVPlayerLayer) {
-    scope.launch { if (observers.surfaceLayer == layer) observeSurfaceLayer(null) }
+  override fun detachSurfaceLayer(layer: AVPlayerLayer) {
+    scope.launch {
+      if (layer.player == player) layer.player = null
+      if (observers.surfaceLayer == layer) observeSurfaceLayer(null)
+    }
   }
 
   private fun observeSurfaceLayer(layer: AVPlayerLayer?) {
@@ -407,22 +389,16 @@ internal class AvPlayerEngine(
   ): PlaybackError? {
     wrapGuard.reset()
     drawFailure.clear()
-    // A failed status is terminal for the item, so an edit over one rebuilds whatever it changed.
     val swappable =
       change == CompositionDiff.ParametersOnly &&
         item?.status != AVPlayerItemStatusFailed &&
         lowered?.takesParametersOf(next.resolved) == true
     if (swappable) {
-      // Reassigning videoComposition on a playing item stalls the render, so the parameters reach
-      // the frames through the chain the item already holds. An edit leaving the copy path can still
-      // move the frame, since a transcode holds it to the encoder's size, and that takes a rebuild.
       val mix = lowered?.audioMix
       lowered?.updateParameters(next.resolved)
-      // Standing taps took the new gains and audio effects in place. Without taps the gains are ramps in a new mix.
       if (lowered?.audioMix != mix) item?.audioMix = lowered?.audioMix
       failures.resumed()
     }
-    // Lowering suspends while the item it replaces plays on, so the playhead is read once the new one is ready.
     val fresh = if (swappable) null else lowerOrError(next).let { (av, error) -> av ?: return error }
     val current = reportedPosition
     if (fresh != null) attach(fresh)
@@ -435,19 +411,14 @@ internal class AvPlayerEngine(
     emitPreviewInfo(next.info)
     val held = if (swappable) null else next.resolved.heldPosition(current, loop.range, isPlayWanted)
     val start = request.startAt?.let(next.resolved::seekLandingOf) ?: held
-    // A swapped item plays on where it was. A fresh one starts at zero and is sent to the held playhead, and neither
-    // that start nor the load's seek landing reports itself, so the jump is reported here.
     if (start != null) {
       item?.let { seeks.start(it, next.resolved, start, SeekAccuracy.Exact, wrap = false) { } }
       transport.jumpTo(start)
       movePlayhead(start)
     }
     onPlatformChanged()
-    // A failure halts the transport and leaves the play standing, so this load is what starts it again.
     val starts = request.playWhenReady || (isPlayWanted && !transport.isPlaying)
     if (swappable) {
-      // A running player draws its next frame through the chain. A paused one keeps the frame it drew, so it is asked
-      // for again, unless it is about to run.
       if (!starts) redrawHeld()
       emitFrameRedrawn()
     }
@@ -455,26 +426,15 @@ internal class AvPlayerEngine(
     return null
   }
 
-  /**
-   * Lowers [next] to a fresh composition off the main thread, leaving the item already attached where it was.
-   *
-   * @return the composition, or why AVFoundation could not build it.
-   */
   private suspend fun lowerOrError(next: PreviewPlan): Pair<AvComposition?, PlaybackError?> =
     try {
-      withContext(Dispatchers.IO) { lower(next) } to null
+      builtOnIo { lower(next) } to null
     } catch (refused: AvLoweringFailure) {
-      null to FilmstripError.InvalidComposition(refused.reason).toPlaybackError()
+      null to refused.error.toPlaybackError()
     } catch (failure: MediaBytesFileFailure) {
       null to FilmstripError.SourceUnreadable(failure.source, failure.message).toPlaybackError()
     }
 
-  /**
-   * Builds a fresh item over [av] and hands it to the player.
-   *
-   * Never a mutation of the `AVMutableComposition` the player is already holding. Inserting a time
-   * range into one under a live item is undefined.
-   */
   private fun attach(av: AvComposition) {
     platformLoads++
     setStatus(PlaybackStatus.Preparing)
@@ -492,12 +452,6 @@ internal class AvPlayerEngine(
     replaced?.discard()
   }
 
-  /**
-   * Re-reads every platform property the snapshot is built from.
-   *
-   * Nothing is decoded from a notification, so the same read answers a status change, a buffer
-   * change and a transport change alike, and two notifications landing together read as one.
-   */
   private fun onPlatformChanged() {
     val refused = refusal ?: failures.stoppedShortError
     val target = item
@@ -545,26 +499,20 @@ internal class AvPlayerEngine(
     emitEvent(PlaybackEvent.Ended(end, duration))
   }
 
-  /**
-   * Where the playhead reads once the item has played to its end, which is [duration] and never past it.
-   *
-   * AVFoundation's limit: the item's clock counts in ticks of the media timescale and stops on the tick nearest the end
-   * of the edit, short of it or past it. Only an end the playback range put before the end of the edit is read off the
-   * clock.
-   */
   private fun endReached(duration: Duration): Duration {
     val rangeEnd = playbackRange?.endExclusive
     return if (rangeEnd != null && rangeEnd < duration) minOf(readPosition(), duration) else duration
   }
 
-  /**
-   * Reacts to an occasion outside filmstrip that took playback away.
-   *
-   * The transport is stopped first and the change reported second, so a listener that reads the
-   * player back on the event sees it already paused.
-   */
+  private fun onRateChanged(
+    platformStopped: Boolean,
+    nativePause: Boolean,
+  ) {
+    if (transport.onRateChanged(platformStopped, nativePause)) reportExternalPlayWhenReady(false)
+  }
+
   private fun onInterrupted() {
-    player.pause()
+    transport.pausePlayer()
     transport.stop()
     reportExternalPlayWhenReady(false)
   }
@@ -580,13 +528,6 @@ internal class AvPlayerEngine(
     emitEvent(PlaybackEvent.Failed(error))
   }
 
-  /**
-   * Reports [error] as the reason playback stopped and halts the transport.
-   *
-   * A failed item answers no seek it was holding after this, so its seeks are abandoned. An item still attached after a
-   * draw failure is left to answer them. A play stays wanted through this, and the next load applied starts it again.
-   * An item that only stopped short plays on from a later play or seek.
-   */
   private fun failPlayback(error: PlaybackError) {
     seeks.abandon()
     wrapGuard.reset()
@@ -607,10 +548,8 @@ internal class AvPlayerEngine(
   private fun itemTime(): Duration = item?.currentTime()?.toDuration() ?: Duration.ZERO
 
   private companion object {
-    // The rate BasePlayerEngine's ticker reads at, so the playhead it reports is at most one check behind the item.
     val POSITION_INTERVAL = 16.milliseconds
 
-    // How far a reading of the item's clock can come back short of the slot it sits on, through a Double of seconds.
     val SETTLE_SLACK = 1.microseconds
   }
 }

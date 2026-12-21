@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.media.FramePlays
 import dev.jordond.filmstrip.picture.FrameTimeline
 import kotlin.time.Duration
@@ -20,6 +21,7 @@ import kotlin.time.Duration
  * @throws IllegalArgumentException when [columns] or [rows] is below one, [frameDurations] is empty or longer than the
  * grid has cells, or a duration is zero, negative or infinite.
  */
+@Immutable
 public class SpriteSheet(
   public val columns: Int,
   public val rows: Int,

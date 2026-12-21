@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.audio
 
+import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.effect.EffectId
 
 /**
@@ -12,7 +13,11 @@ import dev.jordond.filmstrip.effect.EffectId
  *
  * Implementations must compare by value, which a `data class` or `@Poko` gives for free. filmstrip decides whether a
  * composition changed by comparing specs, so one left on identity equality makes every rebuilt edit look different.
+ *
+ * An implementation must also be a value, holding nothing that changes after it is built, since Compose skips a
+ * composable whose spec equals the last one it was given.
  */
+@Immutable
 public interface AudioEffectSpec {
   /**
    * Stable identifier that names the effect in a plan and in diagnostics.

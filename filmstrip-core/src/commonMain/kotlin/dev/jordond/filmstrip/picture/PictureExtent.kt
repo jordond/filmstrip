@@ -6,30 +6,19 @@ import dev.jordond.filmstrip.picture.bytes.fourcc
 import dev.jordond.filmstrip.picture.bytes.malformed
 import dev.jordond.filmstrip.picture.heif.heifCrop
 import dev.jordond.filmstrip.picture.heif.heifExtent
+import dev.jordond.filmstrip.picture.heif.heifFrame
 import dev.jordond.filmstrip.picture.png.PngExtent
 import dev.jordond.filmstrip.picture.png.pngExtent
 
 /**
- * The stored size of an encoded picture, ahead of any orientation it is shown in, read out of its container without
- * decoding it.
+ * The width and height the header of a JPEG, PNG, WebP, TIFF, GIF, JPEG XL, AVIF or HEIC in [bytes] declares, before
+ * any `clap` crop or orientation, so a caller can size a decode before it runs.
  *
- * - JPEG: the first start of frame segment ahead of the first scan.
- * - PNG: the `IHDR`, read through [pngExtent].
- * - WebP: the canvas of a `VP8X`, or the frame header of a simple `VP8` or `VP8L` file.
- * - TIFF and BigTIFF: the width and length tags of the first image directory.
- * - AVIF and HEIC: the last `ispe` in the primary item's first `ipma` entry of the first `iprp`, each `clap` cropping
- * the frame left ahead of it, then turned back to the stored picture, read through [heifExtent].
- * - JPEG XL: the codestream's `SizeHeader`.
- *
- * Walks [bytes] the way [pictureOrientationOf] does, inside the same budget. Gives null for any other format, a
- * missing or zero size and a truncated or malformed container.
+ * Null when the container is not one this reads or its header is unreadable or declares no area.
  */
-internal fun pictureExtentOf(bytes: ByteArray): Size? = completeInPlace { pictureExtentOf(ByteArrayPicture(bytes)) }
+@InternalFilmstripApi
+public fun pictureExtentOf(bytes: ByteArray): Size? = completeInPlace { pictureExtentOf(ByteArrayPicture(bytes)) }
 
-/**
- * The stored size of a file of [size] bytes that [read] fetches ranges of, the same answer [pictureExtentOf] gives
- * for the whole file in memory. Only the container's headers are fetched, wherever in the file they sit.
- */
 internal suspend fun pictureExtentOf(
   size: Long,
   read: ByteRangeRead,
@@ -50,6 +39,42 @@ public fun pictureCropOf(bytes: ByteArray): PictureCrop? =
     }
   }
 
+/**
+ * The size a picture is stored at as a decoder hands it back, which is the size [pictureCropOf] keeps when a `clap`
+ * crops an AVIF or HEIC and [pictureExtentOf] otherwise.
+ *
+ * Null when the container is not one this reads, so a caller falls back to its platform's own decoder.
+ */
+@InternalFilmstripApi
+public fun pictureStoredSizeOf(bytes: ByteArray): Size? = pictureCropOf(bytes)?.size ?: pictureExtentOf(bytes)
+
+/**
+ * The size a decoder that does not crop holds a picture at, which is the size [pictureStoredSizeOf] reports before an
+ * AVIF or HEIC's `clap` properties cut it.
+ *
+ * Null when the container is not one this reads.
+ */
+@InternalFilmstripApi
+public fun pictureFrameOf(bytes: ByteArray): Size? =
+  completeInPlace {
+    walkPicture(ByteArrayPicture(bytes)) {
+      if (container() == PictureContainer.Heif) heifMeta()?.let(::heifFrame) else extent()
+    }
+  }?.takeIf { it.width > 0 && it.height > 0 }
+
+internal suspend fun pictureStoredSizeOf(
+  size: Long,
+  read: ByteRangeRead,
+): Size? = pictureCropOf(size, read)?.size ?: pictureExtentOf(size, read)
+
+internal suspend fun pictureCropOf(
+  size: Long,
+  read: ByteRangeRead,
+): PictureCrop? =
+  walkPicture(RangedPicture(size, read)) {
+    if (container() == PictureContainer.Heif) heifMeta()?.let(::heifCrop) else null
+  }
+
 private suspend fun pictureExtentOf(picture: PictureBytes): Size? =
   walkPicture(picture) { extent() }?.takeIf { it.width > 0 && it.height > 0 }
 
@@ -61,14 +86,33 @@ private suspend fun PictureWalk.extent(): Size? =
     PictureContainer.Tiff -> tiffExtent()
     PictureContainer.JxlCodestream, PictureContainer.JxlBoxed -> jxlHeaderOf(jxlCodestreamHead(container)).size
     PictureContainer.Heif -> heifMeta()?.let(::heifExtent)
-    PictureContainer.Gif, null -> null
+    PictureContainer.Gif -> gifExtent()
+    null -> null
   }
+
+private suspend fun PictureWalk.gifExtent(): Size? {
+  val head = block(0, minOf(size, GIF_SCREEN_END))
+  if (head.end < GIF_SCREEN_END) return null
+  val bytes = head.bytes
+
+  fun little(at: Int): Int =
+    (bytes[at].toInt() and BYTE_MASK) or ((bytes[at + 1].toInt() and BYTE_MASK) shl BITS_PER_BYTE)
+  return Size(little(GIF_WIDTH_AT), little(GIF_HEIGHT_AT))
+}
+
+private const val GIF_WIDTH_AT = 6
+private const val GIF_HEIGHT_AT = 8
+private const val GIF_SCREEN_END = 10L
+private const val BYTE_MASK = 0xFF
+private const val BITS_PER_BYTE = 8
 
 private val PngExtent.size: Size get() = Size(width, height)
 
 private val JxlHeader.size: Size get() = Size(width, height)
 
-// The sample precision, then the height and the width.
+internal fun jpegExtentOf(bytes: ByteArray): Size? =
+  completeInPlace { walkPicture(ByteArrayPicture(bytes)) { jpegExtent() } }
+
 private suspend fun PictureWalk.jpegExtent(): Size? {
   forEachJpegSegment { marker, dataStart, end ->
     if (marker in SOF0..SOF15 && marker != DHT && marker != JPG && marker != DAC) {
@@ -78,7 +122,6 @@ private suspend fun PictureWalk.jpegExtent(): Size? {
   return null
 }
 
-// Only the first chunk is read, which an extended file must lead with and a simple file has only the one of.
 private suspend fun PictureWalk.webpExtent(): Size? {
   val riff = riffEnd()
   val pos = WEBP_FIRST_CHUNK
@@ -111,7 +154,6 @@ private suspend fun PictureWalk.u24(
   limit: Long,
 ): Int = u16(at, little = true, limit = limit) or (u8(at + 2, limit) shl 16)
 
-// A width or length is a SHORT or a LONG, or in a BigTIFF a LONG8, held inside its entry.
 private suspend fun PictureWalk.tiffExtent(): Size? {
   val directory = tiffDirectory(0, size)
   var width = 0L
@@ -140,7 +182,6 @@ private val VP8 = fourcc("VP8 ")
 private val VP8L = fourcc("VP8L")
 private val VP8_START_CODE = byteArrayOf(0x9D.toByte(), 0x01, 0x2A)
 
-// The signature, then the IHDR chunk's length, type, 13 bytes of fields and CRC.
 private const val PNG_HEADER_BYTES = 8L + 8 + 13 + 4
 private const val VP8_SIDE = 0x3FFF
 private const val VP8L_SIGNATURE = 0x2F

@@ -23,8 +23,10 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageBitmap
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -39,21 +41,25 @@ import kotlinx.coroutines.test.runTest
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.unsafeCast
 import kotlin.math.abs
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every ITU-T H.273 matrix an AVIF overlay can name, at both ranges, at eight, ten and twelve bits on 4:2:0 and at
- * eight and ten on 4:4:4, resolved by the browser resolver and read back.
- *
- * A picture that resolves lands where core's `ycbcrToRgb` puts its samples under its own matrix, within Chrome's own
- * drift on BT.709 and BT.2020 at limited range. One that degrades lands where it puts them under the nearest matrix
- * Chrome reads, and names that matrix and core's figures. One that is refused carries core's refusal or says the
- * nearest matrix lands it past the bound. A picture stored deeper than eight bits also reports Chrome's eight-bit
- * decode, after any matrix it lands through.
- */
 class WebOverlayMatrixTest {
+  private val probe = imageDecoderSupports
+
+  @BeforeTest
+  fun readThroughChromesBitmapDecode() {
+    imageDecoderSupports = { false }
+  }
+
+  @AfterTest
+  fun restoreTheProbe() {
+    imageDecoderSupports = probe
+  }
+
   @Test
   fun everyFullRangeEightBit420MatrixLandsWhereCoreReadsIt() =
     assertEveryMatrixLands(MatrixAvif.EIGHT_BIT_420, fullRange = true)
@@ -111,10 +117,6 @@ class WebOverlayMatrixTest {
       withClue("Chrome's limited range drift grew to $worst") { (worst <= CHROME_LIMITED_RANGE_DRIFT) shouldBe true }
     }
 
-  /**
-   * The furthest Chrome's own decode of a limited range picture under BT.709, BT.2020 or a matrix derived from either
-   * sits from core's reading, in eight-bit codes, over every picture depth and layout.
-   */
   internal suspend fun limitedRangeDrift(): Int {
     var worst = 0
     for (picture in PICTURES) {
@@ -179,8 +181,6 @@ class WebOverlayMatrixTest {
       }
     }
 
-  // Every case lands where its route says it does, and the routes that are not Chrome's own decode are the ones its
-  // limits force: the nearest matrix past 4:4:4 at eight bits, and core's evaluator on it.
   private fun assertEveryMatrixLands(
     picture: MatrixAvif,
     fullRange: Boolean,
@@ -242,7 +242,6 @@ class WebOverlayMatrixTest {
     }
   }
 
-  // How a picture that lands through its own matrix is drawn, by Chrome's decode or core's evaluator.
   private fun drawn(
     case: Case,
     overlay: WebGlOverlay,
@@ -251,7 +250,6 @@ class WebOverlayMatrixTest {
     return route to landingMiss(case, overlay, case.nclx.matrix)
   }
 
-  // The overlay of a picture Chrome decodes through its own matrix, which reports nothing but its eight-bit decode.
   private fun drawnOverlay(
     case: Case,
     resolution: EffectResolution?,
@@ -272,9 +270,6 @@ class WebOverlayMatrixTest {
   private fun cutOf(picture: MatrixAvif): List<Degradation> =
     listOfNotNull(eightBitDecode(picture.bitDepth).takeIf { picture.bitDepth > EVALUATED_DEPTH })
 
-  // Where the overlay's codes sit from core's decode of each block under matrix, or null when every block lands. An
-  // evaluated picture carries core's own decode, so it is held to its rounding over every block. Chrome's decode is
-  // held to CHROME_ROUNDING, or to Chrome's own drift on the matrices it reads off H.273 at limited range.
   private fun landingMiss(
     case: Case,
     overlay: WebGlOverlay,
@@ -301,8 +296,6 @@ class WebOverlayMatrixTest {
     return null
   }
 
-  // The furthest Chrome's decode of the overlay sits from core's decode under matrix, in eight-bit codes, over the
-  // blocks whose color core puts inside the gamut, since Chrome clamps on the way.
   private fun chromeMiss(
     case: Case,
     overlay: WebGlOverlay,
@@ -372,8 +365,6 @@ class WebOverlayMatrixTest {
     const val PAST_BOUND = "refused past the bound"
     const val DEGRADED_VIA = "degraded via "
 
-    // The primaries and matrix of each case Chrome cannot decode through its own matrix at full range, and how it
-    // lands on 4:2:0 and at ten bits. On 4:4:4 at eight bits each is evaluated instead.
     val FULL_RANGE_LIMITS: Map<Pair<Int, Int>, String> =
       mapOf(
         (BT709 to BT2020_CONSTANT) to "${DEGRADED_VIA}9",
@@ -382,11 +373,8 @@ class WebOverlayMatrixTest {
         (BT2020 to DERIVED_CONSTANT) to "${DEGRADED_VIA}9",
       )
 
-    // The same at limited range, where Chrome decodes no YCgCo either.
     val LIMITED_RANGE_LIMITS: Map<Pair<Int, Int>, String> = FULL_RANGE_LIMITS + mapOf((BT709 to YCGCO) to PAST_BOUND)
 
-    // Every matrix on BT.709 primaries, and the two derived from primaries on primaries a named matrix matches and on
-    // Display P3, which none does.
     val PICTURES =
       listOf(
         MatrixAvif.EIGHT_BIT_420,
@@ -400,16 +388,11 @@ class WebOverlayMatrixTest {
       (0..ICTCP).map { BT709 to it } +
         listOf(DISPLAY_P3 to DERIVED, BT2020 to DERIVED, DISPLAY_P3 to DERIVED_CONSTANT, BT2020 to DERIVED_CONSTANT)
 
-    // How far Chrome's own decode may sit from core's, in eight-bit codes per channel, on colors inside the gamut.
-    // Measured at 2 on twelve-bit BT.601 at limited range and at 1 or less elsewhere.
     const val CHROME_ROUNDING = 2
 
-    // Chrome's own limit. It turns limited range BT.709 and BT.2020 samples into RGB with coefficients coarser than
-    // H.273's, so on colors inside the gamut its decode sits up to this many eight-bit codes from core's.
     const val CHROME_LIMITED_RANGE_DRIFT = 6
     val DRIFTING = setOf(BT709, BT2020)
 
-    // An evaluated sample is core's decode at sixteen bits, so it sits within half a code of core's rounded one.
     const val EVALUATED_ROUNDING = 0.51
     const val GAMUT_SLACK = 0.002
     const val SAMPLE_PER_CODE = 257.0
@@ -436,8 +419,11 @@ class WebOverlayMatrixTest {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 10.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
   }
 }

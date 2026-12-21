@@ -1,17 +1,20 @@
 package dev.jordond.filmstrip.edit
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.audio.AudioEffectSpec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import kotlin.time.Duration
 
 /**
- * Scopes filmstrip's builder receivers, so an inner block cannot silently call an outer one's
- * members.
+ * Scopes filmstrip's builder receivers, so an inner block cannot silently call an outer one's members.
+ *
+ * Inside a builder a value is set by a function named for the model property it sets, and a list is appended by one
+ * function named for that list, taking either a block or values already built. Every function returns its builder.
  */
 @DslMarker
 public annotation class FilmstripDsl
@@ -28,23 +31,56 @@ public annotation class FilmstripDsl
 public fun compositionOf(block: CompositionBuilder.() -> Unit): Composition = CompositionBuilder().apply(block).build()
 
 /**
+ * Describes one clip of [source], for a caller holding clips outside a composition.
+ *
+ * @param block Configures the clip.
+ * @return The described clip.
+ */
+public fun clipOf(
+  source: MediaSource,
+  block: ClipBuilder.() -> Unit = {},
+): Clip = ClipBuilder(source).apply(block).build()
+
+/**
+ * Describes one track carrying [content], for a caller holding tracks outside a composition.
+ *
+ * @param block Adds the track's clips and configures it.
+ * @return The described track.
+ */
+public fun trackOf(
+  content: TrackContent = TrackContent.AudioAndVideo,
+  block: TrackBuilder.() -> Unit,
+): Track = TrackBuilder(content).apply(block).build()
+
+/**
+ * Describes a list of effects, in the order [block] adds them.
+ *
+ * @return The described effects.
+ */
+public fun effectsOf(block: EffectsBuilder.() -> Unit): List<EffectSpec> = EffectsBuilder().apply(block).build()
+
+/**
+ * Describes a list of audio effects, in the order [block] adds them.
+ *
+ * @return The described audio effects.
+ */
+public fun audioEffectsOf(block: AudioEffectsBuilder.() -> Unit): List<AudioEffectSpec> =
+  AudioEffectsBuilder().apply(block).build()
+
+/**
  * Builds a [Composition].
  *
  * [clip] appends to the primary track, which is the only track most edits have, so a single-track
  * composition never names one. [track] adds a layer that plays alongside it.
  *
- * Each lambda-taking method has a non-lambda counterpart, [addClip], [addTrack] and [addEffects],
- * for callers that cannot use a receiver lambda.
+ * Each list takes a block or values already built, so [clip], [track], [effects] and [audioEffects] each have both
+ * forms.
  */
 @FilmstripDsl
-public class CompositionBuilder public constructor() {
+public class CompositionBuilder internal constructor() {
+  private var composition = Composition(tracks = emptyList())
   private val primary = mutableListOf<Clip>()
   private val extraTracks = mutableListOf<Track>()
-  private val effects = mutableListOf<EffectSpec>()
-  private val audioEffects = mutableListOf<AudioEffectSpec>()
-  private var audio: AudioSpec = AudioSpec.Keep
-  private var fill: Fill = Fill.Black
-  private var frame: OutputFrame = OutputFrame.Auto
 
   /**
    * Appends a clip to the primary track, reading from [source] and configured by [block].
@@ -52,12 +88,11 @@ public class CompositionBuilder public constructor() {
   public fun clip(
     source: MediaSource,
     block: ClipBuilder.() -> Unit = {},
-  ): CompositionBuilder = apply { primary += ClipBuilder(source).apply(block).build() }
+  ): CompositionBuilder = clip(clipOf(source, block))
 
   /**
    * Appends a still image to the primary track, held for [duration] and configured by [block].
    */
-  @ExperimentalFilmstripApi
   public fun image(
     image: ImageSource,
     duration: Duration,
@@ -65,11 +100,10 @@ public class CompositionBuilder public constructor() {
   ): CompositionBuilder = clip(MediaSource.Image(image, duration), block)
 
   /**
-   * Appends the packed ARGB [color] to the primary track, held for [duration] and configured by [block].
+   * Appends [color] to the primary track, held for [duration] and configured by [block].
    */
-  @ExperimentalFilmstripApi
   public fun solid(
-    color: Int,
+    color: ArgbColor,
     duration: Duration,
     block: ClipBuilder.() -> Unit = {},
   ): CompositionBuilder = clip(MediaSource.Solid(color, duration), block)
@@ -77,13 +111,15 @@ public class CompositionBuilder public constructor() {
   /**
    * Appends an already-built clip to the primary track.
    */
-  public fun addClip(clip: Clip): CompositionBuilder = apply { primary += clip }
+  public fun clip(clip: Clip): CompositionBuilder = apply { primary += clip }
 
   /**
    * Adds a track that plays alongside the primary one, configured by [block].
    *
-   * An audio-only track is mixed with the other tracks' audio. A track that carries video is refused at plan time
-   * unless it is the primary one.
+   * Tracks paint in the order they are added, over the primary one. Clips added with [clip], [image] or [solid] are
+   * the primary track at the bottom wherever this is called. With none of those the first track added is the primary
+   * one, which takes no placement. A track whose clips have a picture is a layer drawn over the ones before it, and
+   * every track's audio is mixed with the rest.
    *
    * @param content Which media streams this track contributes. A music bed is
    *   [TrackContent.Audio].
@@ -91,73 +127,59 @@ public class CompositionBuilder public constructor() {
   public fun track(
     content: TrackContent = TrackContent.AudioAndVideo,
     block: TrackBuilder.() -> Unit,
-  ): CompositionBuilder = apply { extraTracks += TrackBuilder(content).apply(block).build() }
+  ): CompositionBuilder = track(trackOf(content, block))
 
   /**
    * Adds an already-built track alongside the primary one.
    */
-  public fun addTrack(track: Track): CompositionBuilder = apply { extraTracks += track }
+  public fun track(track: Track): CompositionBuilder = apply { extraTracks += track }
 
   /**
    * Adds effects that apply to the composited output, after every track's own.
    */
-  public fun effects(block: EffectsBuilder.() -> Unit): CompositionBuilder =
-    apply { effects += EffectsBuilder().apply(block).build() }
+  public fun effects(block: EffectsBuilder.() -> Unit): CompositionBuilder = effects(effectsOf(block))
 
   /**
    * Adds already-built composition-level effects.
    */
-  public fun addEffects(effects: List<EffectSpec>): CompositionBuilder = apply { this.effects += effects }
+  public fun effects(effects: List<EffectSpec>): CompositionBuilder =
+    apply { composition = composition.withEffects(composition.effects + effects) }
 
   /**
    * Adds audio effects that run on the finished mix, after any already added.
    */
   public fun audioEffects(block: AudioEffectsBuilder.() -> Unit): CompositionBuilder =
-    apply { audioEffects += AudioEffectsBuilder().apply(block).build() }
+    audioEffects(audioEffectsOf(block))
 
   /**
    * Adds already-built composition-level audio effects.
    */
-  public fun addAudioEffects(audioEffects: List<AudioEffectSpec>): CompositionBuilder =
-    apply { this.audioEffects += audioEffects }
+  public fun audioEffects(audioEffects: List<AudioEffectSpec>): CompositionBuilder =
+    apply { composition = composition.withAudioEffects(composition.audioEffects + audioEffects) }
 
   /**
    * Sets what happens to the composition's audio once every track has been mixed.
    */
-  public fun audio(spec: AudioSpec): CompositionBuilder = apply { audio = spec }
+  public fun audio(spec: AudioSpec): CompositionBuilder = apply { composition = composition.withAudio(spec) }
 
   /**
    * Sets what fills the frame where no clip's pixels land.
    */
-  public fun fill(fill: Fill): CompositionBuilder = apply { this.fill = fill }
+  public fun fill(fill: Fill): CompositionBuilder = apply { composition = composition.withFill(fill) }
 
   /**
    * Sets the frame the clips land in, which is [OutputFrame.Auto] until this is called.
    */
-  public fun frame(frame: OutputFrame): CompositionBuilder = apply { this.frame = frame }
+  public fun frame(frame: OutputFrame): CompositionBuilder = apply { composition = composition.withFrame(frame) }
 
-  /**
-   * Freezes what has been described.
-   */
-  public fun build(): Composition {
-    // An edit written entirely as tracks has no primary clips, and an empty leading track would
-    // hand the output frame to nothing.
-    val tracks =
+  internal fun build(): Composition =
+    composition.withTracks(
       if (primary.isEmpty() && extraTracks.isNotEmpty()) {
         extraTracks.toList()
       } else {
         listOf(Track(primary.toList())) + extraTracks
-      }
-
-    return Composition(
-      tracks = tracks,
-      effects = effects.toList(),
-      audio = audio,
-      fill = fill,
-      audioEffects = audioEffects.toList(),
-      frame = frame,
+      },
     )
-  }
 }
 
 /**
@@ -166,17 +188,10 @@ public class CompositionBuilder public constructor() {
  * @param content Which media streams this track contributes.
  */
 @FilmstripDsl
-public class TrackBuilder public constructor(
-  private val content: TrackContent = TrackContent.AudioAndVideo,
+public class TrackBuilder internal constructor(
+  content: TrackContent,
 ) {
-  private val clips = mutableListOf<Clip>()
-  private val effects = mutableListOf<EffectSpec>()
-  private val audioEffects = mutableListOf<AudioEffectSpec>()
-  private var audio: AudioLevel = AudioLevel.Inherit
-  private var fadeIn: Duration = Duration.ZERO
-  private var fadeOut: Duration = Duration.ZERO
-  private var start: Duration = Duration.ZERO
-  private var looping: Boolean = false
+  private var track = Track(clips = emptyList(), content = content)
 
   /**
    * Appends a clip reading from [source], configured by [block].
@@ -184,12 +199,11 @@ public class TrackBuilder public constructor(
   public fun clip(
     source: MediaSource,
     block: ClipBuilder.() -> Unit = {},
-  ): TrackBuilder = apply { clips += ClipBuilder(source).apply(block).build() }
+  ): TrackBuilder = clip(clipOf(source, block))
 
   /**
    * Appends a still image, held for [duration] and configured by [block].
    */
-  @ExperimentalFilmstripApi
   public fun image(
     image: ImageSource,
     duration: Duration,
@@ -197,11 +211,10 @@ public class TrackBuilder public constructor(
   ): TrackBuilder = clip(MediaSource.Image(image, duration), block)
 
   /**
-   * Appends the packed ARGB [color], held for [duration] and configured by [block].
+   * Appends [color], held for [duration] and configured by [block].
    */
-  @ExperimentalFilmstripApi
   public fun solid(
-    color: Int,
+    color: ArgbColor,
     duration: Duration,
     block: ClipBuilder.() -> Unit = {},
   ): TrackBuilder = clip(MediaSource.Solid(color, duration), block)
@@ -209,35 +222,34 @@ public class TrackBuilder public constructor(
   /**
    * Appends an already-built clip.
    */
-  public fun addClip(clip: Clip): TrackBuilder = apply { clips += clip }
+  public fun clip(clip: Clip): TrackBuilder = apply { track = track.withClips(track.clips + clip) }
 
   /**
    * Adds effects that apply to every clip on this track, after each clip's own.
    */
-  public fun effects(block: EffectsBuilder.() -> Unit): TrackBuilder =
-    apply { effects += EffectsBuilder().apply(block).build() }
+  public fun effects(block: EffectsBuilder.() -> Unit): TrackBuilder = effects(effectsOf(block))
 
   /**
    * Adds already-built track effects.
    */
-  public fun addEffects(effects: List<EffectSpec>): TrackBuilder = apply { this.effects += effects }
+  public fun effects(effects: List<EffectSpec>): TrackBuilder =
+    apply { track = track.withEffects(track.effects + effects) }
 
   /**
    * Adds audio effects that run on every clip on this track, after each clip's own, after any already added.
    */
-  public fun audioEffects(block: AudioEffectsBuilder.() -> Unit): TrackBuilder =
-    apply { audioEffects += AudioEffectsBuilder().apply(block).build() }
+  public fun audioEffects(block: AudioEffectsBuilder.() -> Unit): TrackBuilder = audioEffects(audioEffectsOf(block))
 
   /**
    * Adds already-built track audio effects.
    */
-  public fun addAudioEffects(audioEffects: List<AudioEffectSpec>): TrackBuilder =
-    apply { this.audioEffects += audioEffects }
+  public fun audioEffects(audioEffects: List<AudioEffectSpec>): TrackBuilder =
+    apply { track = track.withAudioEffects(track.audioEffects + audioEffects) }
 
   /**
    * Sets what happens to this track's audio before it is mixed.
    */
-  public fun audio(level: AudioLevel): TrackBuilder = apply { audio = level }
+  public fun audio(level: AudioLevel): TrackBuilder = apply { track = track.withAudio(level) }
 
   /**
    * Ramps this track's audio up from silence over [duration], starting where the track does.
@@ -245,7 +257,7 @@ public class TrackBuilder public constructor(
    * The ramp multiplies whatever [audio] set, an envelope included, so it rises to that level
    * rather than past it and composes with [fadeOut].
    */
-  public fun fadeIn(duration: Duration): TrackBuilder = apply { fadeIn = duration }
+  public fun fadeIn(duration: Duration): TrackBuilder = apply { track = track.withFadeIn(duration) }
 
   /**
    * Ramps this track's audio down to silence over the [duration] before it ends.
@@ -253,12 +265,12 @@ public class TrackBuilder public constructor(
    * The ramp multiplies whatever [audio] set, an envelope included, and composes with [fadeIn]. A
    * looping track ends where the composition does, so the ramp lands there.
    */
-  public fun fadeOut(duration: Duration): TrackBuilder = apply { fadeOut = duration }
+  public fun fadeOut(duration: Duration): TrackBuilder = apply { track = track.withFadeOut(duration) }
 
   /**
    * Holds the track off until [start] into the composition.
    */
-  public fun startAt(start: Duration): TrackBuilder = apply { this.start = start }
+  public fun start(start: Duration): TrackBuilder = apply { track = track.withStart(start) }
 
   /**
    * Repeats the track until the longest non-looping one ends.
@@ -266,41 +278,34 @@ public class TrackBuilder public constructor(
    * The run of clips is laid down again from the top as many times as it takes, and the last pass is
    * cut where it runs past the end.
    */
-  public fun looping(looping: Boolean = true): TrackBuilder = apply { this.looping = looping }
+  public fun looping(looping: Boolean = true): TrackBuilder = apply { track = track.withLooping(looping) }
 
   /**
-   * Freezes what has been described.
+   * Draws this track as a layer at [placement] rather than over the whole frame.
    */
-  public fun build(): Track =
-    Track(
-      clips = clips.toList(),
-      content = content,
-      effects = effects.toList(),
-      audio = audio,
-      start = start,
-      looping = looping,
-      fadeIn = fadeIn,
-      fadeOut = fadeOut,
-      audioEffects = audioEffects.toList(),
-    )
+  public fun placement(placement: LayerPlacement): TrackBuilder = apply { track = track.withPlacement(placement) }
+
+  /**
+   * Draws this track as a layer inside [rect] at [opacity] rather than over the whole frame.
+   *
+   * @throws IllegalArgumentException When [rect] has no area inside the frame or [opacity] is outside 0 to 1.
+   */
+  public fun placement(
+    rect: NormalizedRect,
+    opacity: Float = 1f,
+  ): TrackBuilder = placement(LayerPlacement(rect, opacity))
+
+  internal fun build(): Track = track
 }
 
 /**
  * Builds one [Clip].
  */
 @FilmstripDsl
-public class ClipBuilder public constructor(
-  private val source: MediaSource,
+public class ClipBuilder internal constructor(
+  source: MediaSource,
 ) {
-  private var trim: TimeRange? = null
-  private val effects = mutableListOf<EffectSpec>()
-  private val audioEffects = mutableListOf<AudioEffectSpec>()
-  private var audio: AudioLevel = AudioLevel.Inherit
-  private var fadeIn: Duration = Duration.ZERO
-  private var fadeOut: Duration = Duration.ZERO
-  private var snapWithin: Duration = Duration.ZERO
-  private var speed: Double = 1.0
-  private var audioTrack: AudioTrackId? = null
+  private var clip = Clip(source)
 
   /**
    * Keeps only `[start, endExclusive)` of the source.
@@ -308,17 +313,19 @@ public class ClipBuilder public constructor(
   public fun trim(
     start: Duration,
     endExclusive: Duration,
-  ): ClipBuilder = apply { trim = TimeRange(start, endExclusive) }
+  ): ClipBuilder = trim(TimeRange(start, endExclusive))
 
   /**
    * Keeps only [range] of the source.
    */
-  public fun trim(range: TimeRange): ClipBuilder = apply { trim = range }
+  public fun trim(range: TimeRange): ClipBuilder = apply { clip = clip.withTrim(range) }
 
   /**
-   * Keeps only [range] of the source, treating its end as exclusive.
+   * Keeps only [range] of the source, written `2.seconds..<8.seconds`.
+   *
+   * The range is half-open, so the frame at its end is not kept.
    */
-  public fun trim(range: ClosedRange<Duration>): ClipBuilder = apply { trim = TimeRange(range) }
+  public fun trim(range: OpenEndRange<Duration>): ClipBuilder = trim(TimeRange(range))
 
   /**
    * Lets the cut move back up to [duration] to reach a sync sample, so a trimmed export can copy
@@ -326,35 +333,59 @@ public class ClipBuilder public constructor(
    *
    * Zero, the default, keeps the cut where [trim] put it.
    */
-  public fun snapWithin(duration: Duration): ClipBuilder = apply { snapWithin = duration }
+  public fun snapWithin(duration: Duration): ClipBuilder = apply { clip = clip.withSnapWithin(duration) }
 
   /**
    * Adds effects that apply to this clip only, before any track or composition effect.
    */
-  public fun effects(block: EffectsBuilder.() -> Unit): ClipBuilder =
-    apply { effects += EffectsBuilder().apply(block).build() }
+  public fun effects(block: EffectsBuilder.() -> Unit): ClipBuilder = effects(effectsOf(block))
 
   /**
    * Adds already-built clip effects.
    */
-  public fun addEffects(effects: List<EffectSpec>): ClipBuilder = apply { this.effects += effects }
+  public fun effects(effects: List<EffectSpec>): ClipBuilder = apply { clip = clip.withEffects(clip.effects + effects) }
 
   /**
    * Adds audio effects that run on this clip's audio only, before its level and fades, after any already added.
    */
-  public fun audioEffects(block: AudioEffectsBuilder.() -> Unit): ClipBuilder =
-    apply { audioEffects += AudioEffectsBuilder().apply(block).build() }
+  public fun audioEffects(block: AudioEffectsBuilder.() -> Unit): ClipBuilder = audioEffects(audioEffectsOf(block))
 
   /**
    * Adds already-built clip audio effects.
    */
-  public fun addAudioEffects(audioEffects: List<AudioEffectSpec>): ClipBuilder =
-    apply { this.audioEffects += audioEffects }
+  public fun audioEffects(audioEffects: List<AudioEffectSpec>): ClipBuilder =
+    apply { clip = clip.withAudioEffects(clip.audioEffects + audioEffects) }
+
+  /**
+   * Opens this clip through [transition], out of the clip before it or from a colour when it is the first.
+   */
+  public fun transitionIn(transition: Transition): ClipBuilder = apply { clip = clip.withTransitionIn(transition) }
+
+  /**
+   * Opens this clip through a transition of [kind] that plays for [duration].
+   */
+  public fun transitionIn(
+    kind: TransitionKind,
+    duration: Duration,
+  ): ClipBuilder = transitionIn(Transition(kind, duration))
+
+  /**
+   * Ends this clip through [transition], toward a colour. Valid only on the last clip of a track that does not loop.
+   */
+  public fun transitionOut(transition: Transition): ClipBuilder = apply { clip = clip.withTransitionOut(transition) }
+
+  /**
+   * Ends this clip through a transition of [kind] that plays for [duration].
+   */
+  public fun transitionOut(
+    kind: TransitionKind,
+    duration: Duration,
+  ): ClipBuilder = transitionOut(Transition(kind, duration))
 
   /**
    * Sets what happens to this clip's audio.
    */
-  public fun audio(level: AudioLevel): ClipBuilder = apply { audio = level }
+  public fun audio(level: AudioLevel): ClipBuilder = apply { clip = clip.withAudio(level) }
 
   /**
    * Ramps this clip's audio up from silence over [duration] from its first kept sample.
@@ -362,7 +393,7 @@ public class ClipBuilder public constructor(
    * The ramp multiplies whatever [audio] set, an envelope included, so it rises to that level
    * rather than past it and composes with [fadeOut].
    */
-  public fun fadeIn(duration: Duration): ClipBuilder = apply { fadeIn = duration }
+  public fun fadeIn(duration: Duration): ClipBuilder = apply { clip = clip.withFadeIn(duration) }
 
   /**
    * Ramps this clip's audio down to silence over the [duration] before its last kept sample.
@@ -370,14 +401,23 @@ public class ClipBuilder public constructor(
    * The ramp multiplies whatever [audio] set, an envelope included. Measured on the composition
    * timeline back from the end of the trim, so retrimming the clip moves the fade with it.
    */
-  public fun fadeOut(duration: Duration): ClipBuilder = apply { fadeOut = duration }
+  public fun fadeOut(duration: Duration): ClipBuilder = apply { clip = clip.withFadeOut(duration) }
 
   /**
-   * Plays the trim at [value], where 2.0 runs it in half the time and 0.5 in twice the time.
+   * Plays the trim at one [factor] throughout, where 2.0 runs it in half the time and 0.5 in twice the time.
    *
-   * The audio keeps its pitch. A value outside [CLIP_SPEED_RANGE] is refused when the composition is planned.
+   * The audio keeps its pitch.
+   *
+   * @throws IllegalArgumentException when [factor] is outside [CLIP_SPEED_RANGE].
    */
-  public fun speed(value: Double): ClipBuilder = apply { speed = value }
+  public fun speed(factor: Double): ClipBuilder = apply { clip = clip.withSpeed(factor) }
+
+  /**
+   * Plays the trim at [speed], at one factor or along a ramp.
+   *
+   * The audio keeps its pitch.
+   */
+  public fun speed(speed: ClipSpeed): ClipBuilder = apply { clip = clip.withSpeed(speed) }
 
   /**
    * Plays the source's audio track [id] and leaves its other audio tracks out.
@@ -385,24 +425,9 @@ public class ClipBuilder public constructor(
    * Read the id off [dev.jordond.filmstrip.media.MediaInfo.audioTracks]. Left unset, the clip plays the track the
    * container flags as the default. An id the source does not carry is refused when the composition is planned.
    */
-  public fun audioTrack(id: AudioTrackId): ClipBuilder = apply { audioTrack = id }
+  public fun audioTrack(id: AudioTrackId): ClipBuilder = apply { clip = clip.withAudioTrack(id) }
 
-  /**
-   * Freezes what has been described.
-   */
-  public fun build(): Clip =
-    Clip(
-      source = source,
-      trim = trim,
-      effects = effects.toList(),
-      audio = audio,
-      snapWithin = snapWithin,
-      fadeIn = fadeIn,
-      fadeOut = fadeOut,
-      speed = speed,
-      audioTrack = audioTrack,
-      audioEffects = audioEffects.toList(),
-    )
+  internal fun build(): Clip = clip
 }
 
 /**
@@ -412,7 +437,7 @@ public class ClipBuilder public constructor(
  * order at plan time, so a watermark added before a crop is still drawn after the crop.
  */
 @FilmstripDsl
-public class EffectsBuilder public constructor() {
+public class EffectsBuilder internal constructor() {
   private val effects = mutableListOf<EffectSpec>()
 
   /**
@@ -425,10 +450,7 @@ public class EffectsBuilder public constructor() {
    */
   public fun addAll(effects: List<EffectSpec>): EffectsBuilder = apply { this.effects += effects }
 
-  /**
-   * Freezes what has been declared, in declaration order. Canonical ordering happens at plan time.
-   */
-  public fun build(): List<EffectSpec> = effects.toList()
+  internal fun build(): List<EffectSpec> = effects.toList()
 }
 
 /**
@@ -437,7 +459,7 @@ public class EffectsBuilder public constructor() {
  * The order you add effects in is the order they run in.
  */
 @FilmstripDsl
-public class AudioEffectsBuilder public constructor() {
+public class AudioEffectsBuilder internal constructor() {
   private val effects = mutableListOf<AudioEffectSpec>()
 
   /**
@@ -450,8 +472,5 @@ public class AudioEffectsBuilder public constructor() {
    */
   public fun addAll(effects: List<AudioEffectSpec>): AudioEffectsBuilder = apply { this.effects += effects }
 
-  /**
-   * Freezes what has been declared, in declaration order.
-   */
-  public fun build(): List<AudioEffectSpec> = effects.toList()
+  internal fun build(): List<AudioEffectSpec> = effects.toList()
 }

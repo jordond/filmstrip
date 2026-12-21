@@ -5,8 +5,10 @@ import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.overlay.OverlayFixtures.CAPABILITIES
 import dev.jordond.filmstrip.effects.overlay.OverlayFixtures.SPAN
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.style.TextStyle
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -15,9 +17,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlin.test.Test
 
-/**
- * What Apple's resolver reports for a text overlay it draws nothing for, by the reason [rasterizeText] gives.
- */
 @OptIn(ExperimentalForeignApi::class)
 class TextOverlayRefusalTest {
   @Test
@@ -48,7 +47,6 @@ class TextOverlayRefusalTest {
     refused.message shouldBe EMPTY_TEXT
   }
 
-  // The size the raster would be drawn at, read where its bitmap would be made and refused there, so nothing is held.
   private fun rasterSize(
     text: String,
     style: TextStyle,
@@ -78,11 +76,13 @@ class TextOverlayRefusalTest {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = SPAN,
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
 
-    // Half the frame tall a capital and wrapped narrow, a hundred words stand one to a line many frames tall.
     val TALL_STYLE = TextStyle(fontSize = 0.5f, maxWidth = 0.1f)
     val TALL_TEXT = List(100) { "word" }.joinToString(" ")
   }

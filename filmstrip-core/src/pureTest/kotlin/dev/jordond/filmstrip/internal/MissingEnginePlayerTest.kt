@@ -94,7 +94,25 @@ class MissingEnginePlayerTest {
       player.addPositionListener(100.seconds) { heard += it }
       heard shouldBe listOf(Duration.ZERO)
       player.state.value shouldBeSameInstanceAs before
-      player.nativePlayer.shouldBeNull()
+      player.engine().shouldBeNull()
+    }
+
+  @Test
+  fun closingEndsInReleasedAndALaterLoadIsSuperseded() =
+    runTest {
+      val player = MissingEnginePlayer(MESSAGE)
+      val heard = mutableListOf<PlaybackStatus>()
+      player.addStateListener { heard += it.status }
+      var answered: SetCompositionResult? = null
+
+      player.close()
+      player.close()
+
+      player.state.value.status shouldBe PlaybackStatus.Released
+      heard.count { it == PlaybackStatus.Released } shouldBe 1
+      player.setComposition(COMPOSITION, startAt = null, playWhenReady = false) shouldBe SetCompositionResult.Superseded
+      player.setComposition(SetCompositionRequest(COMPOSITION)) { answered = it }
+      answered shouldBe SetCompositionResult.Superseded
     }
 
   private fun stateError(player: MissingEnginePlayer): PlaybackError =
@@ -107,6 +125,6 @@ class MissingEnginePlayerTest {
 
     const val PLAYER_ARTIFACT = "dev.jordond.filmstrip:filmstrip-player"
 
-    val COMPOSITION: Composition = compositionOf { clip(MediaSource.of("/fixtures/clip.mp4")) }
+    val COMPOSITION: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/clip.mp4")) }
   }
 }

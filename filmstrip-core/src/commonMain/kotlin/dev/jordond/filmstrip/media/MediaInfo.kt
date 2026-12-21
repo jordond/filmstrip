@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.DeviceCapabilities
@@ -23,6 +24,7 @@ import kotlin.time.Duration
  * @property isExportable False for DRM-protected assets and anything else the platform refuses to
  *   export. Such a source can neither be exported nor previewed, so check it first.
  */
+@Immutable
 @Poko
 public class MediaInfo(
   public val duration: Duration,
@@ -57,20 +59,24 @@ public class MediaInfo(
  * @property hasAlpha Whether the track's pictures can carry transparent pixels. A target reports true only for alpha
  *   it keeps, so a codec whose alpha the target drops reads false. Apple reads it from the track's format, whether or
  *   not the device has a decoder for it.
+ * @property mirrored Whether the picture is mirrored left to right after it is turned by [rotationDegrees], which is
+ *   how an image's EXIF orientation reads. Every video source reports false.
  */
+@Immutable
 @Poko
 public class VideoTrackInfo(
   public val codedSize: Size,
   public val displaySize: Size,
   public val rotationDegrees: Int,
   public val pixelAspectRatio: Float,
-  public val frameRate: Float?,
+  public val frameRate: FrameRate?,
   public val codec: TrackCodec,
   public val bitDepth: Int?,
   public val colorSpace: ColorSpace,
   public val hdrTransfer: HdrTransfer?,
   public val bitrate: Bitrate?,
   public val hasAlpha: Boolean,
+  public val mirrored: Boolean = false,
 )
 
 /**
@@ -89,6 +95,7 @@ public class VideoTrackInfo(
  * carries no flag of its own, so what ffmpeg and media3 report there is their demuxer's pick, and Apple and the
  * browser flag none.
  */
+@Immutable
 @Poko
 public class AudioTrackInfo(
   public val id: AudioTrackId,
@@ -111,6 +118,7 @@ public class AudioTrackInfo(
  * name it.
  * @property kind What filmstrip made of [name], or [CodecKind.Other] for anything it does not recognize.
  */
+@Immutable
 @Poko
 public class TrackCodec(
   public val name: String,

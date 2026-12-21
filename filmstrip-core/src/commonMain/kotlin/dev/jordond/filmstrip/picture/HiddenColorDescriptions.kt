@@ -68,9 +68,6 @@ public fun ByteArray.withColorDescriptionsHidden(keepNclxPrimaries: Boolean = fa
   return edit.result
 }
 
-// Reads from the source and writes to a copy made on the first write, so a picture with nothing to hide is never
-// copied. Every write keeps the layout, so a position read from the source holds in the copy. A walk that stops at a
-// malformed piece keeps every write made ahead of it.
 private class DescriptionEdit(
   val source: ByteArray,
 ) {
@@ -104,7 +101,6 @@ private fun DescriptionEdit.hidePng(png: ByteView) {
 
 private fun DescriptionEdit.hidePngChunk(chunk: PngChunk) {
   val type = chunk.start - 4
-  // The second letter's case bit marks a chunk private, so a decoder skips it as one it does not know.
   this[type + 1] = (source[type + 1].toInt() or CASE_BIT).toByte()
   val crc = ByteView(result, result.size).crc32(type, chunk.end)
   write(chunk.end, ByteArray(4) { (crc ushr (24 - 8 * it)).toByte() })
@@ -136,8 +132,6 @@ private fun DescriptionEdit.hideWebp(file: ByteView) {
   }
 }
 
-// A colr box whose color type a decoder does not know fails the whole file on Android's HEIF reader before API 36,
-// while a property box of a type it does not know is kept in its place and skipped.
 private fun DescriptionEdit.hideHeif(
   file: ByteView,
   keepNclxPrimaries: Boolean,
@@ -163,7 +157,6 @@ private fun DescriptionEdit.hideHeif(
   for (ipma in parts.ipmas) deferring { clearEssential(file.within(ipma.end), ipma, renamed) }
 }
 
-// Each association is a byte, or two when the ipma's flag 1 is set, whose top bit marks the property essential.
 private fun DescriptionEdit.clearEssential(
   file: ByteView,
   ipma: Box,
@@ -187,7 +180,6 @@ private const val CASE_BIT = 0x20
 private val HIDDEN_BOX_TYPE = ascii("xxxx")
 private const val ESSENTIAL = 0x80
 
-// The color type, then two bytes each of primaries and transfer, as ITU-T H.273 numbers them.
 private const val NCLX_PRIMARIES = 4
 private const val NCLX_TRANSFER = 6
 private const val NCLX_TRANSFER_END = 8

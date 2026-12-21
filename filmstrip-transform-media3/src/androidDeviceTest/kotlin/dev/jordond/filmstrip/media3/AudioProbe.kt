@@ -13,28 +13,12 @@ import java.nio.ByteOrder
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The audio of one file, decoded to mono samples on the -1 to 1 scale.
- *
- * @property samples Every frame the decoder produced, averaged across its channels.
- * @property sampleRate The rate the decoder ran at, which is what a window measured in time is
- *   converted against.
- */
 internal class DecodedAudio(
   val samples: FloatArray,
   val sampleRate: Int,
 ) {
-  /**
-   * How long the decoded run is.
-   */
   val duration: Duration get() = samplesToDuration(samples.size, sampleRate)
 
-  /**
-   * The amplitude of [frequencyHz] over the [length] starting at [from].
-   *
-   * Reads through the shared [ToneAnalysis] rather than measuring here, so this backend and the
-   * others cannot disagree about what a level means.
-   */
   fun amplitudeOver(
     from: Duration,
     length: Duration,
@@ -49,19 +33,6 @@ internal class DecodedAudio(
     )
 }
 
-/**
- * Decodes the audio track of [file] to PCM, minus the encoder delay its track names.
- *
- * MediaExtractorCompat feeds the compressed samples to a MediaCodec decoder in synchronous mode and the
- * output buffers are concatenated, which is the only way to read what an export actually wrote.
- * The prober reports what the container claims, and a mix that never reached the encoder claims the
- * same thing as one that did.
- *
- * The delay is read with media3's extractor, the one the export reads it with, and dropped here rather than by the
- * decoder, since the framework decoder honours it on some API levels and not others.
- *
- * @throws AssertionError when the file carries no audio track, or when the decoder stalls.
- */
 internal fun decodeAudio(file: File): DecodedAudio {
   val extractor = MediaExtractorCompat()
   try {
@@ -82,9 +53,6 @@ internal fun decodeAudio(file: File): DecodedAudio {
       codec.start()
       codec.drain(extractor).withoutLeading(delay)
     } finally {
-      // Stopped before it is released, which is the order MediaCodec documents for a codec that
-      // reached Executing. Stopping can throw if the codec already died, and that must not mask
-      // the failure that got us here.
       runCatching { codec.stop() }
       codec.release()
     }
@@ -96,9 +64,6 @@ internal fun decodeAudio(file: File): DecodedAudio {
 private fun DecodedAudio.withoutLeading(frames: Int): DecodedAudio =
   DecodedAudio(samples.copyOfRange(frames.coerceIn(0, samples.size), samples.size), sampleRate)
 
-/**
- * Pumps [extractor] through this decoder until the end of the stream comes back out.
- */
 private fun MediaCodec.drain(extractor: MediaExtractorCompat): DecodedAudio {
   val pcm = ByteArrayOutputStream()
   val info = MediaCodec.BufferInfo()
@@ -147,12 +112,6 @@ private fun MediaCodec.drain(extractor: MediaExtractorCompat): DecodedAudio {
   )
 }
 
-/**
- * These raw bytes as samples on the -1 to 1 scale.
- *
- * MediaCodec writes PCM in the platform's own byte order, so the buffer is read in native order
- * rather than in a fixed one.
- */
 private fun ByteArray.toSamples(encoding: Int): FloatArray {
   val buffer = ByteBuffer.wrap(this).order(ByteOrder.nativeOrder())
   return when (encoding) {
@@ -165,7 +124,6 @@ private fun ByteArray.toSamples(encoding: Int): FloatArray {
 private val MediaFormat.isAudio: Boolean
   get() = getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
 
-// Absent on most devices, and 16-bit is what MediaCodec produces when it says nothing.
 private val MediaFormat.pcmEncoding: Int
   get() =
     if (containsKey(MediaFormat.KEY_PCM_ENCODING)) {
@@ -184,8 +142,6 @@ private fun samplesToDuration(
   sampleRate: Int,
 ): Duration = (samples.toDouble() / sampleRate).seconds
 
-// Long enough that a slow decoder is not called a stall, short enough that a wedged one fails the
-// test rather than the whole instrumentation run.
 private val DECODE_BUDGET = 60.seconds
 
 private const val WAIT_MICROS = 10_000L

@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -29,16 +30,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The bars a real media3 export draws for a [Fill.Blurred], read against [blurPlane] run by the fill's shared plan on
- * the cover crop of the clip.
- *
- * A square canvas over a landscape picture leaves a bar above and below it, and the cover crops the picture's sides.
- * The picture changes only across its width: a light strip from just inside the left crop line to an edge, mid grey
- * after it, and dark everywhere the crop cuts. A blur held at the crop's edge reads apart from one that takes in the
- * dark beyond it. The levels come off a plain export of the same picture, so the reads allow only for what an encoder
- * moves.
- */
 class AndroidFillBlurMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -63,7 +54,6 @@ class AndroidFillBlurMediaTest {
       val sigma = plan.sigmaPx / plan.width
       val cover = coverPlane(frame, levels, extra = 0)
       val expected = blurPlane(cover, DoubleArray(cover.size) { 1.0 }, frame.width, frame.height, sigma)
-      // The same picture run on past the crop line, blurred at the same sigma in pixels.
       val wide = coverPlane(frame, levels, extra = BEYOND_PX)
       val wideWidth = frame.width + 2 * BEYOND_PX
       val bleeding =
@@ -94,8 +84,6 @@ class AndroidFillBlurMediaTest {
       }
     }
 
-  // The cover of the picture, [extra] columns wider each side, each column read between the picture's pixels the way
-  // a GPU's linear filter reads it.
   private fun coverPlane(
     frame: Size,
     levels: Map<Double, Double>,
@@ -126,7 +114,6 @@ class AndroidFillBlurMediaTest {
       else -> MID
     }
 
-  // The shared plane averaged over the patch Written reads at the same point.
   private fun DoubleArray.patchAt(
     fx: Float,
     fy: Float,
@@ -164,24 +151,22 @@ class AndroidFillBlurMediaTest {
       val bitmap = Bitmap.createBitmap(pixels, SOURCE.width, SOURCE.height, Bitmap.Config.ARGB_8888)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
     }
-    return MediaSource.Image(ImageSource.of(file.path), LENGTH)
+    return MediaSource.Image(ImageSource.ofPath(file.path), LENGTH)
   }
 
   private companion object {
     val SOURCE = Size(640, 360)
     val LENGTH = 500.milliseconds
 
-    // A square canvas over this picture crops its cover at 140 and 500 pixels across it.
     const val LIGHT_FROM = 136
     const val LIGHT_TO = 200
     const val DARK_FROM = 500
 
-    // A sigma of 16 pixels on a 640 pixel square, which the plan boxes down by 2 onto whole pixels.
     const val RADIUS = 0.025f
     const val LIGHT = 0.8
     const val MID = 0.5
     const val DARK = 0.2
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     const val HALF = 0.5
     const val MAX_CODE = 255.0
     const val OPAQUE = 0xFF shl 24
@@ -189,13 +174,10 @@ class AndroidFillBlurMediaTest {
     const val GREEN_SHIFT = 8
     const val PNG_QUALITY = 100
 
-    // Far enough inside the frame for a whole read patch to land in it.
     const val EDGE_PX = 4
 
-    // Past three sigmas of the blur, so the wider plane holds all the picture a blur there could take in.
     const val BEYOND_PX = 64
 
-    // What an encoder moves a read of a gradient by.
     const val SIGNAL_CODES = 8.0
   }
 }

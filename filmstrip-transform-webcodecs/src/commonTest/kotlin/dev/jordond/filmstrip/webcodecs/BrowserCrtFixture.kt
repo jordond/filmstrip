@@ -1,8 +1,8 @@
 package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -14,48 +14,26 @@ import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.effects.filters.crt.Crt
 import dev.jordond.filmstrip.effects.filters.crt.CrtParams
 import dev.jordond.filmstrip.effects.filters.crt.CrtSignal
-import dev.jordond.filmstrip.effects.filters.filters
-import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.export.ExportSpec
-import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.export.HdrMode
-import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
-import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.OverlayPixels
-import dev.jordond.filmstrip.test.encodesHdr
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
 import dev.jordond.filmstrip.webcodecs.internal.preview.toBrowserPreview
-import io.kotest.assertions.withClue
-import io.kotest.matchers.doubles.shouldBeGreaterThan
-import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
-import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
-import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What a read of a [Crt] through the real browser compositor is made of.
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Crt], so what the fixture's encoder and the decoder did to it is in
- * the expected value as well.
- */
 abstract class BrowserCrtFixture {
   internal fun litAt(
     column: Int,
@@ -109,8 +87,8 @@ abstract class BrowserCrtFixture {
     width: Int,
     height: Int,
   ): MediaSource.Bytes =
-    MediaSource.Bytes(
-      makePixelClip(width, height, FRAMES, FRAME_RATE) { _, x, y ->
+    MediaSource.ofOwnedBytes(
+      makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(60 + 120 * x / width, 170 - 80 * y / height, 90 + 50 * x / width)
       },
     )
@@ -119,7 +97,8 @@ abstract class BrowserCrtFixture {
     width: Int,
     height: Int,
     colour: Rgb,
-  ): MediaSource.Bytes = MediaSource.Bytes(makeClip(width, height, FRAMES, FRAME_RATE) { _, _ -> colour })
+  ): MediaSource.Bytes =
+    MediaSource.ofOwnedBytes(makeClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> colour })
 
   internal fun swatch(argb: Int = SWATCH_ARGB): ImageOverlay =
     ImageOverlay(
@@ -128,8 +107,6 @@ abstract class BrowserCrtFixture {
       scale = SWATCH_SCALE,
     )
 
-  // The largest gap between the frame and the signal over the middle of the picture and the curve's edges in both
-  // directions, in eight bit codes, with the source read off the picture with no Crt on it.
   internal fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -185,13 +162,10 @@ private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
 
-/**
- * The composition time [BrowserCrtFixture.drawn] reads its frame at, a few frames into the clip.
- */
-internal val DRAWN_READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+internal val DRAWN_READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private const val SPREAD_READS = 9
 private const val MIDDLE_READS = 6
-private const val BLACK_ARGB = 0xFF000000.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
 private const val SWATCH_ARGB = 0xFF202020.toInt()
 private const val SWATCH_PX = 64
 private const val SWATCH_SCALE = 0.3f

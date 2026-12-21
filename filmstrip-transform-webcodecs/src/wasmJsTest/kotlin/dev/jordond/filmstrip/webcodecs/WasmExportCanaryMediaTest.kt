@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
@@ -15,11 +16,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * One export per path the wasm bindings cross on the way to a file: a video frame through the
- * compositor and encoder, audio through the mixer and encoder, and compressed packets straight into
- * the muxer.
- */
 class WasmExportCanaryMediaTest {
   @Test
   fun aGradedFrameCrossesTheCompositorAndEncoder() =
@@ -27,7 +23,10 @@ class WasmExportCanaryMediaTest {
       val bytes = makeClip(color = Rgb.Grey)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = listOf(Brightness(HALF_BRIGHTNESS)))))),
+          tracks =
+            listOf(
+              Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = listOf(Brightness(HALF_BRIGHTNESS))))),
+            ),
           audio = AudioSpec.Remove,
         )
       val success = exportOf(composition, MediaSink.Uri(""))
@@ -43,10 +42,10 @@ class WasmExportCanaryMediaTest {
   @Test
   fun aTrimmedClipEncodesAudibleAudio() =
     runTest {
-      val bytes = makeClipWithAudio(frames = 60, frameRate = 30)
+      val bytes = makeClipWithAudio(frames = 60, frameRate = FrameRate.of(30))
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), trim = TimeRange(TRIM_START, TRIM_END))))),
           audio = AudioSpec.Keep,
         )
       val spec = autoAudioSpec()
@@ -68,12 +67,12 @@ class WasmExportCanaryMediaTest {
       val bytes = makeClip()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes))))),
           audio = AudioSpec.Keep,
         )
       val success = exportOf(composition, MediaSink.Uri(""), ExportSpec())
 
-      val sourcePackets = readEncodedVideoPackets(MediaSource.Bytes(bytes))
+      val sourcePackets = readEncodedVideoPackets(MediaSource.ofBytes(bytes))
       val copiedPackets = readEncodedVideoPackets(outputOf(success))
       withClue("the copy carried a different packet count") { copiedPackets.size shouldBe sourcePackets.size }
       sourcePackets.zip(copiedPackets).forEachIndexed { index, (expected, actual) ->

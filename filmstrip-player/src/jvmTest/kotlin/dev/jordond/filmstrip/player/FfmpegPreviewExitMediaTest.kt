@@ -14,12 +14,6 @@ import kotlin.test.fail
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the desktop engine answers a real ffmpeg preview that runs out on its own.
- *
- * The engine reads the process's exit status before it ends or wraps, so a clean exit ends playback or wraps the loop
- * range rather than failing.
- */
 class FfmpegPreviewExitMediaTest {
   @Test
   fun `a preview that runs out cleanly ends`() =
@@ -71,10 +65,8 @@ class FfmpegPreviewExitMediaTest {
     }
 
   private companion object {
-    // Real time for the fixture plus a cold spawn or two.
     val PLAY_BUDGET = 30.seconds
 
-    // Most of the way through the fixture, so a pass is short.
     val LOOP_START = 1_000.milliseconds
   }
 }

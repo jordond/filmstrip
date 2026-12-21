@@ -13,8 +13,7 @@ class ExportSpecTest {
     val upload = ExportSpec.Upload
 
     upload.heightPx shouldBe 1080
-    upload.bitrate shouldBe Bitrate.mbps(4)
-    upload.quality.shouldBeNull()
+    upload.videoRate shouldBe VideoRate.Fixed(Bitrate.mbps(4))
     upload.videoCodec shouldBe VideoCodec.H264
     upload.audioCodec shouldBe AudioCodec.Auto
     upload.frameRate.shouldBeNull()
@@ -27,7 +26,7 @@ class ExportSpecTest {
     ExportSpec.Share shouldBe
       ExportSpec(
         heightPx = 720,
-        bitrate = Bitrate.mbps(2),
+        videoRate = VideoRate.Fixed(Bitrate.mbps(2)),
         videoCodec = VideoCodec.H264,
         audioCodec = AudioCodec.Aac,
         hdr = HdrMode.ToneMapToSdr,

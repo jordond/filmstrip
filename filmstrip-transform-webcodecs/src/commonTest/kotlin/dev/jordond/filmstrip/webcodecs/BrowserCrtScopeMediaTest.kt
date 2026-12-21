@@ -1,58 +1,36 @@
 package dev.jordond.filmstrip.webcodecs
 
-import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.VideoCodec
-import dev.jordond.filmstrip.edit.AudioSpec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
-import dev.jordond.filmstrip.edit.Composition
-import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
-import dev.jordond.filmstrip.effect.EffectSpec
-import dev.jordond.filmstrip.effects.BuiltInEffectResolver
-import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.effects.filters.crt.Crt
 import dev.jordond.filmstrip.effects.filters.crt.CrtParams
-import dev.jordond.filmstrip.effects.filters.crt.CrtSignal
 import dev.jordond.filmstrip.effects.filters.filters
 import dev.jordond.filmstrip.effects.geometry.Crop
-import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.geometry.AspectRatio
-import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
-import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
-import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.test.OverlayPixels
 import dev.jordond.filmstrip.test.encodesHdr
-import dev.jordond.filmstrip.transform.internal.ResolveResult
-import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
-import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
-import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
-import dev.jordond.filmstrip.webcodecs.internal.preview.toBrowserPreview
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
-import kotlin.math.floor
-import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What a [Crt] does at each scope, next to bars and overlays, and over time, in the real browser compositor.
- */
 class BrowserCrtScopeMediaTest : BrowserCrtFixture() {
   @Test
   fun aCompositionCrtReachesTheBars() =
@@ -146,7 +124,7 @@ class BrowserCrtScopeMediaTest : BrowserCrtFixture() {
       val picture = drawn(edit(Clip(clip)))
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        val elsewhere = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        val elsewhere = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         again.pixels.contentEquals(first.pixels) shouldBe true
@@ -187,8 +165,8 @@ class BrowserCrtScopeMediaTest : BrowserCrtFixture() {
     runTest {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
       val crt = Crt(MID)
-      val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FRAME_RATE) { HDR_NITS }
-      val source = MediaSource.Bytes(clip)
+      val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
+      val source = MediaSource.ofBytes(clip)
       val toneMap = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
       val frame = drawn(edit(Clip(source, effects = listOf(crt))), toneMap)
@@ -215,24 +193,19 @@ private const val HDR_HEIGHT = 96
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val BAR_READ_OF_WIDTH = 8
 private const val SWATCH_CODE = 0x20
 
-// Bright enough that what the patterns and the gain leave on it clears the rounding.
 private const val PALE_SWATCH_ARGB = 0xFFE0E0E0.toInt()
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A read and the picture it is held against each round to one eight bit code. Measured at 0.53.
 private const val SIGNAL_CODES = 1.0
 
-// Well past SIGNAL_CODES, so a read landing inside it says the look is there.
 private const val EFFECT_CODES = 6.0
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1
 
-// What the encoder does to a flat frame under a soft pattern.
 private const val EXPORT_CODES = 6.0

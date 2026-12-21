@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.media3.internal.bounds
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -16,15 +17,9 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where each window of a composition's clips is read from, which has to reach the frame a clip that plays on from the
- * one before it shows on its first slot.
- */
 class ClipReadsTest {
-  private val source = MediaSource.of("a.mp4")
+  private val source = MediaSource.ofPath("a.mp4")
 
-  // The run of one source cut at 585 ms, its first clip closing a quarter of a slot before slot 14 and the second
-  // opening there, so the second reads 8.3 ms before its trim on its first slot.
   private val head = clip(110.milliseconds, 585.milliseconds, at = Duration.ZERO)
   private val playsOn = clip(585.milliseconds, 1_100.milliseconds, at = 475.milliseconds, runStart = 110.milliseconds)
   private val standalone = clip(585.milliseconds, 1_100.milliseconds, at = 990.milliseconds)
@@ -32,7 +27,7 @@ class ClipReadsTest {
 
   @Test
   fun aWindowOpensAtTheEarliestTimeAnyClipOverItReads() {
-    val reads = listOf(head, playsOn, standalone).readsFrom(30)
+    val reads = listOf(head, playsOn, standalone).readsFrom(FrameRate.of(30))
 
     reads.getValue(window) shouldBe playsOn.sourceReadAtItsFirstSlot()
     (reads.getValue(window) < 585.milliseconds) shouldBe true
@@ -41,19 +36,18 @@ class ClipReadsTest {
   @Test
   fun aWindowOpensAtTheSameTimeWhicheverClipOverItComesLast() {
     listOf(listOf(playsOn, standalone), listOf(standalone, playsOn)).forEach { clips ->
-      clips.readsFrom(30).getValue(window) shouldBe playsOn.sourceReadAtItsFirstSlot()
+      clips.readsFrom(FrameRate.of(30)).getValue(window) shouldBe playsOn.sourceReadAtItsFirstSlot()
     }
   }
 
   @Test
   fun aWindowOfAClipThatPlaysOnFromNothingOpensAtItsTrimStart() {
-    val reads = listOf(head, standalone).readsFrom(30)
+    val reads = listOf(head, standalone).readsFrom(FrameRate.of(30))
 
     reads.getValue(window) shouldBe 585.milliseconds
     reads.getValue(ClipWindow(source, 110.milliseconds, 585.milliseconds)) shouldBe 110.milliseconds
   }
 
-  // The slot nearest 475 ms is slot 14 at 466.666 ms, 8.334 ms before the span opens.
   private fun ResolvedClip.sourceReadAtItsFirstSlot(): Duration = start - (span.start - 466_666.microseconds)
 
   private fun clip(
@@ -73,7 +67,7 @@ class ClipReadsTest {
               displaySize = FRAME,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = 30f,
+              frameRate = FrameRate.of(30),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
@@ -91,6 +85,7 @@ class ClipReadsTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(at, at + (end - start)),
       sourceIndex = 0,
+      lane = 0,
       runStart = runStart,
     )
 

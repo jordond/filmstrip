@@ -1,15 +1,20 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.toPreviewComposition
+import dev.jordond.filmstrip.edit.AudioCrossfade
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
@@ -37,16 +42,9 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a preview's composition plays when its plan has audio effects, read through its own audio mix the way its
- * player mixes it, and held against what an export of the same edit writes.
- *
- * A player hands nobody its mixed samples, so the taps on a preview's tracks run each clip's effects, apply its gain
- * and then run the composition's effects, where an export leaves the gain to the mix and runs the composition's
- * effects on the mixed samples.
- */
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalFilmstripApi::class, ExperimentalForeignApi::class)
 class ApplePreviewAudioEffectMediaTest {
   private val components =
     ComponentRegistry
@@ -59,7 +57,8 @@ class ApplePreviewAudioEffectMediaTest {
       avFoundationBackend()
       addAudioEffectResolver(testAudioEffects)
     }
-  private val source = MediaSource.of(fixture(TONE))
+  private val source = MediaSource.ofPath(fixture(TONE))
+  private val longSource = MediaSource.ofPath(fixture(LONG))
 
   @Test
   fun aClipEffectRunsAheadOfTheClipsLevelAndACompositionEffectAfterIt() =
@@ -73,8 +72,6 @@ class ApplePreviewAudioEffectMediaTest {
       mixScope.shouldHearBursts(0..2, LOUD)
     }
 
-  // The second burst sits half way up the fade, where a ramp read as a step or measured from the wrong end would
-  // not agree with the export's.
   @Test
   fun aFadeTakesAClipEffectDownAsFarAsTheExportDoes() =
     runTest(timeout = TIMEOUT) {
@@ -91,7 +88,49 @@ class ApplePreviewAudioEffectMediaTest {
       preview.shouldHearBursts(2..2, LOUD)
     }
 
-  // A player stretches a scaled track after its tap, which would stretch the bursts with the clip.
+  @Test
+  fun aCrossfadeUnderAClipEffectSumsBothClipsBurstsAlongTheirGains() =
+    runTest(timeout = TIMEOUT) {
+      val transition = Transition(TransitionKind.Dissolve, CROSSFADE, audio = AudioCrossfade.EqualPower)
+      val picture = Track(listOf(Clip(longSource, PICTURE_CLIP)), content = TrackContent.Video)
+      val edit =
+        Composition(
+          listOf(
+            picture,
+            Track(
+              listOf(
+                Clip(longSource, CROSSFADED_CLIP, audioEffects = listOf(TimelineBursts(LOUD))),
+                Clip(
+                  longSource,
+                  CROSSFADED_CLIP,
+                  audioEffects = listOf(TimelineBursts(LOUD)),
+                  transitionIn = transition,
+                ),
+              ),
+              content = TrackContent.Audio,
+            ),
+          ),
+        )
+      val (first, second) = resolved(edit).tracks[1].clips
+      val window = checkNotNull(second.transitionIn).window
+      val inside =
+        (0..CROSSFADED_BURSTS).filter {
+          TimelineBursts.burstStart(it) >= window.start &&
+            TimelineBursts.burstStart(it) + TimelineBursts.LENGTH <= checkNotNull(window.endExclusive)
+        }
+
+      val preview = previewed(edit)
+
+      withClue("a burst opens inside the crossfade window $window") { inside.isEmpty() shouldBe false }
+      inside.forEach { index ->
+        val at = TimelineBursts.burstStart(index) + TimelineBursts.LENGTH / 2
+        val level = LOUD * (first.gain.gainAt(at - first.span.start) + second.gain.gainAt(at - second.span.start))
+        withClue("burst $index opening at ${TimelineBursts.burstStart(index)}") {
+          preview.burst(index) shouldBe (level plusOrMinus level * PARITY)
+        }
+      }
+    }
+
   @Test
   fun aSlowedClipKeepsItsEffectOnTheTimeline() =
     runTest(timeout = TIMEOUT) {
@@ -99,15 +138,13 @@ class ApplePreviewAudioEffectMediaTest {
         Clip(
           source,
           TimeRange.of(200.milliseconds, 700.milliseconds),
-          speed = 0.5,
+          speed = ClipSpeed.Constant(0.5),
           audioEffects = listOf(TimelineBursts(LOUD)),
         )
 
       previewed(edit(clip)).shouldHearBursts(0..2, LOUD)
     }
 
-  // Both tracks run the composition's effect, and only the silence laid under them keeps the bursts it adds. The
-  // fixture's own tone comes through from both.
   @Test
   fun twoTracksHearACompositionEffectsOwnSoundOnce() =
     runTest(timeout = TIMEOUT) {
@@ -125,12 +162,10 @@ class ApplePreviewAudioEffectMediaTest {
       }
     }
 
-  // The bed ends a third of the way in and the picture track lays no audio. A tap is not run past the end of its
-  // track, so it is the silence laid under the whole timeline that carries the effect to the end.
   @Test
   fun aCompositionEffectIsHeardPastTheEndOfTheLastAudioTrack() =
     runTest(timeout = TIMEOUT) {
-      val picture = Track(listOf(Clip(MediaSource.of(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
+      val picture = Track(listOf(Clip(MediaSource.ofPath(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
       val bed = Track(listOf(Clip(source, TimeRange.of(200.milliseconds, 500.milliseconds))), TrackContent.Audio)
 
       val preview = previewed(Composition(listOf(picture, bed)).withAudioEffects(listOf(TimelineBursts(LOUD))))
@@ -141,7 +176,7 @@ class ApplePreviewAudioEffectMediaTest {
   @Test
   fun aCompositionEffectIsHeardOverAnEditWithNoAudioTrackAtAll() =
     runTest(timeout = TIMEOUT) {
-      val picture = Track(listOf(Clip(MediaSource.of(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
+      val picture = Track(listOf(Clip(MediaSource.ofPath(fixture(PICTURE)), TRIM)), content = TrackContent.Video)
 
       val preview = previewed(Composition(listOf(picture)).withAudioEffects(listOf(TimelineBursts(LOUD))))
 
@@ -169,7 +204,6 @@ class ApplePreviewAudioEffectMediaTest {
       av.discard()
     }
 
-  // No tap stands in a plan without an audio effect, so the level is a ramp in a mix the player item is handed anew.
   @Test
   fun aChangedLevelWithNoEffectWritesANewMix() =
     runTest(timeout = TIMEOUT) {
@@ -220,7 +254,7 @@ class ApplePreviewAudioEffectMediaTest {
   private suspend fun exported(edit: Composition): AudioProbe =
     withContext(Dispatchers.Default) {
       val output = TestScratch.directory + "filmstrip-apple-preview-audio-effect-" + NSUUID().UUIDString + ".mp4"
-      val finished = filmstrip.export(edit, ExportSpec(), MediaSink.of(output)).toList().last()
+      val finished = filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(output)).toList().last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       audioOf(output).also { NSFileManager.defaultManager.removeItemAtPath(output, error = null) }
     }
@@ -230,11 +264,16 @@ class ApplePreviewAudioEffectMediaTest {
   private companion object {
     val TIMEOUT = 3.minutes
     const val TONE = "tone_bed_880.mp4"
+    const val LONG = "apple_export_long.mp4"
     const val PICTURE = "apple_export_a.mp4"
     const val FIXTURE_HZ = 880
     val TRIM: TimeRange = TimeRange.of(200.milliseconds, 1_300.milliseconds)
 
-    // Between two bursts, where only the fixture's own tone sounds.
+    val CROSSFADED_CLIP: TimeRange = TimeRange.of(Duration.ZERO, 2_400.milliseconds)
+    val PICTURE_CLIP: TimeRange = TimeRange.of(Duration.ZERO, 3.seconds)
+    val CROSSFADE = 1.seconds
+    const val CROSSFADED_BURSTS = 8
+
     val READING: Duration = 150.milliseconds
     val WINDOW: Duration = 200.milliseconds
     const val LOUD = 0.5f
@@ -242,7 +281,6 @@ class ApplePreviewAudioEffectMediaTest {
     const val QUARTER = 0.25f
     const val LATENCY_FRAMES = 480
 
-    // How far a preview's level may sit from the export's, which went through an AAC encoder.
     const val PARITY = 0.1f
   }
 }

@@ -10,9 +10,6 @@ import kotlinx.browser.document
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
-/**
- * The app the Try it TV frames, which draws the picture and takes its steps from the page through [TryBridge].
- */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
   val scope = MainScope()
@@ -23,8 +20,6 @@ fun main() {
 
   ComposeViewport(document.body!!) {
     TryScreen(engine, filmstrip)
-    // Composing needs no WebGL and a frame's callback runs ahead of its draw, so the second frame is what shows the
-    // first one drew. An app that cannot draw fails before that, while the page still hears it.
     LaunchedEffect(Unit) {
       withFrameNanos { }
       withFrameNanos { }

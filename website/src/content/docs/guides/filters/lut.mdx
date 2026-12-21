@@ -1,0 +1,38 @@
+---
+title: LUT
+description: Grade a clip with a colour table from a .cube file.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`lut` maps a frame's colours through a table from a `.cube` file. Read the file yourself and pass its text to
+`CubeLut.parse`.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="lut" />
+
+## Settings
+
+| Argument    | What it does                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------- |
+| `table`     | A `CubeLut` from `CubeLut.parse`                                                                    |
+| `intensity` | How strong the table is. `0f` turns it off, and an identity table changes nothing. Defaults to `1f` |
+
+Colour effects at the same scope run before the `lut`. Filters at the same scope run in the order you add them.
+
+## Supported files
+
+`CubeLut.parse` takes 3D tables with 2 to 129 points a side. It applies `DOMAIN_MIN` and `DOMAIN_MAX`, and clamps
+entries to between `0` and `1`.
+
+It throws an `IllegalArgumentException` naming the line for:
+
+- a 1D table, or a size out of range
+- a line it can't read
+- the wrong number of rows
+- a file over 137 million characters
+
+## Limits
+
+- Tables made for HDR aren't supported.
+- Android and the browser refuse a table larger than the GL context's `MAX_TEXTURE_SIZE`. See
+  [Limits](/reference/limits/#filters) for the sizes.

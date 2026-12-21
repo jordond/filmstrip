@@ -18,9 +18,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import dev.jordond.filmstrip.edit.OutputFrame as Frame
 
-/**
- * An image overlay placed at a point lands its centre there in the file the browser writes.
- */
 class BrowserOverlayPointMediaTest {
   @Test
   fun aPictureAtAPointCoversTheRectanglePlacedOnGivesOnALandscapeFrame() = runTest { assertLandsWherePlaced(LANDSCAPE) }
@@ -29,7 +26,7 @@ class BrowserOverlayPointMediaTest {
   fun aPictureAtAPointCoversTheRectanglePlacedOnGivesOnAPortraitFrame() = runTest { assertLandsWherePlaced(PORTRAIT) }
 
   private suspend fun assertLandsWherePlaced(frame: Size) {
-    val overlay = ImageOverlay(IMAGE, OverlayPosition.At(POINT), scale = SCALE)
+    val overlay = ImageOverlay(IMAGE, OverlayPosition.Centered(POINT), scale = SCALE)
     val composition =
       compositionOf {
         solid(AuthoredColors.MID_GREY, LENGTH)
@@ -75,18 +72,15 @@ class BrowserOverlayPointMediaTest {
     const val COLOR = 0xFFE67814.toInt()
     val IMAGE: ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(PICTURE, COLOR))
     val OVERLAY = rgbOf(COLOR)
-    val FILL = rgbOf(AuthoredColors.MID_GREY)
+    val FILL = rgbOf(AuthoredColors.MID_GREY.argb)
     const val SCALE = 0.25f
     val POINT = Anchor(0.3f, 0.6f)
     val LANDSCAPE = Size(640, 360)
     val PORTRAIT = Size(360, 640)
     val LENGTH = 240.milliseconds
 
-    // How far a channel may read off its colour after a 4:2:0 encode. The picture and the solid sit about 100 codes
-    // apart on red and blue, so a reading on the wrong side of an edge cannot pass.
     const val DRIFT = 12f
 
-    // How far from an edge a reading is centred, clear of the 4:2:0 chroma a sharp edge smears.
     const val EDGE_PX = 10.0
   }
 }

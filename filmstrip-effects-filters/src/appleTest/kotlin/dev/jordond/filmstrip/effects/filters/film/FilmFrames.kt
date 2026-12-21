@@ -5,8 +5,10 @@ package dev.jordond.filmstrip.effects.filters.film
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effects.color.createCodeSpace
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -27,9 +29,6 @@ import platform.Foundation.create
 import platform.Foundation.dictionaryWithObject
 import kotlin.time.Duration.Companion.seconds
 
-// What the Film kernel tests build a frame from and read one back with, in the codes of the BT.709 buffer the way the
-// chain hands a frame over and takes it back. Rows of a bitmap run from the top.
-
 internal const val FILM_CHANNELS = 4
 
 internal fun filmAttributes(
@@ -41,11 +40,13 @@ internal fun filmAttributes(
   layoutSize = Size(width, height),
   colorSpace = ColorSpace.Bt709,
   hdrTransfer = null,
-  frameRate = 30f,
+  frameRate = FrameRate.of(30),
   span = TimeRange(0.seconds, 4.seconds),
+  opaque = NormalizedRect.Full,
+  previewClock = null,
+  storedSize = Size(width, height),
 )
 
-// The bounds read default to the whole frame, and a tile reads a part of it from its bottom left corner.
 @OptIn(ExperimentalForeignApi::class)
 internal fun filmRendered(
   image: CIImage,
@@ -75,7 +76,6 @@ internal fun filmRendered(
   return values
 }
 
-// Rows of the bitmap run from the top, where [pixel] counts its y.
 @OptIn(ExperimentalForeignApi::class)
 internal fun filmImageOf(
   width: Int,
@@ -106,7 +106,6 @@ internal fun filmImageOf(
   }
 }
 
-// Core Image works in half floats unless told otherwise, whose rounding around 0.5 is wider than a read of 1e-4.
 @Suppress("UNCHECKED_CAST")
 @OptIn(ExperimentalForeignApi::class)
 private fun floatContext(): CIContext {

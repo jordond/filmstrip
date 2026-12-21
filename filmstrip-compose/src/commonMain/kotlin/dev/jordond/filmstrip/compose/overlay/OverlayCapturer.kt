@@ -6,33 +6,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.ImageBitmap
-import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.FilmstripError.OverlayBakeFailed.Reason
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
-import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
-import dev.jordond.filmstrip.effects.overlay.OverlayPosition
+import dev.jordond.filmstrip.effects.overlay.OverlayBakeException
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.media.ImageSource
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /**
- * Bakes composables into [ImageOverlay]s for an export.
+ * Bakes composables into [ImageOverlay]s for an export, for content that is on no stage.
  *
- * A capture lays its content out on an [OverlayCanvas], draws it scaled and turned the way an [OverlayTransform]
- * says, and hands back an overlay whose picture is exactly the pixels of the output frame the element covers. The
- * drawing happens inside an [OverlayCaptureHost], which the app mounts once, so the capturer needs one in composition
- * while it runs. Captures run one at a time.
+ * An element a stage is showing is baked by the stage's [ComposedOverlayState]. This is the form for the rest, like a
+ * template rendered for a batch of exports. A capture lays its content out on an [OverlayCanvas], draws it scaled
+ * and turned the way an [OverlayTransform] says, and hands back an overlay whose picture is exactly the pixels of the
+ * output frame the element covers. The drawing happens inside an [OverlayCaptureHost], which the app mounts once, so
+ * the capturer needs one in composition while it runs. Captures run one at a time.
  */
 @Stable
-public class OverlayCapturer internal constructor() {
+public class OverlayCapturer {
   private val turn = Mutex()
 
   internal var request: CaptureRequest? by mutableStateOf(null)
@@ -55,13 +47,11 @@ public class OverlayCapturer internal constructor() {
    * @param canvas The canvas [content] is laid out on.
    * @param output The output frame the overlay is drawn on, in pixels. This is `PreviewInfo.outputSize` or the export
    * plan's output size.
+   * @param presentation The opacity, window and animation the overlay carries.
    * @param ready Suspends until [content] has everything it draws.
-   * @param opacity Alpha applied to the overlay, in `0f..1f`.
-   * @param visibleDuring When the overlay is visible, or null for the whole composition.
-   * @param animation How the overlay is drawn at each frame of its run, or null to hold it still.
    * @param content The element to bake.
    * @return The overlay, or null when none of the element falls on the output frame.
-   * @throws IllegalStateException When no [OverlayCaptureHost] is in composition for this capturer, the host leaves
+   * @throws OverlayBakeException When no [OverlayCaptureHost] is in composition for this capturer, the host leaves
    * composition before the capture finishes, or the host is not drawn within 10 seconds. Whatever [ready] throws is
    * thrown from here too.
    */
@@ -69,29 +59,14 @@ public class OverlayCapturer internal constructor() {
     transform: OverlayTransform,
     canvas: OverlayCanvas,
     output: Size,
+    presentation: OverlayPresentation = OverlayPresentation.Default,
     ready: suspend () -> Unit = {},
-    opacity: Float = 1f,
-    visibleDuring: TimeRange? = null,
-    animation: OverlayAnimation? = null,
     content: @Composable () -> Unit,
   ): ImageOverlay? {
     val captured = captureRaster(transform, canvas, output, ready, content) ?: return null
-    val png = withContext(Dispatchers.Default) { captured.bitmap.encodePng() }
-    val raster = captured.bounds.raster
-    return ImageOverlay(
-      image = ImageSource.ofBytes(png),
-      position = OverlayPosition.At(captured.bounds.center),
-      scale = raster.width.toFloat() / output.width,
-      opacity = opacity,
-      visibleDuring = visibleDuring,
-      animation = animation,
-    )
+    return captured.toImageOverlay(output, presentation)
   }
 
-  /**
-   * Draws [content] the way [capture] does and hands back the raster with the bounds it was drawn for, before any
-   * encode.
-   */
   internal suspend fun captureRaster(
     transform: OverlayTransform,
     canvas: OverlayCanvas,
@@ -99,26 +74,13 @@ public class OverlayCapturer internal constructor() {
     ready: suspend () -> Unit,
     content: @Composable () -> Unit,
   ): Captured? {
-    check(hosts > 0) { NO_HOST }
+    if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_HOST)
     return turn.withLock {
-      // The host may have left while this capture waited its turn.
-      check(hosts > 0) { NO_HOST }
+      if (hosts == 0) throw OverlayBakeException(Reason.NotInComposition, NO_HOST)
       val pending = CaptureRequest(transform, canvas, output, ready, content)
       request = pending
       try {
-        coroutineScope {
-          // A host that leaves before it composes the request never disposes a capture to fail it, so watch for it.
-          val left =
-            launch {
-              snapshotFlow { hosts }.first { it == 0 }
-              pending.result.completeExceptionally(IllegalStateException(HOST_LEFT))
-            }
-          try {
-            pending.result.await()
-          } finally {
-            left.cancel()
-          }
-        }
+        pending.result.awaitWhileHosted({ hosts }, HOST_LEFT)
       } finally {
         request = null
       }
@@ -134,9 +96,6 @@ public class OverlayCapturer internal constructor() {
 @Composable
 public fun rememberOverlayCapturer(): OverlayCapturer = remember { OverlayCapturer() }
 
-/**
- * One capture waiting on the host, completed with the raster or with null when the element is off the frame.
- */
 internal class CaptureRequest(
   val transform: OverlayTransform,
   val canvas: OverlayCanvas,
@@ -146,14 +105,6 @@ internal class CaptureRequest(
 ) {
   val result: CompletableDeferred<Captured?> = CompletableDeferred()
 }
-
-/**
- * The drawn raster and the bounds it was drawn for.
- */
-internal class Captured(
-  val bitmap: ImageBitmap,
-  val bounds: ElementBounds,
-)
 
 internal const val NO_HOST =
   "An OverlayCapturer needs an OverlayCaptureHost in composition to draw in, and none is mounted for this one."

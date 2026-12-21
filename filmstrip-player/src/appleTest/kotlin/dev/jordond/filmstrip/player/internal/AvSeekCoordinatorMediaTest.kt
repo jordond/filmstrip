@@ -29,14 +29,12 @@ import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemOutput
 import platform.AVFoundation.addOutput
 import platform.AVFoundation.currentTime
+import platform.AVFoundation.play
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the Apple engine hands seeks to an item and answers them, against a real item rather than the engine around it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AvSeekCoordinatorMediaTest {
   init {
@@ -180,6 +178,7 @@ class AvSeekCoordinatorMediaTest {
         }
       }
       rig.seeks.inFlight shouldBe false
+      rig.seeks.issuedSeeks shouldBe SPARSE_SYNC_FRAMES.size
     }
 
   @Test
@@ -194,19 +193,72 @@ class AvSeekCoordinatorMediaTest {
       rig.issued shouldBe 0
     }
 
+  @Test
+  fun `a nearest seek issues one exact seek to the slot its landing names`() =
+    contractTest { scope ->
+      val fixture = loadedFixture()
+      val rig = Rig(scope, fixture.item, fixture.resolved)
+      val key = fixture.resolved.seekLandingOf(KEY_POSITION)
+      rig.landing = { NearestSeekLanding(key, onKey = true) }
+      val answers = mutableListOf<Duration>()
+
+      rig.seeks.seek(MID_GOP_POSITION, SeekAccuracy.Nearest, wrap = false) { answers += it }
+      awaitStep("the nearest seek to be answered") { rig.seeks.awaitAnswered() }
+
+      answers shouldBe listOf(key)
+      rig.landings shouldBe listOf(key)
+      rig.seeks.issuedSeeks shouldBe 1
+      (fixture.item.currentTime().toDuration() - key).absoluteValue shouldBeLessThanOrEqualTo TIMESCALE_SLACK
+    }
+
+  @Test
+  fun `a nearest seek a newer one replaced while it reads its keys never reaches the item`() =
+    contractTest { scope ->
+      val fixture = loadedFixture()
+      val rig = Rig(scope, fixture.item, fixture.resolved)
+      val first = mutableListOf<Duration>()
+      val second = mutableListOf<Duration>()
+
+      rig.seeks.seek(MID_GOP_POSITION, SeekAccuracy.Nearest, wrap = false) { first += it }
+      rig.seeks.seek(KEY_POSITION, SeekAccuracy.Exact, wrap = false) { second += it }
+      awaitStep("both seeks to be answered") { rig.seeks.awaitAnswered() }
+
+      first shouldBe listOf(PLAYHEAD)
+      second shouldBe listOf(fixture.resolved.seekLandingOf(KEY_POSITION))
+      rig.seeks.issuedSeeks shouldBe 1
+      rig.seeks.countedSeeks shouldBe 2
+    }
+
+  @Test
+  fun `a nearest seek on a playing item issues one seek whatever the clock has moved to`() =
+    contractTest { scope ->
+      val fixture = loadedFixture(longComposition())
+      val rig = Rig(scope, fixture.item, fixture.resolved)
+      fixture.player.play()
+      awaitContract("the item to play") { fixture.item.currentTime().toDuration() > PLAYHEAD }
+
+      repeat(PLAYING_SEEKS) { at ->
+        val answers = mutableListOf<Duration>()
+        rig.seeks.seek(MID_GOP_POSITION + SLOT_STEP * at, SeekAccuracy.Nearest, wrap = false) { answers += it }
+        awaitStep("the playing nearest seek to be answered") { rig.seeks.awaitAnswered() }
+        answers.size shouldBe 1
+      }
+
+      rig.seeks.issuedSeeks shouldBe PLAYING_SEEKS
+    }
+
   private fun longComposition(): Composition =
     Composition(
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, 5.seconds))),
+            listOf(
+              Clip(MediaSource.ofPath(appleFixture("apple_export_long.mp4")), TimeRange.of(Duration.ZERO, 5.seconds)),
+            ),
           ),
         ),
     )
 
-  /**
-   * A coordinator over [item] whose engine side is recorded.
-   */
   private class Rig(
     scope: CoroutineScope,
     var item: AVPlayerItem?,
@@ -216,6 +268,7 @@ class AvSeekCoordinatorMediaTest {
     var wrap: LoopWrap? = null
     var issued = 0
     val landings = mutableListOf<Duration>()
+    var landing: (Duration) -> NearestSeekLanding = { NearestSeekLanding(resolved?.seekLandingOf(it) ?: it, false) }
 
     val seeks =
       AvSeekCoordinator(
@@ -223,19 +276,21 @@ class AvSeekCoordinatorMediaTest {
         item = { item },
         resolved = { resolved },
         guard = guard,
+        boundary = AvCallbackBoundary { },
         loopWrap = { wrap },
         playhead = { PLAYHEAD },
         onIssued = { issued++ },
         onLanded = { landings += it },
+        nearestLanding = { landing(it) },
       )
   }
 
   private companion object {
-    // Where a superseded seek says playback is, away from every position a test seeks to.
     val PLAYHEAD = 100.milliseconds
+    val KEY_POSITION = 900.milliseconds
+    val SLOT_STEP = 37.milliseconds
+    const val PLAYING_SEEKS = 4
 
-    // Measured on the long fixture, whose sync samples sit 29 frames apart. Each position has one within the
-    // tolerance on one side and none on the other.
     val SPARSE_SYNC_FRAMES: List<Triple<Duration, Side, Boolean>> =
       listOf(
         Triple(4_011.milliseconds, Side.Behind, true),
@@ -246,7 +301,6 @@ class AvSeekCoordinatorMediaTest {
         Triple(3_811.milliseconds, Side.Behind, false),
       )
 
-    // AVFoundation rounds the time asked for to the item's timescale before it settles on it.
     val TIMESCALE_SLACK = 1.milliseconds
   }
 

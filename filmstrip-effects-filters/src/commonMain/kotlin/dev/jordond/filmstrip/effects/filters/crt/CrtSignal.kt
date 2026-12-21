@@ -9,7 +9,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-// Strengths at 1, and the patterns that stay fixed at every strength.
 private const val SCANLINE_DEPTH = 0.35
 private const val MASK_DEPTH = 0.15
 private const val BARREL_K = 0.08
@@ -20,18 +19,14 @@ internal const val CRT_TRIADS = 720
 
 internal const val TWO_PI = 2.0 * PI
 
-// Each channel's stripes sit a third of a triad along from the last.
 internal const val MASK_PHASE_STEP = TWO_PI / 3.0
 
-// Under this the mean of a cosine over a footprint is 1 to well past double precision.
 private const val SINC_FLOOR = 1e-9
 
 private const val FULL_SCALE = 1.0
 private const val ALPHA = 3
 private const val CENTRE = 0.5
 
-// What the curve's slope gains per unit of squared position from the centre, the doubling in its distance squared and
-// then differentiated.
 internal const val CURVE_SLOPE = 8.0
 
 /**
@@ -222,16 +217,11 @@ public object CrtSignal {
       if (channel == ALPHA) {
         codes[channel]
       } else {
-        // An encoded code stops at full scale, so the gain's lift ends there too.
         min(FULL_SCALE, codes[channel] * multiplierAt(u, v, width, height, params, channel)) * coverage
       }
     }
   }
 
-  /**
-   * What [channel] of a pixel at [u], [v] is multiplied by ahead of coverage: the scanlines and the mask where the
-   * pixel reads from, the vignette where it sits, and the gain.
-   */
   internal fun multiplierAt(
     u: Double,
     v: Double,
@@ -246,8 +236,6 @@ public object CrtSignal {
       maskAt(source[0], channel, 1.0 / width, params.maskDepth)
   }
 
-  // The overlap of a footprint with the frame along one side. A frame is always wider than one footprint, so only the
-  // nearer side can cut it.
   private fun sideShare(
     source: Double,
     reach: Double,

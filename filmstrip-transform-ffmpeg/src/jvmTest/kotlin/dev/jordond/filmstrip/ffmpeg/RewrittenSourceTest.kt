@@ -16,10 +16,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads a source through a stand-in ffprobe that prints the file it is pointed at, then rewrites that file at the same
- * path, so a cached answer that outlived the file it was read from shows as the old listing.
- */
 class RewrittenSourceTest {
   private val directory = Files.createTempDirectory("filmstrip-rewritten").toFile()
   private val runtime = FfmpegRuntime.unshared(FfmpegConfig())
@@ -97,7 +93,6 @@ class RewrittenSourceTest {
       packets() shouldBe listOf(Duration.ZERO, 0.5.seconds)
     }
 
-  // A preview scrubbing the trim end reads a fresh window on every move, and none of the old ones is asked for again.
   @Test
   fun `only the latest window read for a path is held`() =
     runTest {
@@ -165,7 +160,6 @@ class RewrittenSourceTest {
         ?.width shouldBe 1280
     }
 
-  // The colour reads come off the probe's own spawn, so they have to move with it rather than keep the old file's.
   @Test
   fun `the colour reads follow a file rewritten at the same path`() =
     runTest {
@@ -181,7 +175,6 @@ class RewrittenSourceTest {
       runtime.colorRead(toolchain, source.path).answer()?.isTaggedBt709 shouldBe false
     }
 
-  // What ffprobe prints for a one-second video stream, as the probe reads it.
   private fun report(
     width: Int = 320,
     pixelFormat: String = "yuv420p",
@@ -208,9 +201,6 @@ class RewrittenSourceTest {
       .packets
       .map { it.pts }
 
-  // Writes [content] over the source. A rewrite inside one tick of the file system's clock keeps its modified time, so
-  // a fresh one is set a whole minute on, or the old one put back when [keepModified] holds it. The time is carried as
-  // a FileTime, since milliseconds would drop the nanoseconds the stamp reads and move it on their own.
   private fun rewrite(
     content: String,
     keepModified: Boolean,
@@ -223,7 +213,6 @@ class RewrittenSourceTest {
     Files.getLastModifiedTime(path) shouldBe restored
   }
 
-  // An ffprobe that prints the file named last on its command line, whatever else it is asked.
   private fun toolchain(): Toolchain {
     val ffprobe =
       File(directory, "ffprobe").apply {

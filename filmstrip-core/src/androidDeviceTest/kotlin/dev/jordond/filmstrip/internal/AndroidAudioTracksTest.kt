@@ -7,12 +7,6 @@ import dev.jordond.filmstrip.picture.bytes.fourcc
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * How core names an MP4's audio tracks off the extractor's formats and the file's own track headers.
- *
- * Below API 28 the extractor reports no track id, so each format is matched to the `soun` header at its place among
- * them. A video header listed first must not shift that match.
- */
 class AndroidAudioTracksTest {
   @Test
   fun formatsWithNoTrackIdTakeTheSoundHeaderAtTheirPlace() {
@@ -36,7 +30,6 @@ class AndroidAudioTracksTest {
     tracks.map { it.isDefault } shouldBe SOUND.reversed().map { it.isEnabled }
   }
 
-  // A file that is no movie names its tracks by their place, whatever number the extractor gives them.
   @Test
   fun formatsOfAFileWithNoTrackHeadersAreNamedByTheirPlace() {
     val formats = List(SOUND.size) { aac().apply { setInteger(MediaFormat.KEY_TRACK_ID, PACKET_ID + it) } }

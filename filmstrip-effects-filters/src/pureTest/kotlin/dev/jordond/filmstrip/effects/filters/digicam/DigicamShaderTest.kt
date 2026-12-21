@@ -6,9 +6,6 @@ import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The chain [DigicamShader] runs for a [Digicam].
- */
 class DigicamShaderTest {
   @Test
   fun `the frame blurs across then up and the last step reads both`() {
@@ -69,7 +66,6 @@ class DigicamShaderTest {
   }
 
   private companion object {
-    // A uniform is held in 32 bits, which a browser reads back as a double a step off the figure.
     const val FLOAT_STEP = 1e-6f
 
     const val SECONDS = 12.4

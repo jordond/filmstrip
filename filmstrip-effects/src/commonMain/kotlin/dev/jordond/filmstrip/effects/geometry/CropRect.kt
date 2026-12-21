@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.geometry
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -17,6 +18,7 @@ import dev.jordond.filmstrip.geometry.NormalizedRect
  * @property rect The region to keep, as fractions of the frame entering the crop.
  * @throws IllegalArgumentException when [rect] has no area or reaches outside the frame.
  */
+@Immutable
 @Poko
 public class CropRect(
   public val rect: NormalizedRect,

@@ -2,8 +2,10 @@ package dev.jordond.filmstrip.effect
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -41,9 +43,11 @@ class PreviewClockTest {
       layoutSize = frame,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange(Duration.ZERO, 4.seconds),
       previewClock = clock,
+      opaque = NormalizedRect.Full,
+      storedSize = frame,
     )
   }
 

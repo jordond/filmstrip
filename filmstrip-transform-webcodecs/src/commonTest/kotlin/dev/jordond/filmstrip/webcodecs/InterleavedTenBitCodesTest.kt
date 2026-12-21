@@ -5,10 +5,6 @@ import dev.jordond.filmstrip.webcodecs.internal.render.interleavedTenBitCodes
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The pack pass's planes spread out to three codes a pixel, read against a pack whose every sample is a code of its
- * own.
- */
 class InterleavedTenBitCodesTest {
   @Test
   fun eachPixelTakesItsLumaAndTheChromaOfItsBlock() {
@@ -16,8 +12,6 @@ class InterleavedTenBitCodesTest {
 
     codes.size shouldBe WIDTH * HEIGHT * 3
     pixel(codes, 0, 0) shouldBe listOf(lumaCode(0, 0), CB_BASE, CR_BASE)
-    // A pixel inside the frame on an odd row and column, so a block counted from the wrong corner or a stride taken as
-    // the chroma width reads another sample.
     pixel(codes, 5, 3) shouldBe listOf(lumaCode(5, 3), chromaCode(CB_BASE, 2, 1), chromaCode(CR_BASE, 2, 1))
     pixel(codes, WIDTH - 1, HEIGHT - 1) shouldBe
       listOf(lumaCode(WIDTH - 1, HEIGHT - 1), chromaCode(CB_BASE, 3, 2), chromaCode(CR_BASE, 3, 2))
@@ -32,7 +26,6 @@ class InterleavedTenBitCodesTest {
     interleavedTenBitCodes(packed, WIDTH, HEIGHT)[0] shouldBe 1023.toShort()
   }
 
-  // Luma, then Cb and Cr each in rows of a full stride, half of which a chroma row fills, little endian.
   private fun numberedPack(): ByteArray {
     val stride = WIDTH * SAMPLE_BYTES
     val packed = ByteArray(stride * 2 * HEIGHT)

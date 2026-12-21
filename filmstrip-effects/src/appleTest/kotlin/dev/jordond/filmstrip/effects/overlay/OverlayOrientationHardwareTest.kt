@@ -45,13 +45,6 @@ import platform.ImageIO.CGImageDestinationCreateWithData
 import platform.ImageIO.CGImageDestinationFinalize
 import kotlin.test.Test
 
-/**
- * Overlay pictures tagged with an orientation, drawn on Apple the way core reads the tag.
- *
- * Neither of Apple's decode routes turns a picture by its tag, so [OverlayPixels] lays the stored codes out through
- * the orientation core reads. Every expected texel comes from [orientedSamples] over the same picture read untagged,
- * compared whole, so the middle of every quadrant is read and all eight orientations read differently.
- */
 class OverlayOrientationHardwareTest {
   @Test
   fun `apple decodes a picture tagged 6 as stored on both routes`() {
@@ -67,7 +60,6 @@ class OverlayOrientationHardwareTest {
     for ((name, pair) in cases) {
       val (untagged, tagged) = pair
       withClue("core reads $name's tag") { pictureOrientationOf(tagged) shouldBe turn }
-      // The HEIC lists a clap, which the drop takes off the untagged one too, so both decode the whole frame.
       val handed =
         if (name ==
           "HEIC"
@@ -121,9 +113,6 @@ class OverlayOrientationHardwareTest {
     }
   }
 
-  // A centred and an offset clap, and one listed after a quarter turn, each drawn as the same HEIC without a clap cut
-  // at the crop core reads and then turned. ImageIO is handed the file with its clap dropped, so it decodes the whole
-  // frame and lands an offset clap where libheif does, not a column off.
   @Test
   fun `a clapped HEIC draws the whole frame cut at core's crop and then turned`() {
     assertRasterReads()
@@ -143,7 +132,6 @@ class OverlayOrientationHardwareTest {
     }
   }
 
-  // ImageIO decodes the bytes the drop hands it at the whole stored frame, whatever clap the file lists.
   @Test
   fun `ImageIO decodes the dropped bytes of a clapped HEIC uncropped`() {
     assertRasterReads()
@@ -170,7 +158,6 @@ class OverlayOrientationHardwareTest {
     shown.stored shouldBe expected
   }
 
-  // A picture described as Display P3 draws its SDR codes and its HDR light from bands of the turned codes.
   @Test
   fun `SDR and HDR frames draw a described picture turned`() {
     assertRasterReads()
@@ -219,9 +206,6 @@ class OverlayOrientationHardwareTest {
 
     val jpeg: ByteArray by lazy { written("public.jpeg") }
 
-    // A bare codestream 48 by 32 painted in four quadrants with a marker texel top-left, the same codestream
-    // boxed with orientation 6 in its image header, written by cjxl 0.12.0 at distance 0 from a PNG and from
-    // the PNG with an eXIf tagging 6, and the PNG written by heif-enc 1.23.6 at quality 90.
     val JXL_UNTAGGED =
       (
         "ff0a07412408000100cc004b386998ca83f72b2808801a3f3118bc40100092641d009144fefd8724fefdfe0caafdfd9344fe" +
@@ -254,8 +238,6 @@ class OverlayOrientationHardwareTest {
 
     fun String.hexBytes(): ByteArray = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
-    // A centred and an offset clean aperture, and an offset one listed after a quarter turn, which crops the turned
-    // frame and which core carries back to the stored picture.
     val CLAPPED =
       mapOf(
         "centred" to listOf(OrientedPictures.cleanAperture(40, 24)),
@@ -263,7 +245,6 @@ class OverlayOrientationHardwareTest {
         "after a turn" to listOf(OrientedPictures.quarterTurn(1), OrientedPictures.cleanAperture(40, 24, 5, -3)),
       )
 
-    // The irot and imir core folds into orientation, found by asking core's reader, since the fold is core's.
     fun heifTagged(
       heif: ByteArray,
       orientation: PictureOrientation,
@@ -279,7 +260,6 @@ class OverlayOrientationHardwareTest {
       error("no irot and imir fold into $orientation")
     }
 
-    // The stored picture at BLOCK texels a texel, written by ImageIO as type at full quality.
     @OptIn(ExperimentalForeignApi::class)
     fun written(type: String): ByteArray {
       val space = CGColorSpaceCreateDeviceRGB()

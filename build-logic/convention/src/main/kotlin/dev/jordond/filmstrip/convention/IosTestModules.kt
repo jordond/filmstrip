@@ -12,31 +12,14 @@ import org.gradle.api.tasks.TaskAction
 import org.gradle.kotlin.dsl.register
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
-/**
- * Prints the project's path, without its leading colon, when `iosSimulatorArm64Test` has a class to run under the
- * iOS-only rule. That is a Kotlin file in [iosOnlyDirs] holding a `@Test`, or one in [sharedDirs] whose class is in
- * [IOS_CANARY_CLASSES].
- *
- * Run from the root as `./gradlew -q printIosTestModules`, every project's task runs, so the output lists each module
- * whose `iosSimulatorArm64Test` task has tests to run. The CI matrix guard compares that list with the ios matrix.
- */
 abstract class PrintIosTestModulesTask : DefaultTask() {
-  /**
-   * The project path this task prints.
-   */
   @get:Input
   abstract val modulePath: Property<String>
 
-  /**
-   * The Kotlin directories of the source sets in [IOS_ONLY_SOURCE_SETS] the iOS simulator test compilation reads.
-   */
   @get:InputFiles
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val iosOnlyDirs: ConfigurableFileCollection
 
-  /**
-   * The Kotlin directories of every other source set the iOS simulator test compilation reads.
-   */
   @get:InputFiles
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val sharedDirs: ConfigurableFileCollection
@@ -63,10 +46,6 @@ abstract class PrintIosTestModulesTask : DefaultTask() {
   }
 }
 
-/**
- * Registers `printIosTestModules` in this project, reading the source sets of its `iosSimulatorArm64` test
- * compilation. A project with no such target gets the task too, with nothing to read, so it prints nothing.
- */
 internal fun Project.configureIosTestModules() {
   val module = this
   val sourceSets =

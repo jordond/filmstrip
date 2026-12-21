@@ -69,7 +69,7 @@ class AudioEffectResolverTest {
         }
       }
 
-    filmstrip.preview(compositionOf { clip(MediaSource.of("/fixtures/clip.mp4")) }, PlayerConfig())
+    filmstrip.preview(compositionOf { clip(MediaSource.ofPath("/fixtures/clip.mp4")) }, PlayerConfig())
 
     val resolvers = seen.shouldNotBeNull().audioEffectResolvers
     resolvers.resolveAudioEffect(spec, attributes) shouldBe refusal("second")

@@ -6,10 +6,6 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Holds the landing page's snippet to the edit this sample runs, since the snippet is source text a reader copies and
- * shares no code with [beachEdit].
- */
 class LandingSnippetTest {
   private val snippet = File(System.getProperty("landing.snippet")).readText()
 
@@ -24,9 +20,9 @@ class LandingSnippetTest {
 
   @Test
   fun `the snippet carries the trim the sample keeps`() {
-    val (start, end) = Regex("""trim\((\d+)\.seconds\.\.(\d+)\.seconds\)""").find(snippet)!!.destructured
+    val (start, end) = Regex("""trim\((\d+)\.seconds\.\.<(\d+)\.seconds\)""").find(snippet)!!.destructured
     start.toInt().seconds shouldBe TRIM_RANGE.start
-    end.toInt().seconds shouldBe TRIM_RANGE.endInclusive
+    end.toInt().seconds shouldBe TRIM_RANGE.endExclusive
   }
 
   @Test

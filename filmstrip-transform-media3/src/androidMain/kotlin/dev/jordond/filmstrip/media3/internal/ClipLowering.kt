@@ -12,13 +12,16 @@ import androidx.media3.effect.GlShaderProgram
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.EditedMediaItem
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.Media3Handle
 import dev.jordond.filmstrip.effects.overlay.MAX_OVERLAYS_PER_EFFECT
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media3.internal.alpha.joinsAlphaPlane
 import dev.jordond.filmstrip.media3.internal.fill.FillCoverBlur
 import dev.jordond.filmstrip.media3.internal.fill.FillFlatten
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.geometry.showsBlurredFill
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedEffect
@@ -26,18 +29,6 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.drawnRect
 import kotlin.time.Duration
 
-/**
- * A clip's own video effect chain, ending on the pass that places the clip in an output frame of [outputSize].
- *
- * Each crop that makes a canvas a later effect reads has the canvas built right after it, with clear bars the flatten
- * pass paints the fill into. Under [Fill.Blurred] they turn black once the clip's effects have run, since the cover is
- * drawn from the frame and carries the bars the way it carries the picture. The clip is then drawn at its [drawnRect],
- * over a blurred cover of itself when [showsBlurredFill] says the cover can be seen. An SD clip on [sdPrimaries] opens
- * on [SdPrimariesHead], ahead of everything [wrapper] sees, so its effects read the clip's colour as BT.709. A blurred
- * cover on a kept [transfer] grade is blurred on its SDR signal. A clip whose pictures can be transparent opens on
- * [StraightAlphaHead], so everything after it reads straight color. A [paint] that writes the clip's pixels itself
- * runs after those heads, so neither changes what it wrote.
- */
 internal fun ResolvedClip.clipVideoEffects(
   fill: Fill,
   outputSize: Size,
@@ -46,7 +37,6 @@ internal fun ResolvedClip.clipVideoEffects(
   transfer: HdrTransfer? = null,
   paint: Effect? = null,
 ): List<Effect> {
-  // Cut at each canvas, so a run of overlays on one side of it still blends in one pass.
   val cuts = listOf(-1) + canvasEffectIndices
   val chain =
     cuts.indices.flatMap { segment ->
@@ -62,34 +52,28 @@ internal fun ResolvedClip.clipVideoEffects(
     } else {
       PlacedFrame(drawnRect, outputSize)
     }
-  val straight = StraightAlphaHead.takeIf { info.video?.hasAlpha == true }
+  val straight = StraightAlphaHead.takeIf { info.video?.hasAlpha == true && !joinsAlphaPlane }
   return listOfNotNull(straight, sdPrimaries?.let(::SdPrimariesHead), paint) +
     (chain + blackBars + placed).map(wrapper::wrap)
 }
 
-/**
- * The processors a clip's sound runs through once it is the right length: its audio effects, then its level.
- *
- * The effects come first, so a fade takes whatever an effect adds down with the clip.
- *
- * With [liveGain] set the level is one a standing graph can change.
- */
 internal fun ResolvedClip.clipAudioProcessors(
   mixes: Boolean,
   liveGain: Boolean,
-): List<AudioProcessor> = kernelProcessors(audioEffects, span.start) + audioProcessors(gain, mixes, liveGain)
+  copies: Boolean = false,
+): List<AudioProcessor> =
+  listOfNotNull(stereoFold().takeUnless { copies }) + kernelProcessors(audioEffects, span.start) +
+    audioProcessors(gain, mixes, liveGain)
 
-/**
- * The processors that bring an audio-carrying clip to the format its sequence outputs and to its level.
- *
- * Every item in a sequence has to reach the same output format. Pinning 16-bit PCM and a channel count is what makes a
- * concatenation of a mono clip and a stereo clip mix at all, so it is done whenever a sequence has more than one clip
- * rather than only when a gain is asked for. The mixing matrix stays at unity and a [ClipGainProcessor] after it
- * carries the whole level, a held one and a ramp alike.
- *
- * With [liveGain] set the level processor is there whatever [gain] is and the format is pinned only for [mixes], since
- * media3 keeps the processors a graph was built with and a changed level must not change them.
- */
+internal fun stereoFold(): AudioProcessor =
+  ChannelMixingAudioProcessor().apply {
+    putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(1, 1))
+    putChannelMixingMatrix(ChannelMixingMatrix.createForConstantGain(CHANNEL_COUNT, CHANNEL_COUNT))
+    STEREO_FOLDS.forEach { (inputs, fold) ->
+      putChannelMixingMatrix(ChannelMixingMatrix(inputs, CHANNEL_COUNT, fold.flatten().toFloatArray()))
+    }
+  }
+
 internal fun audioProcessors(
   gain: ResolvedGain,
   mixes: Boolean,
@@ -108,37 +92,33 @@ private fun outputFormatProcessors(): List<AudioProcessor> {
   return listOf(ToInt16PcmAudioProcessor(), mixer)
 }
 
-/**
- * The processors that open a clip on its trim start, play it at [speed] and run [then] over the result.
- *
- * [AudioStartDrop] cuts the [lead] between the access unit the item is clipped from and the trim start. A
- * [SonicAudioProcessor] plays what is left at [speed] with its pitch kept, and [AudioLengthPin] holds the result to
- * [length], which is also the length media3 lays the next item after. At a speed of one there is nothing to stretch.
- *
- * [then] reads the clip's output clock, like a gain ramp or an audio effect. It runs after the pin, so it is handed
- * the silence a short clip is padded with as well. media3 seeds each processor's position with what the ones ahead of
- * it report for the position it started from, and each of these reports the start of the item as the start.
- */
 internal fun clipAudioSpeed(
   lead: Duration,
-  speed: Double,
+  speed: SpeedSteps,
   length: Duration,
   then: List<AudioProcessor> = emptyList(),
 ): List<AudioProcessor> =
-  listOfNotNull(
-    AudioStartDrop(lead),
-    if (speed == 1.0) null else SonicAudioProcessor().apply { setSpeed(speed.toFloat()) },
-  ) + AudioLengthPin(length, reportsLength = true) + then
+  listOfNotNull(AudioStartDrop(lead), stretchOf(speed, length)) +
+    AudioLengthPin(length, reportsLength = true, pads = true) +
+    then
 
-/**
- * Lowers a resolved chain, gathering the overlays in it into as few passes as they fit into.
- *
- * A resolver hands back a [TextureOverlay] factory rather than an [Effect] for anything it composites,
- * because media3 blends every overlay in one [OverlayEffect] with a single draw call, whereas a
- * chain of N `OverlayEffect`s is N render passes over the whole frame. Canonical order already
- * leaves the overlays adjacent, so gathering each run where it appears keeps the declared order and
- * costs one pass however many of them there are, up to the sampler budget one GL program has.
- */
+private fun stretchOf(
+  speed: SpeedSteps,
+  length: Duration,
+): AudioProcessor? =
+  when (val factor = speed.constantFactor) {
+    1.0 -> {
+      null
+    }
+    null -> {
+      val decoded = speed.steps.last().sourceTo
+      StepStretch(StepPace(speed, decoded.inWholeMicroseconds, length.inWholeMicroseconds))
+    }
+    else -> {
+      SonicAudioProcessor().apply { setSpeed(factor.toFloat()) }
+    }
+  }
+
 internal fun List<ResolvedEffect>.toMedia3Effects(): List<Effect> {
   val effects = mutableListOf<Effect>()
   val overlays = mutableListOf<() -> TextureOverlay>()
@@ -166,14 +146,6 @@ internal fun List<ResolvedEffect>.toMedia3Effects(): List<Effect> {
   return effects
 }
 
-/**
- * A run of overlays blended in one [OverlayEffect], with every overlay built for the graph that draws it.
- *
- * media3 keeps an uploaded texture's name on the [TextureOverlay] and frees it on release, with no note of the GL
- * context it came from. The player, a frame reader and a photo's processor each run a context of their own, so an
- * overlay that two of them shared would bind a name that means something else in the second one. Building the overlays
- * here gives each shader program its own.
- */
 private class OverlayPass(
   private val overlays: List<() -> TextureOverlay>,
 ) : GlEffect {
@@ -186,4 +158,32 @@ private class OverlayPass(
 private const val CHANNEL_COUNT = 2
 private val INPUT_CHANNEL_COUNTS = listOf(1, 2)
 
-private const val BLACK_BARS = 0xFF000000.toInt()
+private const val HALF_POWER = 0.7071f
+private const val HALF = 0.5f
+private val FRONT_LEFT = listOf(1f, 0f)
+private val FRONT_RIGHT = listOf(0f, 1f)
+private val CENTRE = listOf(HALF_POWER, HALF_POWER)
+private val LOW_FREQUENCY = listOf(HALF, HALF)
+private val LEFT_SURROUND = listOf(HALF_POWER, 0f)
+private val RIGHT_SURROUND = listOf(0f, HALF_POWER)
+
+private val STEREO_FOLDS: Map<Int, List<List<Float>>> =
+  mapOf(
+    3 to listOf(FRONT_LEFT, FRONT_RIGHT, CENTRE),
+    4 to listOf(FRONT_LEFT, FRONT_RIGHT, LEFT_SURROUND, RIGHT_SURROUND),
+    5 to listOf(FRONT_LEFT, FRONT_RIGHT, CENTRE, LEFT_SURROUND, RIGHT_SURROUND),
+    6 to listOf(FRONT_LEFT, FRONT_RIGHT, CENTRE, LOW_FREQUENCY, LEFT_SURROUND, RIGHT_SURROUND),
+    8 to
+      listOf(
+        FRONT_LEFT,
+        FRONT_RIGHT,
+        CENTRE,
+        LOW_FREQUENCY,
+        LEFT_SURROUND,
+        RIGHT_SURROUND,
+        LEFT_SURROUND,
+        RIGHT_SURROUND,
+      ),
+  )
+
+private val BLACK_BARS = ArgbColor(0xFF000000)

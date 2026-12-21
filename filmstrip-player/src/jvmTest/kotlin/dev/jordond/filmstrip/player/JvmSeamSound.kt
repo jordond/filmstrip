@@ -9,9 +9,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.test.fail
 
-/**
- * The seam sound contract on ffmpeg, which decodes the file it wrote back to samples with ffmpeg itself.
- */
 internal object JvmSeamSound : SeamSoundBackend, ClipParityBackend by JvmClipParity {
   override suspend fun soundOf(composition: Composition): HeardSound {
     val path = jvmExportedFile(composition)
@@ -47,7 +44,4 @@ internal object JvmSeamSound : SeamSoundBackend, ClipParityBackend by JvmClipPar
   private const val SAMPLE_RATE = 48_000
 }
 
-/**
- * The seam sound cells on ffmpeg.
- */
 class JvmSeamSoundMediaTest : SeamSoundContractTest(JvmSeamSound)

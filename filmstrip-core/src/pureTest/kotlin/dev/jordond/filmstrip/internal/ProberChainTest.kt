@@ -1,7 +1,9 @@
 package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
@@ -22,7 +24,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
 class ProberChainTest {
-  private val source = MediaSource.of("/fixtures/clip.mp4")
+  private val source = MediaSource.ofPath("/fixtures/clip.mp4")
 
   @Test
   fun `the last prober answers after every registered one declines`() =
@@ -130,7 +132,7 @@ class ProberChainTest {
       val asked = mutableListOf<String>()
       val components =
         ComponentRegistry.Builder().addMediaProberFactory(MediaProberFactory { refusing("registered", asked) }).build()
-      val solid = MediaSource.Solid(0xFF000000.toInt(), 2.seconds)
+      val solid = MediaSource.Solid(ArgbColor(0xFF000000), 2.seconds)
 
       val result = chainedProber(components, last = refusing("last", asked)).probe(solid)
 
@@ -148,7 +150,7 @@ class ProberChainTest {
     asked: MutableList<String>,
   ) = MediaProber {
     asked += name
-    ProbeResult.Failure(FilmstripError.InvalidComposition(name))
+    ProbeResult.Failure(FilmstripError.InvalidComposition(CompositionProblem.NoTracks, name, null, null))
   }
 
   private fun answering(info: MediaInfo) = MediaProber { ProbeResult.Success(info) }

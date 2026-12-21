@@ -28,9 +28,11 @@ import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
  *   than in precedence order, because a bug report wants all of them.
  * @property diagnosticListeners Listeners that receive what the components learn while running.
  */
+@InternalFilmstripApi
 public class ComponentRegistry internal constructor(
   override val effectResolvers: List<EffectResolver>,
   override val audioEffectResolvers: List<AudioEffectResolver>,
+  @property:InternalFilmstripApi
   public val playerEngineFactories: List<PlayerEngineFactory>,
   public val thumbnailSourceFactories: List<ThumbnailSourceFactory>,
   @property:InternalFilmstripApi override val exportEngineFactories: List<ExportEngineFactory>,
@@ -45,8 +47,6 @@ public class ComponentRegistry internal constructor(
    */
   public fun newBuilder(): Builder = Builder(this)
 
-  // Everything here ahead of everything in [base], so a resolver or factory in this registry wins, and [base]'s
-  // backend infos and listeners come first in their lists.
   internal fun layeredOver(base: ComponentRegistry): ComponentRegistry =
     ComponentRegistry(
       effectResolvers = effectResolvers + base.effectResolvers,
@@ -64,6 +64,7 @@ public class ComponentRegistry internal constructor(
    * backend infos and listeners are appended.
    */
   @FilmstripDsl
+  @InternalFilmstripApi
   public class Builder {
     private val effectResolvers = mutableListOf<EffectResolver>()
     private val audioEffectResolvers = mutableListOf<AudioEffectResolver>()
@@ -107,6 +108,7 @@ public class ComponentRegistry internal constructor(
     /**
      * Registers a player engine factory, ahead of everything already registered.
      */
+    @InternalFilmstripApi
     public fun addPlayerEngineFactory(factory: PlayerEngineFactory): Builder =
       apply { playerEngineFactories.add(0, factory) }
 

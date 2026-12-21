@@ -5,8 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-// Android points java.io.tmpdir at the app's own cache directory, which is also where FileKit's
-// share sheet can read from, so one implementation covers the phone and the desktop.
 public actual suspend fun writeDiagnostics(report: DiagnosticsReport): PlatformFile? =
   withContext(Dispatchers.IO) {
     val directory = File(System.getProperty("java.io.tmpdir"), REPORT_DIRECTORY).apply { mkdirs() }

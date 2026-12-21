@@ -34,7 +34,7 @@ internal actual class ProcessRunner actual constructor(
         try {
           drain(command, timeout, stdout::appendLine, stderr::appendLine)
         } catch (cause: IOException) {
-          return@withContext ProcessOutput(SPAWN_FAILED, "", cause.message.orEmpty())
+          return@withContext ProcessOutput(SPAWN_FAILED, "", cause.toString())
         }
 
       ProcessOutput(code, stdout.toString(), stderr.toString())
@@ -45,24 +45,25 @@ internal actual class ProcessRunner actual constructor(
     timeout: Duration,
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
+    secret: ProcessSecret?,
   ): Int =
     withContext(Dispatchers.IO) {
       try {
-        drain(command, timeout, onStdout, onStderr)
+        drain(command, timeout, onStdout, { onStderr(secret.hiddenIn(it)) }, secret)
       } catch (e: IOException) {
-        onStderr(e.message.orEmpty())
+        onStderr(e.toString())
         SPAWN_FAILED
       }
     }
 
-  // The child is alive the moment start() returns, and the hop back to the caller drops the stream
-  // when the caller is cancelled, leaving a process nobody holds a handle to. It is parked across
-  // that hop and closed here instead. A caller that gets one cancels by closing it.
-  actual suspend fun frames(command: List<String>): FrameStream {
+  actual suspend fun frames(
+    command: List<String>,
+    secret: ProcessSecret?,
+  ): FrameStream {
     var opened: FrameStream? = null
     try {
       return withContext(Dispatchers.IO) {
-        JvmFrameStream(ProcessBuilder(command).start()).also { opened = it }
+        JvmFrameStream(ProcessBuilder(command).holding(secret).start(), secret).also { opened = it }
       }
     } catch (cancelled: CancellationException) {
       opened?.close()
@@ -70,30 +71,31 @@ internal actual class ProcessRunner actual constructor(
     }
   }
 
-  // stdout and stderr are drained on their own coroutines because a full pipe blocks the child, and
-  // ffmpeg is chatty on stderr while stdout carries the machine-readable progress. They are not
-  // merged. A child still running at its deadline is stopped with every process it started before the readers are
-  // joined, since they only end once the last process holding the pipes is gone.
   private suspend fun drain(
     command: List<String>,
     timeout: Duration,
     onStdout: (String) -> Unit,
     onStderr: (String) -> Unit,
+    secret: ProcessSecret? = null,
   ): Int {
     val process =
       withContext(Dispatchers.IO) {
-        ProcessBuilder(command).start()
+        ProcessBuilder(command).holding(secret).start()
       }
 
     val stopped = AtomicBoolean(false)
     try {
       return coroutineScope {
-        // inputReader() and errorReader() decode with the native encoding. An InputStreamReader
-        // would use Charset.defaultCharset(), which JEP 400 made UTF-8 in JDK 18 whatever the
-        // console is, so it mangles output on a non-UTF-8 host.
         val out = launch { runInterruptible { readLines(process.inputReader(), stopped, onStdout) } }
         val err = launch { runInterruptible { readLines(process.errorReader(), stopped, onStderr) } }
-        val exited = runInterruptible { awaitDeadline(process, timeout) }
+        val exited =
+          try {
+            runInterruptible { awaitDeadline(process, timeout) }
+          } catch (cancelled: CancellationException) {
+            stopped.set(true)
+            stopTree(process)
+            throw cancelled
+          }
         if (!exited) {
           stopped.set(true)
           stopTree(process)
@@ -107,9 +109,6 @@ internal actual class ProcessRunner actual constructor(
     }
   }
 
-  // The descendants are read before the child is stopped, since a process whose parent has gone is no longer one of
-  // them. A shell that runs a command without exec leaves it holding the pipes once the shell itself has exited. The
-  // interrupt is held aside for the waits the way stop holds it, and put back for the caller.
   private fun stopTree(process: Process) {
     val descendants = process.descendants().toList()
     val interrupted = Thread.interrupted()
@@ -129,7 +128,6 @@ internal actual class ProcessRunner actual constructor(
     }
   }
 
-  // A stream closed under a reader by stopTree ends the read rather than failing the call.
   private fun readLines(
     reader: BufferedReader,
     stopped: AtomicBoolean,
@@ -142,14 +140,7 @@ internal actual class ProcessRunner actual constructor(
     }
   }
 
-  // ffmpeg polls stdin and treats `q` as a request to finish the file it is writing, so the moov
-  // atom lands and a partial export is still readable. destroy() on the JVM is TerminateProcess on
-  // Windows whatever the flag says, so it is the fallback rather than the mechanism.
   private fun stop(process: Process) {
-    // A cancelled export reaches this through runInterruptible, which interrupts the thread to
-    // break waitFor. The flag survives into here, where a timed wait throws the moment it is
-    // called, so every grace period below would be skipped and ffmpeg killed before it could write
-    // its moov atom. The interrupt is put back afterwards, since it belongs to the caller.
     val interrupted = Thread.interrupted()
     try {
       runCatching {
@@ -180,11 +171,14 @@ internal actual class ProcessRunner actual constructor(
     return true
   }
 
-  // An interrupt landing mid-wait reads as "has not exited yet" rather than skipping the step after
-  // it, so a stop that is interrupted twice still escalates instead of falling out of the ladder.
   private fun awaitExit(process: Process): Boolean =
     runCatching { process.waitFor(stopGrace.inWholeMilliseconds, TimeUnit.MILLISECONDS) }.getOrDefault(false)
 }
+
+private fun ProcessBuilder.holding(secret: ProcessSecret?): ProcessBuilder =
+  apply { secret?.let { environment()[it.variable] = it.value } }
+
+private fun ProcessSecret?.hiddenIn(text: String): String = this?.hiddenIn(text) ?: text
 
 private val exclusion = Any()
 
@@ -199,7 +193,6 @@ internal actual fun pathEntries(): List<String> =
     .split(File.pathSeparatorChar)
     .filter { it.isNotBlank() }
 
-// Windows has no executable bit, so a name on PATH is tried against each PATHEXT entry instead.
 internal actual fun executableSuffixes(): List<String> {
   val windows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
   if (!windows) return listOf("")
@@ -221,14 +214,9 @@ internal actual fun fileStampOf(path: String): FileStamp? =
     null
   }
 
-/**
- * One ffmpeg child, read a frame at a time.
- *
- * stderr is drained on a daemon thread rather than a coroutine: the stream outlives any one call
- * into it, and a full stderr pipe blocks the child just as a full stdout one does.
- */
 private class JvmFrameStream(
   private val process: Process,
+  private val secret: ProcessSecret?,
 ) : FrameStream {
   private val stderr = StderrTail()
   private val closed = AtomicBoolean(false)
@@ -238,7 +226,7 @@ private class JvmFrameStream(
     Thread {
       runCatching {
         process.errorReader().forEachLine { line ->
-          synchronized(stderr) { stderr.accept(line) }
+          synchronized(stderr) { stderr.accept(secret.hiddenIn(line)) }
         }
       }
     }.apply {
@@ -254,20 +242,16 @@ private class JvmFrameStream(
   override suspend fun read(frame: ByteArray): Boolean =
     withContext(Dispatchers.IO) {
       runInterruptible {
-        // readNBytes rather than a single read: a pipe hands over whatever it has, and a frame is
-        // only whole once every byte of it has arrived.
         runCatching { output.readNBytes(frame, 0, frame.size) }.getOrDefault(0) == frame.size
       }
     }
 
   override suspend fun exitStatus(): Int? {
     if (closed.get()) return null
-    // A clean exit already reaped is read straight off the process, since only a failure needs the stderr tail.
     if (!process.isAlive && process.exitValue() == 0) return 0
     return withContext(Dispatchers.IO) {
       runInterruptible {
         val exited = !closed.get() && awaitExit(process, FRAME_EXIT_GRACE_MILLIS)
-        // The drain can still be holding the last lines when the child is reaped, and those are the ones that say why.
         if (exited) drain.join(FRAME_EXIT_GRACE_MILLIS)
         if (exited && !closed.get()) process.exitValue() else null
       }
@@ -278,8 +262,6 @@ private class JvmFrameStream(
 
   override fun close() {
     if (!closed.compareAndSet(false, true)) return
-    // Closing the pipe first is what usually ends it: a child blocked writing a frame nobody is
-    // reading takes the broken pipe and exits before the signal below is needed.
     runCatching { output.close() }
     process.destroy()
     if (!awaitFrameExit(process)) {

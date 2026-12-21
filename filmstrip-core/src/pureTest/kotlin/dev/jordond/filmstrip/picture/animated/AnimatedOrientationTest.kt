@@ -93,7 +93,6 @@ class AnimatedOrientationTest {
       )
   }
 
-  // The decoded samples of each frame's tile, found by the still WebP the reader rebuilt for it.
   private fun knownStills(): (ByteArray) -> FrameSamples? {
     val stills =
       OrientedAnimations.OPS.map {

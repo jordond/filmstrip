@@ -17,10 +17,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * The encoder ladder measured against the real toolchain, with the encoder list narrowed so each case
- * says which encoders were there to probe.
- */
 class FfmpegCapabilityProbeMediaTest {
   private val runtime = FfmpegRuntime.unshared(FfmpegConfig())
 
@@ -40,14 +36,39 @@ class FfmpegCapabilityProbeMediaTest {
       capabilities.concurrentSessionBudget shouldBe null
     }
 
-  // H.264 is not on the HDR ladder, so a build carrying only it has no encoder an HDR export opens.
+  @Test
+  fun `vp8 and av1 encoders the build carries are measured`() =
+    runTest {
+      val real = toolchain()
+      val carried = setOf("libvpx", "libsvtav1", "libaom-av1").filter { real.hasEncoder(it) }.toSet()
+
+      val capabilities = measured(narrowed(carried))
+
+      capabilities.video.map { it.encoderName }.toSet() shouldBe carried
+      capabilities.video.forEach { RESOLUTION_LADDER shouldContain it.maxSize }
+    }
+
+  @Test
+  fun `mp3 flac and vorbis are listed by their own encoders and the native vorbis never is`() =
+    runTest {
+      val named = narrowed(setOf("libmp3lame", "flac", "libvorbis", "vorbis"))
+
+      val audio = measured(named).audio
+
+      audio.map { it.codec } shouldBe listOf(AudioCodec.Mp3, AudioCodec.Flac, AudioCodec.Vorbis)
+      audio.first { it.codec == AudioCodec.Mp3 }.let {
+        it.maxChannelCount shouldBe 2
+        it.sampleRates shouldBe listOf(32_000, 44_100, 48_000)
+      }
+      measured(narrowed(setOf("vorbis"))).audio.shouldBeEmpty()
+    }
+
   @Test
   fun `a build with no encoder on the hdr ladder cannot encode hdr`() =
     runTest {
       measured(narrowed(setOf("libx264"))).supportsHdrEncoding shouldBe false
     }
 
-  // A build without libx265 still lists it here, so the probe has to open it to find it cannot encode anything.
   @Test
   fun `hdr is answered by the encoder an hdr export opens`() =
     runTest {
@@ -64,8 +85,6 @@ class FfmpegCapabilityProbeMediaTest {
       }
     }
 
-  // Audio is read off the encoder list rather than probed, so it is the one answer a binary that will
-  // not start still gives.
   @Test
   fun `a binary that will not start encodes no video and no hdr`() =
     runTest {

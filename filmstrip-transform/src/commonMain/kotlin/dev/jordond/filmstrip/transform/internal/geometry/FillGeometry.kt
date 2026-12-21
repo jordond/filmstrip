@@ -7,11 +7,6 @@ import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.max
 import kotlin.math.min
 
-// Every number a backend needs to draw a Fill, derived once. A backend decides how to realise
-// these and never how to compute them. Four backends each doing their own arithmetic off the same
-// KDoc is how two exports of one edit end up looking different, and a shared function is something
-// a test can pin where a sentence is not.
-
 /**
  * The blur's standard deviation, in pixels of the output frame.
  *

@@ -13,13 +13,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-// A cut in the middle of the listing rather than on either end, since the first and last entries
-// agree with a parser that took the earliest and one that took the latest.
 private val CUT = 4_500.milliseconds
 
 class SyncSampleTest {
-  // ffprobe writes a trailing comma after the first entry and lists every sample it read, the ones
-  // past the cut included, so neither the punctuation nor the tail may reach the answer.
   @Test
   fun `takes the latest sync sample at or before the cut`() {
     val listing =
@@ -33,14 +29,11 @@ class SyncSampleTest {
     parseSyncSample(listing, CUT) shouldBe 3.866667.seconds
   }
 
-  // A cut already on a sync sample snaps nowhere, and reading it as the sample before would move a
-  // window that had no reason to move.
   @Test
   fun `takes the cut itself when a sync sample sits on it`() {
     parseSyncSample("3.000000\n4.500000\n", CUT) shouldBe CUT
   }
 
-  // What a source with no video stream lists, and what a cut with nothing behind it lists.
   @Test
   fun `names nothing when the listing holds no sample the cut can reach`() {
     parseSyncSample("", CUT) shouldBe null
@@ -56,8 +49,6 @@ class SyncSampleTest {
     interval shouldBe "${printed(SYNC_SAMPLE_WINDOW)}%${printed(cut)}"
   }
 
-  // Nothing sits before the start of a file, and ffprobe reads a negative interval as an offset
-  // from where it already is rather than as a time.
   @Test
   fun `opens the window at zero for a cut closer to the start than the window is wide`() {
     val cut = SYNC_SAMPLE_WINDOW / 2

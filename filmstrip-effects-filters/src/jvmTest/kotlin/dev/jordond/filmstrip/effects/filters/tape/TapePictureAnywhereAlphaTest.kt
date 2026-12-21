@@ -6,10 +6,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
-/**
- * A single look on a frame that may be clear anywhere reads every pixel exactly, and writes the alpha it reads at the
- * shifted column, which is the picture's alpha. It did write none before, so a frame came out clear.
- */
 class TapePictureAnywhereAlphaTest {
   @Test
   fun `a look on a frame that may be clear anywhere writes the alpha the frame has at the shifted column`() {

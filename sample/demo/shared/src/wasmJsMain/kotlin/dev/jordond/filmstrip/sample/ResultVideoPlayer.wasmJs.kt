@@ -16,7 +16,6 @@ import kotlinx.browser.window
 import org.w3c.dom.HTMLVideoElement
 
 @OptIn(ExperimentalComposeUiApi::class)
-// The export is an object url, which a video element plays over the canvas and a tab of its own opens.
 @Composable
 actual fun ResultVideoPlayer(
   path: String,

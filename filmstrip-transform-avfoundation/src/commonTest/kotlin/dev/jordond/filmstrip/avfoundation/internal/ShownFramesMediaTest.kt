@@ -11,8 +11,10 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.effect.FULL_SHUTTER
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -21,10 +23,15 @@ import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.nearestSourceFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
+import dev.jordond.filmstrip.transform.internal.shutterReference
+import dev.jordond.filmstrip.transform.internal.shutterScale
 import dev.jordond.filmstrip.transform.internal.sourceTimeOfSlot
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -54,14 +61,8 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How [insertShown] cuts a clip into segments of a composition track.
- */
 @OptIn(ExperimentalForeignApi::class)
 class ShownFramesMediaTest {
-  // apple_export_a.mp4 runs at 30 fps throughout, and at every speed no slot's source time sits halfway between two
-  // frames, so one read from a start shifted half a frame on shows every slot its nearest frame. At speed 1 that read
-  // is the clip itself.
   @Test
   fun `lays a constant rate source at a constant speed as one scaled segment`() =
     runTest {
@@ -72,7 +73,12 @@ class ShownFramesMediaTest {
         val clip = clipOf(path, trim = speed.seconds, speed = speed)
         val track = videoTrack()
 
-        track.insertShown(sourceTrack, clip, outputSlotsOf(clip.span, FRAME_RATE), FRAME_RATE)
+        track.insertShown(
+          sourceTrack,
+          clip,
+          outputSlotsOf(clip.span, FrameRate.of(FRAME_RATE)),
+          FrameRate.of(FRAME_RATE),
+        )
 
         val segments = track.segments.filterIsInstance<AVAssetTrackSegment>()
         withClue("at $speed") {
@@ -99,16 +105,20 @@ class ShownFramesMediaTest {
 
       val refused =
         assertFailsWith<AvLoweringFailure> {
-          track.insertShown(sourceTrackOf(path), clip, outputSlotsOf(clip.span, FRAME_RATE), FRAME_RATE) { _, _ ->
+          track.insertShown(
+            sourceTrackOf(path),
+            clip,
+            outputSlotsOf(clip.span, FrameRate.of(FRAME_RATE)),
+            FrameRate.of(FRAME_RATE),
+          ) { _, _ ->
             null
           }
         }
 
-      refused.reason shouldContain "frame times"
+      refused.error.message shouldContain "frame times"
       track.segments.shouldBeEmpty()
     }
 
-  // The first two slots hold frame 0, read off the source, and the rest hold a frame read from before it opens.
   @Test
   fun `takes back what a clip laid when a later segment is refused`() =
     runTest {
@@ -125,18 +135,20 @@ class ShownFramesMediaTest {
 
       val refused =
         assertFailsWith<AvLoweringFailure> {
-          track.insertShown(sourceTrackOf(path), clip, outputSlotsOf(clip.span, FRAME_RATE), FRAME_RATE) { _, _ ->
+          track.insertShown(
+            sourceTrackOf(path),
+            clip,
+            outputSlotsOf(clip.span, FrameRate.of(FRAME_RATE)),
+            FrameRate.of(FRAME_RATE),
+          ) { _, _ ->
             samples
           }
         }
 
-      refused.reason shouldContain "refused"
+      refused.error.message shouldContain "refused"
       track.segments.shouldBeEmpty()
     }
 
-  // Frames 1 and 2 sit 150 us apart inside the tick 40 ms opens, and both are read from the tick after it, which shows
-  // frame 2. Slot 1's nearest frame is frame 1, which no tick shows, so it holds frame 2, 150 us from it, where the
-  // frame before sits a whole frame off.
   @Test
   fun `holds the later frame when the nearest shares its tick with the next`() =
     runTest {
@@ -151,23 +163,82 @@ class ShownFramesMediaTest {
         )
       }
       val clip = clipOf(path, trim = PAIRED_TIMES[PAIRED_TIMES.lastIndex - 2], speed = 1.0)
-      val slots = outputSlotsOf(clip.span, PAIRED_RATE)
+      val slots = outputSlotsOf(clip.span, FrameRate.of(PAIRED_RATE))
       val track = videoTrack()
 
-      track.insertShown(sourceTrackOf(path), clip, slots, PAIRED_RATE)
+      track.insertShown(sourceTrackOf(path), clip, slots, FrameRate.of(PAIRED_RATE))
 
       val nearest =
         slots.map { slot ->
-          val target = sourceTimeOfSlot(Duration.ZERO, Duration.ZERO, 1.0, slot, PAIRED_RATE, Duration.ZERO)
+          val target =
+            sourceTimeOfSlot(
+              Duration.ZERO,
+              Duration.ZERO,
+              steadySpeedSteps(1.0, Duration.INFINITE),
+              slot,
+              FrameRate.of(PAIRED_RATE),
+              Duration.ZERO,
+            )
           checkNotNull(nearestSourceFrame(PAIRED_TIMES, target))
         }
       withClue("slot 1's nearest frame is the earlier of the two in one tick") { nearest[1] shouldBe 1 }
-      val shown = slots.map { track.shownAt(outputSlotTime(it, PAIRED_RATE)) }
+      val shown = slots.map { track.shownAt(outputSlotTime(it, FrameRate.of(PAIRED_RATE))) }
       shown shouldBe nearest.map { if (it == 1) 2 else it }
       NSFileManager.defaultManager.removeItemAtPath(path, error = null)
     }
 
-  // The frame AVFoundation shows at time, the last of PAIRED_TIMES at or before where the segment holding it reads.
+  @Test
+  fun `lays each slot's reference frame on a second track`() =
+    runTest {
+      val path = TestScratch.directory + "filmstrip-shown-frames-references.mov"
+      withContext(Dispatchers.Default) {
+        writeOffGridClip(
+          path,
+          frames = PAIRED_TIMES.size,
+          endsAt = PAIRED_TIMES.last() + PAIRED_GAP,
+          timescale = MICROS,
+          frameTime = { CMTimeMake(value = PAIRED_TIMES[it].inWholeMicroseconds, timescale = MICROS) },
+        )
+      }
+      val clip = clipOf(path, trim = PAIRED_TIMES[PAIRED_TIMES.lastIndex - 2], speed = SLOWED)
+      val grid = FrameRate.of(PAIRED_RATE)
+      val slots = outputSlotsOf(clip.span, grid)
+      val track = videoTrack()
+      val references = videoTrack()
+
+      val times =
+        track.insertShown(sourceTrackOf(path), clip, slots, grid, references).shouldNotBeNull()
+
+      val readable = { frame: Int -> if (frame == 1) 2 else frame }
+      slots.forEach { slot ->
+        val at = outputSlotTime(slot, grid)
+        val shown = track.shownAt(at)
+        val reference = shutterReference(PAIRED_TIMES, shown, clip.start)?.let(readable)
+        withClue("slot $slot shows frame $shown") {
+          references.shownAt(at) shouldBe (reference ?: shown)
+          times.scaleAt(at, FULL_SHUTTER) shouldBe
+            reference?.let { shutterScale(FULL_SHUTTER, PAIRED_TIMES[shown], PAIRED_TIMES[it]) }
+        }
+      }
+      NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+    }
+
+  @Test
+  fun `a time inside a slot reads that slot's reference`() {
+    val times =
+      ShutterTimes(
+        slotTicks = longArrayOf(0, 144, 288),
+        shown = listOf(0, 40, 80).map { it.milliseconds },
+        references = listOf(null, 0.milliseconds, 20.milliseconds),
+      )
+
+    times.scaleAt(Duration.ZERO, FULL_SHUTTER).shouldBeNull()
+    times.scaleAt(39.milliseconds, FULL_SHUTTER).shouldBeNull()
+    times.scaleAt(40.milliseconds - MEDIA_TICK / 2, FULL_SHUTTER) shouldBe FULL_SHUTTER / 40.milliseconds
+    times.scaleAt(79.milliseconds, FULL_SHUTTER) shouldBe FULL_SHUTTER / 40.milliseconds
+    times.scaleAt(1.seconds, FULL_SHUTTER) shouldBe FULL_SHUTTER / 60.milliseconds
+  }
+
   private fun AVMutableCompositionTrack.shownAt(time: Duration): Int {
     val read =
       segments.filterIsInstance<AVAssetTrackSegment>().firstNotNullOf { segment ->
@@ -203,7 +274,7 @@ class ShownFramesMediaTest {
     speed: Double,
   ): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.of(path),
+      source = MediaSource.ofPath(path),
       info =
         MediaInfo(
           duration = 2.seconds,
@@ -213,7 +284,7 @@ class ShownFramesMediaTest {
               displaySize = SIZE,
               rotationDegrees = 0,
               pixelAspectRatio = 1f,
-              frameRate = FRAME_RATE.toFloat(),
+              frameRate = FrameRate.of(FRAME_RATE),
               codec = trackCodecOf("avc1"),
               bitDepth = 8,
               colorSpace = ColorSpace.Bt709,
@@ -231,7 +302,8 @@ class ShownFramesMediaTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, outputLengthOf(trim, speed)),
       sourceIndex = 0,
-      speed = speed,
+      lane = 0,
+      speed = steadySpeedSteps(speed, trim),
     )
 
   private companion object {
@@ -239,7 +311,6 @@ class ShownFramesMediaTest {
     const val FRAME_RATE = 30
     val SIZE = Size(640, 360)
 
-    // Three and seven fifths of a frame per slot, so a slot's source time lands a fifth of a frame from the nearest.
     const val SLOWED = 0.6
     const val SPED_UP = 1.4
 

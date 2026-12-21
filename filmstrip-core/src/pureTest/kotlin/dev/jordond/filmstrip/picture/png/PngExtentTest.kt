@@ -6,10 +6,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Reads a PNG's size from its `IHDR` alone, sizing the decode [pngSamples] would hold up to [MAX_PNG_EXTENT_BYTES] and
- * refusing a header PNG does not allow.
- */
 class PngExtentTest {
   @Test
   fun `a picture's extent carries the decode bytes pngSamples holds for it`() {

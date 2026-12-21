@@ -7,9 +7,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.Promise
 
-// The browser globals a picture is fetched and decoded through, declared once for both targets and
-// for every module that reads a picture in a browser.
-
 /**
  * A decoded picture, which a bounds read closes at once and an overlay uploads as a texture.
  */

@@ -15,39 +15,24 @@ import io.kotest.matchers.shouldBe
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Delays the stream by [frames] and reports that as its latency, which a host takes out again.
- */
 internal data class Delay(
   val frames: Int,
 ) : AudioEffectSpec {
   override val id: EffectId get() = EffectId("test.delay")
 }
 
-/**
- * Adds [TimelineBursts] at [amplitude] to what it is given, so it is a linear effect plus a sound of its own.
- */
 internal data class AddedBursts(
   val amplitude: Float,
 ) : AudioEffectSpec {
   override val id: EffectId get() = EffectId("test.added-bursts")
 }
 
-/**
- * An effect whose kernel throws on the first block it is handed.
- */
 internal data object Broken : AudioEffectSpec {
   override val id: EffectId get() = EffectId("test.broken")
 }
 
-/**
- * What a [Broken] kernel throws with.
- */
 internal const val THROWN: String = "this kernel always throws"
 
-/**
- * Resolves every test effect in this file and [TimelineBursts] to its kernel.
- */
 internal val testAudioEffects: AudioEffectResolver =
   AudioEffectResolver { spec, _ ->
     when (spec) {
@@ -59,9 +44,6 @@ internal val testAudioEffects: AudioEffectResolver =
     }
   }
 
-/**
- * The 1 kHz level over the middle of burst [index], clear of the edges an encoder smears.
- */
 internal fun AudioProbe.burst(index: Int): Float =
   toneOver(
     TimelineBursts.burstStart(index) + BURST_EDGE,
@@ -69,9 +51,6 @@ internal fun AudioProbe.burst(index: Int): Float =
     TimelineBursts.TONE_HZ,
   )
 
-/**
- * The 1 kHz level over the middle of the silence after burst [index].
- */
 internal fun AudioProbe.gap(index: Int): Float =
   toneOver(
     TimelineBursts.burstStart(index) + TimelineBursts.LENGTH + BURST_EDGE,
@@ -79,9 +58,6 @@ internal fun AudioProbe.gap(index: Int): Float =
     TimelineBursts.TONE_HZ,
   )
 
-/**
- * Asserts each of [bursts] is heard at [level] where it belongs on the timeline, with silence after it.
- */
 internal fun AudioProbe.shouldHearBursts(
   bursts: IntRange,
   level: Float,
@@ -124,6 +100,5 @@ private class ThrowingKernel : AudioKernel() {
 
 private val BURST_EDGE: Duration = 20.milliseconds
 
-// An AAC encoder holds a steady tone's level to a few percent.
 private const val BURST_TOLERANCE = 0.15f
 private const val BURST_SILENT = 0.05f

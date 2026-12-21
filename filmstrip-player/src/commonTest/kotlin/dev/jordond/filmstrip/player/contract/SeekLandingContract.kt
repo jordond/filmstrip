@@ -3,37 +3,24 @@ package dev.jordond.filmstrip.player.contract
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.internal.NEAREST_SEEK_TOLERANCE
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestResult
 import kotlin.time.Duration
 
-/**
- * What a seek reports once it completes, run by [PlayerEngineContractTest] on every backend.
- *
- * Every seek issued completes exactly once, an exact one reports the slot it was aimed at, and a relaxed one reports
- * a slot within the backend's tolerance of its target. Either way the playhead reads the slot the completion named.
- *
- * @param createEngine Builds a fresh engine holding no composition.
- * @param fixture The composition each case seeks inside.
- * @param rate The output frame rate [fixture] lands on.
- */
 internal class SeekLandingContract(
   private val createEngine: (CoroutineScope) -> EngineUnderTest,
   private val fixture: Composition,
-  private val rate: Int,
+  private val rate: FrameRate,
 ) {
-  /**
-   * Issues a burst of one seek, then bursts big enough that most requests are superseded before the platform reaches
-   * them.
-   *
-   * A superseded request still owes the caller a completion, so each burst completes as many times as it has seeks.
-   */
   fun everySeekCompletesOnce(): TestResult =
     seekTest { subject, recorder, duration ->
       for (burst in BURST_SIZES) {
@@ -48,13 +35,6 @@ internal class SeekLandingContract(
       }
     }
 
-  /**
-   * Seeks exactly to a point a third of a slot past its slot, [roundsDownAt] of the way in, and to one a third short
-   * of it, [roundsUpAt] of the way in.
-   *
-   * A landing that rounds either way wrong lands a slot off, so each completion and the playhead name the slot the
-   * target is in.
-   */
   fun anExactSeekReportsItsSlot(
     roundsDownAt: Double,
     roundsUpAt: Double,
@@ -76,12 +56,6 @@ internal class SeekLandingContract(
       }
     }
 
-  /**
-   * Seeks relaxed to a point [at] of the way in, a third of a slot past its slot.
-   *
-   * The frame shown can sit on either side of the target, so the slot reported is a whole slot within [tolerance] of
-   * it, and the playhead reads that slot once the engine is quiet.
-   */
   fun aRelaxedSeekReportsItsSlot(
     at: Double,
     tolerance: Duration,
@@ -103,15 +77,45 @@ internal class SeekLandingContract(
       recorder.playhead shouldBe reported
     }
 
+  fun everyScrubSeekOverASlowedClipCompletesWithPlayAsked(tolerance: Duration): TestResult =
+    seekTest(fixture.slowedTo(SCRUB_SPEED)) { subject, recorder, duration ->
+      val reach = maxOf(tolerance, NEAREST_SEEK_TOLERANCE)
+      val targets = generateSequence(SCRUB_STEP) { it + SCRUB_STEP }.takeWhile { it < duration - SCRUB_STEP }.toList()
+      targets.size shouldBeGreaterThan 2
+
+      subject.engine.beginScrub()
+      subject.engine.play()
+      for (target in targets) {
+        val before = recorder.seekCompletions.size
+        subject.engine.seekTo(target, SeekAccuracy.Exact)
+        awaitContract("the scrub seek to $target to complete") { recorder.seekCompletions.size > before }
+
+        val reported = recorder.seekCompletions.last().position
+        outputSlotTime(outputSlotOf(reported, rate), rate) shouldBe reported
+        reported shouldBeGreaterThanOrEqualTo
+          outputSlotTime(outputSlotOf((target - reach).coerceAtLeast(Duration.ZERO), rate), rate)
+        reported shouldBeLessThanOrEqualTo outputSlotTime(outputSlotOf(target + reach, rate), rate)
+      }
+      subject.engine.endScrub()
+      subject.engine.pause()
+      awaitContract("the scrub's last seek to settle") { !recorder.lastState.isSeeking }
+    }
+
+  private fun Composition.slowedTo(factor: Double): Composition =
+    withTracks(tracks.map { track -> track.withClips(track.clips.map { it.withSpeed(factor) }) })
+
   private suspend fun EngineUnderTest.quiet() {
     awaitStep("the engine to go quiet") { awaitQuiet() }
   }
 
-  private fun seekTest(body: suspend (EngineUnderTest, ContractRecorder, Duration) -> Unit): TestResult =
+  private fun seekTest(
+    composition: Composition = fixture,
+    body: suspend (EngineUnderTest, ContractRecorder, Duration) -> Unit,
+  ): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
       withEngine(subject.engine) { recorder ->
-        subject.engine.awaitComposition(fixture).shouldBeInstanceOf<SetCompositionResult.Success>()
+        subject.engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
         val duration = recorder.lastState.duration ?: error("The engine reported no duration to seek within.")
         body(subject, recorder, duration)
@@ -120,13 +124,9 @@ internal class SeekLandingContract(
 
   private companion object {
     val BURST_SIZES = listOf(1, 2, 5, 9)
+    const val SCRUB_SPEED = 0.5
+    val SCRUB_STEP: Duration = NEAREST_SEEK_TOLERANCE / 2
 
-    /**
-     * [count] positions spread evenly across `(0, duration)`, touching neither end.
-     *
-     * Zero and the duration are the two a backend special-cases, and a suite that visited only those would agree with
-     * an engine that handles nothing in between.
-     */
     fun spreadOver(
       duration: Duration,
       count: Int,

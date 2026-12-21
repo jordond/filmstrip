@@ -7,8 +7,10 @@ import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.effects.color.createCodeSpace
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
@@ -39,13 +41,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernel's own output, with no encoder in the way, against [GlitchSignal].
- *
- * A frame goes in and comes out in the codes of the BT.709 buffer, the way the chain hands it over and takes it back.
- * Rows of a render come back from the top. The seed is the first whose burst is rising at the read, found through the
- * signal.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("UNCHECKED_CAST")
 class GlitchCoreImageHardwareTest {
@@ -120,7 +115,6 @@ class GlitchCoreImageHardwareTest {
         for (tick in 0 until TICKS) {
           if (GlitchSignal.burstAt(BURSTING.seed, tick, params) == null) continue
           val split = GlitchSignal.channelSplit(BURSTING.seed, tick, params)
-          // Core Image counts rows from the bottom and the signal from the top.
           for (fromTop in (height - (y + h).toInt()) until (height - y.toInt())) {
             val shift = GlitchSignal.rowShift(BURSTING.seed, tick, GlitchSignal.virtualRow(fromTop, height), params)
             listOf(x, x + w - 1).forEach { column ->
@@ -158,7 +152,6 @@ class GlitchCoreImageHardwareTest {
 
     for (y in 0 until TILE) {
       for (x in 0 until TILE) {
-        // A bitmap row runs from the top, of the tile here and of the frame there, and the tile sits at the bottom.
         val wholeAt = ((HEIGHT - TILE_Y - TILE + y) * WIDTH + TILE_X + x) * CHANNELS
         val tileAt = (y * TILE + x) * CHANNELS
         withClue("row $y column $x") {
@@ -259,8 +252,6 @@ class GlitchCoreImageHardwareTest {
     }
   }
 
-  // Every fourth column of every read row against the signal over the grid read where GlitchBlocks sends it, and the
-  // same reads with the blocks left whole landing well off somewhere.
   private fun assertBlocksLand(
     width: Int,
     height: Int,
@@ -291,7 +282,6 @@ class GlitchCoreImageHardwareTest {
     withClue("blocks left whole would read $wholeGap off") { (wholeGap > WHOLE_GAP) shouldBe true }
   }
 
-  // The ramp with green rising down the picture, so a block read from another row shows.
   private fun gridPixel(
     x: Int,
     y: Int,
@@ -338,7 +328,6 @@ class GlitchCoreImageHardwareTest {
     return values
   }
 
-  // Core Image works in half floats unless told otherwise, whose rounding around 0.5 is wider than a read of 1e-4.
   private fun floatContext(): CIContext {
     val options =
       NSDictionary.dictionaryWithObject(
@@ -348,7 +337,6 @@ class GlitchCoreImageHardwareTest {
     return CIContext.contextWithOptions(options)
   }
 
-  // A grey picture between two clear bars, the way a clip's canvas holds it.
   private fun canvas(): CIImage =
     imageOf(WIDTH, HEIGHT) { x, _ ->
       if (x in CANVAS_LEFT until CANVAS_RIGHT) floatArrayOf(GREY, GREY, GREY, 1f) else floatArrayOf(0f, 0f, 0f, 0f)
@@ -396,7 +384,6 @@ class GlitchCoreImageHardwareTest {
     return floatArrayOf(RAMP_RED + RAMP_SPAN * across, RAMP_GREEN - RAMP_SPAN * across, RAMP_BLUE, 1f)
   }
 
-  // Bilinear over a straight ramp, flat past the centres of the two outside texels.
   private fun rampTexel(
     column: Int,
     width: Int,
@@ -416,8 +403,11 @@ class GlitchCoreImageHardwareTest {
       layoutSize = size,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange(0.seconds, 4.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
     )
   }
 
@@ -446,7 +436,6 @@ class GlitchCoreImageHardwareTest {
     val MID = GlitchParams.at(0.5)
     val TICK = GlitchSignal.tickAt(SECONDS)
 
-    // The first seed whose burst at the read is still rising, and the first with no burst there.
     val BURSTING =
       Glitch(
         0.5f,
@@ -461,7 +450,6 @@ class GlitchCoreImageHardwareTest {
     const val BLOCK_COLUMN_STEP = 4
     const val WHOLE_GAP = 0.01
 
-    // The first seed whose burst at the read is rising and breaks at least two rows of blocks on the frame.
     val BLOCKED =
       (1..SEED_SEARCH).asSequence().map { Glitch(0.5f, blocks = 1f, seed = it) }.first { glitch ->
         val params = GlitchParams.of(glitch)

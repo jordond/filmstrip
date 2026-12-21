@@ -21,23 +21,12 @@ import platform.darwin.dispatch_get_main_queue
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What [AvCallbackFence.awaitDrained] waits for, each staged so it is the last thing to reach the engine.
- *
- * Each test holds the event behind a gate it opens once the drain is running, checks the drain has not returned while
- * the event is held, and then that the drain let it land. A drain missing the step a test stages returns before that
- * event lands.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleCallbackFenceMediaTest {
   init {
     pumpMainRunLoopDuringContracts()
   }
 
-  /**
-   * AVFoundation took about half a millisecond to answer each seek measured on the macOS host and the simulator, and
-   * the echoes alone come back sooner, so each of several seeks has to be waited for on its own.
-   */
   @Test
   fun `a seek still on its way is answered before the drain returns`() =
     withReadyEngine { _, engine, seekCompletions ->
@@ -58,10 +47,6 @@ class AppleCallbackFenceMediaTest {
   @Test
   fun `a callback the main queue posts last lands before the drain returns`(): TestResult = stagedLast(MAIN_QUEUE)
 
-  /**
-   * The seek goes out from the main queue while the drain is echoing through it, after the drain has already waited for
-   * the seeks it found, so only going round again covers it.
-   */
   @Test
   fun `a seek a callback issues while the drain runs is waited for`() =
     withReadyEngine { scope, engine, seekCompletions ->
@@ -84,18 +69,10 @@ class AppleCallbackFenceMediaTest {
       engine.fence.unansweredSeeks shouldBe 0
     }
 
-  /**
-   * Posts one held callback to each platform queue and starts the drain, then lets the one not named [last] land and
-   * the one named [last] after it.
-   *
-   * The drain has queued its echo behind the held callbacks by the time it is checked, so a drain that waits for both
-   * is still running until the last gate opens.
-   */
   private fun stagedLast(last: String): TestResult =
     contractTest { scope ->
       val engine = AppleEngineUnderTest(scope) { _, _ -> }.engine
       withEngine(engine) {
-        // Only touched on the engine's dispatcher.
         val landed = mutableListOf<String>()
         val queues = listOf(CALLBACK_QUEUE to engine.callbackQueue, MAIN_QUEUE to dispatch_get_main_queue())
         val gates = queues.associate { (name, _) -> name to QueueGate() }
@@ -143,12 +120,6 @@ class AppleCallbackFenceMediaTest {
   }
 }
 
-/**
- * Waits for [AvCallbackFence.awaitDrained] as a named step, before asserting that something never arrived.
- *
- * Everything the engine has handed to the item or AVFoundation has already posted to it has landed once this returns,
- * so an absence checked afterwards is not a race the check happened to win.
- */
 internal suspend fun AvPlayerEngine.drainCallbacks() {
   awaitStep("AVFoundation's callbacks to reach the engine") { fence.awaitDrained() }
 }

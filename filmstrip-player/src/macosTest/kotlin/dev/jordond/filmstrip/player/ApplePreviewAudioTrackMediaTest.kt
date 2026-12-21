@@ -42,12 +42,6 @@ import platform.CoreMedia.CMBlockBufferGetDataLength
 import platform.CoreMedia.CMSampleBufferGetDataBuffer
 import kotlin.test.fail
 
-/**
- * The chosen audio track contract on Apple, heard by reading the item a preview plays through its own audio mix.
- *
- * An asset reader mixes the item's composition the way its player does, so what it hands back is what the preview
- * plays, without an audio device.
- */
 class ApplePreviewAudioTrackMediaTest : ChosenAudioTrackContractTest(ApplePreviewAudio) {
   init {
     pumpMainRunLoopDuringContracts()
@@ -56,7 +50,7 @@ class ApplePreviewAudioTrackMediaTest : ChosenAudioTrackContractTest(ApplePrevie
 
 @OptIn(ExperimentalForeignApi::class)
 private object ApplePreviewAudio : PreviewAudioUnderTest {
-  override val source: MediaSource get() = MediaSource.of(appleFixture(ThreeAudio.FILE_NAME))
+  override val source: MediaSource get() = MediaSource.ofPath(appleFixture(ThreeAudio.FILE_NAME))
 
   override suspend fun heard(clip: Clip): HeardTone {
     val plan =
@@ -70,7 +64,6 @@ private object ApplePreviewAudio : PreviewAudioUnderTest {
     return withContext(Dispatchers.Default) { mixedAudioOf(previewItem(plan.resolved.toAvComposition())) }
   }
 
-  // Interleaved 32-bit float at the fixture's rate, downmixed to mono.
   private fun mixedAudioOf(item: AVPlayerItem): HeardTone {
     val asset = item.asset
     val output =

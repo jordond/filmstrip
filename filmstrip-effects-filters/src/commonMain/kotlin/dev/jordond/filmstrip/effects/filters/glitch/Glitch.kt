@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.glitch
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -33,6 +34,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property seed Picks the pattern of bursts. Equal seeds draw the same glitches.
  * @throws IllegalArgumentException when [intensity] or [blocks] is outside `0f..1f`.
  */
+@Immutable
 @Poko
 public class Glitch(
   public val intensity: Float = 1f,
@@ -63,7 +65,7 @@ public class Glitch(
     /**
      * The seed a [Glitch] uses unless it is given one.
      */
-    public const val DEFAULT_SEED: Int = 2001
+    public val DEFAULT_SEED: Int = 2001
 
     /**
      * A strong glitch whose bursts break blocks across the picture, like a corrupt digital file.

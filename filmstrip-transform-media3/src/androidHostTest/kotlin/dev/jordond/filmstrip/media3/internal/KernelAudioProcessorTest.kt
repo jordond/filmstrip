@@ -20,10 +20,6 @@ import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What [KernelAudioProcessor] hands its kernels and writes back: the timeline position of each block, the samples a
- * [KernelChain] makes of the same stream, the frames a kernel's latency holds back, and a swap of the effects.
- */
 @OptIn(InternalFilmstripApi::class)
 class KernelAudioProcessorTest {
   @Test
@@ -138,8 +134,6 @@ class KernelAudioProcessorTest {
     seen.positions shouldContainExactly listOf(BLOCK.toLong())
   }
 
-  // A plan resolves its effects again on every change, so the swap is handed new objects for effects that did not
-  // change. The stream keeps the kernels it has, and what they hold, and builds new ones only for a spec that differs.
   @Test
   fun `a swap to the effects a stream already runs keeps its kernels`() {
     var built = 0
@@ -226,7 +220,6 @@ class KernelAudioProcessorTest {
 
   private fun effectOf(kernel: AudioKernel) = ResolvedAudioEffect(EffectId("test"), PlatformAudioEffect { kernel })
 
-  // Interleaved stereo whose samples count up, so a sample's value names where in the stream it came from.
   private fun ramp(frames: Int): ShortArray = ShortArray(frames * CHANNELS) { (it + 1).toShort() }
 
   private fun KernelAudioProcessor.queue(samples: ShortArray) {
@@ -244,7 +237,6 @@ class KernelAudioProcessorTest {
     return read
   }
 
-  // Everything the processor writes for [input] handed over [split] frames at a time and then ended.
   private fun KernelAudioProcessor.pass(
     input: ShortArray,
     split: Int,
@@ -265,7 +257,6 @@ class KernelAudioProcessorTest {
     override val id: EffectId get() = EffectId("test.amount")
   }
 
-  // Leaves the samples alone and keeps every position it was handed.
   private class Positions : AudioKernel() {
     val positions = mutableListOf<Long>()
     val resets = mutableListOf<Long>()
@@ -293,7 +284,6 @@ class KernelAudioProcessorTest {
     }
   }
 
-  // Hands back what it was given [frames] frames late, which is what a kernel with that latency does.
   private class Delay(
     private val frames: Int,
   ) : AudioKernel() {

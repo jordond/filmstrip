@@ -8,8 +8,7 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.pictureColorFromDecodedPng
 import java.io.ByteArrayInputStream
-import java.io.IOException
-import javax.imageio.ImageIO
+import java.io.InputStream
 import kotlin.time.Duration
 
 /**
@@ -83,23 +82,29 @@ public class DecodedPicture(
 /**
  * The picture a decoder wrote out as a PNG, with the color description it carried in `cICP` or `iCCP`.
  *
- * The samples are read off the PNG's raster at the depth it stores, so no profile riding with them converts them. The
- * description is read with [pictureColorFromDecodedPng] against the color channels the PNG stores, so a decoder
+ * The samples are the ones the PNG stores, at the depth it stores them, so no profile riding with them converts them.
+ * The description is read with [pictureColorFromDecodedPng] against the color channels the PNG stores, so a decoder
  * that writes a grey picture out as grey keeps a grey profile.
  *
- * @return The picture, or null when the JDK cannot read the PNG.
+ * @return The picture, or null when [streamedPng] does not read the PNG.
  */
 @InternalFilmstripApi
-public fun decodedPng(png: ByteArray): DecodedPicture? {
-  val image =
-    try {
-      ImageIO.read(ByteArrayInputStream(png))
-    } catch (unreadable: IOException) {
-      null
-    } ?: return null
-  val samples = image.storedSamples() ?: return null
-  val color = pictureColorFromDecodedPng(png, image.colorModel.numColorComponents)
-  return DecodedPicture(Size(image.width, image.height), samples, color)
+public fun decodedPng(png: ByteArray): DecodedPicture? = decodedPng(ByteArrayInputStream(png))
+
+/**
+ * The picture a decoder writes out as a PNG on [png], read as it arrives and described as the byte array form
+ * describes it.
+ *
+ * The PNG is never held whole. [streamedPng] reads it a row at a time into the samples handed back and reads the
+ * stream to its end, so a child process writing it is never left blocked on a full pipe.
+ *
+ * @return The picture, or null when [streamedPng] does not read the PNG.
+ */
+@InternalFilmstripApi
+public fun decodedPng(png: InputStream): DecodedPicture? {
+  val read = streamedPng(png) ?: return null
+  val color = pictureColorFromDecodedPng(read.described, read.colorChannels)
+  return DecodedPicture(read.size, read.samples, color)
 }
 
 /**

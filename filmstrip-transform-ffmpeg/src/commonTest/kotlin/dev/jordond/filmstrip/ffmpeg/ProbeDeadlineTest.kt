@@ -15,7 +15,6 @@ class ProbeDeadlineTest {
     probeDeadline() shouldBe PROBE_DEADLINE_BASE
   }
 
-  // A multiplicative reading of the base would agree at zero and drift apart here.
   @Test
   fun `a read of a window gets its share of the window on top of the base`() {
     probeDeadline(5.seconds) shouldBe PROBE_DEADLINE_BASE + 5.seconds * PROBE_DEADLINE_WINDOW_FRACTION

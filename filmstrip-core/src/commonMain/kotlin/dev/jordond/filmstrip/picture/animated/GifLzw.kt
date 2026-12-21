@@ -1,22 +1,11 @@
 package dev.jordond.filmstrip.picture.animated
 
-/**
- * Decodes the LZW stream of a GIF image into palette indices with whole number arithmetic only.
- *
- * The four tables are kept between calls, so decoding every frame of a file allocates them once.
- */
 internal class GifLzw {
   private val prefix = IntArray(TABLE_SIZE)
   private val suffix = ByteArray(TABLE_SIZE)
   private val first = ByteArray(TABLE_SIZE)
   private val length = IntArray(TABLE_SIZE)
 
-  /**
-   * Reads codes from the first [size] bytes of [data] until [out] is full, and returns whether it was.
-   *
-   * A stream that ends or hits its end code before [out] is full, or holds a code that is not in the table, returns
-   * false. Codes past what [out] holds are dropped.
-   */
   fun decode(
     data: ByteArray,
     size: Int,

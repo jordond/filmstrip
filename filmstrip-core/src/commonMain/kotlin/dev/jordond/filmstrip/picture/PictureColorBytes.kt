@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.picture
 
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.Cicp
 import dev.jordond.filmstrip.color.Icc
 import dev.jordond.filmstrip.color.PictureColor
 import dev.jordond.filmstrip.color.describes
@@ -57,3 +58,23 @@ public fun pictureColorFromDecodedPng(
   png: ByteArray,
   channels: Int,
 ): PictureColor? = decodedPngColor(png)?.let { chooseColor(it.descriptions, channels) }
+
+/**
+ * Names the color of a picture a decoder described with the ITU-T H.273 code points it decoded to, or returns null
+ * when it lands exactly as an untagged picture does.
+ *
+ * A code point set that is sRGB, has an unspecified primaries or transfer, or names a primaries or transfer this
+ * library does not evaluate returns null, the same rule [pictureColorFromDecodedPng] follows for a `cICP` chunk.
+ *
+ * @param primaries The colour primaries code point.
+ * @param transfer The transfer characteristics code point.
+ * @param matrix The matrix coefficients code point.
+ * @param fullRange Whether the samples use the full range.
+ */
+@InternalFilmstripApi
+public fun pictureColorFromDecodedCicp(
+  primaries: Int,
+  transfer: Int,
+  matrix: Int,
+  fullRange: Boolean,
+): PictureColor? = chooseColor(listOf(Cicp(primaries, transfer, matrix, fullRange)), null)

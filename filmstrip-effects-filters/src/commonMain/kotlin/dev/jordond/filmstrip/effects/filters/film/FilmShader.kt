@@ -115,7 +115,6 @@ private const val STEP_WEAVE = "weave"
 private const val STEP_HALATION = "halation"
 private const val STEP_GRAIN = "grain"
 
-// Reads the frame at each pixel's place plus weaveAt's offset through straightRead, held at the frame's edge.
 private val WEAVE_FRAGMENT: String by lazy {
   """
   #version 300 es
@@ -138,8 +137,6 @@ $STRAIGHT_READ_GLSL
   """.trimIndent()
 }
 
-// halationResponse in GLSL ES 3.00, for GlowSteps' response fragment. Each line carries the fragment sources' own two
-// spaces.
 private val HALATION_RESPONSE_GLSL =
   """
   vec3 glowResponse(vec3 boxed) {
@@ -170,8 +167,6 @@ private val HALATION_FRAGMENT: String by lazy {
   """.trimIndent()
 }
 
-// The leak, the fade and breath, the flicker's gain, the grain, the dust and scratches, and the gate, in
-// FilmSignal.pixelAt's order.
 private val GRAIN_FRAGMENT: String by lazy {
   """
   #version 300 es
@@ -212,9 +207,6 @@ $FILM_TONE_GLSL
   """.trimIndent()
 }
 
-// FilmSignal's weaveAt, flickerAt, dustAt, scratchAt and gateMask in GLSL ES 3.00, for a fragment that holds
-// HASH_GLSL's draw under the uSeed uniform. Ticks are whole and never below 0. Each line carries the fragment sources'
-// own two spaces, so trimIndent still lands #version first.
 internal val FILM_GATE_GLSL: String =
   """
   float filmKnotted(uint pass, uint knot, float ease) {
@@ -280,8 +272,6 @@ internal val FILM_GATE_GLSL: String =
   }
   """
 
-// The same functions in Metal, for a kernel that holds HASH_MSL's filterDraw, each taking the seed first. Each line
-// carries the kernel sources' own two spaces, so trimIndent still lands the includes first.
 internal val FILM_GATE_MSL: String =
   """
   float filmKnotted(uint seed, uint pass, uint knot, float ease) {

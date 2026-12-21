@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.nightvision
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -28,6 +29,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * @property seed Picks the pattern of grain. Equal seeds draw the same grain.
  * @throws IllegalArgumentException when [intensity] is outside `0f..1f`.
  */
+@Immutable
 @Poko
 public class NightVision(
   public val intensity: Float = 1f,
@@ -56,7 +58,7 @@ public class NightVision(
     /**
      * The seed a [NightVision] uses unless it is given one.
      */
-    public const val DEFAULT_SEED: Int = 1965
+    public val DEFAULT_SEED: Int = 1965
   }
 }
 

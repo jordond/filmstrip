@@ -7,15 +7,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.Promise
 
-// The browser globals a still is encoded and delivered through, declared once for both targets.
-// They are the same globals with the same shapes on js and wasmJs, so only the handful of things a
-// target genuinely spells differently, building an object literal and moving bytes across the
-// JavaScript heap boundary, lives behind expect/actual.
-
-/**
- * The canvas the still is drawn on. Nothing is added to the document, so encoding never touches
- * layout.
- */
 internal external class OffscreenCanvas(
   width: Int,
   height: Int,
@@ -29,9 +20,6 @@ internal external class OffscreenCanvas(
   fun convertToBlob(options: JsAny): Promise<Blob>
 }
 
-/**
- * The two-dimensional context, which is the only way to put a raw RGBA buffer on a canvas.
- */
 internal external interface CanvasContext2D : JsAny {
   fun putImageData(
     data: ImageData,
@@ -55,9 +43,6 @@ internal external interface CanvasContext2D : JsAny {
   ): ImageData
 }
 
-/**
- * A width, a height and a tightly packed RGBA buffer, which is the frame's own layout.
- */
 internal external interface ImageData : JsAny
 
 /**
@@ -100,9 +85,6 @@ public external object URL : JsAny {
   public fun revokeObjectURL(url: String)
 }
 
-/**
- * The anchor a download is triggered through.
- */
 internal external interface HtmlAnchor : JsAny {
   var href: String
 
@@ -113,28 +95,18 @@ internal external interface HtmlAnchor : JsAny {
   fun remove()
 }
 
-/**
- * Enough of the document to hang a download anchor off.
- */
 internal external interface HtmlDocument : JsAny {
   val body: HtmlBody
 
   fun createElement(tagName: String): HtmlAnchor
 }
 
-/**
- * The document body, which a download anchor is attached to for the length of one click.
- */
 internal external interface HtmlBody : JsAny {
   fun appendChild(child: JsAny): JsAny
 }
 
 internal external val document: HtmlDocument
 
-/**
- * Schedules [handler] on a later task. Used once, to revoke a download's object URL after the click
- * that started it has been dispatched.
- */
 internal external fun setTimeout(
   handler: () -> Unit,
   timeout: Int,
@@ -161,18 +133,12 @@ public fun downloadBlob(
   setTimeout({ URL.revokeObjectURL(url) }, 0)
 }
 
-/**
- * Wraps the frame's pixels in an `ImageData` the canvas will take.
- */
 internal expect fun imageDataOf(
   pixels: ByteArray,
   width: Int,
   height: Int,
 ): ImageData
 
-/**
- * The options object `convertToBlob` reads the media type and the lossy quality out of.
- */
 internal expect fun blobOptions(
   type: String,
   quality: Double,

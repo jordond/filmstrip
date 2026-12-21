@@ -3,7 +3,6 @@ package dev.jordond.filmstrip.ffmpeg
 import dev.jordond.filmstrip.ffmpeg.internal.process.PACKET_DROP_FILTER
 import java.io.File
 
-// Writes a stand-in binary that prints [bitstreamFilters] when asked for them and [banner] for anything else.
 internal fun toolchainScript(
   directory: File,
   name: String,
@@ -18,7 +17,6 @@ internal fun toolchainScript(
     setExecutable(true)
   }
 
-// Writes a stand-in ffmpeg and ffprobe at [version] into a new directory under [root] called [name].
 internal fun toolchainStub(
   root: File,
   name: String,

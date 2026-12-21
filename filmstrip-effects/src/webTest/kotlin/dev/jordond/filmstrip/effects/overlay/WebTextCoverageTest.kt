@@ -15,12 +15,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The glyph coverage the browser's text raster is drawn from, in the text's own color and in tiles.
- *
- * A browser shapes a glyph's coverage by the color it is filled with, so the coverage is read against the same text
- * drawn on one plain canvas in its color. Tiles are read against one canvas small enough to hold the whole text.
- */
 @OptIn(ExperimentalWasmJsInterop::class)
 class WebTextCoverageTest {
   @Test
@@ -49,7 +43,6 @@ class WebTextCoverageTest {
     }
   }
 
-  // The fill rests on this. A browser that covered glyphs alike in every color fails it rather than skipping it.
   @Test
   fun aBrowserCoversGlyphsByTheColorTheyAreDrawnIn() {
     val white = alphasOf(plainCanvasRead(WHITE))
@@ -198,8 +191,6 @@ class WebTextCoverageTest {
     return drawn.shouldBeInstanceOf<TextRaster.Drawn<ByteArray>>().pixels
   }
 
-  // The same lines drawn the way the raster drew them before it kept only their coverage, in the text color on an
-  // eight-bit canvas.
   private fun plainCanvasRead(ink: Int): ByteArray {
     val canvas = OffscreenCanvas(SIZE.width, SIZE.height)
     val context = checkNotNull(canvas.getContext(CONTEXT_2D))
@@ -229,22 +220,17 @@ class WebTextCoverageTest {
 
   private fun Int.hex(): String = toUInt().toString(HEX)
 
-  // How a canvas serialises an opaque fill, lowercase hex with no alpha.
   private fun cssHexOf(ink: Int): String = "#${(ink and RGB_MASK).toString(HEX).padStart(HEX_DIGITS, '0')}"
 
   private fun alphasOf(codes: ByteArray): List<Byte> = codes.filterIndexed { index, _ -> index % CHANNELS == ALPHA }
 
   private companion object {
-    // Black, which a mask keyed to white covers least, and a mid color apart in every channel. Both cover apart from
-    // white in Chrome.
     val INKS = listOf(0xFF000000.toInt(), 0xFF3060C0.toInt())
 
-    // The mid color at half alpha, whose alpha the fill leaves out.
     const val TRANSLUCENT_INK = 0x803060C0.toInt()
 
     const val WHITE = 0xFFFFFFFF.toInt()
 
-    // Two wrapped lines at a fractional origin, so glyph edges land between pixels and on both sides of a tile seam.
     val SIZE = Size(360, 120)
     val WIDE = SIZE.width.toLong()
     val TALL = SIZE.height.toLong()
@@ -255,15 +241,12 @@ class WebTextCoverageTest {
     const val LINE_Y = 44.5
     const val LINE_ADVANCE = 52.0
 
-    // Small and dividing neither side evenly, so tile seams cross every glyph and the last tiles are partial.
     const val TINY_TILE_SIDE = 7
 
     const val TALL_COLUMN = 9000
 
     val FRAME = Size(1280, 720)
 
-    // Ten thousand lines of one small letter stand many tiles tall, a few pixels wide and well under the ceiling, and
-    // past any texture's side.
     val LONG_STYLE = TextStyle(fontSize = 0.01f)
     val LONG_TEXT = List(10_000) { "i" }.joinToString("\n")
 

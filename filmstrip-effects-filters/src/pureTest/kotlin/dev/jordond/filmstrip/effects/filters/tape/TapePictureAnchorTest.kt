@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.betamax.betamax
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8
@@ -17,9 +17,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where a rolling band is at the top of the frame, which `at` pins to a composition time.
- */
 class TapePictureAnchorTest {
   private val anchor = 7.seconds
   private val anchorTick = TapePictureSignal.tickAt(7.0)
@@ -112,11 +109,11 @@ class TapePictureAnchorTest {
   @Test
   fun `the builder makes the same looks as the constructors`() {
     val built =
-      EffectsBuilder()
-        .vhs { tracking = rolling(PERIOD, at = anchor) { snow = 0.8f } }
-        .betamax { tracking = rolling(at = anchor) }
-        .hi8 { tracking = rolling(PERIOD, anchor) }
-        .build()
+      effectsOf {
+        vhs { rolling(PERIOD, at = anchor) { snow(0.8f) } }
+          .betamax { rolling(at = anchor) }
+          .hi8 { rolling(PERIOD, anchor) }
+      }
 
     built shouldBe
       listOf(
@@ -151,7 +148,7 @@ class TapePictureAnchorTest {
   private fun fract(value: Double) = value - kotlin.math.floor(value)
 
   private companion object {
-    const val SEED = Vhs.DEFAULT_SEED
+    val SEED = Vhs.DEFAULT_SEED
     val PERIOD = 6.seconds
   }
 }

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg.bundled
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.edit.Clip
@@ -18,7 +19,9 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.ReadbackFrame
 import dev.jordond.filmstrip.player.ReadbackResult
 import dev.jordond.filmstrip.player.frameAt
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -40,10 +43,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports and previews one clip with nothing but this artifact's ffmpeg, the way an app that only added the
- * dependency does.
- */
 class BundledExportSmokeTest {
   private val scratch = Files.createTempDirectory("filmstrip-bundled-smoke").toFile()
   private val toolchains = mutableListOf<DiagnosticEvent>()
@@ -74,7 +73,7 @@ class BundledExportSmokeTest {
           is Verdict.Incapable -> fail("the edit cannot run: ${verdict.reasons.map { it.message }}")
         }
 
-      val finished = filmstrip.export(plan, MediaSink.of(output.absolutePath)).toList().last()
+      val finished = filmstrip.export(plan, MediaSink.ofPath(output.absolutePath)).toList().last()
 
       if (finished is ExportStatus.Failure) fail(finished.error.message)
       val info = finished.shouldBeInstanceOf<ExportStatus.Success>().info
@@ -86,7 +85,6 @@ class BundledExportSmokeTest {
       ranTheCarriedFfmpeg()
     }
 
-  // The LGPL build has no libx264, so H264 lands on VideoToolbox where there is one and on openh264 everywhere else.
   @Test
   fun `H264 resolves to the encoder the carried build has for this machine`() =
     runTest(timeout = TIMEOUT) {
@@ -94,6 +92,28 @@ class BundledExportSmokeTest {
 
       val expected = if (IS_MAC) "h264_videotoolbox" else "libopenh264"
       capabilities.encoderFor(VideoCodec.H264).shouldNotBeNull().encoderName shouldBe expected
+    }
+
+  @Test
+  fun `VP8 and AV1 resolve to the encoders the carried build has`() =
+    runTest(timeout = TIMEOUT) {
+      val capabilities = filmstrip.capabilities().shouldBeInstanceOf<CapabilitiesResult.Success>().capabilities
+
+      capabilities.encoderFor(VideoCodec.Vp8).shouldNotBeNull().encoderName shouldBe "libvpx"
+      capabilities.encoderFor(VideoCodec.Av1).shouldNotBeNull().encoderName shouldBe "libsvtav1"
+    }
+
+  @Test
+  fun `MP3 and FLAC are carried and Vorbis is not`() =
+    runTest(timeout = TIMEOUT) {
+      val audio =
+        filmstrip.capabilities().shouldBeInstanceOf<CapabilitiesResult.Success>().capabilities.audio.map {
+          it.codec
+        }
+
+      audio shouldContain AudioCodec.Mp3
+      audio shouldContain AudioCodec.Flac
+      audio shouldNotContain AudioCodec.Vorbis
     }
 
   @Test
@@ -120,7 +140,7 @@ class BundledExportSmokeTest {
 
   private suspend fun composition(): Composition {
     val clip = bundledClip(scratch)
-    val source = MediaSource.of(clip.absolutePath)
+    val source = MediaSource.ofPath(clip.absolutePath)
     return Composition(tracks = listOf(Track(listOf(Clip(source, TimeRange.of(Duration.ZERO, CLIP_LENGTH))))))
   }
 
@@ -135,7 +155,6 @@ class BundledExportSmokeTest {
     val FRAME_WAIT = 60.seconds
     val POLL = 100.milliseconds
 
-    // A channel value the test pattern is well above and a frame that never drew is not.
     const val LIT = 32
   }
 }

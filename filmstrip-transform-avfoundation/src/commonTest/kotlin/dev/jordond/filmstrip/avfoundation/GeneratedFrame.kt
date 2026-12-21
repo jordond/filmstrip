@@ -19,11 +19,6 @@ import platform.CoreGraphics.CGImageRelease
 import platform.CoreGraphics.CGRectMake
 import kotlin.time.Duration
 
-/**
- * The frame this generator renders at [time], drawn into RGBA bytes.
- *
- * The bytes are premultiplied, in the device RGB space.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("DEPRECATION")
 internal fun AVAssetImageGenerator.frameAt(time: Duration): TestFrame {

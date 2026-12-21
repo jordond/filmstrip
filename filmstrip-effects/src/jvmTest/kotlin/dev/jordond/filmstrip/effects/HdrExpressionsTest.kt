@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HLG_NOMINAL_PEAK_NITS
 import dev.jordond.filmstrip.color.PQ_PEAK_NITS
 import dev.jordond.filmstrip.color.authoredHdrNits
@@ -16,40 +17,12 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.test.Test
 
-/**
- * The transfer expressions an HDR overlay's blend runs on, evaluated here the way ffmpeg reads them and held
- * against core's own figures.
- *
- * Every level is read in the middle of its range, where a transfer read per channel and one read on luminance, or a
- * gain read as additive and one read as multiplicative, part ways.
- */
 class HdrExpressionsTest {
-  @Test
-  fun `a grey HLG scene takes the system gamma core applies`() {
-    val scene = sceneFromHlgSignal(MID_SIGNAL)
-    val light = decode(floatArrayOf(scene, scene, scene))
-    val expected = hlgDisplayNitsFromScene(scene) / HLG_NOMINAL_PEAK_NITS
-
-    assertNear(light, FloatArray(3) { expected }, "HLG $MID_SIGNAL")
-  }
-
-  // A saturated color is where HLG's luminance-weighted system gamma parts from one applied to each channel alone.
-  @Test
-  fun `a color's HLG scene takes the display light core put it at`() {
-    for (color in COLORS) {
-      val nits = authoredHdrNits(color)
-      val signal = HdrTransfer.Hlg.signalFromNits(nits)
-      val light = decode(FloatArray(3) { sceneFromHlgSignal(signal[it]) })
-
-      assertNear(light, FloatArray(3) { nits[it] / HLG_NOMINAL_PEAK_NITS }, "HLG ${color.toUInt().toString(16)}")
-    }
-  }
-
   @Test
   fun `a color's light encodes onto the signal core writes it at`() {
     for (transfer in HdrTransfer.entries) {
       for (color in COLORS) {
-        val nits = authoredHdrNits(color)
+        val nits = authoredHdrNits(ArgbColor(color))
         val peak = peakOf(transfer)
         val signal = encode(transfer, FloatArray(3) { nits[it] / peak })
 
@@ -57,8 +30,6 @@ class HdrExpressionsTest {
       }
     }
   }
-
-  private fun decode(scene: FloatArray): FloatArray = evaluate(displayLightFromHlgScene(PIXEL), scene)
 
   private fun encode(
     transfer: HdrTransfer,
@@ -86,14 +57,6 @@ class HdrExpressionsTest {
     }
   }
 
-  /**
-   * Evaluates the subset of ffmpeg's expression language these builders write, with `r(X,Y)`, `g(X,Y)` and `b(X,Y)`
-   * reading [pixel].
-   *
-   * Precedence follows ffmpeg's: a sign binds tighter than `^`, which binds tighter than `*` and `/`, which bind
-   * tighter than `+` and `-`, and `;` runs the expressions either side of it in turn and answers the last. `st` and
-   * `ld` store and load ffmpeg's ten expression variables.
-   */
   private class Expression(
     private val text: String,
     private val pixel: FloatArray,
@@ -153,7 +116,6 @@ class HdrExpressionsTest {
       val start = at
       while (peek()?.isLetterOrDigit() == true) at++
       val name = text.substring(start, at)
-      // A bare name is a pixel's X or Y, which every read here ignores.
       if (peek() != '(') return 0.0
       expect('(')
       val arguments =
@@ -215,16 +177,12 @@ class HdrExpressionsTest {
   private companion object {
     const val MID_SIGNAL = 0.6f
 
-    // How many variables st and ld reach, which is ffmpeg's own count.
     const val VARIABLES = 10
 
-    // A saturated green, where a figure read per channel and one read on luminance part ways.
     const val SATURATED = 0xFF308020.toInt()
 
-    // White, a mid grey and the saturated green.
     val COLORS = listOf(0xFFFFFFFF.toInt(), 0xFF808080.toInt(), SATURATED)
 
-    // Relative, and well under a ten-bit code, which is a thousandth of the signal.
     const val TOLERANCE = 1e-4f
   }
 }

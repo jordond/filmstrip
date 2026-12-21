@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -25,6 +26,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
@@ -50,13 +52,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * A [Film] drawn through the real browser compositor, read against [FilmSignal].
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way. The picture a read
- * is held against is the same clip drawn with no [Film], so what the fixture's encoder and the decoder did to it is in
- * the expected value as well.
- */
 class BrowserFilmMediaTest {
   @Test
   fun aCompositionFilmLandsOnTheSignalAtAMidStrength() =
@@ -173,7 +168,7 @@ class BrowserFilmMediaTest {
       val preview = previewOf(composition, SPEC)
       try {
         val first = preview.frameAt(READ_TIME).shouldNotBeNull()
-        val elsewhere = preview.frameAt(outputSlotTime(1, FRAME_RATE)).shouldNotBeNull()
+        val elsewhere = preview.frameAt(outputSlotTime(1, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         val again = preview.frameAt(READ_TIME).shouldNotBeNull()
 
         withClue("the grain moves between the two times") {
@@ -211,8 +206,8 @@ class BrowserFilmMediaTest {
     runTest {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
       val film = Film(grain = MID, halation = 0f)
-      val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FRAME_RATE) { HDR_NITS }
-      val source = MediaSource.Bytes(clip)
+      val clip = makeHdrClip(HdrTransfer.Pq, HDR_WIDTH, HDR_HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
+      val source = MediaSource.ofOwnedBytes(clip)
       val toneMap = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
       val frame = drawn(edit(Clip(source, effects = listOf(film))), toneMap)
@@ -267,7 +262,10 @@ class BrowserFilmMediaTest {
   fun aClipFilmLeavesACanvasBarClearOverTheFill() =
     runTest {
       val film = Film(grain = 1f, halation = 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+      val square =
+        MediaSource.ofOwnedBytes(
+          makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT },
+        )
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, film)), fill = Fill.Solid(SLATE_ARGB)))
@@ -288,7 +286,10 @@ class BrowserFilmMediaTest {
   fun aClipFilmLeavesABlurredFillsCanvasBarsBlack() =
     runTest {
       val film = Film(grain = 1f, halation = 1f)
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+      val square =
+        MediaSource.ofOwnedBytes(
+          makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT },
+        )
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
 
       val frame = drawn(edit(Clip(square, effects = listOf(wide, film)), fill = Fill.Blurred()))
@@ -383,15 +384,15 @@ class BrowserFilmMediaTest {
     width: Int = WIDTH,
     height: Int = HEIGHT,
   ): MediaSource.Bytes =
-    MediaSource.Bytes(
-      makePixelClip(width, height, FRAMES, FRAME_RATE) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
+    MediaSource.ofOwnedBytes(
+      makePixelClip(width, height, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, _ -> if (x < width / 2) BRIGHT else GREY },
     )
 
   private suspend fun greyClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> GREY })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
 
   private suspend fun brightClip(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> BRIGHT })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> BRIGHT })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -400,8 +401,6 @@ class BrowserFilmMediaTest {
       scale = SWATCH_SCALE,
     )
 
-  // The largest gap between the frame and the signal across rows and columns from edge to edge of the picture, in eight
-  // bit codes, with the glow worked out from the picture with no Film on it.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -460,13 +459,13 @@ private const val SMALL_HEIGHT = 120
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
 private const val READ_SLOT = 6L
-private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(READ_SLOT, FrameRate.of(FRAME_RATE))
 private val TICK: Int = FilmSignal.grainTickAt(READ_TIME.toDouble(DurationUnit.SECONDS))
 private const val COLUMN_READS = 9
 private const val EDGE_READS = 8
 private const val EDGE_READ_STEP = 2
-private const val BLACK_ARGB = 0xFF000000.toInt()
-private const val SLATE_ARGB = 0xFF204060.toInt()
+private val BLACK_ARGB = ArgbColor(0xFF000000)
+private val SLATE_ARGB = ArgbColor(0xFF204060)
 private const val BAR_ROW_OF_HEIGHT = 0.05
 private const val SWATCH_CODE = 0x20
 private const val SWATCH_ARGB = 0xFF202020.toInt()
@@ -477,15 +476,10 @@ private const val SWATCH_Y = 0.2
 private const val GLOW_READ_COLUMNS = 3
 private const val BAR_BLACK_CODES = 32
 
-// A read that stands clear of rounding one sigma past a bright edge at a mid strength.
 private const val GLOW_CODES = 2.0
 
-// A read and the picture it is held against each round to one eight bit code, and the blur targets each hold eight
-// bits under the gain. Measured at 0.99.
 private const val SIGNAL_CODES = 1.5
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1
 
-// What the encoder does to a soft glow.
 private const val EXPORT_CODES = 8.0

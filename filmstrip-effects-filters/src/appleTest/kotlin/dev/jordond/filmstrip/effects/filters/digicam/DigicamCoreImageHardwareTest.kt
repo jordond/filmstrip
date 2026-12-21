@@ -20,13 +20,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernel's own output, with no encoder in the way, against [DigicamSignal].
- *
- * A frame goes in and comes out in the codes of the BT.709 buffer, the way the chain hands it over and takes it back.
- * Rows of a render come back from the top. The picture is a dark side and a light side that meet at an edge which
- * steps sideways every few rows, so a row reads differently from the one above it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class DigicamCoreImageHardwareTest {
   @Test
@@ -178,8 +171,6 @@ class DigicamCoreImageHardwareTest {
     return worst
   }
 
-  // A float read's rounding reaches the frame once through the picture and once more through the blur, each scaled
-  // by the halo and the clip gain.
   private fun toleranceOf(digicam: Digicam): Double {
     val params = DigicamParams.of(digicam)
     return TOLERANCE * (1.0 + 2.0 * params.haloGain) * params.clipGain

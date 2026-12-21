@@ -15,7 +15,7 @@ import kotlin.time.Duration.Companion.seconds
 internal suspend fun probeSource(filmstrip: Filmstrip): MediaInfo? {
   // region probe
   val info: MediaInfo? =
-    when (val result = filmstrip.probe(MediaSource.of("/path/to/clip.mp4"))) {
+    when (val result = filmstrip.probe(MediaSource.ofPath("/path/to/clip.mp4"))) {
       is ProbeResult.Success -> {
         println("${result.info.duration}, ${result.info.video?.displaySize}")
         result.info
@@ -67,7 +67,7 @@ internal suspend fun oneFrame(
 
 internal suspend fun oneFrameOfASource(filmstrip: Filmstrip) {
   // region frame-source
-  val result = filmstrip.frame(MediaSource.of("/path/to/clip.mp4"), at = 1.seconds)
+  val result = filmstrip.frame(MediaSource.ofPath("/path/to/clip.mp4"), at = 1.seconds)
   // endregion
   (result as? FrameResult.Success)?.image?.close()
 }

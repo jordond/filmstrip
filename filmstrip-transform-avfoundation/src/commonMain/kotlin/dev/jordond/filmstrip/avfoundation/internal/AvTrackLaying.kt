@@ -1,6 +1,8 @@
 package dev.jordond.filmstrip.avfoundation.internal
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.chain.ClipSpan
+import dev.jordond.filmstrip.avfoundation.internal.chain.earlierOwnsOverlap
 import dev.jordond.filmstrip.avfoundation.internal.chain.laysVideoOnGrid
 import dev.jordond.filmstrip.avfoundation.internal.chain.sdPrimariesKernelLimit
 import dev.jordond.filmstrip.avfoundation.internal.chain.spanning
@@ -15,21 +17,25 @@ import dev.jordond.filmstrip.avfoundation.internal.time.ticksBetween
 import dev.jordond.filmstrip.avfoundation.internal.time.timeRangeOf
 import dev.jordond.filmstrip.avfoundation.internal.time.toCMTime
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
+import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
 import dev.jordond.filmstrip.edit.sourceLengthOf
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.internal.SourceLeases
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.media.heldFor
 import dev.jordond.filmstrip.transform.internal.copy.CopyRun
 import dev.jordond.filmstrip.transform.internal.heldTail
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedLayer
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -51,20 +57,11 @@ import platform.CoreMedia.CMTimeRangeFromTimeToTime
 import platform.CoreMedia.CMTimeRangeGetEnd
 import platform.CoreMedia.CMTimeRangeMake
 import platform.CoreMedia.CMTimeSubtract
-import platform.Foundation.NSURL
 import kotlin.time.Duration
 import platform.CoreMedia.kCMTimeRoundingMethod_RoundTowardZero as RoundTowardZero
 
-/**
- * Opens each source once, however many clips read from it and however many tracks each is laid
- * onto.
- *
- * @param drawsSd Whether the plan draws an SD clip's colour at all, which it does not when it encodes a grade. Every
- * clip reads as having no SD colour then, and nothing decodes a frame or needs the kernel.
- * @param stretched The clips whose audio was already rendered to files, or null when every clip lays its source's
- * audio track.
- */
 internal class AssetCache(
+  private val leases: SourceLeases,
   private val bytesRoot: String = AppleScratch.defaultRoot,
   private val drawsSd: Boolean = true,
   private val stretched: StretchedAudio? = null,
@@ -77,7 +74,7 @@ internal class AssetCache(
   private val sdColors = mutableMapOf<MediaSource, SdSourceColor?>()
 
   fun of(source: MediaSource): AVURLAsset =
-    assets.getOrPut(source) { AVURLAsset(uRL = source.toNSURL(bytesRoot), options = null) }
+    assets.getOrPut(source) { AVURLAsset(uRL = source.toNSURL(leases, bytesRoot), options = null) }
 
   /**
    * The track holding [clip]'s audio already at its speed, or null when its source is laid.
@@ -93,7 +90,6 @@ internal class AssetCache(
   fun sdColorOf(clip: ResolvedClip): SdSourceColor? {
     val video = clip.info.video
     if (!drawsSd || clip.source.heldFor != null || video == null || video.hdrTransfer != null) return null
-    // Null is an answer here too, and a read of it can decode a frame, so it is cached the same as a colour.
     val color =
       if (clip.source in sdColors) {
         sdColors[clip.source]
@@ -101,112 +97,123 @@ internal class AssetCache(
         readSdColor(of(clip.source), maxOf(video.displaySize.width, video.displaySize.height))
           .also { sdColors[clip.source] = it }
       }
-    if (color?.primariesToBt709 != null) kernelLimit()?.let { throw AvLoweringFailure(it) }
+    if (color?.primariesToBt709 !=
+      null
+    ) {
+      kernelLimit()?.let { throw AvLoweringFailure(FilmstripError.Underlying(null, it)) }
+    }
     return color
   }
 }
 
-/**
- * Lays this track's clips onto [media], one after the next, and says where each landed.
- *
- * A clip whose source has no track of this type still takes its slot, as an empty range, so a
- * silent clip in the middle of a sequence shifts nothing after it. A still has no track of any type
- * and cannot hold its slot that way, since AVFoundation discards a trailing empty range, so on the
- * video track it takes a real segment cut from [stillSeed] and empty time everywhere else.
- *
- * A video track [onGrid] lays every boundary on the output frame grid at [frameRate]. A clip opens
- * on the slot its span's start lands on and runs to the slot its end lands on, so each frame the
- * reader writes sits on a slot and one clip's last frame meets the next clip's first. A clip covering
- * no slot lays nothing and takes no placement. Any other track lays each clip over exactly the span
- * the plan resolved it to, which for audio is what the mix and each gain curve are measured against.
- *
- * Each clip opens at the source time the plan resolved it to. A cut that moved back to open a copy
- * on a sync sample has already moved by the time it arrives here, so nothing is re-derived. A clip
- * laid exactly runs no longer than [ResolvedClip.outputDuration], and one on the grid runs as far as
- * its last slot, which can reach past the source's last frame.
- *
- * Video on the grid has its frames drawn on the slots, so each clip goes through [insertShown] and every slot shows
- * the frame nearest its own source time, whatever the clip's speed and its source's rate.
- *
- * The last clip laid on the grid runs on over [tail] as well, to the slot the composition ends on,
- * holding the frame its own last slot shows. Its placement carries that slot's time as
- * [Placement.heldFrom].
- *
- * A copy's video track lays its one clip through [insertCopied] when the plan counted its packets, so it holds the
- * frames the copy writes rather than every frame of the clip's span.
- *
- * @param frameRate The output's frame rate, which the video track lays its grid and its stills at.
- * @param onGrid Whether this is a video track whose boundaries land on the output frame grid.
- * @param tail The output slots the primary's last frame is held over, empty when nothing outlasts it.
- * @param copied The runs of frames a copy's video track holds, from [copiedRuns], or null for any other track or plan.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun ResolvedTrack.layOnto(
   media: AVMutableCompositionTrack,
   mediaType: String?,
   assets: AssetCache,
-  frameRate: Int,
+  frameRate: FrameRate,
   onGrid: Boolean,
   tail: LongRange = LongRange.EMPTY,
   copied: List<CopyRun>? = null,
+  lane: Int? = null,
+  references: AVMutableCompositionTrack? = null,
 ): List<Placement> {
   val video = mediaType == AVMediaTypeVideo
   val grid = frameRate.takeIf { video && onGrid }
   val copy = copied.takeIf { video && grid == null }
-  if (start > Duration.ZERO) media.insertEmptyTimeRange(timeRangeOf(Duration.ZERO, start))
+  if (lane == null && start > Duration.ZERO) media.insertEmptyTimeRange(timeRangeOf(Duration.ZERO, start))
+  val own = if (lane == null || video) clips else clips.filter { it.lane == lane }
+  val onTrack = { clip: ResolvedClip -> lane == null || clip.lane == lane }
   val holding =
-    if (grid == null || tail.isEmpty()) -1 else clips.indexOfLast { !outputSlotsOf(it.span, grid).isEmpty() }
+    if (grid == null || tail.isEmpty()) -1 else own.indexOfLast { !outputSlotsOf(it.span, grid).isEmpty() }
 
-  return clips.mapIndexedNotNull { index, clip ->
-    // The slot this clip holds, read off the plan. The planner derives it once so an effect reading
-    // the time measures against the same run on every backend, and a looping track's later passes
-    // carry their own.
-    val at: Duration
-    val end: Duration
+  val laid = ArrayList<LaidClip>()
+  own.forEachIndexed { index, clip ->
+    var at = clip.span.start
+    var end: Duration
     var heldFrom: Duration? = null
     var slots = LongRange.EMPTY
     if (grid == null) {
-      at = clip.span.start
       end = at + (copy?.let { copiedRunOf(clip, it) } ?: clip.outputDuration)
     } else {
       val covered = outputSlotsOf(clip.span, grid)
-      if (covered.isEmpty()) return@mapIndexedNotNull null
+      if (covered.isEmpty()) return@forEachIndexed
       val closing = if (index == holding) tail.last + 1 else covered.last + 1
       slots = covered.first until closing
-      // Read back off the tick each end is laid on, so at a rate the timescale does not divide the span
-      // still opens and closes where its segment does, and a frame at the seam finds its own clip.
       at = outputSlotTime(covered.first, grid).toCMTime().toDuration()
       end = outputSlotTime(closing, grid).toCMTime().toDuration()
       if (index == holding) heldFrom = outputSlotTime(tail.first - 1, grid)
     }
     val sdColor = if (video) assets.sdColorOf(clip) else null
-    Placement(clip = clip, start = at, end = end, heldFrom = heldFrom, sdColor = sdColor).also {
-      media.insertClip(it, mediaType, assets, frameRate, slots, copy)
+    laid += LaidClip(Placement(clip = clip, start = at, end = end, heldFrom = heldFrom, sdColor = sdColor), slots)
+  }
+
+  return laid.mapIndexedNotNull { index, now ->
+    val placement = now.placement
+    val previous = laid.getOrNull(index - 1)?.placement
+    val next = laid.getOrNull(index + 1)?.placement
+    var from = placement.start
+    var to = placement.end
+    var slots = now.slots
+    val yields = next != null && next.start < placement.end
+    if (video && previous != null && previous.end > from &&
+      earlierOwnsOverlap(previous.clip.isStill, placement.clip.isStill)
+    ) {
+      from = previous.end
     }
+    if (video && yields && placement.clip.isStill) {
+      to = next!!.start
+      if (grid != null) slots = slots.first until laid[index + 1].slots.first
+    }
+    val bothVideos = video && !placement.clip.isStill && next?.clip?.isStill == false
+    val silentTo = if (yields && !bothVideos) minOf(to, next!!.start) else to
+    if (!onTrack(placement.clip)) return@mapIndexedNotNull null
+    if (lane != null) media.fillGapTo(from)
+    if (to <= from) return@mapIndexedNotNull placement
+    placement.blurring(
+      media.insertClip(placement, mediaType, assets, frameRate, slots, copy, from, to, silentTo, references),
+    )
   }
 }
 
-/**
- * How long a copy's one [clip] runs on the video track: to where the last of [copied] stops showing, or over the
- * clip's own run when it stops short of that, since the last frame is then held to the end.
- */
+internal val ResolvedTrack.overlapsVideos: Boolean
+  get() =
+    clips.zipWithNext().any { (earlier, later) ->
+      !earlier.isStill && !later.isStill && earlier.lane != later.lane && later.span.start < earlier.span.end()
+    }
+
+internal fun ResolvedTrack.blursOn(lane: Int?): Boolean =
+  clips.any { it.shutter != null && (lane == null || it.lane == lane) }
+
+internal val ResolvedTrack.videoLanes: List<Int?>
+  get() = if (overlapsVideos) listOf(0, 1) else listOf(null)
+
+private fun TimeRange.end(): Duration = checkNotNull(endExclusive) { "A laid clip's span has an end." }
+
+internal val ResolvedTrack.audioLanes: List<Int?>
+  get() = if (clips.any { it.lane != 0 }) listOf(0, 1) else listOf(null)
+
+@OptIn(ExperimentalForeignApi::class)
+private fun AVMutableCompositionTrack.fillGapTo(time: Duration) {
+  val end = CMTimeRangeGetEnd(timeRange)
+  val gap = CMTimeSubtract(time.toCMTime(), end)
+  if (CMTimeCompare(gap, CMTimeMake(value = 0, timescale = MEDIA_TIMESCALE)) > 0) {
+    insertEmptyTimeRange(CMTimeRangeMake(start = end, duration = gap))
+  }
+}
+
+private class LaidClip(
+  val placement: Placement,
+  val slots: LongRange,
+)
+
+private val ResolvedClip.isStill: Boolean get() = source.heldFor != null
+
 internal fun copiedRunOf(
   clip: ResolvedClip,
   copied: List<CopyRun>,
 ): Duration = maxOf((copied.last().end ?: clip.info.duration) - clip.start, clip.outputDuration)
 
-/**
- * The runs of frames a copy's video track holds, from [ResolvedComposition.copyPrefix], or null when the plan counted
- * no packets.
- *
- * An export that reads the copy's packets through the composition lays every counted frame as one run, whose packets
- * the reader hands over in decode order and the writer stops after the count. A preview lays the frames on the grid,
- * one run per stretch, since a segment that opens on a frame decoding behind others reads those others again. Its runs
- * stop where the clip's own run ends, so the preview runs as long as the composition and its last frame on the grid
- * holds to that end.
- *
- * @param writesCopy Whether an export reads the copy's packets through the composition these runs are laid on.
- */
 internal fun ResolvedComposition.copiedRuns(writesCopy: Boolean): List<CopyRun>? {
   val prefix = copyPrefix ?: return null
   val runs = prefix.runs
@@ -218,35 +225,28 @@ internal fun ResolvedComposition.copiedRuns(writesCopy: Boolean): List<CopyRun>?
     .map { run -> CopyRun(run.start, minOf(run.lastFrameAt, clipEnd), minOf(run.end ?: clip.info.duration, clipEnd)) }
 }
 
-/**
- * Lays [placement]'s clip onto this track over the slot it was given, or empty time over that slot when nothing of the
- * clip can be laid there.
- *
- * A still is cut from [stillSeed] on the video track and is empty time on any other. A clip whose source has no track
- * of [mediaType] is empty time too. Audio already rendered to a file goes in unscaled from the start of that file,
- * which already runs for the slot. Video on the grid goes through [insertShown], and a copy's counted video through
- * [insertCopied]. Off the grid the resolved span is laid as it is.
- *
- * @param slots The output slots the placement runs over, empty off the grid.
- * @param copied The runs of frames a copy's video holds, or null when the clip is laid any other way.
- * @throws AvLoweringFailure When video on the grid can't be laid.
- */
 @OptIn(ExperimentalForeignApi::class)
 private suspend fun AVMutableCompositionTrack.insertClip(
   placement: Placement,
   mediaType: String?,
   assets: AssetCache,
-  frameRate: Int,
+  frameRate: FrameRate,
   slots: LongRange,
   copied: List<CopyRun>?,
-) {
+  from: Duration,
+  to: Duration,
+  silentTo: Duration,
+  references: AVMutableCompositionTrack?,
+): ShutterTimes? {
   val grid = frameRate.takeIf { !slots.isEmpty() }
   val clip = placement.clip
-  val at = placement.start
-  // On the grid both ends are rounded onto a tick and the length is what lies between, so the next
-  // clip opens on the tick this one ends on. A length rounded on its own lands a tick either side of
-  // that at 48 fps, which leaves a hole or an overlap at the seam.
-  val length = if (grid == null) clip.outputDuration.toCMTime() else ticksBetween(at, placement.end)
+  val at = from
+  val length =
+    if (grid == null) {
+      minOf(clip.outputDuration, to - from).toCMTime()
+    } else {
+      ticksBetween(at, to)
+    }
   val still = clip.source.heldFor != null
   val source =
     when {
@@ -255,10 +255,11 @@ private suspend fun AVMutableCompositionTrack.insertClip(
       else -> assets.of(clip.source).tracksWithMediaType(mediaType).firstOrNull() as? AVAssetTrack
     }
   val stretched = if (mediaType == AVMediaTypeAudio) assets.stretchedAudioOf(clip) else null
+  var shutterTimes: ShutterTimes? = null
   val inserted =
     when {
       still && mediaType == AVMediaTypeVideo -> {
-        insertStill(at, placement.end, frameRate)
+        insertStill(at, to, frameRate)
         true
       }
       stretched != null -> {
@@ -273,29 +274,25 @@ private suspend fun AVMutableCompositionTrack.insertClip(
         false
       }
       grid != null -> {
-        insertShown(source, clip, slots, grid)
+        val blurred = references?.takeIf { clip.shutter != null }
+        blurred?.fillGapTo(from)
+        shutterTimes = insertShown(source, clip, slots, grid, blurred)
         true
       }
       copied != null -> {
         insertCopied(source, clip, at, copied)
       }
       else -> {
-        insertScaled(source, clip.start, at, length, clip.speed)
+        insertStepped(source, clip, at, length)
       }
     }
-  if (!inserted) insertEmptyTimeRange(CMTimeRangeMake(start = at.toCMTime(), duration = length))
+  if (!inserted) {
+    val silent = if (grid == null) minOf(clip.outputDuration, silentTo - at).toCMTime() else length
+    insertEmptyTimeRange(CMTimeRangeMake(start = at.toCMTime(), duration = silent))
+  }
+  return shutterTimes
 }
 
-/**
- * Lays a copy's [clip] onto this track at [at] as one segment per run of [copied], so the track holds exactly the
- * frames the copy writes and a preview of it shows the export's frames.
- *
- * Each run sits where its frames sit on the source's timeline. A frame the copy leaves out between two runs is not
- * laid, and the last frame before it is stretched up to the next run instead, which is what a player of the written
- * file shows, since each frame there stays up until the next one written. Video that stops showing before the clip's
- * own run ends has its last frame stretched over the rest the same way, so the picture holds under the audio rather
- * than going black.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun AVMutableCompositionTrack.insertCopied(
   source: AVAssetTrack,
@@ -304,7 +301,6 @@ private fun AVMutableCompositionTrack.insertCopied(
   copied: List<CopyRun>,
 ): Boolean {
   copied.forEachIndexed { index, run ->
-    // Each run goes in where the one before it ended, so a tick of rounding never opens an empty edit between them.
     val laidAt = if (index == 0) at.toCMTime() else CMTimeRangeGetEnd(timeRange)
     val shown = (run.end ?: clip.info.duration) - run.start
     if (!insertTimeRange(timeRangeOf(run.start, shown), source, laidAt, null)) return false
@@ -321,14 +317,29 @@ private fun AVMutableCompositionTrack.insertCopied(
   return true
 }
 
-/**
- * Lays [source], read from [from], onto this track at [at] so it runs for [length] at [speed].
- *
- * A source that ends before the window [length] plays takes the time it has at [speed] and leaves the rest empty, so
- * the
- * clip after it still opens on its own slot. At a speed of 1 the range goes in as it is and reaching past the source's
- * end is left to AVFoundation.
- */
+@OptIn(ExperimentalForeignApi::class)
+private fun AVMutableCompositionTrack.insertStepped(
+  source: AVAssetTrack,
+  clip: ResolvedClip,
+  at: Duration,
+  length: CValue<CMTime>,
+): Boolean {
+  val steps = clip.speed.steps
+  val end = CMTimeAdd(at.toCMTime(), length)
+  steps.forEachIndexed { index, step ->
+    val opens = (at + step.outputFrom).toCMTime()
+    val closes = if (index == steps.lastIndex) end else CMTimeMinimum((at + step.outputTo).toCMTime(), end)
+    val stepLength = CMTimeSubtract(closes, opens)
+    if (CMTimeCompare(stepLength, CMTimeMake(value = 1, timescale = MEDIA_TIMESCALE)) < 0) return index > 0
+    if (!insertScaled(source, clip.start + step.sourceFrom, step.outputFrom + at, stepLength, step.factor)) {
+      if (index == 0) return false
+      insertEmptyTimeRange(CMTimeRangeMake(start = opens, duration = CMTimeSubtract(end, opens)))
+      return true
+    }
+  }
+  return true
+}
+
 @OptIn(ExperimentalForeignApi::class)
 private fun AVMutableCompositionTrack.insertScaled(
   source: AVAssetTrack,
@@ -363,14 +374,12 @@ private fun AVMutableCompositionTrack.insertScaled(
   return true
 }
 
-// The source a track length plays at speed, in whole ticks, since a segment can only be inserted in those.
 @OptIn(ExperimentalForeignApi::class)
 private fun sourceTicksOf(
   length: CValue<CMTime>,
   speed: Double,
 ): CValue<CMTime> = if (speed == 1.0) length else sourceLengthOf(length.toDuration(), speed).toCMTime()
 
-// The track time whole ticks of source play for at speed, held to at least a tick and at most [ceiling].
 @OptIn(ExperimentalForeignApi::class)
 private fun playedTicksOf(
   source: CValue<CMTime>,
@@ -393,26 +402,15 @@ private fun ticksToSourceEnd(
 ): CValue<CMTime> =
   CMTimeConvertScale(CMTimeSubtract(source.mediaEnd(), from.toCMTime()), MEDIA_TIMESCALE, RoundTowardZero)
 
-/**
- * Gives a still the slot from [at] until [end] on this track, as real segments cut from the seed
- * for [frameRate].
- *
- * @throws AvLoweringFailure when there is no seed to cut from or the track refuses one, which
- *   would otherwise leave the still holding no time and the export running short by however long
- *   the photo was to be held.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun AVMutableCompositionTrack.insertStill(
   at: Duration,
   end: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ) {
-  val seed = stillSeed(frameRate) ?: throw AvLoweringFailure(NO_STILL_SEED)
+  val seed = stillSeed(frameRate) ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_STILL_SEED))
   var cursor = at
 
-  // Cut to what the seed holds rather than to STILL_SEED_LENGTH. A seed left by an earlier run can
-  // be a frame short, and AVFoundation answers a cut longer than the track by clamping it and still
-  // reporting success, which would advance the cursor past time the track never got.
   while (cursor < end) {
     val piece = minOf(end - cursor, seed.length)
     val inserted =
@@ -422,72 +420,47 @@ private fun AVMutableCompositionTrack.insertStill(
         atTime = cursor.toCMTime(),
         error = null,
       )
-    if (!inserted) throw AvLoweringFailure(NO_STILL_SEED)
+    if (!inserted) throw AvLoweringFailure(FilmstripError.Underlying(null, NO_STILL_SEED))
     cursor += piece
   }
 }
 
-/**
- * Turns placements into spans that tile the timeline exactly.
- *
- * Each span's end is taken from the next one's start and the last reaches the composition's real
- * duration, so rounding inside one clip cannot open a gap in front of the next.
- */
 internal fun List<Placement>.toSpans(
   compositionDuration: Duration,
   outputSize: Size,
   layoutSize: Size,
   hdrTransfer: HdrTransfer?,
   previewClock: PreviewClock? = null,
+  track: Int = 0,
+  layer: ResolvedLayer? = null,
 ): List<ClipSpan> =
   mapIndexed { index, placement ->
     val video = placement.clip.info.video
+    val end =
+      when {
+        layer != null -> placement.end
+        index == lastIndex -> maxOf(compositionDuration, placement.end)
+        else -> maxOf(placement.end, this[index + 1].start)
+      }
     placement.clip.spanning(
       start = placement.start,
-      end = if (index == lastIndex) maxOf(compositionDuration, placement.end) else this[index + 1].start,
+      end = end,
       rotationDegrees = video?.rotationDegrees ?: 0,
       outputSize = outputSize,
       layoutSize = layoutSize,
       hdrTransfer = hdrTransfer,
       heldFrom = placement.heldFrom,
       sdColor = placement.sdColor,
+      shutterTimes = placement.shutterTimes,
       previewClock = previewClock,
+      track = track,
+      layer = layer,
     )
   }
 
-/**
- * The slots [track] holds its last frame over, when it is the primary laid on the grid.
- *
- * Empty for any other track.
- */
 internal fun ResolvedComposition.tailHeldBy(track: ResolvedTrack): LongRange =
   if (laysVideoOnGrid && track === tracks.first()) heldTail else LongRange.EMPTY
 
 private const val NO_STILL_SEED =
   "A still needs a segment of its own on the timeline, and AVFoundation would neither write nor " +
     "accept one, so the export would run short by however long the photo was to be held."
-
-/**
- * The URL AVFoundation opens this source through.
- */
-internal fun MediaSource.toNSURL(bytesRoot: String = AppleScratch.defaultRoot): NSURL =
-  when (this) {
-    is MediaSource.Path -> {
-      NSURL.fileURLWithPath(path)
-    }
-    is MediaSource.Uri -> {
-      NSURL.URLWithString(uri) ?: throw AvLoweringFailure("$uri is not a URL AVFoundation can open.")
-    }
-    is MediaSource.Bytes -> {
-      AppleScratch.urlFor(this, bytesRoot)
-    }
-    is MediaSource.Image -> {
-      throw AvLoweringFailure(
-        "${image.describe()} is a still, which takes its slot from a generated segment and is " +
-          "drawn by the filter handler rather than opened as an asset.",
-      )
-    }
-    is MediaSource.Solid -> {
-      throw AvLoweringFailure("${describe()} has no file to open as an asset.")
-    }
-  }

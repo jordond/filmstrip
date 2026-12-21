@@ -14,23 +14,18 @@ import platform.Foundation.NSURL
  * picker is a copy in the app's temporary directory and needs no scope.
  */
 public actual fun PlatformFile.toMediaSource(): MediaSource =
-  nsUrl.filePath()?.let(MediaSource::of) ?: MediaSource.ofUri(nsUrl.absoluteString.orEmpty())
+  nsUrl.filePath()?.let(MediaSource::ofPath) ?: MediaSource.ofUri(nsUrl.absoluteString.orEmpty())
 
 public actual fun PlatformFile.toImageSource(): ImageSource =
-  nsUrl.filePath()?.let(ImageSource::of) ?: ImageSource.ofUri(nsUrl.absoluteString.orEmpty())
+  nsUrl.filePath()?.let(ImageSource::ofPath) ?: ImageSource.ofUri(nsUrl.absoluteString.orEmpty())
 
-// AVFoundation writes to a file url and refuses anything else by name, so a URL that is not one
-// stays a uri and fails where the caller can read which URL it was.
 public actual fun PlatformFile.toMediaSink(): MediaSink =
-  nsUrl.filePath()?.let(MediaSink::of) ?: MediaSink.ofUri(nsUrl.absoluteString.orEmpty())
+  nsUrl.filePath()?.let(MediaSink::ofPath) ?: MediaSink.ofUri(nsUrl.absoluteString.orEmpty())
 
 internal actual fun platformFileAt(path: String): PlatformFile = PlatformFile(NSURL.fileURLWithPath(path))
 
-// The uri is handed to NSURL unchecked, and NSURL takes a bare path as readily as it takes a URL, so almost any string
-// comes back as a file rather than as an error. Only one NSURL will not parse at all is refused.
-internal actual fun platformFileOf(uri: String): PlatformFile =
-  PlatformFile(NSURL.URLWithString(uri) ?: throw IllegalArgumentException("$uri is not a URL."))
+internal actual fun platformFileOf(uri: String): PlatformFile? = NSURL.URLWithString(uri)?.let(::PlatformFile)
 
-// Every URL carries a path component, http ones included, so the scheme decides the arm rather
-// than the path being present.
+internal actual fun unparseableUriMessage(uri: String): String = "$uri is not a URL."
+
 private fun NSURL.filePath(): String? = path?.takeIf { isFileURL() }

@@ -98,12 +98,6 @@ private val PhoneSet =
     vignetteReach = 37.dp,
   )
 
-/**
- * The television, a bezel holding a tube with a chin below it for the plate, a status [led] and the knobs.
- *
- * The set and its tube are the only round things in the sample. With [tubeEffects] the tube draws scanlines, a
- * vignette, glass and a rolling band over [content], which only ever belong on an idle tube.
- */
 @Composable
 public fun TvSet(
   modifier: Modifier = Modifier,
@@ -145,11 +139,6 @@ public fun TvSet(
   }
 }
 
-/**
- * The idle picture on a tube, the seven colour bars over the castellations and the pluge row.
- *
- * A phone drops the middle row since it is too thin to read at that size.
- */
 @Composable
 public fun ColourBars(
   modifier: Modifier = Modifier,
@@ -262,9 +251,6 @@ private fun DrawScope.drawRollBand(position: Float) {
   )
 }
 
-/**
- * Draws the tube's scanlines, one line every four dp, across everything the scope covers.
- */
 internal fun DrawScope.drawTubeScanlines() {
   val pitch = TubeScanlinePitch.toPx()
   val width = TubeScanlineWidth.toPx()

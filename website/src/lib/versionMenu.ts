@@ -8,18 +8,12 @@ import {
   type VersionManifest,
 } from './docsVersions.ts'
 
-/** One entry of the version menu. */
 export interface MenuOption {
   value: string
   label: string
   selected: boolean
 }
 
-/**
- * The version menu's entries for [manifest], read from a page under the path segment [current]. Each entry's value is
- * the path segment its version is served under. The latest stable version says so, and a [current] the manifest
- * doesn't list yet is added at the top so the menu still shows where the reader is.
- */
 export function menuOptions(manifest: VersionManifest, current: string): MenuOption[] {
   const listed = manifest.versions.map(({ version }) => {
     const value = segmentOf(manifest, version)
@@ -29,10 +23,6 @@ export function menuOptions(manifest: VersionManifest, current: string): MenuOpt
   return [{ value: current, label: current, selected: true }, ...listed]
 }
 
-/**
- * Where choosing the version under the path segment [version] takes a reader on [pathname]: the same page in that
- * version when [exists] finds it, and that version's front page when it doesn't.
- */
 export async function versionTarget(
   pathname: string,
   version: string,
@@ -48,11 +38,6 @@ const exists = (path: string) =>
     () => false,
   )
 
-/**
- * Fills every `[data-version-menu]` select on the page from the site's manifest and moves the reader when one changes.
- * On the development version it shows each `[data-dev-banner]`. The banner's `[data-latest-link]` leads to the same
- * page in the latest stable version, and its `[data-latest]` sentence is hidden while there is none or the manifest can't be read.
- */
 export async function mountVersionUi(): Promise<void> {
   const current = versionOfPath(location.pathname)
   if (current === null) return

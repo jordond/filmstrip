@@ -1,15 +1,20 @@
-@file:OptIn(InternalFilmstripApi::class)
+@file:OptIn(InternalFilmstripApi::class, ExperimentalFilmstripApi::class)
 
 package dev.jordond.filmstrip.sample
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionEdge
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.comparables.shouldBeGreaterThan
@@ -34,15 +39,23 @@ import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Every track and clip of the edit as the report writes them.
- */
 class CompositionReportTest {
   private val state =
     SampleAppState(
       filmstrip = Filmstrip { autoRegister(false) },
       scope = CoroutineScope(Dispatchers.Unconfined),
     )
+
+  @Test
+  fun `a tape look reports its motion blur`() {
+    edit()
+    state.edit.tapeEnabled = true
+    state.edit.tapeMotionBlur = 0.3f
+
+    reported().toString() shouldContain "\"motionBlur\":0.3"
+    reported().toString() shouldNotContain "(motion blur"
+    state.composition().shouldNotBeNull().effectLabels() shouldContain "filmstrip.filters.vhs (motion blur 0.3)"
+  }
 
   @Test
   fun `a two clip edit under a music track reports every clip field`() {
@@ -53,7 +66,7 @@ class CompositionReportTest {
 
     tracks shouldHaveSize 2
     val main = tracks[0].jsonObject
-    main.text("content") shouldBe TrackContent.AudioAndVideo.name
+    main.text("content") shouldBe TrackContent.AudioAndVideo.toString()
     main.long("startMs") shouldBe 0
     main.flag("looping") shouldBe false
     main.array("clips") shouldHaveSize 2
@@ -93,7 +106,7 @@ class CompositionReportTest {
 
     val music = reported().array("tracks")[1].jsonObject
 
-    music.text("content") shouldBe TrackContent.Audio.name
+    music.text("content") shouldBe TrackContent.Audio.toString()
     music.long("startMs") shouldBe 1500
     music.flag("looping") shouldBe true
     music.long("fadeInMs") shouldBe 500
@@ -167,6 +180,98 @@ class CompositionReportTest {
   }
 
   @Test
+  fun `a wipe in and a push out report their kind and edge apart`() {
+    state.sequence.addProbed(FIRST, 10.seconds)
+    state.sequence.addProbed(SECOND, 6.seconds).apply {
+      transition = Transition(TransitionKind.Wipe(TransitionEdge.Top), 1.seconds)
+      transitionOut = Transition(TransitionKind.Push(TransitionEdge.Bottom), 2.seconds)
+    }
+
+    val clip =
+      reported()
+        .array("tracks")[0]
+        .jsonObject
+        .array("clips")[1]
+        .jsonObject
+    val transitionIn = clip.getValue("transitionIn").jsonObject
+    val transitionOut = clip.getValue("transitionOut").jsonObject
+
+    transitionIn.text("kind") shouldBe "Wipe"
+    transitionIn.text("edge") shouldBe "Top"
+    transitionOut.text("kind") shouldBe "Push"
+    transitionOut.text("edge") shouldBe "Bottom"
+    state.diagnosticsReport().markdown shouldContain "Wipe from Top in 1s"
+    state.diagnosticsReport().markdown shouldContain "Push from Bottom out 2s"
+  }
+
+  @Test
+  fun `a dissolve reports no edge`() {
+    state.sequence.addProbed(FIRST, 10.seconds)
+    state.sequence.addProbed(SECOND, 6.seconds).transition = Transition(TransitionKind.Dissolve, 1.seconds)
+
+    val clip =
+      reported()
+        .array("tracks")[0]
+        .jsonObject
+        .array("clips")[1]
+        .jsonObject
+
+    clip.getValue("transitionIn").jsonObject.getValue("edge") shouldBe JsonNull
+  }
+
+  @Test
+  fun `a video layer reports its rect and opacity and an audio bed reports none`() {
+    edit()
+    val layer =
+      state.sequence.addTrack("layer", TrackKind.VideoLayer).apply {
+        rectX = 0.25f
+        rectY = 0.3f
+        rectWidth = 0.4f
+        rectHeight = 0.35f
+        opacity = 0.5f
+      }
+    state.sequence.addTo(layer, ClipContent.Video(SECOND), "layer")
+    val rect = layer.rect
+
+    val tracks = reported().array("tracks")
+    val placement = tracks[2].jsonObject.getValue("placement").jsonObject
+
+    tracks[1].jsonObject.getValue("placement") shouldBe JsonNull
+    placement.getValue("left").jsonPrimitive.float shouldBe rect.left
+    placement.getValue("top").jsonPrimitive.float shouldBe rect.top
+    placement.getValue("right").jsonPrimitive.float shouldBe rect.right
+    placement.getValue("bottom").jsonPrimitive.float shouldBe rect.bottom
+    placement.getValue("opacity").jsonPrimitive.float shouldBe 0.5f
+    state.diagnosticsReport().markdown shouldContain
+      "layer in ${rect.left}, ${rect.top} to ${rect.right}, ${rect.bottom} at opacity 0.5"
+  }
+
+  @Test
+  fun `a layer's first clip reports the edge it opens with and its last clip the edge it ends with`() {
+    edit()
+    val layer = state.sequence.addTrack("layer", TrackKind.VideoLayer)
+    state.sequence
+      .addTo(layer, ClipContent.Video(SECOND), "layer")
+      .probed(ProbeResult.Success(MediaInfo(6.seconds, null, emptyList(), true)))
+    layer.clips.single().apply {
+      transition = Transition(TransitionKind.Wipe(TransitionEdge.Top), 1.seconds)
+      transitionOut = Transition(TransitionKind.Dissolve, 2.seconds)
+    }
+
+    val clip =
+      reported()
+        .array("tracks")[2]
+        .jsonObject
+        .array("clips")[0]
+        .jsonObject
+
+    clip.getValue("transitionIn").jsonObject.text("kind") shouldBe "Wipe"
+    clip.getValue("transitionIn").jsonObject.text("edge") shouldBe "Top"
+    clip.getValue("transitionOut").jsonObject.text("kind") shouldBe "Dissolve"
+    state.diagnosticsReport().markdown shouldContain "Wipe from Top in 1s"
+  }
+
+  @Test
   fun `an edit with nothing to play reports no composition`() {
     Json.parseToJsonElement(state.diagnosticsReport().json).jsonObject["composition"] shouldBe JsonNull
   }
@@ -212,8 +317,8 @@ class CompositionReportTest {
   private fun Clip.millis(): Long = duration.shouldNotBeNull().inWholeMilliseconds
 
   private companion object {
-    val FIRST = MediaSource.of("/Users/someone/Movies/first.mp4")
-    val SECOND = MediaSource.of("/Users/someone/Movies/second.mov")
-    val MUSIC = MediaSource.of("/Users/someone/Music/music.m4a")
+    val FIRST = MediaSource.ofPath("/Users/someone/Movies/first.mp4")
+    val SECOND = MediaSource.ofPath("/Users/someone/Movies/second.mov")
+    val MUSIC = MediaSource.ofPath("/Users/someone/Music/music.m4a")
   }
 }

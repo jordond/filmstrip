@@ -10,9 +10,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What [AudioStartDrop] cuts from the head of a stream, across buffers and after a seek, and the length it reports.
- */
 class AudioStartDropTest {
   private val format = AudioProcessor.AudioFormat(RATE, CHANNELS, C.ENCODING_PCM_16BIT)
 
@@ -60,8 +57,6 @@ class AudioStartDropTest {
       flush(AudioProcessor.StreamMetadata.DEFAULT)
     }
 
-  // Queues the frames from [from] until [until], each holding its own index on every channel, and reads back the index
-  // of every frame that comes out.
   private fun AudioStartDrop.passFrom(
     from: Int,
     until: Int,

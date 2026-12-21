@@ -42,6 +42,26 @@ public interface FilmstripRegistrar {
   public val id: RegistrarId
 
   /**
+   * The filmstrip version this artifact was compiled against.
+   *
+   * An implementation returns [FilmstripBuild.COMPILED_VERSION], which the compiler copies into the artifact. A builder
+   * registers nothing from a registrar whose version differs from [FilmstripVersion.name] and reports the pair instead.
+   *
+   * @return The version text this artifact was built with.
+   */
+  public fun version(): String
+
+  /**
+   * The version of `filmstrip-transform` this artifact was compiled against, or null when it does not use it.
+   *
+   * A backend or the player returns what `filmstrip-transform` reports for its own build, so a builder can tell when
+   * the transform on the classpath comes from another release than the registrar.
+   *
+   * @return The transform's compiled version, or null.
+   */
+  public fun transformVersion(): String? = null
+
+  /**
    * Adds this artifact's components to [builder].
    *
    * Called once for every instance built, with a builder that instance alone reads. An option read off [builder]
@@ -76,7 +96,6 @@ public object FilmstripRegistrars {
     }
   }
 
-  // Sorted by id, so the order a builder applies them in does not hang on the classpath or on load order.
   internal fun discovered(): List<FilmstripRegistrar> =
     (added.load() + platformRegistrars()).distinctBy { it.id }.sortedBy { it.id.value }
 

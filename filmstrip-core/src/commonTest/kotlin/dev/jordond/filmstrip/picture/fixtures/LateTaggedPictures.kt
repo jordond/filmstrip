@@ -6,28 +6,12 @@ import dev.jordond.filmstrip.picture.bytes.ByteView
 import dev.jordond.filmstrip.picture.bytes.ascii
 import dev.jordond.filmstrip.picture.png.encodePng
 
-// Pictures whose orientation tag starts further into the file than PAST_THE_HEAD, each placed where its own container
-// lets it sit, so a read that only looked at the head of a file would find no tag in any of them.
-
-/**
- * How far into each late tagged picture its tag starts at the least, past the 64 KiB a camera's own Exif segment can
- * fill.
- */
 internal const val PAST_THE_HEAD: Int = 64 * 1024 + 4096
 
-/**
- * The stored bounds of [lateTaggedPng], wide and not square so a swapped size cannot pass by coincidence.
- */
 internal val LATE_PNG_SIZE: Size = Size(160, 150)
 
-/**
- * The stored bounds of [lateTaggedTiff].
- */
 internal val LATE_TIFF_SIZE: Size = Size(300, 240)
 
-/**
- * A decodable RGB PNG of [LATE_PNG_SIZE] whose `eXIf` chunk tagged [orientation] comes after all of its image data.
- */
 internal fun lateTaggedPng(orientation: Int): ByteArray {
   val width = LATE_PNG_SIZE.width
   val height = LATE_PNG_SIZE.height
@@ -37,19 +21,12 @@ internal fun lateTaggedPng(orientation: Int): ByteArray {
   return png.copyOf(end) + bytes { pngChunk("eXIf", exifBlock(orientation)) } + png.copyOfRange(end, png.size)
 }
 
-/**
- * The still probe's JPEG tagged [orientation], with two full APP4 segments between its start and its Exif segment.
- */
 internal fun lateTaggedJpeg(orientation: Int): ByteArray {
   val tagged = rotatedImageProbeBytes(orientation)
   val filler = bytes { repeat(2) { u8(0xFF).u8(0xE4).u16(0xFFFF).raw(ByteArray(0xFFFF - 2)) } }
   return tagged.copyOf(2) + filler + tagged.copyOfRange(2, tagged.size)
 }
 
-/**
- * A decodable 8 bit grey classic TIFF of [LATE_TIFF_SIZE] whose one strip comes first and whose first image directory,
- * holding [orientation], comes after it.
- */
 internal fun lateTaggedTiff(
   orientation: Int,
   little: Boolean = true,
@@ -83,18 +60,8 @@ internal fun lateTaggedTiff(
   }
 }
 
-/**
- * The stored bounds of [lateTaggedWebp].
- */
 internal val LATE_WEBP_SIZE: Size = Size(120, 90)
 
-/**
- * A decodable extended WebP of [LATE_WEBP_SIZE] flagging an Exif chunk, whose lossless image is followed by a padding
- * chunk that runs past [PAST_THE_HEAD] and then by its `EXIF` chunk tagged [orientation].
- *
- * The image is one transparent color, held in a one entry palette whose every prefix code has a single symbol, so
- * each pixel takes no bits and any width and height decode from the same few bytes.
- */
 internal fun lateTaggedWebp(orientation: Int): ByteArray {
   val width = LATE_WEBP_SIZE.width - 1L
   val height = LATE_WEBP_SIZE.height - 1L
@@ -114,10 +81,6 @@ internal fun lateTaggedWebp(orientation: Int): ByteArray {
   }
 }
 
-/**
- * A [heifOriented] with a `free` box between its file type box and its `meta` box that pushes the `meta` past
- * [PAST_THE_HEAD].
- */
 internal fun lateTaggedHeif(
   turns: Int?,
   axis: Int?,
@@ -127,10 +90,6 @@ internal fun lateTaggedHeif(
   return heif.copyOf(fileType) + box("free", ByteArray(PAST_THE_HEAD)) + heif.copyOfRange(fileType, heif.size)
 }
 
-/**
- * A [jxlBoxed] codestream tagged [orientation] with an `xml ` box ahead of its codestream boxes that pushes them past
- * [PAST_THE_HEAD].
- */
 internal fun lateTaggedJxl(
   orientation: Int,
   splitAt: Int? = null,
@@ -141,7 +100,6 @@ internal fun lateTaggedJxl(
   return boxed.copyOf(codestream) + box("xml ", ByteArray(PAST_THE_HEAD)) + boxed.copyOfRange(codestream, boxed.size)
 }
 
-// A lossless image's palette transform of one transparent entry, then its five single symbol prefix codes.
 private val ONE_COLOR = byteArrayOf(0x07, 0x10, 0x11, 0x11, 0x88.toByte(), 0x88.toByte(), 0xFE.toByte(), 0x07)
 
 private const val PNG_IEND_CHUNK = 12

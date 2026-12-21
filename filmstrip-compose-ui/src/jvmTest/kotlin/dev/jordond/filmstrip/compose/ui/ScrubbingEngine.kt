@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.player.EngineListener
@@ -22,20 +23,16 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.previewFrameReadback
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import java.awt.image.BufferedImage
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An engine with no platform under it, counting the scrub protocol's calls.
- *
- * The gesture tests here need a real `ScrubState` , which only a real player builds, so this stands in for the platform
- * rather than for the protocol.
- */
 internal class ScrubbingEngine : PlayerEngine {
   private var listeners: List<EngineListener> = emptyList()
 
@@ -51,9 +48,9 @@ internal class ScrubbingEngine : PlayerEngine {
 
   override val features: PlayerFeatures = PlayerFeatures(emptySet())
 
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } }
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } }
 
-  override val nativePlayer: Any? = null
+  override val commandDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
 
   override fun setComposition(
     request: SetCompositionRequest,
@@ -111,32 +108,20 @@ internal class ScrubbingEngine : PlayerEngine {
   }
 
   private companion object {
-    val READY = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH)
+    val READY = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH, shuttleRate = null)
   }
 }
 
 internal val CLIP_LENGTH: Duration = 30.seconds
 
-/**
- * A one clip composition over a path nothing here ever opens.
- */
 internal fun testComposition(): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of("scrub.mp4"), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.ofPath("scrub.mp4"), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
   )
 
-/**
- * A `Filmstrip` whose only backend is [engine].
- */
 internal fun filmstripWith(engine: ScrubbingEngine): Filmstrip =
   Filmstrip { autoRegister(false).addPlayerEngineFactory { _, _ -> engine } }
 
-/**
- * A thumbnail source that records what it was asked for and answers at once.
- *
- * It answers because the dispatcher serialises requests: a source that never replies leaves every position after the
- * first one queued, and the strip's window would look like one tile.
- */
 internal class RecordingThumbnailSource : ThumbnailSource {
   val requests: MutableList<ThumbnailRequest> = mutableListOf()
   val requested: MutableList<Duration> = mutableListOf()
@@ -148,7 +133,7 @@ internal class RecordingThumbnailSource : ThumbnailSource {
     requests += request
     requested += request.position
     val image = PlatformImage(BufferedImage(FRAME_SIZE, FRAME_SIZE, BufferedImage.TYPE_INT_ARGB))
-    callback.onThumbnail(ThumbnailResult.Success(image, request.position))
+    callback.onThumbnail(FrameResult.Success(image, request.position))
     return Cancellable { }
   }
 
@@ -157,8 +142,5 @@ internal class RecordingThumbnailSource : ThumbnailSource {
   }
 }
 
-/**
- * A `Filmstrip` whose only backend is [source].
- */
 internal fun filmstripWith(source: RecordingThumbnailSource): Filmstrip =
   Filmstrip { autoRegister(false).addThumbnailSourceFactory { _, _ -> source } }

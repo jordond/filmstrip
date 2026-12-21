@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import android.os.Handler
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.AFTER_AT
 import dev.jordond.filmstrip.player.internal.HeldPinRig.Companion.ELSEWHERE_MS
@@ -25,11 +26,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which slot of a held sample a seek pins the preview to, with the player's thread run inline.
- *
- * Slot [HELD_AT] shows the sample written on slot [FIRST_AT], so a seek to it is handed to media3 at [FIRST_AT].
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3HeldPinTest {
   @Test
@@ -54,7 +50,6 @@ class Media3HeldPinTest {
       rig.pins.last() shouldBe null
     }
 
-  // Scrubbing mode stops the player on the frame the seek lands on, so nothing draws the later slots of the sample.
   @Test
   fun `a playing seek into a hold in a scrub pins the slot it is for`() =
     runTest {
@@ -87,8 +82,6 @@ class Media3HeldPinTest {
     heldSlotOf(FIRST_AT, FIRST_AT, playWanted = false, scrubbing = true) shouldBe null
   }
 
-  // A rebuild starts the fresh graph on the slot the playhead holds and pins it by the rule a seek is pinned by. The
-  // fresh player says it was told to play as it is, which lets go of whatever pin stands by then.
   @Test
   fun `a player told to play that is rebuilt in a scrub onto a later slot of a hold is pinned to it`() =
     runTest {
@@ -124,15 +117,12 @@ class Media3HeldPinTest {
       val rig = HeldPinRig(this, playing = false)
 
       rig.seeks.seek(HELD_AT, SeekAccuracy.Exact, wrap = false) { }
-      // What the engine posts behind it, as the player starts to play.
       rig.seeks.unpin()
       runCurrent()
 
       rig.pins.last() shouldBe null
     }
 
-  // A play asked for in a scrub can start the player after the scrub's seek was handed over, and scrubbing mode still
-  // stops it on the frame that seek lands on.
   @Test
   fun `a player started in a scrub keeps the slot the scrub's seek pinned`() =
     runTest {
@@ -169,11 +159,9 @@ class Media3HeldPinTest {
 
       rig.pins.last() shouldBe HELD_AT
       verify(exactly = 1) { rig.player.seekTo(any<Long>()) }
-      verify(exactly = 1) { rig.player.seekTo(FIRST_AT.inWholeMilliseconds) }
+      verify(exactly = 1) { rig.player.seekTo(FIRST_AT.toMediaMs()) }
     }
 
-  // Scrubbing mode decodes nothing for a seek to the millisecond the player rests on, and the sample's first slot is
-  // that millisecond for every slot of the hold.
   @Test
   fun `a scrub onto a later slot of the hold the player rests on goes through the millisecond beside it`() =
     runTest {
@@ -193,6 +181,7 @@ class Media3HeldPinTest {
       val rig = HeldPinRig(this, playing = false, scrubbing = true, deferred = true, restingMs = ELSEWHERE_MS)
 
       rig.seeks.seek(HELD_AT, SeekAccuracy.Nearest, wrap = false) { }
+      runCurrent()
       rig.scrubbing = false
       rig.runQueued()
       runCurrent()
@@ -251,7 +240,6 @@ class Media3HeldPinTest {
       verify(exactly = 1) { rig.player.seekTo(seekNudgeMs(FIRST_AT.inWholeMilliseconds)) }
     }
 
-  // The player stopped on whichever frame it had drawn, which the millisecond it rests on does not name.
   @Test
   fun `a seek to the millisecond a pause rests on is carried out, since the player played its way there`() =
     runTest {
@@ -293,6 +281,87 @@ class Media3HeldPinTest {
     }
 
   @Test
+  fun `a paused seek to the first slot of a hold hands the preview that slot to rest on and pins nothing`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false, restingMs = ELSEWHERE_MS)
+
+      rig.seeks.seek(FIRST_AT, SeekAccuracy.Exact, wrap = false) { }
+      runCurrent()
+
+      rig.pins.last() shouldBe FIRST_AT
+      rig.pin.slot shouldBe null
+    }
+
+  @Test
+  fun `a playing seek to the first slot of a hold hands the preview no slot to rest on`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = true, restingMs = ELSEWHERE_MS)
+
+      rig.seeks.seek(FIRST_AT, SeekAccuracy.Exact, wrap = false) { }
+      runCurrent()
+
+      rig.pins.last() shouldBe null
+    }
+
+  @Test
+  fun `only a player that rests on the frame it is sent to has a slot to rest on`() {
+    restingSlotOf(FIRST_AT, playWanted = false, scrubbing = false) shouldBe FIRST_AT
+    restingSlotOf(FIRST_AT, playWanted = true, scrubbing = true) shouldBe FIRST_AT
+    restingSlotOf(FIRST_AT, playWanted = true, scrubbing = false) shouldBe null
+  }
+
+  @Test
+  fun `a slot whose sample is shown on the next slot too holds later slots`() {
+    val rate = FrameRate.of(HeldPinRig.RATE)
+    val firstSlotOf = { slot: Duration -> if (slot in FIRST_AT..<AFTER_AT) FIRST_AT else slot }
+
+    holdsLaterSlots(FIRST_AT, rate, firstSlotOf) shouldBe true
+    holdsLaterSlots(HELD_AT, rate, firstSlotOf) shouldBe true
+    holdsLaterSlots(LATER_AT, rate, firstSlotOf) shouldBe false
+    holdsLaterSlots(FIRST_AT, null, firstSlotOf) shouldBe false
+  }
+
+  @Test
+  fun `a play from the first slot of a hold the preview drew alone replays that slot`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false, holdsLater = true)
+
+      rig.seeks.pause(FIRST_AT)
+      rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+      runCurrent()
+
+      rig.pins.last() shouldBe null
+      rig.playing shouldBe true
+      verify(exactly = 1) { rig.player.seekTo(FIRST_AT.inWholeMilliseconds) }
+    }
+
+  @Test
+  fun `a replay that rests through keeps the slot held until its seek is handed over`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false, holdsLater = true, restsThroughReplay = true)
+
+      rig.seeks.pause(FIRST_AT)
+      rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+      runCurrent()
+
+      rig.pins shouldBe listOf(FIRST_AT, null)
+      rig.playing shouldBe true
+    }
+
+  @Test
+  fun `a play from the first slot of a hold is not replayed where the preview drew its later slots`() =
+    runTest {
+      val rig = HeldPinRig(this, playing = false)
+
+      rig.seeks.pause(FIRST_AT)
+      rig.seeks.resume(at = FIRST_AT, asked = rig.seeks.seeksAsked)
+      runCurrent()
+
+      rig.playing shouldBe true
+      verify(exactly = 0) { rig.player.seekTo(any<Long>()) }
+    }
+
+  @Test
   fun `a play is let go of the pin and replays the held sample of a paused player`() =
     runTest {
       val rig = HeldPinRig(this, playing = false)
@@ -326,7 +395,6 @@ class Media3HeldPinTest {
       verify(exactly = 0) { rig.player.seekTo(FIRST_AT.inWholeMilliseconds) }
     }
 
-  // A player that played its way to a pause reads a time inside the slot, which is no slot's own time.
   @Test
   fun `a play from inside the first slot of a sample seeks nothing`() =
     runTest {
@@ -353,7 +421,6 @@ class Media3HeldPinTest {
       rig.seeks.position() shouldBe HELD_AT
     }
 
-  // The last slot is the nearest one to the end, and on an edit that ends in a hold it is a later slot of a sample.
   @Test
   fun `a play from the end of an edit that ends in a hold replays nothing`() =
     runTest {

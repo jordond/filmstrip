@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.support
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -10,6 +11,7 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.CODE_TOLERANCE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_BITRATE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.COLOR_READ_HDR_SPEC
@@ -35,17 +37,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-// Color-tagged overlay pictures exported over a flat fill and read back where each one is drawn. Each picture sits in
-// its own corner of a letterbox bar, so four go out in one export.
-
-/**
- * A color-tagged overlay picture and where it should land, worked out from core's shared functions.
- *
- * @property name What the picture is, for test messages.
- * @property bytes The picture's encoded bytes.
- * @property srgb The opaque sRGB codes an SDR export draws the picture's texel at.
- * @property light The texel's linear BT.2020 light in cd/m2, red, green and blue, then its alpha from zero to one.
- */
 internal class ColorLanding(
   val name: String,
   val bytes: ByteArray,
@@ -53,10 +44,6 @@ internal class ColorLanding(
   val light: FloatArray,
 )
 
-/**
- * Exports [landings] over the SDR letterbox fill four at a time and holds each picture's middle against its
- * [ColorLanding.srgb] codes within the overlay drift.
- */
 internal suspend fun FfmpegExportFixture.assertSdrLandings(
   landings: List<ColorLanding>,
   name: String,
@@ -64,7 +51,13 @@ internal suspend fun FfmpegExportFixture.assertSdrLandings(
   landings.chunked(CORNERS.size).forEachIndexed { batch, pictures ->
     val overlays = overlaysOf(pictures)
     val exported =
-      exportedOverFill(landscape, overlays, BAR_FILL, ExportSpec(bitrate = COLOR_READ_BITRATE), "$name-sdr-$batch")
+      exportedOverFill(
+        landscape,
+        overlays,
+        BAR_FILL,
+        ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
+        "$name-sdr-$batch",
+      )
     pictures.zip(overlays).forEach { (picture, overlay) ->
       val (x, y) = probeOf(overlay, exported)
       val read =
@@ -77,10 +70,6 @@ internal suspend fun FfmpegExportFixture.assertSdrLandings(
   }
 }
 
-/**
- * Exports [landings] over a mid grey fill on a kept [transfer] grade four at a time and holds each picture's middle
- * against its light blended over the fill with [hdrSourceOver], within the HDR code tolerance.
- */
 internal suspend fun FfmpegExportFixture.assertHdrLandings(
   landings: List<ColorLanding>,
   transfer: HdrTransfer,
@@ -118,18 +107,17 @@ private fun probeOf(
   return centreOf(drawnRect(overlay, output, span, Duration.ZERO), output)
 }
 
-// [source] contained in a portrait frame over a [fill] fill, so every corner's overlay sits on a flat letterbox bar.
 private suspend fun FfmpegExportFixture.exportedOverFill(
   source: File,
   overlays: List<ImageOverlay>,
-  fill: Int,
+  fill: ArgbColor,
   spec: ExportSpec,
   name: String,
 ): ExportedOverlay {
   val output = File.createTempFile(name, ".mp4").also { it.delete() }
   val composition =
     compositionOf {
-      track { clip(MediaSource.of(source.absolutePath)) }
+      track { clip(MediaSource.ofPath(source.absolutePath)) }
       effects {
         crop(AspectRatio.Portrait, fit = Fit.Contain)
         overlays.forEach { add(it) }
@@ -144,7 +132,7 @@ private suspend fun FfmpegExportFixture.exportedOverFill(
     }
   val finished =
     filmstrip
-      .export(plan, MediaSink.of(output.absolutePath))
+      .export(plan, MediaSink.ofPath(output.absolutePath))
       .toList()
       .last()
   if (finished is ExportStatus.Failure) error(finished.error.message)

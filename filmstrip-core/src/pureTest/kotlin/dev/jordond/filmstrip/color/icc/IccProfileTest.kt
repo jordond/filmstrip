@@ -89,8 +89,6 @@ class IccProfileTest {
       assertNear(wanted[channel], got, "mAB channel $channel")
     }
 
-    // The product terms are where trilinear and tetrahedral reads part, and the squared term is where any
-    // interpolation parts from the sampled function, so the expected value is not one a shortcut reaches.
     val exact = bentSample(input[0], input[1], input[2])[1] * 65535 / 32768
     withClue("the table sample is too flat to tell interpolation apart") {
       (abs(exact - wanted[1]) > 1e-3).shouldBeTrue()
@@ -326,7 +324,6 @@ class IccProfileTest {
       if (width == 2) (codes[at / 2] shr (if (at % 2 == 0) 8 else 0)).toByte() else codes[at].toByte()
     }
 
-  // The trilinear read over levels worked out from every code up front, the order Clut.lookup sums its corners in.
   private fun levelLookup(
     grid: IntArray,
     levels: DoubleArray,
@@ -409,7 +406,6 @@ class IccProfileTest {
 
     val IDENTITY_COLORANTS = intArrayOf(65536, 0, 0, 0, 65536, 0, 0, 0, 65536)
 
-    // Each type's threshold sits inside the sampled range, so both branches of the piecewise ones run.
     val PARA_CURVES =
       listOf(
         0 to doubleArrayOf(2.2),

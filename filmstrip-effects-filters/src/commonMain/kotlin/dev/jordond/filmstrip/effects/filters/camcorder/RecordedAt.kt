@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.camcorder
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 
 /**
@@ -17,6 +18,7 @@ import dev.drewhamilton.poko.Poko
  * @property second The second, from `0` to `59`.
  * @throws IllegalArgumentException when a value is outside its range.
  */
+@Immutable
 @Poko
 public class RecordedAt(
   public val year: Int,

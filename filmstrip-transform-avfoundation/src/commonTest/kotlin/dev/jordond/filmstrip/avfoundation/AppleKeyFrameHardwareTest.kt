@@ -10,6 +10,7 @@ import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
@@ -17,6 +18,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
@@ -48,21 +50,24 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the AVFoundation writer asks VideoToolbox for, and where the file it writes puts its key frames against the
- * spacing the plan settled on.
- *
- * VideoToolbox takes the spacing as a ceiling. It starts a key frame only where one of its reorder groups starts and
- * adds key frames of its own, at places that move from one run to the next, so two key frames sit as far apart as the
- * plan asks or closer and never further.
- */
 class AppleKeyFrameHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
   @Test
   fun `the writer asks for the plan's key frame spacing`() {
-    val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), 25)
-    val output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.None, Bitrate.mbps(2), 25, null, spacing)
+    val spacing = keyFrameIntervalOf(ExportSpec(keyFrameInterval = 500.milliseconds), FrameRate.of(25))
+    val output =
+      OutputFormat(
+        Size(1280, 720),
+        VideoCodec.H264,
+        AudioCodec.None,
+        Bitrate.mbps(2),
+        FrameRate.of(25),
+        null,
+        spacing,
+        null,
+        Container.Mp4,
+      )
 
     val settings = videoWriterSettings(output, encodesHdr = false, transfer = null, sourceFormat = null)
     val compression = (settings[AVVideoCompressionPropertiesKey] as? Map<*, *>).shouldNotBeNull()
@@ -86,7 +91,7 @@ class AppleKeyFrameHardwareTest {
   fun `a copy keeps the source's own key frames`() =
     runTest(timeout = TIMEOUT) {
       val source = fixture(LONG_CLIP)
-      val composition = compositionOf { clip(MediaSource.of(source)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(source)) }
       val output = TestScratch.directory + "filmstrip-apple-key-frames-copy.mp4"
 
       val written =
@@ -105,7 +110,7 @@ class AppleKeyFrameHardwareTest {
   private suspend fun assertSpacing(spec: ExportSpec) {
     val composition =
       compositionOf {
-        clip(MediaSource.of(fixture(LONG_CLIP))) { trim(0.seconds, 3.seconds) }
+        clip(MediaSource.ofPath(fixture(LONG_CLIP))) { trim(0.seconds, 3.seconds) }
       }
     val output = TestScratch.directory + "filmstrip-apple-key-frames.mp4"
 
@@ -124,7 +129,6 @@ class AppleKeyFrameHardwareTest {
       keyFrames.first() shouldBe 0
       val gaps = (keyFrames + frames).zipWithNext { from, to -> to - from }
       gaps.max() shouldBeLessThanOrEqual spacing
-      // Longer than half the spacing, so a ceiling half as long would have cut it.
       gaps.max() shouldBeGreaterThan spacing / 2
     }
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
@@ -144,13 +148,11 @@ class AppleKeyFrameHardwareTest {
     plan: ExportPlan,
     output: String,
   ) {
-    val finished = filmstrip.export(plan, MediaSink.of(output)).toList().last()
+    val finished = filmstrip.export(plan, MediaSink.ofPath(output)).toList().last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
     finished.shouldBeInstanceOf<ExportStatus.Success>()
   }
 
-  // The index of every sync sample on the video track in the order the frames are shown, and how many samples the
-  // track holds.
   private fun keyFramesOf(path: String): Pair<List<Int>, Int> {
     val track =
       AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)

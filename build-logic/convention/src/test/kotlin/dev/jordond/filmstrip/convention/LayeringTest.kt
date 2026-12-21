@@ -3,11 +3,6 @@ package dev.jordond.filmstrip.convention
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Pins how far each exception to a layer's import ban reaches. The backend may name the track selection and media
- * source factory types a track choice needs, and nothing that builds or drives a player. Core may name the asset
- * reader and its track output, and nothing that composes, writes, exports or plays.
- */
 class LayeringTest {
   @Test
   fun `a backend may name the track selection and media source factory types`() {
@@ -22,6 +17,20 @@ class LayeringTest {
       "androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy",
       "androidx.media3.exoplayer.upstream.CmcdConfiguration.Factory",
       "androidx.media3.exoplayer.util.ReleasableExecutor",
+    ).forEach { fqn -> backendRejects(fqn) shouldBe false }
+  }
+
+  @Test
+  fun `a backend may name the types a wrapped media period and its sample streams take`() {
+    listOf(
+      "androidx.media3.exoplayer.FormatHolder",
+      "androidx.media3.exoplayer.LoadingInfo",
+      "androidx.media3.exoplayer.SeekParameters",
+      "androidx.media3.exoplayer.source.MediaPeriod",
+      "androidx.media3.exoplayer.source.SampleStream",
+      "androidx.media3.exoplayer.source.TrackGroupArray",
+      "androidx.media3.exoplayer.source.WrappingMediaSource",
+      "androidx.media3.exoplayer.upstream.Allocator",
     ).forEach { fqn -> backendRejects(fqn) shouldBe false }
   }
 

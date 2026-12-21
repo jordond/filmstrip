@@ -18,10 +18,6 @@ import java.lang.reflect.Method
 import kotlin.test.Test
 import kotlin.test.fail
 
-/**
- * Reset checked against the class itself. Every settable property is found by reflection and moved off its default,
- * so a knob added later is covered without anyone remembering to list it here.
- */
 class EditStateResetTest {
   @Test
   fun `reset returns every field to a fresh state`() {

@@ -1,11 +1,5 @@
 package dev.jordond.filmstrip.avfoundation
 
-/**
- * An opaque PNG of [width] by [height] pixels, every one of them [color].
- *
- * Written with no color chunk and stored rather than compressed, so the file holds [color]'s codes
- * exactly and nothing in it names a color space.
- */
 internal fun solidPng(
   width: Int,
   height: Int,
@@ -28,7 +22,6 @@ private fun byteOf(
     else -> color.third
   }.toByte()
 
-// A zlib stream of one stored block, which only holds up to 65535 bytes.
 private fun stored(data: ByteArray): ByteArray {
   require(data.size <= MAX_STORED) { "a ${data.size} byte image does not fit one stored block" }
   val length = data.size

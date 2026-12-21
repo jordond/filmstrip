@@ -23,10 +23,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Plans and exports a fragmented audio-only MP4 whose AAC track opens on an encoder delay its edit list skips, laid as
- * an audio track under a shorter clip, and checks media3 lays and writes it at the length core reads off its fragments.
- */
 class AndroidFragmentedAudioMediaTest {
   private val probe = Media3ExportProbe()
   private val written = mutableListOf<File>()
@@ -48,7 +44,6 @@ class AndroidFragmentedAudioMediaTest {
       assertWrittenAtSharedLength(PrimedAudio.fragmentedMp4(edit = false))
     }
 
-  // A trim inside the track's first unit opens its decode on that unit, which the edit puts before zero.
   @Test
   fun aFragmentedClipTrimmedInsideItsFirstUnitIsWrittenAtItsTrimmedLength() =
     runTest(timeout = TIMEOUT) {
@@ -64,7 +59,7 @@ class AndroidFragmentedAudioMediaTest {
     val source = File(probe.context.cacheDir, "fragmented-aac-${System.nanoTime()}.mp4").apply { writeBytes(bytes) }
     written += source
     val bed =
-      Track(listOf(Clip(MediaSource.of(source.path), TimeRange.of(trimStart, whole))), content = TrackContent.Audio)
+      Track(listOf(Clip(MediaSource.ofPath(source.path), TimeRange.of(trimStart, whole))), content = TrackContent.Audio)
     val composition = Composition(listOf(Track(listOf(Clip(probe.fixture()))), bed)).withAudio(AudioSpec.AudioOnly)
 
     val plan = probe.plan(composition, ExportSpec())
@@ -88,7 +83,6 @@ class AndroidFragmentedAudioMediaTest {
     val TIMEOUT = 3.minutes
     const val AAC_FRAME = PrimedAudio.AAC_FRAME.toLong()
 
-    // The AAC encoder's limit: it rounds the stream up to a whole access unit and flushes some of another.
     const val AAC_TAIL_FRAMES = 1_536L
   }
 }

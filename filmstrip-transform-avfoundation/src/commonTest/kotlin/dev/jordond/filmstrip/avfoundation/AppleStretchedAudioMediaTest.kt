@@ -13,9 +13,12 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.audioFramesOf
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.internal.SourceLeases
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -45,18 +48,22 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileModificationDate
 import platform.Foundation.NSUUID
 import platform.Foundation.dateWithTimeIntervalSinceNow
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The files a clip's audio is rendered to: which clips get one, how long they run, and what happens to them when a
- * render is cancelled or fails or a process dies before cleaning up.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleStretchedAudioMediaTest {
+  private val leases = SourceLeases()
+
+  @AfterTest
+  fun giveBackClaims() {
+    leases.close()
+  }
+
   @Test
   fun `a render sweeps stretched audio a day old and leaves a newer directory`() =
     runTest(timeout = TIMEOUT) {
@@ -70,10 +77,10 @@ class AppleStretchedAudioMediaTest {
       listOf(abandoned, other).forEach { path ->
         manager.setAttributes(mapOf<Any?, Any?>(NSFileModificationDate to old), ofItemAtPath = path, error = null)
       }
-      val resolved = resolved(compositionOf { clip(MediaSource.of(fixture(SHORT))) { speed(1.5) } })
+      val resolved = resolved(compositionOf { clip(MediaSource.ofPath(fixture(SHORT))) { speed(1.5) } })
 
       val stretched = StretchedAudio(root)
-      withContext(Dispatchers.Default) { stretched.renderAll(resolved, root) }
+      withContext(Dispatchers.Default) { stretched.renderAll(resolved, root, leases) }
 
       manager.fileExistsAtPath(abandoned) shouldBe false
       manager.fileExistsAtPath(running) shouldBe true
@@ -90,14 +97,14 @@ class AppleStretchedAudioMediaTest {
         val resolved =
           resolved(
             compositionOf {
-              clip(MediaSource.of(fixture(SHORT))) {
+              clip(MediaSource.ofPath(fixture(SHORT))) {
                 trim(TimeRange.of(Duration.ZERO, 2.seconds))
                 speed(speed)
               }
             },
           )
         val stretched = StretchedAudio(root)
-        withContext(Dispatchers.Default) { stretched.renderAll(resolved, root) }
+        withContext(Dispatchers.Default) { stretched.renderAll(resolved, root, leases) }
 
         val clip =
           resolved.tracks
@@ -123,7 +130,7 @@ class AppleStretchedAudioMediaTest {
       val resolved =
         resolved(
           compositionOf {
-            clip(MediaSource.of(fixture(SHORT))) {
+            clip(MediaSource.ofPath(fixture(SHORT))) {
               trim(TimeRange.of(Duration.ZERO, 2.seconds))
               audioEffects { add(Delay(LATENCY_FRAMES)) }
             }
@@ -142,8 +149,8 @@ class AppleStretchedAudioMediaTest {
       val previewed = StretchedAudio(root)
 
       withContext(Dispatchers.Default) {
-        exported.renderAll(resolved, root)
-        previewed.renderAll(resolved, root)
+        exported.renderAll(resolved, root, leases)
+        previewed.renderAll(resolved, root, leases)
       }
 
       val track = exported.trackOf(clip).shouldNotBeNull()
@@ -164,10 +171,10 @@ class AppleStretchedAudioMediaTest {
         resolved(
           compositionOf {
             track(TrackContent.Video) {
-              clip(MediaSource.of(fixture(SHORT))) { trim(TimeRange.of(Duration.ZERO, 2.seconds)) }
+              clip(MediaSource.ofPath(fixture(SHORT))) { trim(TimeRange.of(Duration.ZERO, 2.seconds)) }
             }
             track(TrackContent.Audio) {
-              clip(MediaSource.of(fixture(SHORT))) {
+              clip(MediaSource.ofPath(fixture(SHORT))) {
                 trim(TimeRange.of(Duration.ZERO, 800.milliseconds))
                 audioEffects { add(Delay(LATENCY_FRAMES)) }
               }
@@ -178,7 +185,7 @@ class AppleStretchedAudioMediaTest {
       val passes = resolved.tracks.last().clips
       val stretched = StretchedAudio(root, bakesEffects = true)
 
-      withContext(Dispatchers.Default) { stretched.renderAll(resolved, root) }
+      withContext(Dispatchers.Default) { stretched.renderAll(resolved, root, leases) }
 
       passes.size shouldBe 3
       val files =
@@ -200,10 +207,10 @@ class AppleStretchedAudioMediaTest {
       val root = temporaryRoot()
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture(LONG))) { speed(CLIP_SPEED_RANGE.start) }
+          clip(MediaSource.ofPath(fixture(LONG))) { speed(CLIP_SPEED_RANGE.start) }
         }
       val resolved = resolved(composition)
-      val sink = MediaSink.of(TestScratch.directory + "filmstrip-apple-speed-cancelled.mp4")
+      val sink = MediaSink.ofPath(TestScratch.directory + "filmstrip-apple-speed-cancelled.mp4")
 
       withContext(Dispatchers.Default) {
         val seen = mutableListOf<ExportStatus>()
@@ -218,7 +225,6 @@ class AppleStretchedAudioMediaTest {
                 it
             }
           }
-        // A file on disk means the render pass has begun, and this fixture takes it seconds to finish.
         while (!hasStretchedFile(root)) delay(1.milliseconds)
         job.cancelAndJoin()
         seen shouldBe listOf(ExportStatus.Started)
@@ -237,8 +243,8 @@ class AppleStretchedAudioMediaTest {
       val resolved =
         resolved(
           compositionOf {
-            clip(MediaSource.of(fixture(SHORT))) { speed(0.7) }
-            clip(MediaSource.of(fixture(SHORT))) { speed(1.5) }
+            clip(MediaSource.ofPath(fixture(SHORT))) { speed(0.7) }
+            clip(MediaSource.ofPath(fixture(SHORT))) { speed(1.5) }
           },
         )
       var renders = 0
@@ -251,7 +257,7 @@ class AppleStretchedAudioMediaTest {
 
       val finished =
         withContext(Dispatchers.Default) {
-          driver.export(resolved, MediaSink.of(TestScratch.directory + "filmstrip-apple-speed-failed.mp4")).toList()
+          driver.export(resolved, MediaSink.ofPath(TestScratch.directory + "filmstrip-apple-speed-failed.mp4")).toList()
         }
 
       renders shouldBe 2
@@ -265,8 +271,8 @@ class AppleStretchedAudioMediaTest {
   fun `an export that fails after its render leaves no file`() =
     runTest(timeout = TIMEOUT) {
       val root = temporaryRoot()
-      val resolved = resolved(compositionOf { clip(MediaSource.of(fixture(SHORT))) { speed(1.5) } })
-      val unwritable = MediaSink.of("relative/filmstrip-apple-speed.mp4")
+      val resolved = resolved(compositionOf { clip(MediaSource.ofPath(fixture(SHORT))) { speed(1.5) } })
+      val unwritable = MediaSink.ofPath("relative/filmstrip-apple-speed.mp4")
 
       val finished =
         withContext(Dispatchers.Default) {
@@ -308,7 +314,12 @@ class AppleStretchedAudioMediaTest {
           .addEffectResolver(BuiltInEffectResolver())
           .addAudioEffectResolver(testAudioEffects)
           .build()
-      when (val result = avFoundationExportEngine(components).resolve(composition, ExportSpec(frameRate = RATE))) {
+      when (
+        val result =
+          avFoundationExportEngine(
+            components,
+          ).resolve(composition, ExportSpec(frameRate = FrameRate.of(RATE)))
+      ) {
         is ResolveResult.Refused -> error(result.error.message)
         is ResolveResult.Resolved -> result.composition
       }

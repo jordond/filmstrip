@@ -14,7 +14,9 @@ import dev.jordond.filmstrip.effects.pngOf
 import dev.jordond.filmstrip.effects.rgbOf
 import dev.jordond.filmstrip.effects.tagged
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PICTURE_PEAK_CEILING
 import dev.jordond.filmstrip.picture.PictureOrientation
@@ -43,10 +45,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the ffmpeg backend reads an overlay picture's stored samples, the picture an SDR grade's graph opens for it, and
- * the per-texel reads the HDR mapping runs on.
- */
 class StoredPictureTest {
   @Test
   fun `an eight bit picture is read off its raster as the codes it stores`() {
@@ -205,7 +203,6 @@ class StoredPictureTest {
     storedPicture(image, undrawn).shouldBeInstanceOf<StoredRead.Undrawn>().reason shouldBe REASON
   }
 
-  // Only a JPEG XL keeps its color where the container reader cannot see it, and bytes out of reach have no container.
   @Test
   fun `a decode's own color is taken for a JPEG XL alone and refused where no container can be read`() {
     val decoder = FakeDecoder(size = null, decoded = decodedOf(rgbOf(TEXELS), LINEAR_COLOR))
@@ -229,7 +226,6 @@ class StoredPictureTest {
     }
   }
 
-  // The PNG of its codes is laid out already, so the graph turns it no further.
   @Test
   fun `a tagged turned picture reaches the graph as a PNG of its codes laid out as it is shown`() {
     for (orientation in listOf(
@@ -243,12 +239,11 @@ class StoredPictureTest {
       val shown = orientedSamples(orientation, OrientedPictures.samples(), OrientedPictures.SIZE)
       withClue("$orientation") { drawn.orientation shouldBe PictureOrientation.Normal }
       withClue("$orientation") { drawn.size shouldBe orientation.orientedSize(OrientedPictures.SIZE) }
-      val bytes = drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+      val bytes = drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
       withClue("$orientation") { argbOf(bytes) shouldBe pictureSrgbCodes(pictureColor(png), shown) }
     }
   }
 
-  // An sRGB profile lands every texel where an untagged read does, so there is nothing for a PNG of the codes to fix.
   @Test
   fun `a picture tagged sRGB reaches the graph as it is and keeps its turn`() {
     val png =
@@ -292,7 +287,7 @@ class StoredPictureTest {
       }
 
     try {
-      sdrOverlayImage(ImageSource.of(file.path), decoder).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
+      sdrOverlayImage(ImageSource.ofPath(file.path), decoder).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
 
       File(checkNotNull(named)).extension shouldBe "wbmp"
       withClue("the copy outlived the decode") { File(checkNotNull(named)).exists() shouldBe false }
@@ -316,7 +311,7 @@ class StoredPictureTest {
     val drawn =
       sdrOverlayImage(ImageSource.ofBytes(UNREADABLE), decoder, UNREADABLE).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
 
-    val png = drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes
+    val png = drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray()
     pictureColor(png).shouldBeNull()
     val read = ImageIO.read(png.inputStream())
     read.raster.dataBuffer.dataType shouldBe DataBuffer.TYPE_USHORT
@@ -328,7 +323,7 @@ class StoredPictureTest {
     for (bytes in listOf(WBMP, gifOf())) {
       val file = File.createTempFile("badge", ".picture").apply { writeBytes(bytes) }
       try {
-        val refused = sdrOverlayImage(ImageSource.of(file.path), null).shouldBeInstanceOf<SdrOverlayImage.Refused>()
+        val refused = sdrOverlayImage(ImageSource.ofPath(file.path), null).shouldBeInstanceOf<SdrOverlayImage.Refused>()
 
         refused.message shouldContain file.path
       } finally {
@@ -344,7 +339,7 @@ class StoredPictureTest {
     val drawn = sdrOverlayImage(ImageSource.ofBytes(gifOf()), decoder).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
 
     decoder.decodes.size shouldBe 1
-    drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldNotBe gifOf()
+    drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldNotBe gifOf()
   }
 
   @Test
@@ -353,7 +348,7 @@ class StoredPictureTest {
 
     val drawn = sdrOverlayImage(ImageSource.ofBytes(bmp), null).shouldBeInstanceOf<SdrOverlayImage.Drawn>()
 
-    drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe bmp
+    drawn.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe bmp
   }
 
   @Test
@@ -363,7 +358,11 @@ class StoredPictureTest {
     val file = File.createTempFile("corrupt", ".png").apply { writeBytes(corrupt) }
     try {
       for (decoder in listOf(null, FakeDecoder(size = null, reason = REASON))) {
-        val refused = sdrOverlayImage(ImageSource.of(file.path), decoder).shouldBeInstanceOf<SdrOverlayImage.Refused>()
+        val refused =
+          sdrOverlayImage(
+            ImageSource.ofPath(file.path),
+            decoder,
+          ).shouldBeInstanceOf<SdrOverlayImage.Refused>()
 
         refused.message shouldContain file.path
       }
@@ -372,13 +371,12 @@ class StoredPictureTest {
     }
   }
 
-  // One byte past the ceiling, sparse, so a read that did not stop at the file's length would cost a whole gigabyte.
   @Test
   fun `a file past the picture ceiling is refused by name without being read`() {
     val file = File.createTempFile("huge", ".png")
     try {
       RandomAccessFile(file, "rw").use { it.setLength(PICTURE_PEAK_CEILING + 1) }
-      val spec = ImageOverlay(ImageSource.of(file.path), Corner.TopStart)
+      val spec = ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart)
 
       spec.image.encodedBytes().shouldBeNull()
       val refused =
@@ -396,7 +394,7 @@ class StoredPictureTest {
     try {
       val encoded = ByteArray(32) { it.toByte() }
       file.writeBytes(encoded)
-      val image = ImageSource.of(file.path)
+      val image = ImageSource.ofPath(file.path)
 
       image.encodedRead(encoded.size.toLong()).bytes shouldBe encoded
       image.encodedRead(encoded.size * 2L).bytes shouldBe encoded
@@ -414,7 +412,7 @@ class StoredPictureTest {
     val first = pngOf(rgbOf(TEXELS))
     val second = pngOf(rgbOf(intArrayOf(0xFF102030.toInt())))
     file.writeBytes(first)
-    val image = ImageSource.of(file.path)
+    val image = ImageSource.ofPath(file.path)
     val composition =
       Composition(
         tracks = listOf(Track(emptyList())),
@@ -453,7 +451,6 @@ class StoredPictureTest {
     decoder: OverlayPictureDecoder,
   ) = storedPicture(image, decoder).shouldBeInstanceOf<StoredRead.Read>().picture
 
-  // A CMYK color space, which only the color model's type is read off.
   private object Cmyk : ColorSpace(ColorSpace.TYPE_CMYK, 4) {
     private fun readResolve(): Any = Cmyk
 
@@ -475,8 +472,11 @@ class StoredPictureTest {
         layoutSize = FRAME,
         colorSpace = dev.jordond.filmstrip.media.ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 1.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
     val SRGB: ColorSpace = ColorSpace.getInstance(ColorSpace.CS_sRGB)
     val SRGB_PROFILE: ByteArray = ICC_Profile.getInstance(ColorSpace.CS_sRGB).data

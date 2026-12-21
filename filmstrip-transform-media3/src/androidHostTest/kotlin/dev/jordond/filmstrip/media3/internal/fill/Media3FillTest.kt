@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media3.internal.fill
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.hlgSceneFromNits
@@ -10,12 +11,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What an effect writes for a fill color, in the space media3 hands it.
- *
- * Every expectation here is the shared conversion applied to media3's own normalisation rather than
- * a figure copied out of it, so a change to what reference white means moves both together.
- */
 class Media3FillTest {
   @Test
   fun `an sdr fill goes in as authored`() {
@@ -46,8 +41,6 @@ class Media3FillTest {
     val pq = fillComponents(WHITE, HdrTransfer.Pq)[0]
     val hlg = fillComponents(WHITE, HdrTransfer.Hlg)[0]
 
-    // media3 leaves an HLG frame in scene light and scales a PQ one to display light, so reusing
-    // one number for both writes a bar that is visibly the wrong brightness on one of them.
     withClue("the transfer functions agreed, so one of them is not running") { (abs(pq - hlg) > 0.05f) shouldBe true }
   }
 
@@ -55,8 +48,6 @@ class Media3FillTest {
   fun `an hdr white is far below the value an untranslated fill would write`() {
     val components = fillComponents(WHITE, HdrTransfer.Pq)
 
-    // Writing the sRGB fraction straight into this space asks for one, which is the whole nominal
-    // peak rather than a diffuse white.
     withClue("an HDR white was written at ${components[0]} of media3's peak") { (components[0] < 0.5f) shouldBe true }
   }
 
@@ -72,8 +63,8 @@ class Media3FillTest {
   }
 
   private companion object {
-    const val WHITE = 0xFFFFFFFF.toInt()
-    const val BLACK = 0xFF000000.toInt()
-    const val MAGENTA = 0xFFFF00FF.toInt()
+    val WHITE = ArgbColor(0xFFFFFFFF)
+    val BLACK = ArgbColor(0xFF000000)
+    val MAGENTA = ArgbColor(0xFFFF00FF)
   }
 }

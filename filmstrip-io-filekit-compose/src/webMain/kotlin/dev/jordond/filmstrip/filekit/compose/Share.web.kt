@@ -1,8 +1,11 @@
 package dev.jordond.filmstrip.filekit.compose
 
 import androidx.compose.runtime.Composable
+import dev.jordond.filmstrip.media.MediaOutput
+import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitDialogException
 
-// A browser export is a blob url with no file behind it, so there is nothing to share.
 @Composable
 public actual fun rememberShareLauncher(onError: (FileKitDialogException) -> Unit): ShareLauncher? = null
+
+internal actual fun MediaOutput.sharedFile(): PlatformFile? = null

@@ -20,10 +20,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Exports asked for under and above the smallest frame the browser says each encoder supports, read back at the size
- * the planner settled on.
- */
 class BrowserMinFrameMediaTest {
   @Test
   fun anExportUnderTheFloorIsWrittenAtTheSizeThePlannerLiftsItTo() =
@@ -51,7 +47,6 @@ class BrowserMinFrameMediaTest {
       }
     }
 
-  // The source is square, so a frame asked for at a height is that height on both sides.
   private suspend fun assertWritten(
     encoder: VideoEncoderCapability,
     height: Int,
@@ -61,7 +56,7 @@ class BrowserMinFrameMediaTest {
       MeasuredFrame(
         asked,
       ).fittedBetween(encoder.minSize, encoder.maxSize, encoder.sizeAlignment).shouldNotBeNull()
-    val source = MediaSource.Bytes(makeClip(width = SOURCE_SIDE, height = SOURCE_SIDE))
+    val source = MediaSource.ofBytes(makeClip(width = SOURCE_SIDE, height = SOURCE_SIDE))
     val composition = Composition(listOf(Track(listOf(Clip(source)))))
     val spec = ExportSpec(heightPx = height, videoCodec = encoder.codec, audioCodec = AudioCodec.None)
 

@@ -17,17 +17,10 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * One export through real AVFoundation and VideoToolbox to a real file, read back with the prober, with no pixel read.
- *
- * It runs in every test lane, the fast one included. The clip is a published fixture the test task fetches, so the run
- * needs no host ffmpeg.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleExportSmokeTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
-  // One clip, trimmed, scaled, written and read back at the size the plan promised.
   @Test
   fun `exports one clip trimmed and scaled`() =
     runTest(timeout = TIMEOUT) {
@@ -35,7 +28,7 @@ class AppleExportSmokeTest {
 
       val composition =
         compositionOf {
-          clip(MediaSource.of(landscape)) { trim(500.milliseconds, 1_500.milliseconds) }
+          clip(MediaSource.ofPath(landscape)) { trim(500.milliseconds, 1_500.milliseconds) }
         }
 
       val output = TestScratch.directory + "filmstrip-apple-smoke-trimmed.mp4"

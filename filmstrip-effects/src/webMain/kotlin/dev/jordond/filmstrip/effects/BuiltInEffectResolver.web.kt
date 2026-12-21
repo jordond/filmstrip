@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.effect.OverlaySource
 import dev.jordond.filmstrip.effect.PlatformEffect
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.effect.TURN_PROGRAM
 import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effect.WebGlOverlayDraw
 import dev.jordond.filmstrip.effect.WebGlPass
@@ -30,6 +31,7 @@ import dev.jordond.filmstrip.effects.geometry.Flip
 import dev.jordond.filmstrip.effects.geometry.KenBurns
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
+import dev.jordond.filmstrip.effects.geometry.frameToSource
 import dev.jordond.filmstrip.effects.geometry.regionAt
 import dev.jordond.filmstrip.effects.geometry.retainedRect
 import dev.jordond.filmstrip.effects.overlay.ANIMATED_NO_GRID
@@ -49,7 +51,6 @@ import dev.jordond.filmstrip.effects.overlay.fitsTextureSide
 import dev.jordond.filmstrip.effects.overlay.flipbookOver
 import dev.jordond.filmstrip.effects.overlay.flipbookRefusal
 import dev.jordond.filmstrip.effects.overlay.frameWithin
-import dev.jordond.filmstrip.effects.overlay.gridRate
 import dev.jordond.filmstrip.effects.overlay.named
 import dev.jordond.filmstrip.effects.overlay.picturePastTextureSide
 import dev.jordond.filmstrip.effects.overlay.placedOn
@@ -118,7 +119,7 @@ public actual class BuiltInEffectResolver internal constructor(
       is ColorMatrix,
       -> spec.toColorPass()
       is KenBurns -> spec.toPass(attributes)
-      is Rotate -> spec.toPass()
+      is Rotate -> spec.toPass(attributes)
       is Scale -> textureMatrix(IDENTITY.copyOf())
       is GaussianBlur -> spec.toPass(attributes)
       is Vignette -> spec.toPass(attributes)
@@ -128,18 +129,12 @@ public actual class BuiltInEffectResolver internal constructor(
     }
   }
 
-  // The matrix goes in as authored, in the encoded domain it was written against. A compositor
-  // rendering into an eight-bit canvas multiplies it straight into the sample, and one keeping a
-  // grade runs the shared arm of HDR_COLOR_MATRIX_GLSL around it, which moves the light into that
-  // same domain and back. Either way the entries the pass carries are the ones the caller wrote.
   private fun EffectSpec.toColorPass(): EffectResolution {
     val matrix = checkNotNull(colorMatrixOf(this)).toColumnMajor4x4()
 
     return resolved(WebGlPass(COLOR_MATRIX_PROGRAM, mapOf(COLOR_MATRIX to matrix)))
   }
 
-  // An overlay measures against the frame entering it, which is the clip's for a clip overlay and
-  // the output's for a composition one.
   private fun ImageOverlay.toOverlay(
     capabilities: RenderCapabilities,
     attributes: Attributes,
@@ -164,7 +159,7 @@ public actual class BuiltInEffectResolver internal constructor(
     var cellAt: (Duration) -> PictureCrop? = { null }
     if (sheet != null) {
       val drawnStart = drawnRangeWithin(attributes.span).start
-      val rate = checkNotNull(attributes.gridRate)
+      val rate = checkNotNull(attributes.frameRate)
       when (val read = sheet.flipbookOver(shown)) {
         is FlipbookRead.Refused -> {
           return EffectResolution.Unsupported(id, read.message)
@@ -189,8 +184,6 @@ public actual class BuiltInEffectResolver internal constructor(
     }
   }
 
-  // The atlas was composited when the picture was decoded, whatever the page's texture side, so the side is held here.
-  // Each output frame draws the cell the file's own timeline names, through the same cell window a sprite sheet uses.
   private fun ImageOverlay.animatedOverlay(
     atlas: AnimatedAtlas,
     capabilities: RenderCapabilities,
@@ -200,7 +193,7 @@ public actual class BuiltInEffectResolver internal constructor(
       atlas.read.refusalFor(sheet != null, capabilities.maxTextureSize)
         ?: flipbookRefusal(attributes, ANIMATED_NO_GRID)
     if (refusal != null) return EffectResolution.Unsupported(id, refusal)
-    val rate = checkNotNull(attributes.gridRate)
+    val rate = checkNotNull(attributes.frameRate)
     val drawnStart = drawnRangeWithin(attributes.span).start
     val drawAt =
       drawnBy(placedOn(attributes.inputSize, atlas.grid.cell), attributes) { time ->
@@ -210,8 +203,6 @@ public actual class BuiltInEffectResolver internal constructor(
     return EffectResolution.Resolved(PlatformEffect(WebGlOverlay(source, atlas.grid.size, drawAt, atlas.color)))
   }
 
-  // Laid out against the frame an export writes and only resampled to the frame entering it, so a
-  // preview breaks its lines on the same words.
   private fun TextOverlay.toOverlay(
     capabilities: RenderCapabilities,
     attributes: Attributes,
@@ -253,8 +244,6 @@ public actual class BuiltInEffectResolver internal constructor(
     return resolved(WebGlPass(TEXTURE_PROGRAM) { time -> regionAt(time, span).matrix() })
   }
 
-  // filmstrip measures from the top-left with +Y down. A GL texture measures from the bottom-left
-  // with +Y up, so the retained rect's bottom edge becomes the sampling origin.
   private fun NormalizedRect.matrix(): FloatArray =
     columnMajor(
       scaleU = width,
@@ -263,17 +252,8 @@ public actual class BuiltInEffectResolver internal constructor(
       offsetV = 1f - bottom,
     )
 
-  // A quarter turn swaps the frame's sides, so the output's u runs along the source's v. Each turn is a permutation of
-  // the unit square, read back from the output to the source, which is the inverse of the counter-clockwise turn.
-  private fun Rotate.toPass(): EffectResolution {
-    if (degrees.mod(QUARTER_TURN) != 0) return EffectResolution.Unsupported(id, OFF_QUARTER_TURN)
-    return when (degrees.mod(FULL_TURN) / QUARTER_TURN) {
-      0 -> textureMatrix(IDENTITY.copyOf())
-      1 -> textureMatrix(floatArrayOf(0f, -1f, 0f, 1f, 0f, 0f, 0f, 1f, 1f))
-      2 -> textureMatrix(floatArrayOf(-1f, 0f, 0f, 0f, -1f, 0f, 1f, 1f, 1f))
-      else -> textureMatrix(floatArrayOf(0f, 1f, 0f, -1f, 0f, 0f, 1f, 0f, 1f))
-    }
-  }
+  private fun Rotate.toPass(attributes: Attributes): EffectResolution =
+    resolved(WebGlPass(TURN_PROGRAM, mapOf(TEXTURE_MATRIX to frameToSource(attributes.inputSize))))
 
   private fun FlipAxis.matrix(): FloatArray =
     when (this) {
@@ -281,7 +261,6 @@ public actual class BuiltInEffectResolver internal constructor(
       FlipAxis.Vertical -> columnMajor(scaleU = 1f, scaleV = -1f, offsetU = 0f, offsetV = 1f)
     }
 
-  // A GLSL mat3 is column-major, and the third column carries the translation.
   private fun columnMajor(
     scaleU: Float,
     scaleV: Float,
@@ -307,12 +286,6 @@ private const val TEXTURE_MATRIX = "uTexMatrix"
 private const val COLOR_MATRIX = "uColorMatrix"
 
 private val IDENTITY = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
-private const val QUARTER_TURN = 90
-private const val FULL_TURN = 360
-
-private const val OFF_QUARTER_TURN =
-  "The browser turns a frame by whole quarter turns only, 0, 90, 180 or 270 degrees, which are the angles a rotation " +
-    "takes."
 
 private const val PATH_UNREADABLE =
   "was named by a file path, which a browser cannot read. Pass it as bytes or a URI instead."

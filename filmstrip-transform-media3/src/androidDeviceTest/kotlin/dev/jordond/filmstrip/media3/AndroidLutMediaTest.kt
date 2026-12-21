@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media3
 
 import android.graphics.Bitmap
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -19,7 +20,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
@@ -37,12 +38,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Lut] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * Each read is held against [CubeLut.at] of the same picture written with no [Lut], so the fixture's encoder is in the
- * wanted value. How close a pixel lands with no encoder is read off the shader's own output in the filters module.
- */
 @OptIn(InternalFilmstripApi::class)
 class AndroidLutMediaTest {
   private val probe = Media3ExportProbe { filters() }
@@ -84,7 +79,6 @@ class AndroidLutMediaTest {
       assertBarClean(Fill.Solid(BAR_FILL), Fill.Solid(BAR_FILL))
     }
 
-  // A blurred fill turns a canvas's bars black, so the same crop over a black fill is what they should read.
   @Test
   fun aClipLutLeavesABlurredFillsCanvasBarsBlack() =
     runTest(timeout = TIMEOUT) {
@@ -118,7 +112,6 @@ class AndroidLutMediaTest {
       withClue("the swatch read $read against $wanted") { abs(read - wanted) shouldBeGreaterThan ENCODER_CODES }
     }
 
-  // LutEffect refuses a frame processor in HDR by name, so a finished export says the frame processor got useHdr=false.
   @Test
   fun aLutOverAToneMappedClipRunsInSdr() =
     runTest(timeout = TIMEOUT) {
@@ -129,10 +122,10 @@ class AndroidLutMediaTest {
 
       val finished = probe.finish(probe.plan(looked, spec))
 
-      val path = finished.output.shouldBeInstanceOf<MediaSink.Path>().path
+      val path = finished.output.shouldBeInstanceOf<MediaOutput.File>().path
       withClue("the export kept an HDR transfer") {
         probe
-          .infoOf(MediaSource.of(path))
+          .infoOf(MediaSource.ofPath(path))
           .video
           .shouldNotBeNull()
           .hdrTransfer
@@ -197,7 +190,7 @@ class AndroidLutMediaTest {
   private suspend fun flatClip(): MediaSource {
     val file = File(probe.context.cacheDir, "lut-flat.mp4")
     if (!file.exists()) probe.writeBarsClip(file, SOURCE.width, SOURCE.height, listOf(floatArrayOf(0.7f, 0.5f, 0.3f)))
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private suspend fun redOfSwatch(edit: Composition): Double =
@@ -214,15 +207,15 @@ class AndroidLutMediaTest {
       bitmap.eraseColor(SWATCH_COLOR)
       file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE)
   }
 
   private companion object {
     val SOURCE = Size(640, 360)
     val WIDE_CANVAS = AspectRatio(3, 1)
     const val FULL = 255f
-    const val BLACK = 0xFF000000.toInt()
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BLACK = ArgbColor(0xFF000000)
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
     const val SMALL_HEIGHT = 240
     const val HDR_HEIGHT = 360
     const val MID_INTENSITY = 0.5f
@@ -235,14 +228,11 @@ class AndroidLutMediaTest {
     const val SWATCH_FX = 0.15f
     const val SWATCH_FY = 0.2f
 
-    // What an encoder moves a flat read by.
     const val ENCODER_CODES = 5.0
     const val BAR_CODES = 2.0
 
-    // An encoder on each of the two exports a read compares.
     const val TABLE_CODES = 8.0
 
-    // Cross-talk in every channel, so a read at mid-range tells trilinear from anything simpler.
     val CURVED =
       CubeLut.parse(
         buildString {

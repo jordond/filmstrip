@@ -2,19 +2,8 @@ package dev.jordond.filmstrip.effects.filters.glitch
 
 import dev.jordond.filmstrip.effects.filters.internal.HASH_MSL
 
-/**
- * The name of the Core Image kernel in [glitchMetal].
- */
 internal const val GLITCH_KERNEL: String = "filmstripGlitch"
 
-/**
- * Metal source for the Core Image kernel [GLITCH_KERNEL], the same steps [GlitchShader] takes.
- *
- * The row shift is [GLITCH_ROW_SHIFT] and the broken blocks [GLITCH_BLOCK_SOURCE], the text the GLSL fragment compiles
- * too. Everything an intensity or a frame changes is a kernel argument. The kernel reads the frame's own codes,
- * premultiplied the way Core Image holds them, and returns them that way. Alpha is read where green is, so it moves
- * with the row, and no colour rises above it.
- */
 internal fun glitchMetal(): String =
   """
   #include <metal_stdlib>

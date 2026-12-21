@@ -12,13 +12,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The vertex transform [KenBurnsTransformation] hands media3 for each frame of a pan.
- *
- * The region [regionAt] names at a frame's presentation time has to fill the frame, so its corners are carried onto
- * the corners of the vertex shader's `[-1, 1]` square, top-left to `(-1, 1)` and bottom-right to `(1, -1)`. Read away
- * from both ends of the span and on a curve, since the ends agree under every reading of the travel.
- */
 class KenBurnsTransformationTest {
   @Test
   fun eachFrameDrawsTheRegionTheSharedInterpolationNamesOverTheWholeFrame() {
@@ -32,7 +25,6 @@ class KenBurnsTransformationTest {
     }
   }
 
-  // media3 compares the matrix it is handed against the one it last uploaded, so a reused instance reads as unchanged.
   @Test
   fun everyFrameIsHandedAMatrixOfItsOwn() {
     val transformation = KenBurnsTransformation(KenBurns(FROM, TO), SPAN)
@@ -74,7 +66,6 @@ class KenBurnsTransformationTest {
   }
 
   private companion object {
-    // The clip sits two seconds into the composition, so a presentation time read from the clip's own start fails.
     val SPAN = TimeRange.of(2.seconds, 6.seconds)
     val LENGTH = 4.seconds
     val FROM = NormalizedRect(left = 0.1f, top = 0.2f, right = 0.6f, bottom = 0.7f)

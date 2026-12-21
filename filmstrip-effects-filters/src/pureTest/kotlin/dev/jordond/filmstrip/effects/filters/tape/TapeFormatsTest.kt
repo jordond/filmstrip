@@ -1,8 +1,9 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
+import dev.jordond.filmstrip.effect.FULL_SHUTTER
 import dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.betamax.betamax
@@ -11,17 +12,17 @@ import dev.jordond.filmstrip.effects.filters.hi8.Hi8
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8Speed
 import dev.jordond.filmstrip.effects.filters.hi8.hi8
 import dev.jordond.filmstrip.effects.filters.vhs.TapeClock
+import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Tracking
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.effects.filters.vhs.vhs
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a [Betamax] and a [Hi8] declare to the planner, and the builders that describe them.
- */
 class TapeFormatsTest {
   @Test
   fun `each format carries its own id`() {
@@ -55,6 +56,22 @@ class TapeFormatsTest {
   }
 
   @Test
+  fun `each format refuses a motion blur out of range and takes its ends`() {
+    shouldThrow<IllegalArgumentException> { Vhs(motionBlur = 1.1f) }
+    shouldThrow<IllegalArgumentException> { Betamax(motionBlur = -0.1f) }
+    shouldThrow<IllegalArgumentException> { Hi8(motionBlur = 1.1f) }
+    Vhs(motionBlur = 0f).motionShutter() shouldBe null
+    Hi8(motionBlur = 1f).motionShutter() shouldBe FULL_SHUTTER
+  }
+
+  @Test
+  fun `every block sets the motion blur`() {
+    effectsOf { vhs { motionBlur(0.5f) } } shouldBe listOf(Vhs(motionBlur = 0.5f))
+    effectsOf { betamax { motionBlur(0.5f) } } shouldBe listOf(Betamax(motionBlur = 0.5f))
+    effectsOf { hi8 { motionBlur(0.5f) } } shouldBe listOf(Hi8(motionBlur = 0.5f))
+  }
+
+  @Test
   fun `each format redraws while held only on the wall clock`() {
     Betamax().redrawsWhileHeld shouldBe false
     Betamax(clock = TapeClock.Wall).redrawsWhileHeld shouldBe true
@@ -70,21 +87,22 @@ class TapeFormatsTest {
 
   @Test
   fun `an empty block builds the default look`() {
-    EffectsBuilder().betamax().build() shouldBe listOf(Betamax())
-    EffectsBuilder().hi8().build() shouldBe listOf(Hi8())
+    effectsOf { betamax() } shouldBe listOf(Betamax())
+    effectsOf { hi8() } shouldBe listOf(Hi8())
   }
 
   @Test
   fun `the betamax block sets every value`() {
     val built =
-      EffectsBuilder()
-        .betamax {
-          intensity = 0.6f
-          tape = BetaSpeed.III
-          seed = 7
-          tracking = rolling { snow = 0.8f }
-          clock = TapeClock.Wall
-        }.build()
+      effectsOf {
+        betamax {
+          intensity(0.6f)
+          tape(BetaSpeed.III)
+          seed(7)
+          rolling { snow(0.8f) }
+          clock(TapeClock.Wall)
+        }
+      }
 
     built shouldBe
       listOf(Betamax(0.6f, BetaSpeed.III, 7, Tracking.Rolling(snow = 0.8f), TapeClock.Wall))
@@ -93,23 +111,64 @@ class TapeFormatsTest {
   @Test
   fun `the hi8 block sets every value`() {
     val built =
-      EffectsBuilder()
-        .hi8 {
-          intensity = 0.4f
-          tape = Hi8Speed.LP
-          seed = 9
-          tracking = Tracking.Off
-          clock = TapeClock.Wall
-        }.build()
+      effectsOf {
+        hi8 {
+          intensity(0.4f)
+          tape(Hi8Speed.LP)
+          seed(9)
+          tracking(Tracking.Off)
+          clock(TapeClock.Wall)
+        }
+      }
 
     built shouldBe listOf(Hi8(0.4f, Hi8Speed.LP, 9, Tracking.Off, TapeClock.Wall))
   }
 
   @Test
+  fun `the vhs block sets every value`() {
+    val settle = TapeSettle(0.5f, 2.seconds)
+    val built =
+      effectsOf {
+        vhs {
+          intensity(0.3f)
+          tape(TapeSpeed.LP)
+          seed(5)
+          events(chance = 0.5f) {
+            height(0.2f)
+            shift(0.05f)
+          }
+          clock(TapeClock.Wall)
+          settle(settle)
+        }
+      }
+
+    built shouldBe
+      listOf(
+        Vhs(0.3f, TapeSpeed.LP, 5, Tracking.Events(0.5f, height = 0.2f, shift = 0.05f), TapeClock.Wall, settle),
+      )
+  }
+
+  @Test
+  fun `rolling sets the tracking`() {
+    effectsOf { vhs { rolling(3.seconds) { snow(0.5f) } } } shouldBe
+      listOf(Vhs(tracking = Tracking.Rolling(3.seconds, snow = 0.5f)))
+  }
+
+  @Test
+  fun `a null settle clears one set before it`() {
+    effectsOf {
+      vhs {
+        settle(from = 0.5f, over = 2.seconds)
+        settle(null)
+      }
+    } shouldBe listOf(Vhs())
+  }
+
+  @Test
   fun `a camcorder inside a format is recorded ahead of the tape`() {
-    EffectsBuilder().betamax { camcorder { rec() } }.build().map { it.id } shouldContainExactly
+    effectsOf { betamax { camcorder { rec() } } }.map { it.id } shouldContainExactly
       listOf(Camcorder.ID, Betamax.ID)
-    EffectsBuilder().hi8 { camcorder { rec() } }.build().map { it.id } shouldContainExactly
+    effectsOf { hi8 { camcorder { rec() } } }.map { it.id } shouldContainExactly
       listOf(Camcorder.ID, Hi8.ID)
   }
 
@@ -117,9 +176,11 @@ class TapeFormatsTest {
   fun `a second camcorder inside one format fails by the format's name`() {
     val error =
       shouldThrow<IllegalArgumentException> {
-        EffectsBuilder().hi8 {
-          camcorder { rec() }
-          camcorder { rec() }
+        effectsOf {
+          hi8 {
+            camcorder { rec() }
+            camcorder { rec() }
+          }
         }
       }
 

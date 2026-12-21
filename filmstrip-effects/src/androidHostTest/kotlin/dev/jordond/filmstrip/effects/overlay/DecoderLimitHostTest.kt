@@ -19,21 +19,13 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * What an overlay picture reports once Android's decoder lands it short of its file, and how it resolves.
- *
- * A sixteen-bit picture decoded into eight bits, and an AVIF or HEIC that its decoder on its API level lands
- * through another matrix or range, resolve as degraded on every grade, naming each limit. A picture core refuses, and
- * one whose nearest matrix lands past the bound, is refused before the decoder sees it, and any other picture resolves
- * as before, degraded only for media3's HLG blend.
- */
 class DecoderLimitHostTest {
   @Test
   fun anIdentityPictureOnSubsampledSamplesIsRefusedBeforeItsDecoderSeesIt() {
     for (picture in listOf(avifRecording(0, true), heicRecording(0, true), avifRecording(0, false))) {
       pictureYcbcrCoding(picture).shouldNotBeNull().identityNot444 shouldBe true
 
-      val read = ImageSource.Bytes(picture).read(context = null)
+      val read = ImageSource.ofBytes(picture).read(context = null)
 
       read.shouldBeInstanceOf<RefusedPicture>().reason shouldBe IDENTITY_NOT_444_REASON
     }
@@ -45,14 +37,13 @@ class DecoderLimitHostTest {
       val refusal = pictureYcbcrCoding(picture)?.refusal.shouldNotBeNull()
 
       ImageSource
-        .Bytes(picture)
+        .ofOwnedBytes(picture)
         .read(context = null)
         .shouldBeInstanceOf<RefusedPicture>()
         .reason shouldBe refusal
     }
   }
 
-  // YCgCo lands past the bound through every matrix Android's HEIC decoder reads, on every API level.
   @Test
   fun aPictureLandingPastTheBoundIsRefusedNamingCoresFigures() {
     for (full in listOf(true, false)) {
@@ -62,7 +53,7 @@ class DecoderLimitHostTest {
       val nearest = reading(YCGCO).nearestReadable(readable, full, landedFullRange).shouldNotBeNull()
       nearest.withinBound shouldBe false
 
-      val read = ImageSource.Bytes(heic).read(context = null).shouldBeInstanceOf<RefusedPicture>()
+      val read = ImageSource.ofBytes(heic).read(context = null).shouldBeInstanceOf<RefusedPicture>()
 
       read.reason shouldBe pastBound(avif = false, nearest)
       withClue(read.reason) { read.reason.endsWith("${nearest.figures}.") shouldBe true }
@@ -224,7 +215,6 @@ class DecoderLimitHostTest {
     withClue(HLG_SCENE_LIGHT.message) { ("scene light" in HLG_SCENE_LIGHT.message) shouldBe true }
   }
 
-  // Every kind of limit, a landing on each decoder among them.
   private fun limits(): List<DecoderLimit> =
     listOf(
       DecoderLimit.EightBitCut,
@@ -235,8 +225,6 @@ class DecoderLimitHostTest {
       landedThrough(BT709, false, 33, avif = false),
     )
 
-  // The limit a picture recording [matrix] at [fullRange] reports when its decoder on [sdk] lands it through the
-  // nearest matrix core finds among the ones it reads, at limited range for an AVIF before API 33.
   private fun landedThrough(
     matrix: Int,
     fullRange: Boolean,
@@ -270,10 +258,8 @@ class DecoderLimitHostTest {
     const val ICTCP = 14
     const val LATEST_API = 36
 
-    // Every level Android decodes AVIF on, 32 given API 31's landing.
     val AVIF_API_LEVELS = listOf(31, 32, 33, 34, 35, LATEST_API)
 
-    // The signature and IHDR up to its height, one byte short of the bit depth.
     const val PNG_HEADER = 24
   }
 }

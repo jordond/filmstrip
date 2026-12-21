@@ -1,18 +1,14 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
-
 package dev.jordond.filmstrip.sample
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
-import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.OutputFrame
-import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.color.ColorMatrix
 import dev.jordond.filmstrip.effects.color.brightness
@@ -53,7 +49,7 @@ import dev.jordond.filmstrip.effects.overlay.SpriteSheet
 import dev.jordond.filmstrip.effects.overlay.imageOverlay
 import dev.jordond.filmstrip.effects.overlay.nearestCornerInset
 import dev.jordond.filmstrip.effects.overlay.textOverlay
-import dev.jordond.filmstrip.effects.spatial.blur
+import dev.jordond.filmstrip.effects.spatial.gaussianBlur
 import dev.jordond.filmstrip.effects.spatial.vignette
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.AspectRatio
@@ -71,28 +67,12 @@ import dev.jordond.filmstrip.style.TextStyle
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Every knob the editor exposes, held as compose state and lowered onto a [Composition] on
- * demand.
- *
- * One field per parameter of the built-in effect catalogue, so nothing in `filmstrip-effects` is
- * reachable from the library but unreachable from the sample.
- */
 @Stable
 public class EditState {
-  /**
-   * The turn and the mirroring every clip gets.
-   */
   val transform: TransformState = TransformState()
 
-  /**
-   * The colour grade every clip gets.
-   */
   val grade: GradeState = GradeState()
 
-  /**
-   * Which of the two the transform and adjust panels are editing.
-   */
   var scope: EditScope by mutableStateOf(EditScope.Edit)
 
   var cropMode: CropMode by mutableStateOf(CropMode.Off)
@@ -124,6 +104,7 @@ public class EditState {
   var tapeSettleFrom: Float by mutableStateOf(1f)
   var tapeSettleSeconds: Float by mutableStateOf(2f)
   var tapeClock: TapeClock by mutableStateOf(TapeClock.Composition)
+  var tapeMotionBlur: Float by mutableStateOf(1f)
   var tapeAudioEnabled: Boolean by mutableStateOf(false)
   var tapeAudioStock: TapeStock by mutableStateOf(TapeFormat.Vhs.default)
   var tapeAudioIntensity: Float by mutableStateOf(1f)
@@ -164,8 +145,8 @@ public class EditState {
   var text: String by mutableStateOf("")
   var textSize: Float by mutableStateOf(0.06f)
   var textWeight: FontWeight by mutableStateOf(FontWeight.Bold)
-  var textColor: Int by mutableStateOf(WHITE)
-  var textPlate: Int? by mutableStateOf(null)
+  var textColor: ArgbColor by mutableStateOf(WHITE)
+  var textPlate: ArgbColor? by mutableStateOf(null)
   var textAlignment: TextAlignment by mutableStateOf(TextAlignment.Center)
   var textMaxWidth: Float by mutableStateOf(0.9f)
   var textAnchorX: Float by mutableStateOf(0.5f)
@@ -195,7 +176,7 @@ public class EditState {
   var audioGain: Float by mutableStateOf(1f)
 
   var fillMode: FillMode by mutableStateOf(FillMode.Solid)
-  var fillColor: Int by mutableStateOf(BLACK)
+  var fillColor: ArgbColor by mutableStateOf(BLACK)
   var blurRadius: Float by mutableStateOf(0.04f)
   var blurDim: Float by mutableStateOf(0f)
 
@@ -209,9 +190,6 @@ public class EditState {
   val cropAnchor: Anchor
     get() = Anchor(cropAnchorX, cropAnchorY)
 
-  /**
-   * Moves the rectangle crop to [rect].
-   */
   fun setCropRect(rect: NormalizedRect) {
     cropLeft = rect.left
     cropTop = rect.top
@@ -222,17 +200,11 @@ public class EditState {
   val textAnchor: Anchor
     get() = Anchor(textAnchorX, textAnchorY)
 
-  /**
-   * Moves the text overlay to [anchor].
-   */
   fun setTextAnchor(anchor: Anchor) {
     textAnchorX = anchor.x
     textAnchorY = anchor.y
   }
 
-  /**
-   * Snaps the watermark to the corner and margin that bring it to [anchor] on a frame of [frame].
-   */
   fun setWatermarkAnchor(
     anchor: Anchor,
     frame: Size,
@@ -278,9 +250,6 @@ public class EditState {
         AudioMode.AudioOnly -> AudioSpec.AudioOnly
       }
 
-  /**
-   * The grid the watermark picture is cut into, or null while it plays as one picture.
-   */
   val watermarkSheet: SpriteSheet?
     get() =
       if (watermarkSheetEnabled) {
@@ -294,23 +263,14 @@ public class EditState {
         null
       }
 
-  /**
-   * The format the tape look plays, the one [tapeStock] is a speed of.
-   */
   val tapeFormat: TapeFormat
     get() = TapeFormat.of(tapeStock)
 
-  /**
-   * Puts the tape look and the tape audio on [format] at the speed it starts on.
-   */
   fun selectTapeFormat(format: TapeFormat) {
     tapeStock = format.default
     tapeAudioStock = format.default
   }
 
-  /**
-   * Puts every knob back where it started, for the editor's reset action.
-   */
   fun reset() {
     transform.reset()
     grade.reset()
@@ -337,6 +297,7 @@ public class EditState {
     tapeSettleFrom = 1f
     tapeSettleSeconds = 2f
     tapeClock = TapeClock.Composition
+    tapeMotionBlur = 1f
     tapeAudioEnabled = false
     tapeAudioStock = TapeFormat.Vhs.default
     tapeAudioIntensity = 1f
@@ -416,19 +377,11 @@ public class EditState {
   }
 
   public companion object {
-    public const val WHITE: Int = 0xFFFFFFFF.toInt()
-    public const val BLACK: Int = 0xFF000000.toInt()
+    public val WHITE: ArgbColor = ArgbColor.White
+    public val BLACK: ArgbColor = ArgbColor.Black
 
-    /**
-     * The radius a vignette has until its slider moves. The library keeps its own default private, so this repeats
-     * it and a test holds the two together.
-     */
     public const val VIGNETTE_RADIUS: Float = 0.75f
 
-    /**
-     * The softness a vignette has until its slider moves, repeated from the library the way [VIGNETTE_RADIUS] is.
-     * A test holds the two together.
-     */
     public const val VIGNETTE_SOFTNESS: Float = 0.45f
   }
 }

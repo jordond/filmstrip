@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.betamax.betamax
@@ -23,9 +23,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a rolling band eases off from its anchor, which `settle` describes.
- */
 class TapePictureBandSettleTest {
   private val anchorTick = TapePictureSignal.tickAt(AT.inWholeSeconds.toDouble())
   private val settleTicks = SETTLE.inWholeSeconds * TICK_RATE
@@ -75,7 +72,7 @@ class TapePictureBandSettleTest {
 
     Easing.entries.forEach { easing ->
       TapePictureSignal.bandSettle(middle, settling(easing)) shouldBe
-        (1.0 - easing.paced(half.toFloat()) plusOrMinus 1e-6)
+        (1.0 - easing.paced(half) plusOrMinus 1e-6)
     }
     TapePictureSignal.bandSettle(middle, settling(Easing.Linear)) shouldBe (0.5 plusOrMinus 0.01)
     TapePictureSignal.bandSettle(middle, settling(Easing.EaseIn)) shouldBe (0.75 plusOrMinus 0.01)
@@ -160,11 +157,11 @@ class TapePictureBandSettleTest {
   fun `the builder makes the same looks as the constructors`() {
     val settle = TrackingSettle(SETTLE, Easing.EaseOut)
     val built =
-      EffectsBuilder()
-        .vhs { tracking = rolling(PERIOD, AT, settle) { snow = 0.8f } }
-        .betamax { tracking = rolling(at = AT, settle = settle) }
-        .hi8 { tracking = rolling(settle = TrackingSettle(SETTLE)) }
-        .build()
+      effectsOf {
+        vhs { rolling(PERIOD, AT, settle) { snow(0.8f) } }
+          .betamax { rolling(at = AT, settle = settle) }
+          .hi8 { rolling(settle = TrackingSettle(SETTLE)) }
+      }
 
     built shouldBe
       listOf(
@@ -197,7 +194,7 @@ class TapePictureBandSettleTest {
   private fun paramsOf(tracking: Tracking) = TapePictureParams.of(Vhs(tracking = tracking))
 
   private companion object {
-    const val SEED = Vhs.DEFAULT_SEED
+    val SEED = Vhs.DEFAULT_SEED
     const val HEIGHT = 0.3f
     val PERIOD = 6.seconds
     val AT = 10.seconds

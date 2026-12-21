@@ -68,6 +68,7 @@ kotlin {
     jvmTest.dependencies {
       implementation(compose.desktop.currentOs)
       implementation(libs.kotest.assertions)
+      implementation(projects.filmstripTesting)
     }
   }
 }
@@ -76,7 +77,6 @@ compose.resources {
   packageOfResClass = "dev.jordond.filmstrip.sample.common.resources"
 }
 
-// The token test reads these, so a change to any of them has to rerun it.
 tasks.named<Test>("jvmTest") {
   inputs
     .files(

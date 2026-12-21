@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewArguments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.previewLanding
+import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewAt
 import dev.jordond.filmstrip.ffmpeg.support.OverlayConstants.OVERLAY_SIZE
 import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.geometry.Corner
@@ -29,6 +30,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import java.awt.Color
 import java.io.File
 import kotlin.test.Test
@@ -38,13 +40,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Which graphs a preview windows with an input seek, held against the clock an animated overlay's own branch counts on.
- *
- * A windowed preview moves an overlay's branch to the composition time the scrub lands on, while the branch counts
- * its frames from the slot the overlay's span opens on. The two agree only for a span opening at zero, so every graph
- * the preview windows has to open its overlay there, and every other one is read from the head on the export's clock.
- */
 class FfmpegPreviewWindowMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -59,7 +54,7 @@ class FfmpegPreviewWindowMediaTest {
   fun `a windowed preview moves an overlay's branch onto the frame its index counts from the span`() =
     runTest(timeout = TIMEOUT) {
       withClue("the fixture ${landscape.absolutePath} was not downloaded") { landscape.isFile.shouldBeTrue() }
-      val source = MediaSource.of(landscape.absolutePath)
+      val source = MediaSource.ofPath(landscape.absolutePath)
       val edits =
         mapOf(
           "a clip opening the composition" to Composition(listOf(Track(listOf(marked(source))))),
@@ -73,18 +68,11 @@ class FfmpegPreviewWindowMediaTest {
           withClue(name) { assertBranchAgreesWithIndex(edit) }
         }
       withClue("no graph was windowed, so the agreement went unchecked") {
-        windowed.keys shouldBe setOf("a clip opening the composition")
+        windowed.keys shouldBe setOf("a clip opening the composition", "the second of two clips")
       }
     }
 
-  // Whether the preview of [edit] is windowed. A windowed one moves every rebased branch onto the index its span counts
-  // to the slot the preview opens on. One read from the head moves and seeks nothing.
   private suspend fun assertBranchAgreesWithIndex(edit: Composition): Boolean {
-    val (toolchain, invocation) =
-      engine.runs
-        .lowered(edit, ExportSpec(), null)
-        .graph
-        .shouldNotBeNull()
     val resolved = resolved(edit)
     val rate = resolved.output.frameRate
     val span =
@@ -94,6 +82,10 @@ class FfmpegPreviewWindowMediaTest {
         .single { it.effects.isNotEmpty() }
         .span
     val at = span.start + INTO_SPAN
+    val (toolchain, invocation) =
+      withContext(PreviewAt(at)) { engine.runs.lowered(edit, ExportSpec(), null) }
+        .graph
+        .shouldNotBeNull()
     val arguments =
       invocation.previewArguments(
         toolchain,
@@ -103,7 +95,7 @@ class FfmpegPreviewWindowMediaTest {
         at,
       )
 
-    if (invocation.seekBase == null) {
+    if (invocation.seeks.isEmpty()) {
       arguments shouldNotContain "-ss"
       arguments shouldNotContain "-itsoffset"
       return false
@@ -120,7 +112,6 @@ class FfmpegPreviewWindowMediaTest {
     return true
   }
 
-  // The -itsoffset each rebased input is opened with, null where it has none.
   private fun Invocation.rebasedOffsets(arguments: List<String>): List<Duration?> {
     val opened = mutableListOf<Duration?>()
     var pending: Duration? = null
@@ -155,7 +146,6 @@ class FfmpegPreviewWindowMediaTest {
     val CLIP_TRIM = TimeRange.of(Duration.ZERO, 1.seconds)
     val LEAD = 500.milliseconds
 
-    // Half the clip and a third of a frame period on, so the scrub lands inside the fade and off the grid.
     val INTO_SPAN = 510.milliseconds
 
     const val MICROS_PER_SECOND = 1_000_000

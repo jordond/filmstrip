@@ -19,12 +19,6 @@ import io.kotest.matchers.string.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * What the planner does with an hdr source when an effect in the edit needs sdr frames.
- *
- * Covers the tone map an auto export reports and which effect it names, the same effect at each scope, a strict spec, a
- * kept grade, and a vhs at and above zero intensity.
- */
 class EffectNeedsSdrPlanTest {
   private val fixture = PlannerFixture()
   private val encodesHdr = fixture.device(hdr = true)

@@ -125,6 +125,7 @@ public class StepShaderProgram(
   /**
    * Holds the name a [GlStep] reads the frame entering the program by.
    */
+  @InternalFilmstripApi
   public companion object {
     /**
      * What a [GlStep] names the frame the whole program starts from in [GlStep.reads].
@@ -171,12 +172,10 @@ private class LinkedStep(
     step.reads.entries.forEachIndexed { unit, (sampler, source) ->
       program.setSamplerTexIdUniform(sampler, textureOf(source), unit)
     }
-    // GlProgram refuses a name the linked shader does not hold, and a compiler drops one the shader never reads.
     val held = step.uniformsAt(seconds, width, height).filterKeys { program.getUniformLocation(it) != -1 }
     val (arrays, values) = held.entries.partition { (name, _) -> name.endsWith(ARRAY_SUFFIX) }
     values.forEach { (name, value) -> program.setFloatsUniform(name, value) }
     program.bindAttributesAndUniforms()
-    // GlProgram holds a uniform to 16 floats and binds one element of an array, so an array goes straight to GL.
     arrays.forEach { (name, value) ->
       GLES20.glUniform1fv(program.getUniformLocation(name), value.size, value, 0)
     }
@@ -185,9 +184,6 @@ private class LinkedStep(
   }
 }
 
-/**
- * A texture and framebuffer one step draws into.
- */
 private class StepTarget(
   val texture: Int,
   val framebuffer: Int,
@@ -205,8 +201,6 @@ private class StepTarget(
       height: Int,
       format: Int,
     ): StepTarget {
-      // Allocated the way media3 allocates its own frames, read linearly and clamped at the edge, so a later step reads
-      // past the edge as the edge and between texels as their linear mix.
       val texture = GlUtil.createTexture(width, height, format == GLES30.GL_RGBA16F)
       return StepTarget(texture, GlUtil.createFboForTexture(texture), width, height)
     }

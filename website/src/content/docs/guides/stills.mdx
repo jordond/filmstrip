@@ -11,8 +11,7 @@ an image.
 
 ## A photo on the timeline
 
-`image` adds a still held for a duration. It's on a composition and on a track, and is marked
-`@ExperimentalFilmstripApi`.
+`image` adds a still held for a duration. It's on a composition and on a track.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="timeline" />
 
@@ -24,13 +23,22 @@ since a photo's bounds are a sensor's and not a frame an encoder is built for. S
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="timeline-spec" />
 
-Android and Apple put a still on the timeline. The JVM and browser backends decode their picture from a video track, so
-they refuse a still by name wherever it appears, an audio track included.
+Every backend puts a still on the timeline. A photo is drawn upright by the EXIF or HEIF orientation it carries,
+mirror included, and a tagged picture is converted to sRGB. A GIF, APNG or animated WebP shows its first frame. A still
+on an audio track is silent and draws nothing. A photo past what a backend can draw is scaled down to fit and the plan
+reports it as an `EffectApproximated` adjustment, and the [limits](/reference/limits/#stills) name each ceiling.
+
+## A photo as a layer
+
+A photo on a later video track is a [layer](/guides/layers/) like any clip. It fits the layer's rect by its own fit,
+keeps its orientation and its alpha, and mixes by the layer's opacity.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="still-layer" />
 
 ## A solid colour
 
-`solid` adds one colour held for a duration, as packed ARGB like `Fill.Solid`. It's a gap of black, a slate, or the
-ground under a title. It's also `@ExperimentalFilmstripApi`, and every backend puts one on the timeline.
+`solid` adds one colour held for a duration, as an `ArgbColor` like `Fill.Solid`. It's a gap of black, a slate, or the
+ground under a title. Every backend puts one on the timeline.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="solid" />
 
@@ -65,7 +73,7 @@ doesn't render at full resolution and shrink.
   less fails with `InvalidComposition`.
 
 For one source with no edit, pass the source directly. `MediaSink.Temporary` picks a file for you, and
-`StillResult.Success.output` says where it went.
+`StillResult.Success.output` says where it went as a [`MediaOutput`](/guides/sources-and-sinks/#where-an-export-went).
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="still-source" />
 
@@ -77,9 +85,11 @@ your job.
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Stills.kt" region="encode" />
 
 <Aside type="note" title="Limits">
-- `StillFormat.Webp` is only written on Android and in a browser. The JVM refuses it with `UnsupportedStillFormat`, and
-  Apple refuses it where ImageIO won't write it. Use `Png` or `Jpeg` in code that has to run everywhere.
-- A browser has no file system. A `MediaSink.Uri` gives you a `blob:` URL that you own and have to revoke, and a
-  `MediaSink.Path` or `MediaSink.Temporary` starts a download under that name.
+- `StillFormat.Webp` is written on Android and in a browser. On the JVM it is written from a frame the ffmpeg backend
+  rendered, when that ffmpeg was built with `libwebp`, which the bundled build always is. Any other frame on the JVM
+  is refused with `UnsupportedStillFormat`, naming `libwebp`, and Apple refuses it because ImageIO has no WebP writer.
+  Use `Png` or `Jpeg` in code that has to run everywhere.
+- A browser has no file system. A `MediaSink.Uri` gives you a `MediaOutput.ObjectUrl` that you own and have to
+  revoke, and a `MediaSink.Path` or `MediaSink.Temporary` starts a download and reports a `MediaOutput.Download`.
 - A height that would scale a frame past the largest still filmstrip encodes, 3840x2160, is held to that size.
 </Aside>

@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
-
 package dev.jordond.filmstrip.sample
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.effects.overlay.OverlayOffset
 import dev.jordond.filmstrip.effects.overlay.SpriteSheet
@@ -20,9 +17,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the text and the watermark move, checked against the animation the library builds from the same values.
- */
 class OverlayMotionTest {
   @Test
   fun `an overlay nobody touched has no animation and no sheet`() {

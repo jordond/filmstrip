@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -10,6 +11,7 @@ import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -36,9 +38,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Solid colours exported by AVFoundation, read back from the first frame in the codes the file holds.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSolidHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -67,7 +66,7 @@ class AppleSolidHardwareTest {
       val edit =
         compositionOf {
           solid(AuthoredColors.MID_GREY, 1.seconds)
-          clip(MediaSource.of(fixture("apple_export_a.mp4"))) { trim(0.seconds, 1.seconds) }
+          clip(MediaSource.ofPath(fixture("apple_export_a.mp4"))) { trim(0.seconds, 1.seconds) }
         }
 
       exported(edit, output)
@@ -76,7 +75,6 @@ class AppleSolidHardwareTest {
       remove(output)
     }
 
-  // A translucent solid on the primary track is composited over the fill, the same as a translucent still.
   @Test
   fun `a translucent solid shows the fill through it`() =
     runTest(timeout = TIMEOUT) {
@@ -103,14 +101,14 @@ class AppleSolidHardwareTest {
           compositionOf {
             solid(AuthoredColors.MID_GREY, 1.seconds)
             solid(AuthoredColors.MID_GREEN, 1.seconds)
-            clip(MediaSource.of(hdrFixture(transfer)))
+            clip(MediaSource.ofPath(hdrFixture(transfer)))
           }
 
         exported(edit, output, HDR_SPEC)
 
         listOf(AuthoredColors.MID_GREY to FIRST_AT, AuthoredColors.MID_GREEN to SECOND_AT).forEach { (color, at) ->
           val expected = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color))).toList()
-          assertCodes(output, at, expected, "$transfer solid ${color.toUInt().toString(16)}")
+          assertCodes(output, at, expected, "$transfer solid $color")
         }
         remove(output)
       }
@@ -127,7 +125,6 @@ class AppleSolidHardwareTest {
   @Test
   fun `translucent solids on a PQ grade blend over a blurred cover in light`() =
     runTest(timeout = TIMEOUT) {
-      // Dimmed all the way, the cover is black, so each solid lands where it does over a black fill.
       val cells = HdrOverlayCells.BLENDS.filter { it.background == HdrOverlayCells.BLACK }
       val misses = missesOf(HdrTransfer.Pq, cells, Fill.Blurred(dim = 1f))
       withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
@@ -141,7 +138,6 @@ class AppleSolidHardwareTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // Each blend cell is a solid of its color with its opacity as the alpha, one second each ahead of the HDR fixture.
   private suspend fun missesOf(
     transfer: HdrTransfer,
     cells: List<HdrOverlayCells.Cell>,
@@ -151,8 +147,13 @@ class AppleSolidHardwareTest {
     val alphas = cells.map { (it.opacity * OPAQUE_ALPHA).roundToInt() }
     val edit =
       compositionOf {
-        cells.zip(alphas).forEach { (cell, alpha) -> solid((alpha shl ALPHA_SHIFT) or (cell.overlay and RGB), SLOT) }
-        clip(MediaSource.of(hdrFixture(transfer)))
+        cells.zip(alphas).forEach { (cell, alpha) ->
+          solid(
+            ArgbColor((alpha shl ALPHA_SHIFT) or (cell.overlay.argb and RGB)),
+            SLOT,
+          )
+        }
+        clip(MediaSource.ofPath(hdrFixture(transfer)))
         fill(fill)
       }
 
@@ -208,7 +209,7 @@ class AppleSolidHardwareTest {
     spec: ExportSpec = ExportSpec(),
   ): ExportStatus.Success =
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, spec, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, spec, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -225,9 +226,9 @@ class AppleSolidHardwareTest {
     val TIMEOUT = 3.minutes
     val FIXED = Size(320, 240)
     const val CORNER = 0.05f
-    const val HALF_WHITE = 0x80FFFFFF.toInt()
-    const val BLACK = 0xFF000000.toInt()
-    val HDR_SPEC = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+    val HALF_WHITE = ArgbColor(0x80FFFFFF)
+    val BLACK = ArgbColor(0xFF000000)
+    val HDR_SPEC = ExportSpec(heightPx = 720, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     val FIRST_AT = 500.milliseconds
     val SECOND_AT = 1500.milliseconds
     val SLOT = 1.seconds

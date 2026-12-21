@@ -6,9 +6,6 @@ import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * [LeakPlanes] holds [FilmLeak.leakAt] at the centre of each sample of the raster, a band a channel.
- */
 class FilmLeakPlanesTest {
   @Test
   fun `a sample covers eight pixels from 360 on the shorter side and fewer below it`() {

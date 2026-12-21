@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
 import kotlin.time.Duration
@@ -9,6 +10,7 @@ import kotlin.time.Duration
  *
  * A [VideoPlayer] passes each one on to the engine it was built over.
  */
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface PlayerTransport {
   /**
    * Starts playback, or resumes it.
@@ -77,8 +79,8 @@ public interface PlayerTransport {
    * shuttle to the seek's target. [play] and [pause] end it into that state, and [beginScrub] and [stepFrames] end it
    * as [endShuttle] does. A shuttle is preview only and never reaches an export.
    *
-   * @param rate Composition seconds per second. Finite, not zero, and at most 32 in either direction.
-   * @throws IllegalArgumentException when [rate] is zero, not finite, or past 32 in either direction.
+   * @param rate Composition seconds per second. A rate past 32 in either direction runs at 32 that way, and zero or
+   * a rate that is not finite is ignored.
    */
   public fun beginShuttle(rate: Float)
 
@@ -121,12 +123,13 @@ public interface PlayerTransport {
   public fun setQualityPolicy(policy: PreviewQualityPolicy)
 
   /**
-   * Sets the export this preview stands in for, so it renders at the HDR grade [spec] resolves to.
+   * Sets the export this preview stands in for, so it renders at the HDR grade and on the frame grid [spec] resolves
+   * to.
    *
-   * A spec that moves the grade rebuilds the pipeline and keeps the transport and the playhead. One that leaves the
-   * grade alone rebuilds nothing. A spec its export refuses reaches the listeners as [PlaybackError.UnsupportedFormat]
-   * in the planner's words, and the frame on screen stays. That is a refused grade, and also a refused setting such as
-   * a height of zero or a bitrate named beside a quality.
+   * A spec that moves the grade or the frame rate rebuilds the pipeline and keeps the transport, and the playhead lands
+   * on the new grid. One that leaves both alone rebuilds nothing. A spec its export refuses reaches the listeners as
+   * [PlaybackError.UnsupportedFormat] in the planner's words, and the frame on screen stays. That is a refused grade,
+   * and also a refused setting such as a codec this engine cannot write.
    */
   public fun setExportSpec(spec: ExportSpec)
 }

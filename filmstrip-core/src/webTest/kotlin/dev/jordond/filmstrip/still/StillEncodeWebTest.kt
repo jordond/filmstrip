@@ -8,6 +8,7 @@ import dev.jordond.filmstrip.internal.recordedDownloads
 import dev.jordond.filmstrip.media.Blob
 import dev.jordond.filmstrip.media.ImageBitmap
 import dev.jordond.filmstrip.media.ImageData
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.OffscreenCanvas
 import dev.jordond.filmstrip.media.PlatformImage
@@ -27,12 +28,6 @@ import kotlin.js.Promise
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What the canvas encodes, decoded back through `createImageBitmap`, which never saw the encoder.
- *
- * WebP is where browsers differ, and one that will not encode it falls back to PNG rather than
- * failing, so the assertion is against what came back rather than against a fixed expectation.
- */
 class StillEncodeWebTest {
   @Test
   fun aPngRoundTripsTheColorItWasGiven() =
@@ -107,7 +102,6 @@ class StillEncodeWebTest {
       encoded.shouldBeInstanceOf<StillBytes.Failure>().error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
     }
 
-  // The job is cancelled before the encoder is awaited, so the await is the first thing to see it.
   @Test
   fun aCancelledEncodeCancelsRatherThanFailing() =
     runTest {
@@ -136,9 +130,9 @@ class StillEncodeWebTest {
 
       val written = writeStill(bytes, MediaSink.Uri("still.png"), StillFormat.Png)
 
-      val output = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaSink.Uri>()
-      withClue(output.uri) { output.uri.startsWith("blob:").shouldBeTrue() }
-      URL.revokeObjectURL(output.uri)
+      val output = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaOutput.ObjectUrl>()
+      withClue(output.url) { output.url.startsWith("blob:").shouldBeTrue() }
+      URL.revokeObjectURL(output.url)
     }
 
   @Test
@@ -155,9 +149,9 @@ class StillEncodeWebTest {
 
       val written = writeStill(bytes, MediaSink.Temporary, StillFormat.Png)
 
-      val output = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaSink.Path>()
-      withClue(output.path) { output.path.endsWith(".${StillFormat.Png.fileExtension}").shouldBeTrue() }
-      recordedDownloads().last() shouldBe output.path
+      val output = written.shouldBeInstanceOf<StillWrite.Success>().output.shouldBeInstanceOf<MediaOutput.Download>()
+      withClue(output.fileName) { output.fileName.endsWith(".${StillFormat.Png.fileExtension}").shouldBeTrue() }
+      recordedDownloads().last() shouldBe output.fileName
     }
 
   private suspend fun ByteArray.firstPixel(format: StillFormat): List<Int> {
@@ -205,10 +199,6 @@ class StillEncodeWebTest {
 
     fun frame(): PlatformImage = platformImage { _, _ -> COLOR }
 
-    /**
-     * A deterministic gradient, which is what gives a JPEG encoder something to spend quality on. A
-     * flat color compresses to nearly the same size whatever quality is asked for.
-     */
     fun gradientFrame(): PlatformImage =
       platformImage { x, y -> listOf(x * 7 % CHANNEL, y * 13 % CHANNEL, x * y % CHANNEL) }
 
@@ -229,13 +219,6 @@ class StillEncodeWebTest {
   }
 }
 
-/**
- * The decoder the test reads an encoded still back through. It never saw the canvas that wrote it.
- */
 internal external fun createImageBitmap(image: Blob): Promise<ImageBitmap>
 
-/**
- * One channel of a decoded pixel. Reading into an `ImageData` is one of the few things js and
- * wasmJs spell differently.
- */
 internal expect fun ImageData.channel(index: Int): Int

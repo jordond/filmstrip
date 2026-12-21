@@ -7,9 +7,11 @@ import dev.jordond.filmstrip.audio.PlatformAudioEffect
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
@@ -19,6 +21,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
 import dev.jordond.filmstrip.webcodecs.internal.audio.StretchedAudio
@@ -41,14 +44,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * Audio effects in the browser's export mix and its preview, read as samples.
- *
- * [TimelineBursts] says which timeline position a kernel was handed and what ran after it. A delay that reports its
- * latency says whether the host took it out again.
- */
 class BrowserAudioEffectMediaTest {
-  // The second clip opens off the burst grid, so a kernel counted from the clip's own start would be heard elsewhere.
   @Test
   fun aClipEffectReadsTheTimelineAndRunsAheadOfTheClipsGain() =
     runTest {
@@ -85,7 +81,6 @@ class BrowserAudioEffectMediaTest {
       mixed.shouldHearBursts(1..4, AMPLITUDE)
     }
 
-  // No clip lays any audio, so the effect's own sound is all there is and it runs the length of the timeline.
   @Test
   fun aCompositionEffectRunsOverATimelineNoClipCovers() =
     runTest {
@@ -95,7 +90,6 @@ class BrowserAudioEffectMediaTest {
       mixed.shouldHearBursts(1..4, AMPLITUDE)
     }
 
-  // A window boundary is where a kernel that started over would lose its place, so the mix crosses a good many.
   @Test
   fun anEffectsLatencyIsTakenOutAtBothScopesAcrossWindows() =
     runTest {
@@ -138,7 +132,6 @@ class BrowserAudioEffectMediaTest {
       }
     }
 
-  // A pass with an effect reads where it sits on the timeline, so no two of them share a decoded buffer.
   @Test
   fun everyPassOfAClipWithAnEffectIsCountedOnItsOwn() {
     val source = MediaSource.Uri("a")
@@ -295,7 +288,9 @@ class BrowserAudioEffectMediaTest {
     )
 
   private suspend fun toneSource(): MediaSource =
-    MediaSource.Bytes(makeClipWithAudio(frames = framesOf(SOURCE, FIXTURE_RATE), frameRate = FIXTURE_RATE))
+    MediaSource.ofBytes(
+      makeClipWithAudio(frames = framesOf(SOURCE, FIXTURE_RATE), frameRate = FrameRate.of(FIXTURE_RATE)),
+    )
 
   private fun clipOf(
     source: MediaSource,
@@ -325,13 +320,20 @@ class BrowserAudioEffectMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(at, at + played),
       sourceIndex = 0,
-      speed = speed,
+      lane = 0,
+      speed = steadySpeedSteps(speed, length),
       audioEffects = effects,
     )
   }
 
   private fun trackOf(clips: List<ResolvedClip>): ResolvedTrack =
-    ResolvedTrack(content = TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips)
+    ResolvedTrack(
+      content = TrackContent.AudioAndVideo,
+      looping = false,
+      start = Duration.ZERO,
+      clips = clips,
+      layer = null,
+    )
 
   private fun bursts(amplitude: Float = AMPLITUDE): ResolvedAudioEffect =
     ResolvedAudioEffect(TimelineBursts.ID, PlatformAudioEffect(TimelineBursts(amplitude)::newKernel))

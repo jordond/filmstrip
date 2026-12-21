@@ -184,7 +184,6 @@ class FilmstripRegistrarTest {
     discover(Recording("test-discovered", resolver = discovered))
     val builder = FilmstripBuilder().install(Recording("test-installed", resolver = installed)).addEffectResolver(own)
 
-    // A later registration goes in front, and everything discovered sits behind the block's.
     repeat(2) {
       builder.components().effectResolvers shouldContainExactly listOf(own, installed, discovered)
     }
@@ -209,6 +208,8 @@ class FilmstripRegistrarTest {
   ) : FilmstripRegistrar {
     override val id: RegistrarId = RegistrarId(name)
 
+    override fun version(): String = FilmstripVersion.name
+
     override fun register(builder: FilmstripBuilder) {
       runs += name
       builder.addBackendInfo(BackendInfo(name = name, artifact = name))
@@ -220,6 +221,8 @@ class FilmstripRegistrarTest {
     private val key: OptionKey<String>,
   ) : FilmstripRegistrar {
     override val id: RegistrarId = RegistrarId("test-labelled")
+
+    override fun version(): String = FilmstripVersion.name
 
     override fun register(builder: FilmstripBuilder) {
       val label = builder.optionOrNull(key) ?: "unset"
@@ -233,6 +236,8 @@ class FilmstripRegistrarTest {
   ) : FilmstripRegistrar {
     override val id: RegistrarId = RegistrarId("test-setting")
 
+    override fun version(): String = FilmstripVersion.name
+
     override fun register(builder: FilmstripBuilder) {
       builder.option(key, value)
     }
@@ -242,6 +247,9 @@ class FilmstripRegistrarTest {
     private val key: OptionKey<String>,
   ) : FilmstripRegistrar {
     override val id: RegistrarId = RegistrarId("test-reading")
+
+    override fun version(): String = FilmstripVersion.name
+
     private var builder: FilmstripBuilder? = null
 
     override fun register(builder: FilmstripBuilder) {
@@ -255,6 +263,9 @@ class FilmstripRegistrarTest {
     private val key: OptionKey<String>,
   ) : FilmstripRegistrar {
     override val id: RegistrarId = RegistrarId("test-every-build")
+
+    override fun version(): String = FilmstripVersion.name
+
     private val builders = mutableListOf<FilmstripBuilder>()
 
     override fun register(builder: FilmstripBuilder) {
@@ -269,6 +280,8 @@ class FilmstripRegistrarTest {
     private val dependency: FilmstripRegistrar,
   ) : FilmstripRegistrar {
     override val id: RegistrarId = RegistrarId(name)
+
+    override fun version(): String = FilmstripVersion.name
 
     override fun register(builder: FilmstripBuilder) {
       builder.install(dependency)

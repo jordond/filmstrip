@@ -19,11 +19,11 @@ public enum class StillFormat {
   /**
    * WebP, the one format that is not writable everywhere.
    *
-   * Android and a browser encode it. The JDK ships no WebP writer, and Apple's ImageIO reads WebP
-   * on systems where it will not write it, so both refuse with
-   * [dev.jordond.filmstrip.FilmstripError.UnsupportedStillFormat] naming the target rather
-   * than handing back a file that is not WebP. Ask for [Png] or [Jpeg] in code that has to run on
-   * all four.
+   * Android and a browser encode it. On the JVM a frame rendered by an ffmpeg backend encodes it when that ffmpeg was
+   * built with `libwebp`, which the bundled build always is. The JDK ships no WebP writer and Apple's ImageIO reads
+   * WebP on systems where it will not write it, so a frame from anywhere else refuses with
+   * [dev.jordond.filmstrip.FilmstripError.UnsupportedStillFormat] naming the target rather than handing back a file
+   * that is not WebP. Ask for [Png] or [Jpeg] in code that has to run on all four.
    */
   Webp,
 }

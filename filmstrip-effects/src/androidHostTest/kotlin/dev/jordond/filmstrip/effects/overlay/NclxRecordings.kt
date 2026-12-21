@@ -4,19 +4,16 @@ import dev.jordond.filmstrip.color.YcbcrReading
 import dev.jordond.filmstrip.color.ycbcrReading
 import dev.jordond.filmstrip.test.ColorPictures
 
-// An AVIF whose codestream states no color, recording [matrix] and [fullRange] in its nclx.
 internal fun avifRecording(
   matrix: Int,
   fullRange: Boolean,
 ): ByteArray = recording(ColorPictures.NCLX_DISPLAY_P3.bytes(), matrix, fullRange)
 
-// A HEIC whose codestream signals nothing, recording [matrix] and [fullRange] in its nclx.
 internal fun heicRecording(
   matrix: Int,
   fullRange: Boolean,
 ): ByteArray = recording(ColorPictures.HEIC_NCLX_BT709_FULL.bytes(), matrix, fullRange)
 
-// [file] with its nclx recording BT.709 primaries, the sRGB transfer, [matrix] and [fullRange].
 internal fun recording(
   file: ByteArray,
   matrix: Int,
@@ -32,5 +29,4 @@ private const val BT709 = 1
 private const val SRGB_TRANSFER = 13
 private const val FULL_RANGE = 0x80.toByte()
 
-// How core reads a picture recording [matrix] beside BT.709 primaries and the sRGB transfer, as a recording does.
 internal fun reading(matrix: Int): YcbcrReading = ycbcrReading(matrix, BT709, SRGB_TRANSFER)

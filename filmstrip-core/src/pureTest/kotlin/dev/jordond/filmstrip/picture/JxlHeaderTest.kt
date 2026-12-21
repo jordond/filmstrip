@@ -24,8 +24,6 @@ class JxlHeaderTest {
     header.width shouldBe 80
   }
 
-  // Ratio 3 is 4 to 3 and ratio 5 is 16 to 9, two from the middle of the table where a reader using the wrong row or
-  // dividing the wrong way round lands somewhere else.
   @Test
   fun aWidthGivenAsARatioIsTheHeightTimesThatRatio() {
     val fourThirds =
@@ -101,7 +99,6 @@ class JxlHeaderTest {
     header.orientation shouldBe PictureOrientation.Normal
   }
 
-  // The field is stored one below the EXIF value, so a reader that forgot the offset reads 5 as a quarter turn.
   @Test
   fun anOrientationInTheExtraFieldsIsOneAboveTheStoredValue() {
     val transposed = read(smallSquare().write(0, 1).write(1, 1).write(4, 3))
@@ -133,7 +130,6 @@ class JxlHeaderTest {
     assertFailsWith<MalformedPicture> { jxlHeaderOf(ByteView(JXL_CODESTREAM, JXL_CODESTREAM.size)) }
   }
 
-  // A view ends where it is told to, not where its array does, so bytes past the end are not read.
   @Test
   fun aViewCutShortOfItsArrayIsMalformedWhereTheViewEnds() {
     val codestream = JXL_CODESTREAM + smallSquare().write(1, 1).toByteArray()

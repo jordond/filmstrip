@@ -17,7 +17,6 @@ class PictureCodesForTest {
 
   @Test
   fun `a tagged picture stores the codes that light up as the fill within one code`() {
-    // The lookup table profile's gamut is a narrow one of its own, so it takes a fill nearer grey that it holds.
     val colors =
       listOf(
         Triple("Display P3 nclx", Cicp(12, 13, 6, true), FILL),
@@ -48,8 +47,6 @@ class PictureCodesForTest {
     shouldBeNearest(narrow, codes, light(null, red))
   }
 
-  // The fill's light is closer to [codes]' light than to any code one step away, and no further from it than one step
-  // moves the light.
   private fun shouldBeWithinOneCode(
     color: PictureColor,
     codes: IntArray,
@@ -97,7 +94,6 @@ class PictureCodesForTest {
   ): Double = sqrt((0 until 3).sumOf { (a[it] - b[it]) * (a[it] - b[it]) })
 
   private companion object {
-    // Mid saturation, neither a primary nor a grey.
     val FILL = intArrayOf(0xC000, 0x7000, 0x5000)
     val PALE_FILL = intArrayOf(0x9000, 0x8000, 0x7000)
     val NARROW = doubleArrayOf(0.55, 0.33, 0.32, 0.50, 0.20, 0.15)

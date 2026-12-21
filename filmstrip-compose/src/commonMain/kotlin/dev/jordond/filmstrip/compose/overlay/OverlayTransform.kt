@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.geometry.Anchor
  * leaves the element hanging off it.
  * @property scale How much bigger than its canvas size the element is drawn. Must be positive and finite.
  * @property rotationDegrees How far the element is turned clockwise about its centre, in degrees. Must be finite.
+ * @throws IllegalArgumentException when [scale] is not positive and finite, or [rotationDegrees] is not finite.
  */
 @Poko
 @Immutable
@@ -29,6 +30,29 @@ public class OverlayTransform(
     require(scale > 0f && scale.isFinite()) { "An overlay's scale must be positive and finite, but was $scale." }
     require(rotationDegrees.isFinite()) { "An overlay's rotation must be finite, but was $rotationDegrees." }
   }
+
+  /**
+   * A copy whose centre lands on [center], as a fraction of the output frame. The scale and rotation stay the same.
+   */
+  public fun withCenter(center: Anchor): OverlayTransform = copy(center = center)
+
+  /**
+   * A copy drawn [scale] times its canvas size. The value must be positive and finite. The centre and rotation stay the
+   * same.
+   */
+  public fun withScale(scale: Float): OverlayTransform = copy(scale = scale)
+
+  /**
+   * A copy turned [rotationDegrees] clockwise about its centre. The value must be finite. The centre and scale stay the
+   * same.
+   */
+  public fun withRotationDegrees(rotationDegrees: Float): OverlayTransform = copy(rotationDegrees = rotationDegrees)
+
+  private fun copy(
+    center: Anchor = this.center,
+    scale: Float = this.scale,
+    rotationDegrees: Float = this.rotationDegrees,
+  ): OverlayTransform = OverlayTransform(center, scale, rotationDegrees)
 }
 
 /**

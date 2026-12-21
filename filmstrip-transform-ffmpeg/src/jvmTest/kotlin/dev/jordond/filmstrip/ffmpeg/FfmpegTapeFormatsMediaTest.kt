@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8
 import dev.jordond.filmstrip.effects.filters.tape.TapeLook
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
@@ -22,10 +23,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import io.kotest.matchers.doubles.shouldBeLessThan as shouldBeBelow
 
-/**
- * Reads the frames ffmpeg draws for a [Hi8] straight off the preview pump against [TapePictureSignal], where its
- * dropouts are shorter and its luma sharper than the tape the lowering was first written for.
- */
 class FfmpegTapeFormatsMediaTest {
   private val draw = FilterFrames()
 

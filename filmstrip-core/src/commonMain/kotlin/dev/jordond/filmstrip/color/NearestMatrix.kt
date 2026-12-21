@@ -120,22 +120,11 @@ public data class NearestMatrix(
 @InternalFilmstripApi
 public const val NEAREST_MATRIX_DELTA_E_BOUND: Double = 12.0
 
-/**
- * The mean color difference and the worst channel error of one landing, in the units [NearestMatrix.meanDeltaE] and
- * [NearestMatrix.worstError] use.
- */
 internal class LandingError(
   val meanDeltaE: Double,
   val worstError: Double,
 )
 
-/**
- * How far samples encoded under [source] land from their colors when read through [landing], as a [NearestMatrix]
- * reports it.
- *
- * @param ranges Each pair of the range the samples are encoded at and the range they are decoded at, true for full,
- * with the figures taken over every pair together.
- */
 internal fun landingError(
   source: YcbcrReading,
   landing: YcbcrReading,
@@ -198,7 +187,6 @@ private fun YcbcrReading.findNearest(
   return NearestMatrix(code, error.meanDeltaE, error.worstError, exact = false)
 }
 
-// Every red, green and blue at steps + 1 evenly spaced levels, handed over with its place in that order.
 private inline fun cube(
   steps: Int,
   each: (index: Int, rgb: DoubleArray) -> Unit,
@@ -217,7 +205,6 @@ private inline fun cube(
   }
 }
 
-// CIE L*a*b* of a color whose channels are sRGB codes in zero to one, against the sRGB white.
 private fun srgbLab(rgb: DoubleArray): DoubleArray {
   val curve = cicpOetf(SRGB_TRANSFER)
   val linear = DoubleArray(3) { curve.decode(rgb[it]) }

@@ -36,16 +36,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * An SD clip through an export, held to the colour `sdSourceDisplayed` says the clip displays as.
- *
- * A plan of one SD colour and no live pixel effect keeps its codes and tags, so the file displays the source's colour
- * through its own tags. A plan with anything else in it writes BT.709, which moves each SD clip's primaries as well as
- * its matrix. A clip with no tags stays that way, with its codes unmoved. Every read goes through one function, off the
- * file's own tags.
- *
- * The green bar is why these can fail, since the mid-range bars' primaries move by no more than the tolerance.
- */
 internal class FfmpegSdColorMediaTest : SdColorTestCase() {
   @Test
   fun `a clip tagged smpte 170m displays the same colour after an export`() =
@@ -143,10 +133,8 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       tagsOf(output) shouldBe BT709_TAGS
     }
 
-  // The tags come off the graph's frames alone, so every encoder the build ranks first for a codec has to write them.
-  // A build without one gets the codec fallback the planner names, and the file it writes is held to the same tags.
   @Test
-  fun `an invert on an SD clip writes BT709 through the HEVC and VP9 encoders`() =
+  fun `an invert on an SD clip writes BT709 through every encoder the build carries`() =
     runTest(timeout = TIMEOUT) {
       val source = clip("invert-encoders.mp4", TAGS_170M)
       val capabilities =
@@ -154,7 +142,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
           .capabilities()
           .shouldBeInstanceOf<CapabilitiesResult.Success>()
           .capabilities
-      for (codec in listOf(VideoCodec.Hevc, VideoCodec.Vp9)) {
+      for (codec in listOf(VideoCodec.Hevc, VideoCodec.Vp9, VideoCodec.Vp8, VideoCodec.Av1)) {
         val spec = ExportSpec(videoCodec = codec)
         val encoder = capabilities.encoderFor(codec)?.encoderName
         val plan =
@@ -163,8 +151,10 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
           } else {
             val degraded = fixture.filmstrip.plan(inverted(source), spec).shouldBeInstanceOf<Verdict.Degraded>()
             val fallback = degraded.adjustments.single { it.kind == AdjustmentKind.CodecFallback }
-            fallback.requested shouldBe codec.name
-            fallback.resolved shouldBe degraded.plan.output.videoCodec.name
+            fallback.requested shouldBe codec.toString()
+            fallback.resolved shouldBe
+              degraded.plan.output.videoCodec
+                .toString()
             degraded.plan
           }
         val output = File(folder, "invert-$codec.mp4")
@@ -185,11 +175,11 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       fixture.exported(
         fixture.plannedRun(
           compositionOf {
-            clip(MediaSource.of(source.absolutePath)) {
+            clip(MediaSource.ofPath(source.absolutePath)) {
               trim(Duration.ZERO, CLIP)
-              addEffects(listOf(Invert()))
+              effects(listOf(Invert()))
             }
-            clip(MediaSource.of(bt709.absolutePath)) { trim(Duration.ZERO, CLIP) }
+            clip(MediaSource.ofPath(bt709.absolutePath)) { trim(Duration.ZERO, CLIP) }
           },
           ExportSpec(),
         ),
@@ -223,7 +213,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
   fun `a preview of a copied SD clip moves its primaries too`() =
     runTest(timeout = TIMEOUT) {
       val source = clip("preview-copy.mp4", TAGS_170M)
-      val composition = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
       assertPreviewDisplayed(composition, source, SMPTE_C_PRIMARIES, "a copy")
     }
 
@@ -231,7 +221,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
   fun `a preview of an SD clip reads the same under every hdr mode`() =
     runTest(timeout = TIMEOUT) {
       val source = clip("preview-modes.mp4", TAGS_170M)
-      val copied = compositionOf { clip(MediaSource.of(source.absolutePath)) }
+      val copied = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
       for (mode in HdrMode.entries) {
         val spec = ExportSpec(hdr = mode)
         assertPreviewDisplayed(twoInverts(source), source, SMPTE_C_PRIMARIES, "$mode drawn", spec)
@@ -252,12 +242,12 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
     runTest(timeout = TIMEOUT) {
       val sd = clip("buffer-sd.mp4", TAGS_170M)
       val bt709 = clip("buffer-709.mp4", TAGS_709, matrix = "bt709")
-      val buffer = MediaSource.Bytes(sd.readBytes())
+      val buffer = MediaSource.ofBytes(sd.readBytes())
       val output = File(folder, "buffer-out.mp4")
       val composition =
         compositionOf {
           clip(buffer) { trim(Duration.ZERO, CLIP) }
-          clip(MediaSource.of(bt709.absolutePath)) { trim(Duration.ZERO, CLIP) }
+          clip(MediaSource.ofPath(bt709.absolutePath)) { trim(Duration.ZERO, CLIP) }
         }
 
       fixture.exported(fixture.plannedRun(composition, ExportSpec()), output)
@@ -267,7 +257,6 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       assertPreviewDisplayed(compositionOf { clip(buffer) }, sd, SMPTE_C_PRIMARIES, "a preview of the buffer")
     }
 
-  // The probe already read the file a buffer landed on, so an SD read of that one file spawns nothing of its own.
   @Test
   fun `an SD read of a buffer lands on the file its probe read under the runtime's root`() =
     runTest(timeout = TIMEOUT) {
@@ -284,7 +273,7 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
         )
 
       engine
-        .resolve(compositionOf { clip(MediaSource.Bytes(sd.readBytes())) }, ExportSpec())
+        .resolve(compositionOf { clip(MediaSource.ofBytes(sd.readBytes())) }, ExportSpec())
         .shouldBeInstanceOf<ResolveResult.Resolved>()
 
       runtime.probeSpawns shouldBe 1
@@ -300,7 +289,6 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
       (read.indices.maxOf { abs(read[it] - shown[it]) } * MAX_CODE > SD_CODES).shouldBeTrue()
     }
 
-  // The colorspace filter refuses an odd picture, which only a chroma format with no subsampling can store.
   @Test
   fun `an odd sized SD clip exports and previews`() =
     runTest(timeout = TIMEOUT) {
@@ -321,11 +309,9 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
         )
       assertWithin(readOf(output, 0.5, at = SECOND_CLIP), displayed, "the odd clip")
 
-      previewFrame(compositionOf { clip(MediaSource.of(source.absolutePath)) })
+      previewFrame(compositionOf { clip(MediaSource.ofPath(source.absolutePath)) })
     }
 
-  // The first clip sets the frame, past the size a VideoToolbox player guesses BT.601 at. ffmpeg has no guess of its
-  // own, so the second clip's codes are what comes out.
   @Test
   fun `an untagged clip scaled up keeps its codes and stays untagged`() =
     runTest(timeout = TIMEOUT) {
@@ -354,8 +340,8 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
     second: File,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(first.absolutePath)) { trim(Duration.ZERO, CLIP) }
-      clip(MediaSource.of(second.absolutePath)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(first.absolutePath)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(second.absolutePath)) { trim(Duration.ZERO, CLIP) }
     }
 
   private fun assertDisplayedAt(
@@ -412,22 +398,21 @@ internal class FfmpegSdColorMediaTest : SdColorTestCase() {
   }
 
   private fun plainClip(source: File): Composition =
-    compositionOf { clip(MediaSource.of(source.absolutePath)) { trim(Duration.ZERO, CLIP) } }
+    compositionOf { clip(MediaSource.ofPath(source.absolutePath)) { trim(Duration.ZERO, CLIP) } }
 
   private fun inverted(source: File): Composition =
     compositionOf {
-      clip(MediaSource.of(source.absolutePath)) {
+      clip(MediaSource.ofPath(source.absolutePath)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert()))
+        effects(listOf(Invert()))
       }
     }
 
-  // The planner folds these to the identity and takes them out, so the plan reads as one with no effect.
   private fun twoInverts(source: File): Composition =
     compositionOf {
-      clip(MediaSource.of(source.absolutePath)) {
+      clip(MediaSource.ofPath(source.absolutePath)) {
         trim(Duration.ZERO, CLIP)
-        addEffects(listOf(Invert(), Invert()))
+        effects(listOf(Invert(), Invert()))
       }
     }
 }

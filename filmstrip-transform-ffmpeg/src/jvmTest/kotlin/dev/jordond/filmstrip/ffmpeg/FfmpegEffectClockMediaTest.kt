@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.ffmpeg
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -16,6 +17,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.support.FILTER_RATE
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.channelAt
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.string.shouldContain
@@ -28,13 +30,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
-/**
- * A clip opening between two slots, under an effect that paints the composition time it reads.
- *
- * The clip opens once past its first slot and once ahead of it. It is read plain from a source at the output's rate and
- * retimed from one at twice it, and every frame has to read the time of the slot it lands on, in the preview and in the
- * export.
- */
 class FfmpegEffectClockMediaTest {
   private val resolver =
     EffectResolver { spec, _, _ ->
@@ -110,7 +105,7 @@ class FfmpegEffectClockMediaTest {
       val plan = draw.composition(listOf(draw.clipOf(WIDTH, HEIGHT, { GREY }, listOf(ChainClockRamp))))
 
       WINDOW_SLOTS.forEach { slot ->
-        val frame = draw.frames(plan, outputSlotTime(slot.toLong(), FILTER_RATE), 1).single()
+        val frame = draw.frames(plan, outputSlotTime(slot.toLong(), FrameRate.of(FILTER_RATE)), 1).single()
         val read = frame.channelAt(WIDTH, WIDTH / 2, HEIGHT / 2, 0)
         val expected = fullCodeAt(slot)
         withClue("slot $slot read $read, expected $expected") {
@@ -154,13 +149,11 @@ class FfmpegEffectClockMediaTest {
     return draw.composition(listOf(Clip(lead.source, trim = TimeRange(Duration.ZERO, at)), clip))
   }
 
-  // The code the ramp paints on the slot's own time.
   private fun codeAt(slot: Int): Int {
-    val seconds = outputSlotTime(slot.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS)
+    val seconds = outputSlotTime(slot.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS)
     return (LUMA_BLACK + (seconds - RAMP_OPENS) * RAMP_SLOPE).roundToInt()
   }
 
-  // The same code as a full range RGB channel.
   private fun fullCodeAt(slot: Int): Int = ((codeAt(slot) - LUMA_BLACK) * FULL_CODE / LUMA_CODES).roundToInt()
 
   private fun fragment(): FilterFragment =
@@ -198,17 +191,13 @@ class FfmpegEffectClockMediaTest {
     const val PADDED_TAIL = "tpad=stop_mode=clone"
     val GREY = doubleArrayOf(0.5, 0.5, 0.5)
 
-    // 12 ms past slot 30, so the clip's frames land 12 ms ahead of where it opens, 3.6 codes up the ramp.
     val PAST_SLOT = 1_012.milliseconds
 
-    // 13.3 ms ahead of slot 31, so the clip's frames land 13.3 ms after where it opens, 4 codes down the ramp.
     val AHEAD_OF_SLOT = 1_020.milliseconds
 
-    // Each opening's first slot and three in the middle of the ramp.
     val PAST_SLOT_SLOTS = listOf(30, 36, 40, 44)
     val AHEAD_OF_SLOT_SLOTS = listOf(31, 36, 40, 44)
 
-    // Slots on the middle of the ramp, each the first a preview window draws.
     val WINDOW_SLOTS = listOf(36, 40, 44)
   }
 }

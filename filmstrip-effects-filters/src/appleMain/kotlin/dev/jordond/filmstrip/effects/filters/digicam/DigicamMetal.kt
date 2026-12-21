@@ -6,41 +6,14 @@ import dev.jordond.filmstrip.effects.filters.internal.KB
 import dev.jordond.filmstrip.effects.filters.internal.KR
 import dev.jordond.filmstrip.effects.spatial.BOX_DOWN_MSL
 
-/**
- * The name of the kernel in [digicamMetal] that boxes the frame down with [BOX_DOWN_MSL] to the size its blur runs at.
- */
 internal const val DIGICAM_DOWN_KERNEL: String = "filmstripDigicamDown"
 
-/**
- * The name of the kernel in [digicamMetal] that blurs along one axis by the weights of a [BlurPlan].
- */
 internal const val DIGICAM_BLUR_KERNEL: String = "filmstripDigicamBlur"
 
-/**
- * The name of the kernel in [digicamMetal] that sharpens the frame against its blur, clips it and adds the noise.
- */
 internal const val DIGICAM_KERNEL: String = "filmstripDigicam"
 
-/**
- * How many four float arguments carry a [BlurPlan]'s weights to [DIGICAM_BLUR_KERNEL], enough for its centre and
- * [BlurPlan.MAX_TAPS] taps.
- */
 internal const val DIGICAM_WEIGHT_VECTORS: Int = (BlurPlan.MAX_TAPS + 1 + 3) / 4
 
-/**
- * Metal source for the Core Image kernel named [kernel], one of the steps [DigicamShader] takes.
- *
- * Every fixed number is written in from [DigicamSignal]'s constants, and everything a control or a frame changes is a
- * kernel argument. The blur reads its taps one by one, so it lands on the plan's kernel at a sigma under a pixel. Core
- * Image counts rows up from the bottom, so the last kernel turns them to count from the top the way the signal does.
- * It reads the frame's own codes premultiplied, sharpens the straight colour against the blur, and returns it
- * premultiplied by the alpha it read, so a clear bar stays clear.
- *
- * Each kernel has a source of its own. Core Image joins a clamp to the kernel that reads it, and between two kernels
- * of one source it hands the joined program the other kernel's arguments and draws nothing.
- *
- * @throws IllegalArgumentException When [kernel] is not a kernel of a [Digicam].
- */
 internal fun digicamMetal(kernel: String): String =
   """
   #include <metal_stdlib>
@@ -57,7 +30,6 @@ ${
   }
   """.trimIndent()
 
-// Each source carries the kernel sources' own two spaces, so trimIndent still lands the includes first.
 private val DOWN_MSL: String =
   """
 ${BOX_DOWN_MSL.prependIndent("  ")}
@@ -69,7 +41,6 @@ ${BOX_DOWN_MSL.prependIndent("  ")}
   }}
   """.trim('\n')
 
-// The four weights that hold tap i, picked from the kernel's weight arguments.
 private val WEIGHTS_OF_TAP: String =
   (1 until DIGICAM_WEIGHT_VECTORS).joinToString("") { "i < ${it * 4} ? w${it - 1} : " } +
     "w${DIGICAM_WEIGHT_VECTORS - 1}"

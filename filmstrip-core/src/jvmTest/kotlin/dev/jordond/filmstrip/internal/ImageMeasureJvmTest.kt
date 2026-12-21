@@ -32,13 +32,12 @@ class ImageMeasureJvmTest {
       measured.format shouldBe "bmp"
     }
 
-  // ImageIO reports no orientation, so a file's tag has to come off the ranged read rather than the reader.
   @Test
   fun `a tagged jpeg on disk reports its stored bounds and its tag`() =
     runTest {
       val file = temporaryDirectory.resolve("sideways.jpg").apply { writeBytes(rotatedImageProbeBytes()) }
 
-      val measured = measureImage(ImageSource.of(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val measured = measureImage(ImageSource.ofPath(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
 
       measured.size shouldBe IMAGE_PROBE_SIZE
       measured.exifOrientation shouldBe ROTATED_IMAGE_PROBE_ORIENTATION
@@ -68,7 +67,7 @@ class ImageMeasureJvmTest {
       val file = temporaryDirectory.resolve("half.png").apply { writeBytes(bytes) }
 
       val inMemory = measureImage(ImageSource.ofBytes(bytes)).shouldBeInstanceOf<ImageMeasurement.Measured>()
-      val onDisk = measureImage(ImageSource.of(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val onDisk = measureImage(ImageSource.ofPath(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
       val opaque = measureImage(ImageSource.ofBytes(imageProbeBytes())).shouldBeInstanceOf<ImageMeasurement.Measured>()
 
       inMemory.hasAlpha shouldBe true
@@ -80,12 +79,27 @@ class ImageMeasureJvmTest {
   fun `a missing file or a directory is unreadable`() =
     runTest {
       measureImage(
-        ImageSource.of(temporaryDirectory.resolve("absent.jpg").path),
+        ImageSource.ofPath(temporaryDirectory.resolve("absent.jpg").path),
       ).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
-      measureImage(ImageSource.of(temporaryDirectory.path)).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
+      measureImage(ImageSource.ofPath(temporaryDirectory.path)).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 
-  // The desktop has no content resolver, so only a URI naming a file can be opened.
+  @Test
+  fun `a gif reads its transparency from its own control extension in memory and on disk`() =
+    runTest {
+      val transparent = gif(flags = 0x01)
+      val opaque = gif(flags = 0x00)
+      val file = temporaryDirectory.resolve("clear.gif").apply { writeBytes(transparent) }
+
+      val inMemory = measureImage(ImageSource.ofBytes(transparent)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val onDisk = measureImage(ImageSource.ofPath(file.path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val solid = measureImage(ImageSource.ofBytes(opaque)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+
+      inMemory.hasAlpha shouldBe true
+      onDisk.hasAlpha shouldBe true
+      solid.hasAlpha shouldBe false
+    }
+
   @Test
   fun `a uri that names no file is unreadable`() =
     runTest {
@@ -101,3 +115,12 @@ class ImageMeasureJvmTest {
       measureImage(ImageSource.ofBytes(ByteArray(64) { it.toByte() })).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 }
+
+private fun gif(flags: Int): ByteArray =
+  "47494638396101000100800000000000ffffff21f90401000000002c000000000100010000020144003b"
+    .chunked(2)
+    .map { it.toInt(16).toByte() }
+    .toByteArray()
+    .also { it[GIF_CONTROL_FLAGS_AT] = flags.toByte() }
+
+private const val GIF_CONTROL_FLAGS_AT = 22

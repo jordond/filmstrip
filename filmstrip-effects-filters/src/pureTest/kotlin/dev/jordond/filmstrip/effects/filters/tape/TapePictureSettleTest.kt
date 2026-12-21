@@ -1,7 +1,7 @@
 package dev.jordond.filmstrip.effects.filters.tape
 
-import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.effects.filters.betamax.Betamax
 import dev.jordond.filmstrip.effects.filters.betamax.betamax
@@ -25,9 +25,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a [Vhs] settles from a weaker or stronger strength to its own, which `settle` describes.
- */
 class TapePictureSettleTest {
   private val opens = 10.seconds
   private val slot = TimeRange(opens, 30.seconds)
@@ -75,7 +72,7 @@ class TapePictureSettleTest {
     val progress = (overTicks / 2).toInt() / overTicks
 
     Easing.entries.forEach { easing ->
-      val eased = easing.paced(progress.toFloat()).toDouble()
+      val eased = easing.paced(progress)
       val want = FROM * (1.0 - eased) + TO * eased
 
       rampOf(easing).levelAt(middle) shouldBe (want plusOrMinus 1e-12)
@@ -208,14 +205,14 @@ class TapePictureSettleTest {
   @Test
   fun `the builder makes the same looks as the constructors`() {
     val built =
-      EffectsBuilder()
-        .vhs {
-          intensity = 0.6f
-          tape = TapeSpeed.SP
+      effectsOf {
+        vhs {
+          intensity(0.6f)
+          tape(TapeSpeed.SP)
           settle(from = 1f, over = OVER, easing = Easing.EaseOut)
         }.betamax { settle(0.2f, OVER) }
-        .hi8 { settle = TapeSettle(0.9f, OVER) }
-        .build()
+          .hi8 { settle(TapeSettle(0.9f, OVER)) }
+      }
 
     built shouldBe
       listOf(
@@ -274,7 +271,6 @@ class TapePictureSettleTest {
     const val TO = 0.3f
     val OVER = 4.seconds
 
-    // The figures that scale with the level, and the ones that scale with its square.
     val SQUARED = setOf("dropoutChance", "trackingChance")
     val FOLLOWING =
       setOf(

@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.filters.FilterEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
@@ -26,12 +27,6 @@ import dev.jordond.filmstrip.webcodecs.internal.preview.toBrowserPreview
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.types.shouldBeInstanceOf
 
-/**
- * Takes the alpha of every pixel left of [edge], a fraction of the clip's own frame, to [alpha] of what it was.
- *
- * At an [alpha] of 0 the colour goes to 0 too, the way a clear bar holds it. It is no built-in effect, so it runs after
- * every built-in one of its stage, and a filter at the clip's scope comes after it.
- */
 internal class AlphaLeftOf(
   val edge: Double,
   val alpha: Double,
@@ -40,9 +35,6 @@ internal class AlphaLeftOf(
   override val stage: EffectStage get() = EffectStage.Spatial
 }
 
-/**
- * The preview frame at [ALPHA_READ_SLOT] of [clip] alone, with [effects] on the composition over [fill].
- */
 internal suspend fun alphaFrameOf(
   clip: Clip,
   effects: List<EffectSpec> = emptyList(),
@@ -65,22 +57,18 @@ internal suspend fun alphaFrameOf(
       .composition
   val preview = resolved.toBrowserPreview(composition)
   try {
-    return preview.frameAt(outputSlotTime(ALPHA_READ_SLOT, ALPHA_FRAME_RATE)).shouldNotBeNull()
+    return preview.frameAt(outputSlotTime(ALPHA_READ_SLOT, FrameRate.of(ALPHA_FRAME_RATE))).shouldNotBeNull()
   } finally {
     preview.release()
   }
 }
 
-/**
- * Channel [channel] of the pixel at [x], [y] as an eight bit code, counted from the top left.
- */
 internal fun PreviewFrame.codeAt(
   x: Int,
   y: Int,
   channel: Int,
 ): Double = (pixels[(y * size.width + x) * ALPHA_CHANNELS + channel].toInt() and ALPHA_BYTE_MASK).toDouble()
 
-// The texel at [column] on row [y] the way a look's signal reads it, straight from 0 to 1 with [alphaOf] as alpha.
 internal fun PreviewFrame.straightTexel(
   column: Int,
   y: Int,
@@ -107,7 +95,6 @@ private val AlphaLeftOfResolver =
     }
   }
 
-// A browser prints a whole double with no point, which GLSL reads as an int.
 private fun glsl(value: Double): String = value.toString().let { if ('.' in it) it else "$it.0" }
 
 internal const val ALPHA_FRAME_RATE = 30

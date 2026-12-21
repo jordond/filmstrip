@@ -122,15 +122,10 @@ private const val WIDENED_PER_CODE = 256
 private const val WIDENED_CODE_START = "round(val/$WIDENED_PER_CODE)*$WIDENED_PER_CODE"
 private const val FULL_SCALE_PER_CODE = 257
 
-// 257 over 256 is exact in a double, so one multiply lands where multiplying by 257 and dividing by 256 does.
 private val WIDENED_TO_FULL_SCALE = FULL_SCALE_PER_CODE.toDouble() / WIDENED_PER_CODE
 
-// A frame on another matrix or range is carried over with exact rounding, which keeps a grey code where it was.
 private const val OPENING_FLAGS = "accurate_rnd+full_chroma_int"
 
-// Widening chroma by neighbour holds each sample on the pixels it covers, so the way back lands on the codes it read.
 private const val TO_RGB_FLAGS = "neighbor+accurate_rnd+full_chroma_int"
 
-// Halving chroma by area takes the mean of the four pixels a sample covers. swscale's bilinear takes an eighth of
-// a sample from the row above them and an eighth from the row below.
 private const val TO_CODES_FLAGS = "area+accurate_rnd+full_chroma_int"

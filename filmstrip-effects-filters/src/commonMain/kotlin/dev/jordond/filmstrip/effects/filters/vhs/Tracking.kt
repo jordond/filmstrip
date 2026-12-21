@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.filters.vhs
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -9,14 +10,13 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Inside the band rows slide sideways, streaky noise rises, colour fades and the picture mixes toward black and white
  * snow. [Vhs.intensity] scales the slide, the noise and the snow, and at `0f` no band runs at all.
- *
- * The kinds are closed, so a `when` over a [Tracking] covers [Off], [Events] and [Rolling] and a new kind is a
- * breaking change.
  */
+@Immutable
 public sealed interface Tracking {
   /**
    * No tracking band, the tape is tracked perfectly.
    */
+  @Immutable
   public data object Off : Tracking
 
   /**
@@ -29,6 +29,7 @@ public sealed interface Tracking {
    * @property snow How far the middle of the band mixes toward snow, from `0f` which keeps the picture to `1f`.
    * @throws IllegalArgumentException when a value is outside its range.
    */
+  @Immutable
   @Poko
   public class Events(
     public val chance: Float = DEFAULT_CHANCE,
@@ -60,6 +61,7 @@ public sealed interface Tracking {
    * @throws IllegalArgumentException when [period] is not positive and finite, [at] is negative or not
    * finite, or a value is outside its range.
    */
+  @Immutable
   @Poko
   public class Rolling(
     public val period: Duration = DEFAULT_PERIOD,
@@ -80,22 +82,22 @@ public sealed interface Tracking {
     /**
      * The chance an [Events] band runs in a window, unless it is given one.
      */
-    public const val DEFAULT_CHANCE: Float = 0.2f
+    public val DEFAULT_CHANCE: Float = 0.2f
 
     /**
      * The height of a band, unless it is given one.
      */
-    public const val DEFAULT_HEIGHT: Float = 0.07f
+    public val DEFAULT_HEIGHT: Float = 0.07f
 
     /**
      * The largest slide inside a band, unless it is given one.
      */
-    public const val DEFAULT_SHIFT: Float = 0.02f
+    public val DEFAULT_SHIFT: Float = 0.02f
 
     /**
      * How far a band mixes toward snow, unless it is given a value.
      */
-    public const val DEFAULT_SNOW: Float = 0.6f
+    public val DEFAULT_SNOW: Float = 0.6f
 
     /**
      * How long a [Rolling] band takes to cross the frame, unless it is given a period.

@@ -1,13 +1,6 @@
 package dev.jordond.filmstrip.convention.testmedia
 
-/**
- * The fixtures several modules publish, written once here so every module rolls the same clip.
- */
 object SharedFixtures {
-  /**
-   * Three audio tracks at three tones with the middle one flagged as the default, so a test can hear which track a
-   * clip played and tell the default rule apart from taking the first track.
-   */
   val ThreeAudio: FixtureSpec =
     FixtureSpec(
       "three_audio",
@@ -26,10 +19,6 @@ object SharedFixtures {
         ),
     )
 
-  /**
-   * [ThreeAudio] with track ids that skip, the video on 1 and the audio on 5, 9 and 12, so a test can tell a prober
-   * that reads the id in a track header from one that counts the tracks.
-   */
   val ThreeAudioGapped: FixtureSpec =
     ThreeAudio.copy(
       name = "three_audio_gapped",
@@ -37,17 +26,22 @@ object SharedFixtures {
       audioTracks = ThreeAudio.audioTracks.zip(listOf(5, 9, 12)) { track, id -> track.copy(trackId = id) },
     )
 
-  /**
-   * [ThreeAudio] written as Matroska, so a test can check what a prober reads off a container with no MP4 track
-   * headers, the default flag above all.
-   */
+  val SurroundMatroska: FixtureSpec =
+    FixtureSpec(
+      "surround_51_matroska",
+      320,
+      240,
+      30,
+      2.0,
+      44100,
+      6,
+      bitrateKbps = 300,
+      container = FixtureContainer.Matroska,
+    )
+
   val ThreeAudioMatroska: FixtureSpec =
     ThreeAudio.copy(name = "three_audio_matroska", container = FixtureContainer.Matroska)
 
-  /**
-   * [ThreeAudio] written as an MPEG transport stream, so a test can check that a container numbering its streams by
-   * packet id names its tracks by their place. A transport stream carries no default flag, so none is flagged.
-   */
   val ThreeAudioTs: FixtureSpec =
     ThreeAudio.copy(
       name = "three_audio_ts",
@@ -55,26 +49,12 @@ object SharedFixtures {
       audioTracks = ThreeAudio.audioTracks.map { it.copy(isDefault = false) },
     )
 
-  /**
-   * A wide clip, 160x90 at hue 0. With [JoinTall] and [JoinSquare] it gives a join test three sizes whose cut to one
-   * aspect lands at different offsets in the output frame.
-   */
   val JoinWide: FixtureSpec = FixtureSpec("join_wide", 160, 90, 30, 1.0, 48000, 2, bitrateKbps = 300)
 
-  /**
-   * A tall clip, 90x160 at hue 120, for the same join tests as [JoinWide].
-   */
   val JoinTall: FixtureSpec = FixtureSpec("join_tall", 90, 160, 30, 1.0, 48000, 2, bitrateKbps = 300, hue = 120)
 
-  /**
-   * A square clip, 120x120 at hue 240, for the same join tests as [JoinWide].
-   */
   val JoinSquare: FixtureSpec = FixtureSpec("join_square", 120, 120, 30, 1.0, 48000, 2, bitrateKbps = 300, hue = 240)
 
-  /**
-   * A ten-bit HEVC clip tagged `hvc1` with a PQ transfer and the graded patch, 1280x720 for two seconds, for a test
-   * that needs a real HEVC file rather than one its own platform encoded.
-   */
   val ExportHdr: FixtureSpec =
     FixtureSpec(
       "export_hdr",
@@ -88,4 +68,106 @@ object SharedFixtures {
       transfer = FixtureTransfer.Pq,
       patch = FixturePatch.Graded,
     )
+
+  val Ntsc: FixtureSpec =
+    FixtureSpec("ntsc_2997", 320, 240, 30000, 2.0, 48000, 2, bitrateKbps = 500, frameRateDenominator = 1001)
+
+  val HevcOpusMatroska: FixtureSpec =
+    FixtureSpec(
+      "hevc_opus_matroska",
+      320,
+      240,
+      30,
+      2.0,
+      48000,
+      2,
+      bitrateKbps = 500,
+      audioTracks = listOf(AudioTrackSpec(codec = FixtureAudioCodec.Opus)),
+      container = FixtureContainer.Matroska,
+      videoCodec = FixtureVideoCodec.Hevc,
+    )
+
+  val H264FlacMatroska: FixtureSpec =
+    HevcOpusMatroska.copy(
+      name = "h264_flac_matroska",
+      audioTracks = listOf(AudioTrackSpec(codec = FixtureAudioCodec.Flac)),
+      videoCodec = FixtureVideoCodec.H264,
+    )
+
+  val Vp9OpusWebm: FixtureSpec =
+    HevcOpusMatroska.copy(
+      name = "vp9_opus_webm",
+      container = FixtureContainer.WebM,
+      videoCodec = FixtureVideoCodec.Vp9,
+    )
+
+  val Vp9Aac: FixtureSpec =
+    HevcOpusMatroska.copy(
+      name = "vp9_aac",
+      audioTracks = listOf(AudioTrackSpec()),
+      container = FixtureContainer.Mp4,
+      videoCodec = FixtureVideoCodec.Vp9,
+    )
+
+  val NtscBframesTs: FixtureSpec =
+    Ntsc.copy(name = "ntsc_bframes_ts", container = FixtureContainer.MpegTs)
+
+  val VorbisAacMatroska: FixtureSpec =
+    ThreeAudio.copy(
+      name = "vorbis_aac_matroska",
+      container = FixtureContainer.Matroska,
+      audioTracks =
+        listOf(
+          AudioTrackSpec(toneHz = 440, language = "eng", codec = FixtureAudioCodec.Vorbis),
+          AudioTrackSpec(toneHz = 660, language = "fra", isDefault = true),
+        ),
+    )
+
+  val AudioCodecsMatroska: FixtureSpec =
+    HevcOpusMatroska.copy(
+      name = "audio_codecs_matroska",
+      videoCodec = FixtureVideoCodec.H264,
+      audioTracks =
+        listOf(
+          AudioTrackSpec(toneHz = 440, language = "eng", codec = FixtureAudioCodec.PcmS16),
+          AudioTrackSpec(toneHz = 550, language = "fra", codec = FixtureAudioCodec.PcmF32),
+          AudioTrackSpec(toneHz = 660, language = "deu", codec = FixtureAudioCodec.Mp3),
+          AudioTrackSpec(toneHz = 770, language = "spa", codec = FixtureAudioCodec.Ac3),
+          AudioTrackSpec(toneHz = 880, language = "ita", codec = FixtureAudioCodec.Eac3),
+        ),
+    )
+
+  val Pcm96kMatroska: FixtureSpec =
+    HevcOpusMatroska.copy(
+      name = "pcm_96k_matroska",
+      durationSeconds = 1.0,
+      sampleRate = 96000,
+      videoCodec = FixtureVideoCodec.H264,
+      audioTracks =
+        listOf(
+          AudioTrackSpec(toneHz = 440, language = "eng", codec = FixtureAudioCodec.PcmS16),
+          AudioTrackSpec(toneHz = 550, language = "fra", codec = FixtureAudioCodec.PcmF32),
+        ),
+    )
+
+  val Mpeg4AacMatroska: FixtureSpec =
+    HevcOpusMatroska.copy(
+      name = "mpeg4_aac_matroska",
+      videoCodec = FixtureVideoCodec.Mpeg4,
+      audioTracks = listOf(AudioTrackSpec()),
+    )
+
+  val Av1OpusMatroska: FixtureSpec =
+    HevcOpusMatroska.copy(name = "av1_opus_matroska", videoCodec = FixtureVideoCodec.Av1)
+
+  val RotatedMatroska: FixtureSpec =
+    HevcOpusMatroska.copy(
+      name = "rotated_matroska",
+      videoCodec = FixtureVideoCodec.H264,
+      audioTracks = listOf(AudioTrackSpec()),
+      rotationDegrees = 90,
+    )
+
+  val RotatedMp4: FixtureSpec =
+    RotatedMatroska.copy(name = "rotated_mp4", container = FixtureContainer.Mp4)
 }

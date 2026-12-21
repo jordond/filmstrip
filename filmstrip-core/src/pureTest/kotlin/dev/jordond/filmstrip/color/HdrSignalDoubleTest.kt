@@ -75,7 +75,6 @@ class HdrSignalDoubleTest {
 
   @Test
   fun `a double transfer decodes back to what it encoded`() {
-    // Mid-range figures, where a transfer and a wrong reading of it part company.
     listOf(0.5, 44.0, 100.0, 1_000.0, 4_000.0).forEach { nits ->
       nitsFromPqSignal(pqSignalFromNits(nits)) shouldBeNear nits
       nitsFromSdrSignal(sdrSignalFromNits(nits)) shouldBeNear nits
@@ -96,7 +95,6 @@ class HdrSignalDoubleTest {
 
   @Test
   fun `the per channel HLG decode runs the inverse transfer and then the gamma on each channel alone`() {
-    // Mid-range signals, either side of the knee at a half.
     listOf(0.3, 0.75).forEach { signal ->
       val scene = sceneFromHlgSignal(signal)
       hlgDisplayNitsFromSignal(signal) shouldBeNear scene.pow(HLG_SYSTEM_GAMMA) * HLG_NOMINAL_PEAK_NITS
@@ -106,18 +104,14 @@ class HdrSignalDoubleTest {
 
   @Test
   fun `the HLG signal reads as the SDR signal of its scene light and back`() {
-    // Mid-range signals, either side of the knee at a half.
     listOf(0.3, 0.45, 0.75).forEach { signal ->
       sdrSignalFromHlgSignal(signal) shouldBeNear sdrSignalFromNits(hlgDisplayNitsFromSignal(signal))
       hlgSignalFromSdrSignal(sdrSignalFromHlgSignal(signal)) shouldBeNear signal
     }
-    // BT.2100's rounded constants decode a full signal a hair past one scene light.
     sdrSignalFromHlgSignal(1.0) shouldBe (HdrTransfer.Hlg.sdrSignalCeilingDouble plusOrMinus FULL_SIGNAL_SLACK)
     hlgSignalFromSdrSignal(HdrTransfer.Hlg.sdrSignalCeilingDouble * 2) shouldBe 1.0
   }
 
-  // A linear sweep plus a logarithmic one, so the dark end, where the curves bend hardest, gets as many points as the
-  // bright end.
   private fun grid(
     low: Float,
     high: Float,
@@ -133,8 +127,6 @@ class HdrSignalDoubleTest {
     return axis.flatMap { red -> axis.flatMap { green -> axis.map { blue -> floatArrayOf(red, green, blue) } } }
   }
 
-  // Kotlin/JS only rounds a Float to 32 bits when it lands in a FloatArray, so a figure that comes back unchanged from
-  // one is a real Float.
   private fun Float.stored(): Float = floatArrayOf(this)[0]
 
   private infix fun Float.shouldRound(exact: Double) {

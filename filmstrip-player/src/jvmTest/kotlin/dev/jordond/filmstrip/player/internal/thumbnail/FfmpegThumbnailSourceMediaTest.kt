@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.internal.preview.PreviewStreamResult
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.CLIP_LENGTH
 import dev.jordond.filmstrip.player.CONTRACT_COMPONENTS
@@ -26,11 +27,11 @@ import dev.jordond.filmstrip.player.internal.frameRate
 import dev.jordond.filmstrip.player.jvmFixtureClip
 import dev.jordond.filmstrip.player.jvmFixtureComposition
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -47,9 +48,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the desktop strip lowers a request and what it hands back, against the real toolchain.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FfmpegThumbnailSourceMediaTest {
   private val planner = FfmpegThumbnailPlanner(CONTRACT_COMPONENTS)
@@ -88,24 +86,24 @@ class FfmpegThumbnailSourceMediaTest {
 
       val result = render(request(unreadable()))
 
-      result.shouldBeInstanceOf<ThumbnailResult.Failure>()
+      result.shouldBeInstanceOf<FrameResult.Failure>()
     }
 
-  // A resolver that throws rather than refusing still leaves the strip with an answer for the frame.
   @Test
   fun `a lowering that throws is answered as a failure`(): Unit =
     runBlocking {
+      val thrown = IllegalStateException("the resolver broke")
       val throwing =
         CONTRACT_COMPONENTS
           .newBuilder()
-          .addEffectResolver(EffectResolver { _, _, _ -> error("the resolver broke") })
+          .addEffectResolver(EffectResolver { _, _, _ -> throw thrown })
           .build()
       val graded = jvmFixtureComposition().withEffects(listOf(Brightness(0.2f)))
 
       val result = render(request(graded), FfmpegThumbnailPlanner(throwing))
 
-      val error = result.shouldBeInstanceOf<ThumbnailResult.Failure>().error
-      error.shouldBeInstanceOf<FilmstripError.Underlying>().message shouldBe "the resolver broke"
+      val error = result.shouldBeInstanceOf<FrameResult.Failure>().error
+      error.shouldBeInstanceOf<FilmstripError.Underlying>().message shouldStartWith thrown.toString()
     }
 
   @Test
@@ -115,7 +113,7 @@ class FfmpegThumbnailSourceMediaTest {
       val ready = planner.lower(request).shouldBeInstanceOf<PlanResult.Ready<HeightLowering>>().plan
       val expected = renderedFrame(ready, request)
 
-      val thumbnail = render(request).shouldBeInstanceOf<ThumbnailResult.Success>()
+      val thumbnail = render(request).shouldBeInstanceOf<FrameResult.Success>()
       try {
         val rate = ready.resolved.frameRate
         thumbnail.presentationTime shouldBe outputSlotTime(outputSlotOf(MID_GOP_POSITION, rate), rate)
@@ -133,7 +131,6 @@ class FfmpegThumbnailSourceMediaTest {
       }
     }
 
-  // The source went between the lowering and the process, so only the exit can say which one it was.
   @Test
   fun `a process that fails on a missing source fails the thumbnail with the source the stream names`(): Unit =
     runBlocking {
@@ -150,7 +147,7 @@ class FfmpegThumbnailSourceMediaTest {
 
       val result = render(request(), scripted)
 
-      val error = result.shouldBeInstanceOf<ThumbnailResult.Failure>().error
+      val error = result.shouldBeInstanceOf<FrameResult.Failure>().error
       error.shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
       error shouldBe GONE
     }
@@ -159,7 +156,7 @@ class FfmpegThumbnailSourceMediaTest {
   fun `a request cancelled before it renders is never answered`() =
     runTest {
       val source = FfmpegThumbnailSource(backgroundScope, planner)
-      val answers = mutableListOf<ThumbnailResult>()
+      val answers = mutableListOf<FrameResult>()
 
       source.requestThumbnail(request(height = HALF_HEIGHT)) { answers += it }.cancel()
       runCurrent()
@@ -170,10 +167,10 @@ class FfmpegThumbnailSourceMediaTest {
   private suspend fun render(
     request: ThumbnailRequest,
     planner: FfmpegThumbnailPlanner = this.planner,
-  ): ThumbnailResult {
+  ): FrameResult {
     val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
     try {
-      val answer = CompletableDeferred<ThumbnailResult>()
+      val answer = CompletableDeferred<FrameResult>()
       FfmpegThumbnailSource(scope, planner).requestThumbnail(request) { answer.complete(it) }
       return withTimeout(BUDGET) { answer.await() }
     } finally {
@@ -181,7 +178,6 @@ class FfmpegThumbnailSourceMediaTest {
     }
   }
 
-  // The frame a pump of the same lowering reads at the request's position, straight off the process.
   private suspend fun renderedFrame(
     ready: HeightLowering,
     request: ThumbnailRequest,
@@ -207,12 +203,13 @@ class FfmpegThumbnailSourceMediaTest {
     Composition(
       tracks =
         listOf(
-          Track(listOf(Clip(MediaSource.of(jvmFixtureClip() + ".absent"), TimeRange.of(Duration.ZERO, CLIP_LENGTH)))),
+          Track(
+            listOf(Clip(MediaSource.ofPath(jvmFixtureClip() + ".absent"), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+          ),
         ),
     )
 
   private companion object {
-    // Half the fixture's height, which is in the middle of the range a cap applies to.
     val HALF_HEIGHT = FIXTURE_FRAME.height / 2
 
     const val REVISION = 1L
@@ -221,7 +218,6 @@ class FfmpegThumbnailSourceMediaTest {
     const val OPAQUE = 0xFF.toByte()
     val BUDGET = 60.seconds
 
-    // What ffmpeg exits with on an input it could not open.
     const val FAILED = 1
 
     const val NO_SUCH_FILE = "scripted.mp4: No such file or directory"

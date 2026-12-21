@@ -20,7 +20,9 @@ brings the right one. With `autoRegister(false)` in the block, call its own func
 ### Media3
 
 Android API {versions.minSdk} or later. There's nothing to set up, filmstrip picks up the application context through
-App Startup. Which codecs and sizes you get depends on the device's encoders.
+App Startup. Which codecs and sizes you get depends on the device's encoders. A transition between two clips and a video
+layer need the experimental frame processor pipeline, which you
+[opt in to](/guides/setup/#video-pipeline).
 
 ### AVFoundation
 
@@ -39,30 +41,31 @@ HDR grade also needs a float framebuffer and a VP9 Profile 2 encoder. See
 [`filmstrip-transform-ffmpeg-bundled`](/guides/setup/#bundle-ffmpeg). See [Requirements](/start/requirements/#ffmpeg)
 for how filmstrip finds them. Some features depend on how ffmpeg was built:
 
-| To do this                   | The build needs                                                                        |
-| ---------------------------- | -------------------------------------------------------------------------------------- |
-| Encode H.264                 | `libx264` or `h264_videotoolbox`                                                       |
-| Encode HEVC                  | `libx265` or `hevc_videotoolbox`                                                       |
-| Encode VP9                   | `libvpx-vp9`                                                                           |
-| Encode AAC or ALAC           | The `aac` or `alac` encoder                                                            |
-| Tone map                     | The `lut1d`, `geq` and `colorchannelmixer` filters                                     |
-| Draw `Fill.Blur`             | `convolution`, `pad`, `fillborders` and `transpose`, and `colorchannelmixer` to dim it |
-| Draw an AVIF or HEIC picture | A decoder for it                                                                       |
-| Draw a JPEG XL picture       | `libjxl`                                                                               |
+| To do this                          | The build needs                                                                        |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| Encode H.264                        | `libx264` or `h264_videotoolbox`                                                       |
+| Encode HEVC                         | `libx265` or `hevc_videotoolbox`                                                       |
+| Encode VP9                          | `libvpx-vp9`                                                                           |
+| Encode AAC or ALAC                  | The `aac` or `alac` encoder                                                            |
+| Tone map                            | The `lut1d`, `geq` and `colorchannelmixer` filters                                     |
+| Draw `Fill.Blur`                    | `convolution`, `pad`, `fillborders` and `transpose`, and `colorchannelmixer` to dim it |
+| Draw an AVIF or HEIC picture        | A decoder for it                                                                       |
+| Keep the alpha of a VP8 or VP9 WebM | `libvpx` or `libvpx-vp9` decoder                                                       |
+| Draw a JPEG XL picture              | `libjxl`                                                                               |
+| Write a WebP still                  | `libwebp`                                                                              |
 
 ## Preview features
 
 `features` on a player says what this backend can do on this device.
 
-| Feature               | Android              | Apple | Browser                            | JVM |
-| --------------------- | -------------------- | ----- | ---------------------------------- | --- |
-| `FrameReadback`       | ✓                    | ✓     | Needs WebGL2                       | ✓   |
-| `FrameStepping`       | ✓                    | ✓     | Needs WebGL2                       | ✓   |
-| `LiveParameterRedraw` | ✓                    | ✓     | Needs WebGL2                       | ✗   |
-| `AudioMonitoring`     | Depends on device    | ✗     | Needs Web Audio and `AudioDecoder` | ✗   |
-| `HdrPreview`          | When the display can | ✗     | ✗                                  | ✗   |
-| `PlaybackSpeed`       | ✗                    | ✗     | ✗                                  | ✗   |
-| `Shuttle`             | ✓                    | ✓     | Needs WebGL2                       | ✗   |
+| Feature               | Android              | Apple | Browser                            | JVM                       |
+| --------------------- | -------------------- | ----- | ---------------------------------- | ------------------------- |
+| `FrameReadback`       | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
+| `FrameStepping`       | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
+| `LiveParameterRedraw` | ✓                    | ✓     | Needs WebGL2                       | ✗                         |
+| `AudioMonitoring`     | ✓                    | ✓     | Needs Web Audio and `AudioDecoder` | When a sound device opens |
+| `HdrPreview`          | When the display can | ✗     | ✗                                  | ✗                         |
+| `Shuttle`             | ✓                    | ✓     | Needs WebGL2                       | ✓                         |
 
 See [Player](/guides/player/#features) for what each one means.
 

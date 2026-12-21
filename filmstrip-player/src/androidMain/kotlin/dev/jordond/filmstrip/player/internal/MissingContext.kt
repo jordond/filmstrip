@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.player.PlaybackError
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlaybackStatus
@@ -17,43 +18,37 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.previewFrameReadback
 import dev.jordond.filmstrip.thumbnail.ThumbnailCallback
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
 
-/**
- * The player built when nothing installed a [FilmstripContext].
- *
- * Every load fails with [FilmstripContext.MISSING_CONTEXT] and puts playback in the error state, so a preview names
- * the missing install rather than a missing backend. The transport has nothing to drive and ignores every call.
- *
- * @param parent The scope this engine's own is a child of.
- */
 internal class MissingContextPlayerEngine(
   parent: CoroutineScope,
 ) : BasePlayerEngine(parent) {
   private val error =
-    PlaybackError.Underlying(PlaybackError.Underlying.NO_PLATFORM_CODE, FilmstripContext.MISSING_CONTEXT)
+    PlaybackError.ContextMissing(FilmstripContext.MISSING_CONTEXT)
 
   override val id: PlayerEngineId = PlayerEngineId("filmstrip.media3")
 
   override val features: PlayerFeatures = PlayerFeatures(emptySet())
 
   override val readback: PreviewFrameReadback =
-    PreviewFrameReadback { _, callback ->
+    previewFrameReadback { _, callback ->
       callback.onReadback(ReadbackResult.Failure(error))
       Cancellable { }
     }
-
-  override val nativePlayer: Any? = null
 
   override fun setComposition(
     request: SetCompositionRequest,
     callback: SetCompositionCallback,
   ): Cancellable {
+    if (isReleased) {
+      callback.onResult(SetCompositionResult.Superseded)
+      return Cancellable { }
+    }
     setStatus(PlaybackStatus.Error(error))
     emitEvent(PlaybackEvent.Failed(error))
     callback.onResult(SetCompositionResult.Failure(error))
@@ -89,14 +84,10 @@ internal class MissingContextPlayerEngine(
   override fun setExportSpec(spec: ExportSpec): Unit = Unit
 }
 
-/**
- * The thumbnail source built when nothing installed a [FilmstripContext], which fails every request with
- * [FilmstripContext.MISSING_CONTEXT].
- */
 internal object MissingContextThumbnailSource : ThumbnailSource {
   private val failure =
-    ThumbnailResult.Failure(
-      FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, FilmstripContext.MISSING_CONTEXT),
+    FrameResult.Failure(
+      FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT),
     )
 
   override fun requestThumbnail(

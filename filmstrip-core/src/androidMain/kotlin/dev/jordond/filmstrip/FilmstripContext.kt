@@ -7,7 +7,7 @@ import dev.jordond.filmstrip.FilmstripContext.MISSING_CONTEXT
  * The application [Context] filmstrip's Android code runs against.
  *
  * App Startup installs it before `Application.onCreate` through [FilmstripInitializer]. An app that
- * disables App Startup installs it by building with `Filmstrip(context)` instead. Filmstrip's
+ * disables App Startup installs it with `Filmstrip.installContext(context)` instead. Filmstrip's
  * Android backends read it, and each reports [MISSING_CONTEXT] as a typed failure when nothing
  * installed one. Previewing, rendering a frame and exporting always need it. Probing and planning
  * need it only for a uri or an in-memory video, and writing a still only for a `content://` uri.
@@ -23,7 +23,7 @@ public object FilmstripContext {
    */
   public const val MISSING_CONTEXT: String =
     "filmstrip could not reach an Application Context. Either keep androidx.startup's " +
-      "InitializationProvider in the merged manifest, or build with Filmstrip(context)."
+      "InitializationProvider in the merged manifest, or call Filmstrip.installContext(context)."
 
   /**
    * Retains [context]'s application context.

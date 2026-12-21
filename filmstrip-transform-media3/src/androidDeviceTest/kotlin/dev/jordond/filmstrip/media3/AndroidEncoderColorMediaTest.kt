@@ -17,17 +17,6 @@ import org.junit.Assume.assumeTrue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 
-/**
- * What [MeasuredEncoderColor] measures Android's own software encoders writing when asked for SDR BT.709 at limited
- * range, at each [SizeTier].
- *
- * `OMX.google.h264.encoder` on API 30 to 32, and `c2.android.avc.encoder` and `c2.android.hevc.encoder` on API 31
- * and 32, write BT.601 at limited range. Both c2 encoders on API 33 and 36, and the OMX one on 36, write what they are
- * asked for. An encoder the device does not carry, or one not measured on the device's API level, is skipped with
- * what it wrote in the message. Each encoder writes the same at SD and at every other tier it encodes a size in, and
- * a tier it encodes no size in is unclear. Each tier it was measured at reads the same again at that size turned
- * portrait, unless it encodes no portrait size there.
- */
 class AndroidEncoderColorMediaTest {
   @Test
   fun theOmxAvcEncoderWritesWhatWasMeasured() = assertMeasured(OMX_AVC, MimeTypes.VIDEO_H264)
@@ -106,7 +95,6 @@ class AndroidEncoderColorMediaTest {
         36..36 to ColorInfo.SDR_BT709_LIMITED,
       )
 
-    // The color each encoder was measured writing, by the API levels it was measured on.
     val MEASURED =
       mapOf(
         OMX_AVC to mapOf(30..32 to BT601_LIMITED, 36..36 to ColorInfo.SDR_BT709_LIMITED),

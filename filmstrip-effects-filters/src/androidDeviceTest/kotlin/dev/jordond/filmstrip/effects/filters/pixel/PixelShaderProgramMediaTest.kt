@@ -17,13 +17,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Reads the shader's own output, with no encoder in the way, against [PixelSignal.pixelAt].
- *
- * The input is a pair of ramps whose codes half floats hold exactly, drawn into a 32 bit float target. A texture here
- * runs up the picture the way media3's do, so its first row is the picture's bottom row. A device with no float color
- * target skips.
- */
 class PixelShaderProgramMediaTest {
   private var display = EGL14.EGL_NO_DISPLAY
   private var context = EGL14.EGL_NO_CONTEXT
@@ -77,7 +70,6 @@ class PixelShaderProgramMediaTest {
     assertLandsOnTheSignal(LEVELS, WIDTH / 2, HEIGHT / 2)
   }
 
-  // A clear bar, then straight colour at half alpha up to the middle, then the opaque picture.
   @Test
   fun aClearBarStaysClearAndAHalfAlphaLandsOnTheSignalInStraightColour() {
     val source = { column: Int, row: Int ->
@@ -118,7 +110,6 @@ class PixelShaderProgramMediaTest {
     height: Int,
   ) {
     val frame = draw(look, width, height) { column, row -> ramps(column, row) }
-    // The picture's rows from the top, as the signal counts them.
     val picture = { x: Int, y: Int -> ramps(x, height - 1 - y).take(RGB).map(Float::toDouble).toDoubleArray() }
 
     reads(height).forEach { y ->
@@ -134,7 +125,6 @@ class PixelShaderProgramMediaTest {
     }
   }
 
-  // Every pixel through the middle, so each cell edge there is crossed, plus a spread out to both sides.
   private fun reads(size: Int): List<Int> =
     ((size / 2 - MIDDLE_READS until size / 2 + MIDDLE_READS) + (0 until size step SPREAD_STRIDE) + (size - 1))
       .distinct()
@@ -219,7 +209,6 @@ class PixelShaderProgramMediaTest {
     return texture[0]
   }
 
-  // Red runs across and green runs down the texture, each on a step a half float holds exactly.
   private fun ramps(
     column: Int,
     row: Int,
@@ -232,10 +221,8 @@ class PixelShaderProgramMediaTest {
     val MOSAIC = Pixel(cells = CELLS)
     val UNDITHERED = Pixel(cells = CELLS, levels = 6)
 
-    // A dark and a light entry either side of the ramps, so both get picked.
     val TWO = Pixel(cells = CELLS, dither = 0.5f, palette = PixelPalette(listOf(0x202020, 0x806060)))
 
-    // A full palette on a diagonal, so the ramps cross many of its entries.
     val SIXTEEN =
       Pixel(
         cells = CELLS,
@@ -255,7 +242,6 @@ class PixelShaderProgramMediaTest {
     const val ALPHA = 3
     const val HALF = 0.5f
 
-    // A step or a palette entry is the same code on the GPU, so only the target's own float is left.
     const val TOLERANCE = 1e-5
     val CONFIG =
       intArrayOf(

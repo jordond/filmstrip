@@ -31,43 +31,52 @@ import platform.ImageIO.CGImageDestinationFinalize
 import platform.posix.memcpy
 import kotlin.test.fail
 
-/**
- * The path of a flat [color] photo of [size], written under [name] the first time it is asked for.
- *
- * The name carries what the photo holds, so a run that changed the size or the color never reads
- * back the file an earlier one wrote. The bytes are written beside the name and moved onto it, so a
- * run that dies part way through leaves nothing a later one would take for a whole PNG.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun photoFixture(
   name: String,
   size: Size,
   color: Triple<Int, Int, Int>,
 ): String {
-  val manager = NSFileManager.defaultManager
   val tint = "${color.first}-${color.second}-${color.third}"
   val path = "${TestScratch.directory}$name-${size.width}x${size.height}-$tint.png"
+  return written(path) { partial -> writePhoto(partial, size, color, color) }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun rampPhotoFixture(
+  name: String,
+  size: Size,
+  left: Triple<Int, Int, Int>,
+  right: Triple<Int, Int, Int>,
+): String {
+  val from = "${left.first}-${left.second}-${left.third}"
+  val to = "${right.first}-${right.second}-${right.third}"
+  val path = "${TestScratch.directory}$name-${size.width}x${size.height}-$from-to-$to.png"
+  return written(path) { partial -> writePhoto(partial, size, left, right) }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun written(
+  path: String,
+  write: (String) -> Unit,
+): String {
+  val manager = NSFileManager.defaultManager
   if (manager.fileExistsAtPath(path)) return path
 
   val partial = "$path.partial"
   manager.removeItemAtPath(partial, error = null)
-  writePhoto(partial, size, color)
+  write(partial)
   if (!manager.moveItemAtPath(partial, path, null)) fail("the photo fixture could not be moved onto $path")
 
   return path
 }
 
-/**
- * Writes a flat [color] photo of [size] to [path] and answers the path.
- *
- * Flat, so a frame drawn from the photo is told from a frame drawn from a generated video fixture
- * by its color alone, wherever in the frame it is sampled.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun writePhoto(
   path: String,
   size: Size,
-  color: Triple<Int, Int, Int>,
+  left: Triple<Int, Int, Int>,
+  right: Triple<Int, Int, Int>,
 ): String {
   val space = CGColorSpaceCreateDeviceRGB() ?: fail("Core Graphics refused a device RGB color space")
   val context =
@@ -81,14 +90,17 @@ private fun writePhoto(
       bitmapInfo = CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
     ) ?: fail("Core Graphics refused a ${size.width}x${size.height} bitmap context")
 
-  CGContextSetRGBFillColor(
-    c = context,
-    red = color.first / FULL,
-    green = color.second / FULL,
-    blue = color.third / FULL,
-    alpha = 1.0,
-  )
-  CGContextFillRect(context, CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()))
+  for (column in 0 until size.width) {
+    val share = if (size.width > 1) column.toDouble() / (size.width - 1) else 0.0
+    CGContextSetRGBFillColor(
+      c = context,
+      red = (left.first + (right.first - left.first) * share) / FULL,
+      green = (left.second + (right.second - left.second) * share) / FULL,
+      blue = (left.third + (right.third - left.third) * share) / FULL,
+      alpha = 1.0,
+    )
+    CGContextFillRect(context, CGRectMake(column.toDouble(), 0.0, 1.0, size.height.toDouble()))
+  }
 
   val image = CGBitmapContextCreateImage(context)
   CGContextRelease(context)
@@ -116,9 +128,6 @@ private fun writePhoto(
   return path
 }
 
-/**
- * The bytes of the file at [path], for the still that names no file of its own.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun readBytes(path: String): ByteArray {
   val data = NSData.create(contentsOfFile = path) ?: fail("nothing to read at $path")

@@ -7,13 +7,17 @@ import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.media3.transformer.CompositionPlayer
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
-import dev.jordond.filmstrip.player.internal.engineFor
 import dev.jordond.filmstrip.player.internal.surfaceRepresents
 import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.assertFramesDiffer
@@ -40,16 +44,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a `SurfaceView` shows once its surface changes under a preview that is not playing.
- *
- * media3 draws the frame it had queued behind the one on screen onto any output it is handed, which on a paused
- * preview is the slot after the one the playhead reports. Each test pauses inside the panned clip, where two
- * neighbouring slots are a different picture, and holds the view against the export of the slot it was paused on.
- */
 class AndroidPausedSurfaceMediaTest {
-  private val context = contractContext()
-
   @Test
   fun aSurfaceHiddenAndShownUnderAPausedPlayerShowsTheSlotItHeld() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -65,9 +60,29 @@ class AndroidPausedSurfaceMediaTest {
       rig.shouldShowTheHeldSlot(seeks)
     }
 
-  /**
-   * A buffer pinned to another size reaches media3 through the holder it follows, with no surface lost before it.
-   */
+  @Test
+  fun aSurfaceDetachedAndHandedBackUnderAPausedPlayerShowsTheSlotItHeld() =
+    onSurface(androidPannedClipComposition()) { rig ->
+      rig.showPausedAt(PANNED_SLOT)
+      val seeks = rig.seeksCompleted
+
+      rig.handBack()
+
+      rig.shouldShowTheHeldSlot(seeks)
+    }
+
+  @Test
+  fun aSurfaceDetachedAndHandedBackUnderAPausedSlowedClipShowsTheSlotItHeld() =
+    onSurface(slowedPannedComposition()) { rig ->
+      rig.showPausedAt(SLOWED_SLOT)
+      val seeks = rig.seeksCompleted
+
+      rig.handBack()
+
+      rig.shouldShow(SLOWED_SLOT)
+      withClue("a seek nobody asked for was reported") { rig.seeksCompleted shouldBe seeks }
+    }
+
   @Test
   fun aBufferPinnedToAnotherSizeUnderAPausedPlayerShowsTheSlotItHeld() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -82,9 +97,6 @@ class AndroidPausedSurfaceMediaTest {
       rig.shouldShowTheHeldSlot(seeks)
     }
 
-  /**
-   * A seek asked for as the surface goes is still owed its frame, and is answered once by the surface that comes back.
-   */
   @Test
   fun aSeekInFlightAsTheSurfaceGoesLandsOnceOnTheSurfaceThatComesBack() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -104,15 +116,6 @@ class AndroidPausedSurfaceMediaTest {
       withClue("the one seek was reported more than once") { rig.seeksCompleted shouldBe seeks + 1 }
     }
 
-  /**
-   * A preview that ran to its end shows its last slot, and holds it with nothing queued behind it for a new surface to
-   * be given.
-   *
-   * An emulator slowed by its host drops the frames late at the end of the play, so the end is drawn by a seek of its
-   * own. Each read is retried until it shows the last slot, since a loaded emulator can take a while to draw it. A
-   * preview that played its last frames out again ends on that slot too, so the end is held to having been reported
-   * once and never left.
-   */
   @Test
   fun aSurfaceHiddenAndShownUnderAPreviewThatRanToItsEndShowsTheLastSlot() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -120,7 +123,8 @@ class AndroidPausedSurfaceMediaTest {
       val length =
         rig.player.state.value.duration
           .shouldNotBeNull()
-      val last = outputSlotTime(outputSlotOf(length, FIXTURE_FRAME_RATE) - 1, FIXTURE_FRAME_RATE)
+      val last =
+        outputSlotTime(outputSlotOf(length, FrameRate.of(FIXTURE_FRAME_RATE)) - 1, FrameRate.of(FIXTURE_FRAME_RATE))
       val exported = androidExportFrame(androidPannedClipComposition(), last)
       val seeks = rig.seeksCompleted
       rig.player.seekTo(length - RUN_IN, SeekAccuracy.Exact)
@@ -167,10 +171,6 @@ class AndroidPausedSurfaceMediaTest {
     return comparison.psnrDb >= MIN_PSNR_DB && comparison.ssim >= MIN_SSIM
   }
 
-  /**
-   * The fixture stores a frame past the panned clip's end ahead of the last ones shown before it, and a seek onto one
-   * of those still draws it.
-   */
   @Test
   fun aSeekToTheSlotsBeforeAClipsEndShowsThem() =
     onSurface(androidPannedClipComposition()) { rig ->
@@ -178,10 +178,10 @@ class AndroidPausedSurfaceMediaTest {
       val length =
         rig.player.state.value.duration
           .shouldNotBeNull()
-      val last = outputSlotOf(length, FIXTURE_FRAME_RATE) - 1
+      val last = outputSlotOf(length, FrameRate.of(FIXTURE_FRAME_RATE)) - 1
 
       for (back in SLOTS_BEFORE_LAST) {
-        val at = outputSlotTime(last - back, FIXTURE_FRAME_RATE)
+        val at = outputSlotTime(last - back, FrameRate.of(FIXTURE_FRAME_RATE))
         val seeks = rig.seeksCompleted
         rig.player.seekTo(at, SeekAccuracy.Exact)
         awaitOrFail("the seek to $at to land") { rig.seeksCompleted > seeks }
@@ -198,7 +198,6 @@ class AndroidPausedSurfaceMediaTest {
   }
 
   private suspend fun SurfaceRig.shouldShow(slotTime: Duration) {
-    val composition = androidPannedClipComposition()
     val held = androidExportFrame(composition, slotTime)
     val after = androidExportFrame(composition, slotTime + FIXTURE_FRAME_STEP)
     assertFramesDiffer(held, after, MIN_PSNR_DB, MIN_SSIM, "the slot exports like the one after it")
@@ -207,7 +206,8 @@ class AndroidPausedSurfaceMediaTest {
     assertFramesSimilar(held, shown, MIN_PSNR_DB, MIN_SSIM, "the surface does not show the slot the playhead is on")
     assertFramesDiffer(after, shown, MIN_PSNR_DB, MIN_SSIM, "the surface shows the slot after the playhead's")
     withClue("the playhead is off the slot") {
-      outputSlotOf(player.currentPosition(), FIXTURE_FRAME_RATE) shouldBe outputSlotOf(slotTime, FIXTURE_FRAME_RATE)
+      outputSlotOf(player.currentPosition(), FrameRate.of(FIXTURE_FRAME_RATE)) shouldBe
+        outputSlotOf(slotTime, FrameRate.of(FIXTURE_FRAME_RATE))
     }
   }
 
@@ -224,11 +224,11 @@ class AndroidPausedSurfaceMediaTest {
         activity.resizeSurface(WIDE.width, WIDE.height)
         awaitOrFail("the view to take its shape") { activity.surfaceView.width == WIDE.width }
 
-        val player = Filmstrip(context) { playerBackend() }.preview(composition)
+        val player = contractFilmstrip { playerBackend() }.preview(composition)
         val events = CopyOnWriteArrayList<PlaybackEvent>()
         val collector = launch { player.events.collect { events += it } }
         try {
-          body(SurfaceRig(activity, player, events))
+          body(SurfaceRig(activity, player, events, composition))
         } finally {
           collector.cancel()
           player.close()
@@ -241,18 +241,18 @@ class AndroidPausedSurfaceMediaTest {
     val activity: SurfaceHostActivity,
     val player: VideoPlayer,
     private val events: List<PlaybackEvent>,
+    val composition: Composition,
   ) {
+    private var attachment: Cancellable? = null
+
     val view: SurfaceView get() = activity.surfaceView
     val seeksCompleted: Int get() = events.count { it is PlaybackEvent.SeekCompleted }
     val endings: Int get() = events.count { it is PlaybackEvent.Ended }
     val engine: Media3PlayerEngine
-      get() = withClue("no engine") { engineFor(player.nativePlayer as CompositionPlayer).shouldNotBeNull() }
+      get() = withClue("no engine") { (player.engine() as? Media3PlayerEngine).shouldNotBeNull() }
 
-    /**
-     * Attaches the surface, draws once, and leaves the preview paused on the frame at [at].
-     */
     suspend fun showPausedAt(at: Duration) {
-      player.attachPreviewSurface(view)
+      attachment = player.attachPreviewSurface(view)
       awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }
       player.play()
       awaitOrFail("the composition to render") { events.any { it is PlaybackEvent.FirstFrameRendered } }
@@ -263,66 +263,79 @@ class AndroidPausedSurfaceMediaTest {
       awaitOrFail("the seek to stop buffering") { !player.state.value.isStalled }
       delay(SETTLE)
     }
+
+    suspend fun handBack() {
+      attachment?.cancel()
+      delay(SETTLE)
+      attachment = player.attachPreviewSurface(view)
+      if (!view.awaitDrawn(FIXTURE_FRAME)) fail("the surface handed back drew nothing in $DRAW_BUDGET")
+      delay(SETTLE)
+    }
   }
+
+  private fun slowedPannedComposition(): Composition =
+    Composition(
+      listOf(
+        Track(
+          listOf(
+            Clip(
+              androidFixtureClip(),
+              TimeRange.of(Duration.ZERO, CLIP_LENGTH),
+              effects = listOf(FIXTURE_PAN),
+              speed = ClipSpeed.Constant(SLOWED),
+            ),
+          ),
+        ),
+      ),
+    )
 
   private companion object {
     val TIMEOUT: Duration = 5.minutes
 
-    // Past the 250 ms an emulator takes to composite what the player drew.
     val SETTLE: Duration = 700.milliseconds
 
-    // A slot inside the panned clip, where the frames either side are a different picture.
     val PANNED_SLOT: Duration =
-      outputSlotTime(outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FIXTURE_FRAME_RATE) + 1, FIXTURE_FRAME_RATE)
+      outputSlotTime(
+        outputSlotOf(PANNED_CLIP_START + MID_GOP_POSITION, FrameRate.of(FIXTURE_FRAME_RATE)) + 1,
+        FrameRate.of(FIXTURE_FRAME_RATE),
+      )
 
-    // Another slot of the panned clip, a few frames on.
+    const val SLOWED = 0.5
+
+    val SLOWED_SLOT: Duration =
+      outputSlotTime(
+        outputSlotOf(MID_GOP_POSITION / SLOWED, FrameRate.of(FIXTURE_FRAME_RATE)) + 1,
+        FrameRate.of(FIXTURE_FRAME_RATE),
+      )
+
     val LATER_SLOT: Duration = PANNED_SLOT + FIXTURE_FRAME_STEP * LATER_FRAMES
     const val LATER_FRAMES = 6
 
-    // How far back from the last slot the seeks near a clip's end land, each with a slot after it to differ from.
     val SLOTS_BEFORE_LAST = listOf(2, 1)
 
-    // How far before the end a preview is started from to run out.
     val RUN_IN: Duration = 400.milliseconds
 
     val WIDE = Size(960, 540)
     const val HALVED = 2
 
-    // The floors a surface read holds against the export at the slot it showed.
     const val MIN_PSNR_DB = 32.0
     const val MIN_SSIM = 0.975
   }
 }
 
-// How long a surface handed back is given to draw the slot it holds, on an emulator slowed by the runner.
 internal val DRAW_BUDGET: Duration = 10.seconds
 
-// How often a surface with nothing drawn on it is read again.
 private val DRAW_POLL: Duration = 100.milliseconds
 
-/**
- * Waits for the view's surface to hold a picture, for up to [DRAW_BUDGET].
- *
- * @return whether anything was drawn on it in that time.
- */
 internal suspend fun SurfaceView.awaitDrawn(size: Size): Boolean =
   withTimeoutOrNull(DRAW_BUDGET) {
     while (copyPixelsIfDrawn(size) == null) delay(DRAW_POLL)
     true
   } ?: false
 
-/**
- * Copies what the view's surface shows, scaled to [size].
- */
 internal suspend fun SurfaceView.copyPixels(size: Size): TestFrame =
   copyPixelsIfDrawn(size) ?: fail("PixelCopy off the surface answered ${PixelCopy.ERROR_SOURCE_NO_DATA}")
 
-/**
- * Copies what the view's surface shows, scaled to [size], or null when nothing has been drawn on it yet.
- *
- * A surface handed back to the view has no buffer until the player draws on it, which a loaded emulator can take a
- * while to do.
- */
 internal suspend fun SurfaceView.copyPixelsIfDrawn(size: Size): TestFrame? {
   val bitmap = Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
   val status =

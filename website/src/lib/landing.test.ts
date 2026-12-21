@@ -6,7 +6,6 @@ import { repoRoot } from './snippets'
 const src = join(import.meta.dir, '..')
 
 test('the landing page imports nothing from Starlight', () => {
-  // Importing any Starlight component links its stylesheet, the docs theme included, into the landing page.
   const landing = readdirSync(join(src, 'components/landing')).map((name) => join('components/landing', name))
   const files = ['pages/index.astro', 'components/DemoFrame.astro', ...landing]
   const offenders = files.filter((path) => readFileSync(join(src, path), 'utf8').includes('@astrojs/starlight'))

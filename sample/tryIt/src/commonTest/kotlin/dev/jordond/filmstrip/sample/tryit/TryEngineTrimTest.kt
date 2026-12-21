@@ -17,9 +17,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a change of the trim does to the source time on screen, and to the status while the player catches up.
- */
 class TryEngineTrimTest {
   private val source = MediaSource.ofUri("blob:beach")
 
@@ -83,8 +80,8 @@ class TryEngineTrimTest {
       runCurrent()
       lateEngine.apply(Control.SetSteps(Steps(trim = true)))
       runCurrent()
-      late.edits.single().startAt shouldBe TRIM_RANGE.endInclusive - TRIM_RANGE.start
-      statusOf(lateEngine.state.value).position shouldBe TRIM_RANGE.endInclusive
+      late.edits.single().startAt shouldBe TRIM_RANGE.endExclusive - TRIM_RANGE.start
+      statusOf(lateEngine.state.value).position shouldBe TRIM_RANGE.endExclusive
     }
 
   @Test

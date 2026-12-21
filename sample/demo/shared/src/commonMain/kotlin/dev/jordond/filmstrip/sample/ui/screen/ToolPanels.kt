@@ -74,12 +74,6 @@ private val Tools =
     ToolSpec(EditorTool.Background, "Frame", SampleIcons.Layers),
   )
 
-/**
- * The tool switcher. An LED marks a tool that is contributing something to the composition right now.
- *
- * @param vertical Lay the tools out in a rail down the side of the window, rather than a scrolling row under the
- *   timeline.
- */
 @Composable
 public fun ToolRail(
   state: SampleAppState,
@@ -168,11 +162,6 @@ private fun ToolButton(
   }
 }
 
-/**
- * The controls for whichever tool is selected, one bordered section to a group.
- *
- * @param titled Show the tool's name on a scanline strip above the controls, for a column that has the height.
- */
 @Composable
 public fun ToolPanel(
   state: SampleAppState,
@@ -209,9 +198,6 @@ public fun ToolPanel(
   }
 }
 
-/**
- * One group of a tool's controls, closed off from the next by a line.
- */
 @Composable
 internal fun ToolSection(
   label: String,
@@ -227,9 +213,6 @@ internal fun ToolSection(
   )
 }
 
-/**
- * Whether a tool is putting anything into the composition, which is what marks it on the rail.
- */
 private fun EditState.contributes(
   tool: EditorTool,
   sequence: Sequence,

@@ -32,10 +32,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What an app gets by adding bytedeco's GPL ffmpeg beside this artifact, run with the real GPL jar for this machine
- * on the classpath.
- */
 class GplBuildSmokeTest {
   private val scratch = Files.createTempDirectory("filmstrip-bundled-gpl").toFile()
 
@@ -66,7 +62,7 @@ class GplBuildSmokeTest {
   fun `a PQ clip exports to ten bit HEVC that is still PQ`() =
     runTest(timeout = TIMEOUT) {
       val filmstrip = Filmstrip()
-      val source = MediaSource.of(pqClip().absolutePath)
+      val source = MediaSource.ofPath(pqClip().absolutePath)
       val composition = Composition(tracks = listOf(Track(listOf(Clip(source, TimeRange.of(Duration.ZERO, LENGTH))))))
       val plan =
         when (val verdict = filmstrip.plan(composition, ExportSpec(videoCodec = VideoCodec.Hevc))) {
@@ -75,7 +71,7 @@ class GplBuildSmokeTest {
           is Verdict.Incapable -> fail("the edit cannot run: ${verdict.reasons.map { it.message }}")
         }
 
-      val finished = filmstrip.export(plan, MediaSink.of(File(scratch, "out.mp4").absolutePath)).toList().last()
+      val finished = filmstrip.export(plan, MediaSink.ofPath(File(scratch, "out.mp4").absolutePath)).toList().last()
 
       if (finished is ExportStatus.Failure) fail(finished.error.message)
       val video =
@@ -94,7 +90,6 @@ class GplBuildSmokeTest {
       .shouldBeInstanceOf<FfmpegBinariesResult.Found>()
       .ffmpeg
 
-  // One second of test pattern as ten bit PQ, written by the GPL build's own libx265.
   private suspend fun pqClip(): File {
     val clip = File(scratch, "pq.mp4")
     val log = File(scratch, "pq.log")

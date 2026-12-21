@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.sample.tryit
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
@@ -18,10 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration
 
-/**
- * A player whose state and playhead a test sets, on top of the one a filmstrip with no backend hands out.
- */
-@OptIn(InternalFilmstripApi::class)
+@OptIn(FilmstripImplementation::class, InternalFilmstripApi::class)
 internal class FakePlayer(
   delegate: VideoPlayer,
 ) : VideoPlayer by delegate {
@@ -32,9 +30,6 @@ internal class FakePlayer(
   var plays = 0
   val edits = mutableListOf<LoadedEdit>()
 
-  /**
-   * Holds each load open when set, the way a rebuild keeps a player busy, until it completes.
-   */
   var loadGate: CompletableDeferred<Unit>? = null
 
   override val state: StateFlow<PlayerState> = playerState
@@ -64,23 +59,20 @@ internal class FakePlayer(
     setPlayWhenReady(true)
   }
 
-  /**
-   * What a browser does when it stops playback on its own.
-   */
   fun platformPause() {
     setPlayWhenReady(false)
   }
 
   private fun setPlayWhenReady(wanted: Boolean) {
     val now = playerState.value
-    playerState.value = PlayerState(now.status, wanted, now.isStalled, now.isSeeking, now.duration)
+    playerState.value = PlayerState(now.status, wanted, now.isStalled, now.isSeeking, now.duration, shuttleRate = null)
   }
 
   fun show(
     status: PlaybackStatus,
     duration: Duration? = null,
   ) {
-    playerState.value = PlayerState(status, true, false, false, duration)
+    playerState.value = PlayerState(status, true, false, false, duration, shuttleRate = null)
   }
 }
 
@@ -89,8 +81,5 @@ internal data class LoadedEdit(
   val startAt: Duration?,
 )
 
-/**
- * A [FakePlayer] over [source], delegating to the player a filmstrip with no backend hands out.
- */
 internal fun fakePlayer(source: MediaSource): FakePlayer =
   FakePlayer(Filmstrip { autoRegister(false) }.preview(compositionOf { clip(source) }, PlayerConfig()))

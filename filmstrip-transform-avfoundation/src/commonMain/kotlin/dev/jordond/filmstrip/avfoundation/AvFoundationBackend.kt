@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation
 
+import dev.jordond.filmstrip.FilmstripBuild
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripRegistrar
 import dev.jordond.filmstrip.FilmstripRegistrars
@@ -13,11 +14,13 @@ import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.builtInEffects
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.transform.internal.PlannedExportEngine
-import dev.jordond.filmstrip.transform.internal.copy.Mp4Copy
+import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 
 /**
  * Registers the AVFoundation export backend, so `plan`, `export` and `capabilities` work on Apple
@@ -32,6 +35,10 @@ public fun FilmstripBuilder.avFoundationBackend(): FilmstripBuilder = install(Av
 
 internal class AvFoundationRegistrar : FilmstripRegistrar {
   override val id: RegistrarId = RegistrarId("filmstrip-transform-avfoundation")
+
+  override fun version(): String = FilmstripBuild.COMPILED_VERSION
+
+  override fun transformVersion(): String = compiledTransformVersion()
 
   override fun register(builder: FilmstripBuilder) {
     builder
@@ -65,9 +72,6 @@ public fun avFoundationExportEngine(
   prober: MediaProber = chainedProber(components),
 ): PlannedExportEngine = avFoundationExportEngine(components, prober, AvDriver(prober, components))
 
-/**
- * Builds the engine around the [backend] given, so a test can stand in a device of another shape.
- */
 internal fun avFoundationExportEngine(
   components: EngineComponents,
   prober: MediaProber,
@@ -80,14 +84,17 @@ internal fun avFoundationExportEngine(
     audioResolvers = components.audioEffectResolvers,
     parity = AV_PARITY,
     ladder = AV_LADDER,
-    // AVAssetWriter takes a source track by format hint instead of output settings, so a copy
-    // needs no encoder at all.
     supportsCopy = true,
-    // Every export here writes AVFileTypeMPEG4, so a copy is allowed for exactly what mp4 carries.
-    muxerAccepts = { info -> Mp4Copy.accepts(info) },
+    containers = AV_CONTAINERS,
   )
 
 internal val AV_LADDER: List<VideoCodec> = listOf(VideoCodec.H264, VideoCodec.Hevc)
+
+internal val AV_CONTAINERS: ContainerSupport =
+  ContainerSupport(
+    writes = setOf(Container.Mp4, Container.Mov),
+    copies = setOf(Container.Mp4, Container.Mov),
+  )
 
 private val AV_PARITY: Map<EffectId, EffectParity> =
   mapOf(

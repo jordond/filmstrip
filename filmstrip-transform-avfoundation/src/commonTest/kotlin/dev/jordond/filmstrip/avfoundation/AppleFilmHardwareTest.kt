@@ -11,6 +11,7 @@ import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.MID_RESPONSE
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.SWATCH_CODE
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.TIMEOUT
 import dev.jordond.filmstrip.avfoundation.GlowExports.Companion.WIDE_CANVAS
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
@@ -32,13 +33,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Where a [Film] lands in a real Apple export: what it reaches at each scope, and what stays clean.
- *
- * Every read here is of the glow, whose figure is large enough to survive an encoder, and is held against the signal
- * worked over the same read with no [Film]. How close each pixel lands to the signal, grain included, is read off the
- * kernels' own output in the filters module.
- */
 class AppleFilmHardwareTest {
   private val exports = GlowExports("film")
 
@@ -130,7 +124,7 @@ class AppleFilmHardwareTest {
       val crop = Crop(WIDE_CANVAS, fit = Fit.Contain)
       val source = exports.flatClip("bright", BRIGHT)
       val edit = { effects: List<EffectSpec> ->
-        Composition(listOf(Track(listOf(Clip(source)))), effects, fill = Fill.Solid(BLACK))
+        Composition(listOf(Track(listOf(Clip(source)))), effects, fill = Fill.Solid(ArgbColor(BLACK)))
       }
 
       val plain = exports.export(edit(listOf(crop)), "bar-plain")
@@ -150,7 +144,7 @@ class AppleFilmHardwareTest {
       val crop = Crop(WIDE_CANVAS, fit = Fit.Contain)
       val source = exports.flatClip("bright", BRIGHT)
       val edit = { effects: List<EffectSpec> ->
-        Composition(listOf(Track(listOf(Clip(source, effects = effects)))), fill = Fill.Solid(BAR_FILL))
+        Composition(listOf(Track(listOf(Clip(source, effects = effects)))), fill = Fill.Solid(ArgbColor(BAR_FILL)))
       }
 
       val plain = exports.export(edit(listOf(crop)), "canvas-plain")
@@ -209,7 +203,6 @@ class AppleFilmHardwareTest {
       withClue("the swatch read $filmed against $wanted") { abs(filmed - wanted) shouldBeLessThan WRITTEN_COLOUR_CODES }
     }
 
-  // The leak's light at a place given as fractions of the frame, on the first frame's tick.
   private fun leakAt(
     place: Pair<Float, Float>,
     aspect: Double,
@@ -235,7 +228,6 @@ class AppleFilmHardwareTest {
     val TONE_ONLY = Film(grain = 0f, halation = 0f, breath = 1f, fade = 1f)
     const val TONE_PLACE = 0.5f
 
-    // Every tenth of the frame each way, clear of its edge, where a read of the leak is looked for.
     val LEAK_PLACES = (1..9).flatMap { y -> (1..9).map { x -> x / 10f to y / 10f } }
   }
 }

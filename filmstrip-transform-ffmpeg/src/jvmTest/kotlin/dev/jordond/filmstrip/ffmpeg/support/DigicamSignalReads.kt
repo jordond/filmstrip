@@ -6,19 +6,10 @@ import dev.jordond.filmstrip.effects.filters.digicam.DigicamSignal
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeLessThan
 
-// A sample rounds to its nearest code, half a code at most.
 private const val ROUNDING = 0.5
 
-// The noise map holds a move in this many steps either side of none, which is ffmpeg's eight bit plane.
 private const val MAP_STEPS = 127.0
 
-/**
- * How far a channel of a frame ffmpeg draws for [digicam] may sit from [DigicamSignal], in eight bit codes.
- *
- * The graph reads the picture and its blur as eight bit codes, which the halo and the clip gain scale up, and rounds
- * the frame once after them. The noise map holds a move in eight bits and is weighed by an eight bit luma, whose
- * weight changes by at most twice what the luma does, and the weighed move rounds once more.
- */
 internal fun digicamCodes(digicam: Digicam): Double {
   val params = DigicamParams.of(digicam)
   val picture = ROUNDING * (1.0 + params.haloGain) * params.clipGain
@@ -28,10 +19,6 @@ internal fun digicamCodes(digicam: Digicam): Double {
   return picture + blurred + ROUNDING + noise
 }
 
-/**
- * Reads [frame] of [digicam] at [points] against [DigicamSignal.pixelAt] over [plain], a render of the same opaque
- * picture with no digicam on it, at the noise's [tick].
- */
 internal fun digicamReads(
   frame: Yuv420Frame,
   plain: Yuv420Frame,
@@ -53,9 +40,6 @@ internal fun digicamReads(
   }
 }
 
-/**
- * Asserts every read [digicamReads] takes lands inside its limit.
- */
 internal fun assertDigicamLanded(
   frame: Yuv420Frame,
   plain: Yuv420Frame,

@@ -9,13 +9,6 @@ import dev.jordond.filmstrip.color.BT709_SLOPE
 import dev.jordond.filmstrip.color.POWER_SEGMENT_EXPONENT
 import dev.jordond.filmstrip.color.sdPrimariesToBt709
 
-/**
- * Moves an SD clip's frame off color primaries code point [primaries] onto BT.709's, ahead of the clip's own effects.
- *
- * The external sampler decodes a frame with its real matrix and leaves its primaries alone, so the frame reaches this
- * pass as the source's signal on the source's primaries. It only runs on an SDR pipeline, since an SD clip is an SDR
- * clip and the shared planner refuses to keep an HDR grade beside one, or tone maps the two together on request.
- */
 internal data class SdPrimariesHead(
   val primaries: Int,
 ) : GlEffect {
@@ -28,10 +21,6 @@ internal data class SdPrimariesHead(
   }
 }
 
-/**
- * The fragment shader of [SdPrimariesHead], the steps of `sdSourceDisplayed` with every figure read off the shared
- * BT.709 curve and the shared matrix.
- */
 internal fun sdPrimariesShader(primaries: Int): String =
   """
   #version 100
@@ -54,7 +43,6 @@ internal fun sdPrimariesShader(primaries: Int): String =
   }
   """.trimIndent()
 
-// Core stores a matrix row by row, and a GLSL constructor reads column by column.
 private fun DoubleArray.glslColumnMajor(): String =
   (0 until COLUMNS)
     .flatMap { column -> (0 until COLUMNS).map { row -> this[row * COLUMNS + column] } }

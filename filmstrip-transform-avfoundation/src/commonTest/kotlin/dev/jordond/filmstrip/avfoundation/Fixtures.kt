@@ -7,12 +7,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSProcessInfo
 
-/**
- * The path of the fixture clip [name] inside the directory `FILMSTRIP_FIXTURES` names.
- *
- * Fails the calling test when the variable is unset or the clip is missing from that directory. Gradle sets it for both
- * Apple test tasks, and the iPhone runner sets it to the fixtures copied into the app bundle.
- */
 internal fun fixture(name: String): String {
   val directory =
     withClue("$FIXTURES is unset") {
@@ -25,10 +19,8 @@ internal fun fixture(name: String): String {
   return path
 }
 
-// The path of the graded fixture clip carrying transfer, failing the same way fixture does.
 internal fun hdrFixture(transfer: HdrTransfer): String = fixture(hdrFixtureName(transfer))
 
-// The file name of the graded fixture clip carrying transfer, as it sits in the fixtures directory.
 internal fun hdrFixtureName(transfer: HdrTransfer): String =
   when (transfer) {
     HdrTransfer.Pq -> HDR_FIXTURE

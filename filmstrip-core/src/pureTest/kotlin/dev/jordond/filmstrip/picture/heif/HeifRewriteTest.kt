@@ -16,10 +16,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Rewrites the sequence parameter sets of hand-built HEICs to state their `nclx`, comparing each result byte for byte
- * with the file built from scratch around the rewritten units, so every box size and item location is checked.
- */
 class HeifRewriteTest {
   private val bt709Full = Cicp(1, 13, 1, true)
   private val silent = SpsShape().nal()
@@ -312,7 +308,6 @@ class HeifRewriteTest {
     }
   }
 
-  // The result is the file itself, or keeps its boxes and item data and states its nclx in every parameter set.
   private fun shouldBeIntact(
     file: ByteArray,
     result: ByteArray,
@@ -341,7 +336,6 @@ class HeifRewriteTest {
     data: ByteArray,
   ): Int = (0..bytes.size - data.size).count { at -> data.indices.all { bytes[at + it] == data[it] } }
 
-  // Video usability information with no video signal type and the given number of bytes after it before the stop bit.
   private fun paddedVui(bytes: Int): Bits.() -> Unit =
     {
       fullVui(signal = null, tail = false).invoke(this)

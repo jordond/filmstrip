@@ -9,11 +9,6 @@ import dev.jordond.filmstrip.sample.FrameMode
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.ui.ChipGroup
 
-/**
- * The output frame and end card controls, under the fill in the frame tool.
- *
- * The output frame picks the shape the clip lands in, and the end card holds a solid color after the clip.
- */
 @Composable
 internal fun FrameSections(state: SampleAppState) {
   val edit = state.edit

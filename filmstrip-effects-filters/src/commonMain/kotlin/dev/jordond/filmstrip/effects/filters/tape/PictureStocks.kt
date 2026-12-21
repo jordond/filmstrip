@@ -4,12 +4,6 @@ import dev.jordond.filmstrip.effects.filters.betamax.BetaSpeed
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8Speed
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 
-/**
- * What one tape format at one speed does to the picture, which [TapePictureParams.at] scales by intensity.
- *
- * The bandwidths are in megahertz. Each scaler multiplies the strength a VHS tape has, so 1 is VHS. The dropout
- * length is a fraction of the frame width.
- */
 internal class PictureStock(
   val lumaMHz: Double,
   val chromaMHz: Double,
@@ -20,7 +14,6 @@ internal class PictureStock(
   val dropoutLength: Double = VHS_DROPOUT_LENGTH,
 )
 
-// How long a VHS dropout of middling length runs, a fraction of the frame width.
 private const val VHS_DROPOUT_LENGTH = 0.03
 
 internal val TapeSpeed.pictureStock: PictureStock

@@ -8,10 +8,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Rewrites the video signal type of hand-built HEVC sequence parameter sets and checks each result against the unit
- * built directly with the new signal, so every other bit is shown to be kept.
- */
 class HevcSpsRewriteTest {
   private val bt709Full = CodestreamSignal(1, 13, 1, true)
   private val bt601Limited = CodestreamSignal(1, 13, 6, false)

@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -16,6 +17,8 @@ import dev.jordond.filmstrip.effects.filters.camcorder.OsdElement
 import dev.jordond.filmstrip.effects.filters.camcorder.OsdRaster
 import dev.jordond.filmstrip.effects.filters.vhs.TapeSpeed
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.effects.overlay.OverlayPosition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.ffmpeg.support.BYTE
 import dev.jordond.filmstrip.ffmpeg.support.CAMCORDER_CLEAR
@@ -28,8 +31,13 @@ import dev.jordond.filmstrip.ffmpeg.support.assertOnCamcorderRaster
 import dev.jordond.filmstrip.ffmpeg.support.chromaCodesOf
 import dev.jordond.filmstrip.ffmpeg.support.lumaCodeOf
 import dev.jordond.filmstrip.ffmpeg.support.samplesWhollyOf
+import dev.jordond.filmstrip.geometry.Anchor
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.test.OverlayPixels
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -39,18 +47,11 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A [Camcorder] drawn by ffmpeg, its luma read off the graph's own planes against [CamcorderOsd.rasterAt].
- *
- * The overlay lands on 4:2:0 codes, so luma is read pixel for pixel and chroma, which the scaler filters over the
- * pixels round each sample, only where a sample and its neighbours sit wholly inside one colour.
- */
 class FfmpegCamcorderMediaTest {
   private val draw = FilterFrames()
 
@@ -92,7 +93,7 @@ class FfmpegCamcorderMediaTest {
   fun `a frame count mid second at 29_97 lands on the raster's luma`() =
     runBlocking<Unit> {
       val clip = draw.clipOf(WIDTH, HEIGHT, RAMP, seconds = CLIP_SECONDS, rate = "30000/1001")
-      val osd = CamcorderOsd(CAMCORDER, NTSC)
+      val osd = CamcorderOsd(CAMCORDER, FrameRate.ntsc(30))
 
       assertOnCamcorderRaster(
         draw.planesAt(edit(clip, listOf(CAMCORDER)), NTSC_SLOT),
@@ -168,7 +169,11 @@ class FfmpegCamcorderMediaTest {
   @Test
   fun `a sample inside the red dot or inside white text holds that colour's chroma`() =
     runBlocking<Unit> {
-      val raster = CamcorderOsd(BOLD, FILTER_RATE.toFloat()).rasterAt(slotTime(READ_SLOT), LARGE_WIDTH, LARGE_HEIGHT)
+      val raster =
+        CamcorderOsd(
+          BOLD,
+          FrameRate.of(FILTER_RATE),
+        ).rasterAt(slotTime(READ_SLOT), LARGE_WIDTH, LARGE_HEIGHT)
       val frame =
         draw.planesAt(
           edit(draw.clipOf(LARGE_WIDTH, LARGE_HEIGHT, RAMP, seconds = 1), listOf(BOLD)),
@@ -178,7 +183,7 @@ class FfmpegCamcorderMediaTest {
       val lit =
         (0 until LARGE_HEIGHT)
           .flatMap { y -> (0 until LARGE_WIDTH).map { x -> raster.argbAt(x, y) } }
-          .filter { it != CLEAR && it != OPAQUE_BLACK }
+          .filter { it != CLEAR && it != OPAQUE_BLACK.argb }
           .distinct()
 
       withClue("the raster draws the red dot and white text") { lit.size shouldBe 2 }
@@ -203,8 +208,11 @@ class FfmpegCamcorderMediaTest {
         layoutSize = frame,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = FILTER_RATE.toFloat(),
+        frameRate = FrameRate.of(FILTER_RATE),
         span = TimeRange(Duration.ZERO),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = frame,
       )
 
     val refused =
@@ -215,6 +223,34 @@ class FfmpegCamcorderMediaTest {
     refused.specId shouldBe Camcorder.ID
     refused.message shouldContain "no end"
   }
+
+  @Test
+  fun `a display above the overlays shows over an overlay covering the clip`() =
+    runBlocking<Unit> {
+      val clip = rampClip()
+      val above = Camcorder(CAMCORDER.elements, aboveOverlays = true)
+
+      val frame = draw.planesAt(edit(clip.withEffects(listOf(above, cover()))), READ_SLOT)
+      val covered = draw.planesAt(edit(clip.withEffects(listOf(cover()))), READ_SLOT)
+
+      assertOnCamcorderRaster(frame, covered, OSD.rasterAt(slotTime(READ_SLOT), WIDTH, HEIGHT))
+    }
+
+  @Test
+  fun `a display beneath the overlays is hidden by an overlay covering the clip`() =
+    runBlocking<Unit> {
+      val clip = rampClip()
+
+      val frame = draw.planesAt(edit(clip.withEffects(listOf(CAMCORDER, cover()))), READ_SLOT)
+      val covered = draw.planesAt(edit(clip.withEffects(listOf(cover()))), READ_SLOT)
+
+      var lit = 0
+      forEachLit(OSD.rasterAt(slotTime(READ_SLOT), WIDTH, HEIGHT)) { x, y, _ ->
+        lit++
+        withClue("($x, $y)") { abs(frame.luma(x, y) - covered.luma(x, y)) shouldBeLessThanOrEqual LUMA_CODES }
+      }
+      lit shouldBeGreaterThan 0
+    }
 
   private fun forEachLit(
     raster: OsdRaster,
@@ -236,7 +272,6 @@ class FfmpegCamcorderMediaTest {
     return count
   }
 
-  // The limited range luma code of a pixel in an RGBA frame the preview hands back.
   private fun rgbaLuma(
     frame: ByteArray,
     x: Int,
@@ -248,6 +283,13 @@ class FfmpegCamcorderMediaTest {
     return lumaCodeOf(argb)
   }
 
+  private fun cover(): ImageOverlay =
+    ImageOverlay(
+      ImageSource.ofBytes(OverlayPixels.pngOf(Size(WIDTH, HEIGHT), COVER_ARGB)),
+      OverlayPosition.Centered(Anchor.Center),
+      scale = 1f,
+    )
+
   private fun rampClip() = draw.clipOf(WIDTH, HEIGHT, RAMP, seconds = CLIP_SECONDS)
 
   private fun edit(
@@ -255,7 +297,7 @@ class FfmpegCamcorderMediaTest {
     effects: List<EffectSpec> = emptyList(),
   ): Composition = draw.composition(listOf(clip), effects)
 
-  private fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FILTER_RATE)
+  private fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FrameRate.of(FILTER_RATE))
 
   private companion object {
     val CAMCORDER =
@@ -267,7 +309,7 @@ class FfmpegCamcorderMediaTest {
           OsdElement.Clock(),
         ),
       )
-    val OSD = CamcorderOsd(CAMCORDER, FILTER_RATE.toFloat())
+    val OSD = CamcorderOsd(CAMCORDER, FrameRate.of(FILTER_RATE))
     val FILTER_GRAPH =
       RenderCapabilities(
         api = RenderApi.FilterGraph,
@@ -285,36 +327,30 @@ class FfmpegCamcorderMediaTest {
     val RAMP = { x: Double -> doubleArrayOf(0.25 + x / 2, 0.5, 0.75 - x / 2) }
     const val NTSC = 30_000f / 1_001f
 
-    // Slot 75 at 29.97 starts 2.5025 s in, frame 12 of the counter's fourth second, which starts at 0.9 s.
     const val NTSC_SLOT = 75
     val NTSC_TIME = (NTSC_SLOT * 1_001_000_000L / 30_000).microseconds
 
-    // The counter starts at 0.9 s, so slot 2 reads 0:00:00 and slot 4 reads 0:00:01.
     const val BEFORE_SLOT = 2
     const val AFTER_SLOT = 4
     const val SEEK_SLOT = 47
     const val MID = 0.5f
+    const val COVER_ARGB = 0xFF406080.toInt()
     const val CLEAR = CAMCORDER_CLEAR
     const val LUMA_CODES = CAMCORDER_LUMA_CODES
     const val SMALL_WIDTH = 160
     const val SMALL_HEIGHT = 120
 
-    // Large enough that a stroke of text is wider than the scaler reads round a chroma sample.
     const val LARGE_WIDTH = 960
     const val LARGE_HEIGHT = 720
     val BOLD =
       Camcorder(listOf(OsdElement.Rec(), OsdElement.Label("SP", OsdCorner.TopRight)), textSize = 0.2f)
 
-    // A sample wholly inside one colour holds that colour's own chroma, give or take swscale's rounding.
     const val CHROMA_CODES = 1
 
-    // How far apart the two displays' luma has to be for a pixel to tell them apart.
     const val SWING_CODES = 64
 
-    // Luma read back off RGBA, which has been through 4:2:0 and back. Chroma at a coloured edge moves it a little.
     const val RGBA_CODES = 8
 
-    // How far the tape has to move a display pixel to count as degraded.
     const val MOVED_CODES = 8
   }
 }

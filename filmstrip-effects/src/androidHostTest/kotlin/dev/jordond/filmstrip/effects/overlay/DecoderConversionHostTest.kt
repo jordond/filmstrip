@@ -17,15 +17,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * How a picture's depth and codec decide what Android's decoder is handed and what it reports.
- *
- * Only a ten-bit picture takes the ten-bit answers. A twelve-bit AVIF is refused by name from API 31 on every level
- * but API 36, where it lands as an eight-bit one, reporting any limit its landing names and then the cut to eight bits,
- * or refused when its landing is past the bound. A twelve-bit HEIC the decoder hands back no frame for is named from
- * API 28, where Android first decodes HEIC. Every restate states the nearest matrix in the `nclx` too. From API 37 an
- * AVIF landing through FCC, SMPTE 240M or YCgCo is one the decoder reads only into half floats.
- */
 class DecoderConversionHostTest {
   @Test
   fun onlyTenBitSamplesTakeTheTenBitAnswers() {
@@ -176,8 +167,6 @@ class DecoderConversionHostTest {
     }
   }
 
-  // A moov box keeps core from rewriting the codestream, so the decoder reads the YCgCo it states through a matrix
-  // filmstrip cannot name. The nearest it reads is already past the bound, so the picture is refused all the same.
   @Test
   fun aPictureCoreCannotRestateIsRefusedWhenTheNearestMatrixIsPastTheBound() {
     val withMoov = twelveBit(YCGCO, false) + box("moov", ByteArray(0))

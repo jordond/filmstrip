@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg.internal
 
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.ffmpeg.internal.probe.undecodableSource
 import dev.jordond.filmstrip.ffmpeg.internal.process.READS_FILES
 import dev.jordond.filmstrip.ffmpeg.internal.process.readablePath
 import dev.jordond.filmstrip.ffmpeg.internal.process.sampleTableOverrunAt
@@ -8,20 +9,12 @@ import dev.jordond.filmstrip.internal.SourceProber
 import dev.jordond.filmstrip.internal.SourceRead
 import dev.jordond.filmstrip.internal.noVideoDecoder
 import dev.jordond.filmstrip.internal.truncatedSource
-import dev.jordond.filmstrip.internal.undecodableSource
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Reads metadata with ffprobe, after refusing an MP4 or QuickTime file cut short of its last sample.
- *
- * The same binary, the same cache and the same parser the planner already uses, so probing a clip
- * and then exporting it spawns one ffprobe rather than two. Two probers over one runtime are equal, so a chain that
- * holds both asks ffprobe once.
- */
 internal data class FfmpegProber(
   private val runtime: FfmpegRuntime,
 ) : SourceProber {
@@ -47,8 +40,8 @@ internal data class FfmpegProber(
       is ProbeOutcome.NoDecoder -> {
         noVideoDecoder(outcome.info, outcome.codec)
       }
-      ProbeOutcome.Undecodable -> {
-        SourceRead.Failed(undecodableSource(source.describe()))
+      is ProbeOutcome.Undecodable -> {
+        SourceRead.Failed(undecodableSource(source.describe(), outcome.layered, outcome.version))
       }
       ProbeOutcome.Unreadable -> {
         SourceRead.Failed(FilmstripError.SourceUnreadable(source.describe(), UNREADABLE))

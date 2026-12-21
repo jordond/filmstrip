@@ -3,9 +3,6 @@ package dev.jordond.filmstrip.effects.filters.internal
 import kotlin.math.floor
 import kotlin.math.min
 
-// Reads a straight colour frame at uv between the four texels around it, each held at the frame's edge the way a
-// clamped texture is. The taps mix premultiplied, so a clear bar lends the picture no colour, and the mix goes back
-// out straight, clear where every tap is.
 internal val STRAIGHT_READ_GLSL: String =
   """
   vec4 premultipliedTexel(sampler2D frame, ivec2 texel, ivec2 size) {
@@ -27,8 +24,6 @@ internal val STRAIGHT_READ_GLSL: String =
   }
   """
 
-// The read STRAIGHT_READ_GLSL makes, for a signal to hold a backend's pixels against. texel gives a texel's straight
-// red, green and blue, with alpha after them or opaque without, and is only asked for texels inside the frame.
 internal fun straightRead(
   u: Double,
   v: Double,
@@ -64,7 +59,6 @@ internal fun straightRead(
   }
 }
 
-// The same read along one row, held at the row's own centre.
 internal fun straightReadAcross(
   u: Double,
   width: Int,

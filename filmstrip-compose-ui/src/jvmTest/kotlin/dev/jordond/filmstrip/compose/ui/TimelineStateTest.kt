@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.compose.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -13,12 +14,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.jordond.filmstrip.compose.ui.component.scrollStripTo
-import dev.jordond.filmstrip.compose.ui.component.stripScrollPx
-import dev.jordond.filmstrip.compose.ui.geometry.TimelineZoom
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
@@ -27,27 +27,66 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalTestApi::class)
 class TimelineStateTest {
   @Test
-  fun `a null zoom fits the duration in the viewport`() =
+  fun `a fitting state fits the strip's first width and refits a later one`() =
     runComposeUiTest {
+      var widthPx by mutableStateOf(300f)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, VIEWPORT_WIDTH_PX, TILE_WIDTH_PX)
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
+        strip(state, widthPx)
       }
+      waitForIdle()
 
-      state.zoom shouldBe TimelineZoom.fitting(DURATION, VIEWPORT_WIDTH_PX)
+      val first = TimelineZoom.fitting(DURATION, 300f)
+      first.step shouldBe 1
+      state.zoom shouldBe first
+
+      widthPx = 600f
+      settle()
+
+      val second = TimelineZoom.fitting(DURATION, 600f)
+      second.step shouldBe 2
+      state.zoom shouldBe second
     }
 
   @Test
-  fun `an explicit zoom wins over the fit, and the viewport plays no part in it`() =
+  fun `a state built with an initial zoom never refits`() =
     runComposeUiTest {
-      val explicit = TimelineZoom.of(6)
+      var widthPx by mutableStateOf(300f)
       lateinit var state: TimelineState
       setContent {
-        // A viewport this narrow would fit at the bottom of the ladder if it were consulted.
-        state = rememberTimelineState(DURATION, viewportWidthPx = 1f, TILE_WIDTH_PX, zoom = explicit)
+        state = rememberTimelineState(DURATION, initialZoom = TimelineZoom.of(6), tileWidth = pxToDp(TILE_WIDTH_PX))
+        strip(state, widthPx)
       }
+      waitForIdle()
+      state.zoom shouldBe TimelineZoom.of(6)
 
-      state.zoom shouldBe explicit
+      widthPx = 600f
+      settle()
+
+      state.zoom shouldBe TimelineZoom.of(6)
+    }
+
+  @Test
+  fun `zoomIn on a fitting state stops the refit`() =
+    runComposeUiTest {
+      var widthPx by mutableStateOf(300f)
+      lateinit var state: TimelineState
+      setContent {
+        state = rememberTimelineState(DURATION, tileWidth = pxToDp(TILE_WIDTH_PX))
+        strip(state, widthPx)
+      }
+      waitForIdle()
+
+      state.zoomIn(focusViewportPx = 50f)
+      waitForIdle()
+      val zoomed = state.zoom
+      zoomed shouldBe TimelineZoom.fitting(DURATION, 300f).zoomedIn()
+
+      widthPx = 600f
+      settle()
+
+      state.zoom shouldBe zoomed
     }
 
   @Test
@@ -55,10 +94,9 @@ class TimelineStateTest {
     runComposeUiTest {
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, VIEWPORT_WIDTH_PX, TILE_WIDTH_PX, zoom = TimelineZoom.of(3))
+        state = rememberTimelineState(DURATION, initialZoom = TimelineZoom.of(3), tileWidth = pxToDp(TILE_WIDTH_PX))
       }
 
-      // 60s at 16px per second is 960px, which 46px tiles cover in 21.
       state.scale.pixelsPerSecond shouldBe 16f
       state.grid.count shouldBe 21
       val positionsBefore = state.grid.positions
@@ -66,8 +104,6 @@ class TimelineStateTest {
       state.zoom = TimelineZoom.of(4)
       waitForIdle()
 
-      // Doubling the zoom doubles the tile count and keeps every position the step below it asked
-      // for, at twice the index.
       state.scale.pixelsPerSecond shouldBe 32f
       state.grid.count shouldBe 42
       state.grid.positions shouldNotBe positionsBefore
@@ -79,7 +115,7 @@ class TimelineStateTest {
     runComposeUiTest {
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, VIEWPORT_WIDTH_PX, TILE_WIDTH_PX, zoom = TimelineZoom.of(3))
+        state = rememberTimelineState(DURATION, initialZoom = TimelineZoom.of(3), tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state)
       }
 
@@ -98,7 +134,7 @@ class TimelineStateTest {
       var duration by mutableStateOf(DURATION)
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(duration, VIEWPORT_WIDTH_PX, TILE_WIDTH_PX, zoom = TimelineZoom.of(3))
+        state = rememberTimelineState(duration, initialZoom = TimelineZoom.of(3), tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state)
       }
 
@@ -119,35 +155,35 @@ class TimelineStateTest {
     runComposeUiTest {
       lateinit var state: TimelineState
       setContent {
-        state = rememberTimelineState(DURATION, VIEWPORT_WIDTH_PX, TILE_WIDTH_PX, zoom = TimelineZoom.of(3))
+        state = rememberTimelineState(DURATION, initialZoom = TimelineZoom.of(3), tileWidth = pxToDp(TILE_WIDTH_PX))
         strip(state)
       }
 
       state.listState.scrollStripTo(state.grid, 160f)
       waitForIdle()
 
-      // A viewport x in the middle of the strip and a step in the middle of the ladder, so the
-      // test cannot pass by accident at either end of either range.
       state.zoomTo(TimelineZoom.of(4), focusViewportPx = 100f)
       waitForIdle()
 
-      // 260 content px at 16px/s is 16.25s, which sits at 520 content px at 32px/s. Holding the
-      // focal point still means the strip lands 100px short of that.
       state.zoom shouldBe TimelineZoom.of(4)
       state.scrollPx() shouldBe 420f
     }
 
+  private fun ComposeUiTest.settle() {
+    waitForIdle()
+    mainClock.advanceTimeBy(REFIT_SETTLE.inWholeMilliseconds + 100)
+    waitForIdle()
+  }
+
   private companion object {
     val DURATION = 60.seconds
-    const val VIEWPORT_WIDTH_PX = 800f
-    const val RESIZED_WIDTH_PX = 1300f
     const val TILE_WIDTH_PX = 46
   }
 }
 
-/**
- * A bare row over [state]'s grid, laid out so a scroll on [state]'s list state has real content to act on.
- */
+@Composable
+internal fun pxToDp(px: Int): Dp = with(LocalDensity.current) { px.toDp() }
+
 @Composable
 internal fun strip(
   state: TimelineState,
@@ -157,7 +193,7 @@ internal fun strip(
   val density = LocalDensity.current
   val width = with(density) { widthPx.toDp() }
   Box(modifier.size(width = width, height = 72.dp)) {
-    LazyRow(state = state.listState) {
+    LazyRow(Modifier.fillMaxWidth(), state = state.listState) {
       items(state.grid.count) { index ->
         val tileWidth = with(density) { state.grid.tileWidthPxAt(index).toDp() }
         Box(Modifier.width(tileWidth).fillMaxHeight().background(Color.DarkGray))

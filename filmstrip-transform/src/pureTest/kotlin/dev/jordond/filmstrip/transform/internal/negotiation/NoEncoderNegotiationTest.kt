@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.codec.AudioCodec
@@ -15,15 +16,18 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.ExportPlanner
+import dev.jordond.filmstrip.transform.internal.MUXER_REFUSES_COPY
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -31,16 +35,12 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * A negotiation handed its grade writes no file, so a missing encoder refuses nothing there, and an export still
- * refuses or drops what it has no encoder for.
- */
 class NoEncoderNegotiationTest {
   private val fixture = PlannerFixture()
   private val noVideo = fixture.device(video = emptyList())
   private val nothing = fixture.device(video = emptyList(), audio = emptyList())
 
-  private fun planner(): ExportPlanner = fixture.planner(muxerAccepts = { false }, ladder = LADDER)
+  private fun planner(): ExportPlanner = fixture.planner(containers = MUXER_REFUSES_COPY, ladder = LADDER)
 
   private fun graded(
     edit: Composition,
@@ -49,7 +49,7 @@ class NoEncoderNegotiationTest {
     spec: ExportSpec = ExportSpec(),
   ): ResolvedComposition =
     planner()
-      .negotiate(edit, Ask(spec, device, fixture.infos(edit), grade = grade))
+      .negotiate(edit, Ask(spec, device, fixture.infos(edit), grade = grade, undecodable = emptyMap()))
       .composition
       .shouldNotBeNull()
 
@@ -57,7 +57,7 @@ class NoEncoderNegotiationTest {
     edit: Composition,
     device: DeviceCapabilities,
     spec: ExportSpec = ExportSpec(),
-  ): Verdict = planner().negotiate(edit, Ask(spec, device, fixture.infos(edit))).verdict
+  ): Verdict = planner().negotiate(edit, Ask(spec, device, fixture.infos(edit), undecodable = emptyMap())).verdict
 
   private fun clip(
     hdr: HdrTransfer? = null,
@@ -78,7 +78,6 @@ class NoEncoderNegotiationTest {
     }
   }
 
-  // The source would copy, which is how the export keeps its grade, and only the cap puts it on the encoder path.
   @Test
   fun `a capped preview of a copied grade reads the HDR ladder with no encoder for it`() {
     val edit = composition(clip(HdrTransfer.Pq))
@@ -89,7 +88,7 @@ class NoEncoderNegotiationTest {
       val resolved =
         fixture
           .planner(ladder = LADDER)
-          .negotiate(edit, Ask(capped, device, fixture.infos(edit), grade = ResolvedHdr.Keep))
+          .negotiate(edit, Ask(capped, device, fixture.infos(edit), grade = ResolvedHdr.Keep, undecodable = emptyMap()))
           .composition
           .shouldNotBeNull()
 
@@ -122,7 +121,6 @@ class NoEncoderNegotiationTest {
     }
   }
 
-  // The device holds a codec, just not one this engine's ladder tries.
   @Test
   fun `an encoder off the ladder never refuses a graded negotiation and still refuses an export`() {
     val offLadder = fixture.device(video = listOf(fixture.encoder(VideoCodec.Vp9)))
@@ -158,7 +156,6 @@ class NoEncoderNegotiationTest {
     output.audioCodec shouldBe AudioCodec.Auto
   }
 
-  // An export runs on this device and writes no audio, so its preview has none either.
   @Test
   fun `a graded negotiation with a video encoder and no audio encoder stays as silent as its export`() {
     val edit = composition(clip(audioRate = AUDIO_RATE))
@@ -196,10 +193,9 @@ class NoEncoderNegotiationTest {
       .shouldBeInstanceOf<Verdict.Incapable>()
       .reasons
       .single()
-      .shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+      .shouldBeRefusedFor(CompositionProblem.StrictRefused(AdjustmentKind.AudioDropped))
   }
 
-  // With the audio gone there is no stream left to write, so the file would have no track in it.
   @Test
   fun `an audio-only export with no audio encoder is refused by name`() {
     val edit = composition(clip(audioRate = AUDIO_RATE)).withAudio(AudioSpec.AudioOnly)
@@ -210,7 +206,7 @@ class NoEncoderNegotiationTest {
         .shouldBeInstanceOf<Verdict.Incapable>()
         .reasons
         .single()
-        .shouldBeInstanceOf<FilmstripError.InvalidComposition>()
+        .shouldBeRefusedFor(CompositionProblem.NothingToEncode)
         .message shouldBe NO_AUDIO_TO_WRITE
     }
   }
@@ -274,12 +270,11 @@ class NoEncoderNegotiationTest {
     resolved.output.audioFormat shouldBe plan.output.audioFormat
   }
 
-  // The preview reads its grade off the export, so it refuses here before it ever reaches the encoder.
   @Test
   fun `a required HDR grade with no HDR encoder is refused on the preview's read in the export's words`() {
     val edit = composition(clip(HdrTransfer.Pq))
-    val keep = ExportSpec(hdr = HdrMode.KeepHdr, bitrate = Bitrate.mbps(8))
-    val ask = Ask(keep, nothing, fixture.infos(edit))
+    val keep = ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(Bitrate.mbps(8)))
+    val ask = Ask(keep, nothing, fixture.infos(edit), undecodable = emptyMap())
 
     val refusal = planner().exportGradeOf(edit, ask).shouldBeInstanceOf<ExportGrade.Refused>().error
 

@@ -13,8 +13,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
-// The background half of a blurred letterbox, rendered as ffmpeg reads them. The blur and the dim
-// are read off the shared functions, so no figure here is a literal.
 class BlurredLetterboxTest {
   @Test
   fun `the background covers the output and blurs by the fill's shared plan`() {

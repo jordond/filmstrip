@@ -1,9 +1,7 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
-
 package dev.jordond.filmstrip.sample
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.film.film
 import dev.jordond.filmstrip.effects.filters.glitch.glitch
@@ -16,9 +14,6 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The looks and lens controls, each checked against the effect the library builds from the same values.
- */
 class LooksEditTest {
   @Test
   fun `an untouched edit adds no effect`() {
@@ -29,7 +24,7 @@ class LooksEditTest {
   fun `a vignette left at its radius and softness is the library default`() {
     val edit = EditState().apply { vignette = 0.4f }
 
-    effectsOf(edit) shouldContainExactly built { vignette(strength = 0.4f) }
+    effectsOf(edit) shouldContainExactly built { vignette(intensity = 0.4f) }
   }
 
   @Test
@@ -131,7 +126,7 @@ class LooksEditTest {
 
   private fun effectsOf(edit: EditState): List<EffectSpec> = edit.composition(clipsOf(SOURCE)).effects
 
-  private fun built(block: EffectsBuilder.() -> Unit): List<EffectSpec> = EffectsBuilder().apply(block).build()
+  private fun built(block: EffectsBuilder.() -> Unit): List<EffectSpec> = effectsOf(block)
 
   private companion object {
     val SOURCE: MediaSource = MediaSource.Path("/clips/sample.mp4")

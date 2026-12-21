@@ -1,0 +1,107 @@
+---
+title: VHS
+description: Play a clip back from a VHS tape, with tracking bands, snow and a settle.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`vhs` makes footage look like it was played back from a home camcorder tape. The picture goes soft, colour smears along
+each line, and the lines wobble. Noise, dropouts and a tracking band run over the top.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="vhs" />
+
+## Settings
+
+Each setting is a function inside the block, like `tape(TapeSpeed.SP)` or `seed(7)`.
+
+| Setting      | What it does                                                                               | Default       |
+| ------------ | ------------------------------------------------------------------------------------------ | ------------- |
+| `intensity`  | How strong the look is. `0f` turns it off, unless a `settle` starts above it               | `1f`          |
+| `tape`       | `TapeSpeed.SP`, `LP` or `EP`, from sharpest to softest                                     | `EP`          |
+| `seed`       | Picks the pattern of noise and events. Equal seeds draw the same tape                      |               |
+| `tracking`   | The band of mistracked tape. Set it with `events()` or `rolling()`, or pass `Tracking.Off` | `events()`    |
+| `clock`      | What the pattern moves with in a preview, `TapeClock.Composition` or `TapeClock.Wall`      | `Composition` |
+| `settle`     | Starts the look at another strength and eases it to `intensity`                            |               |
+| `snow`       | How far the whole frame mixes toward snow, `0f` to `1f`                                    | `0f`          |
+| `motionBlur` | How far moving footage smears, from `0f` for sharp frames to `1f`                          | `1f`          |
+
+## Tracking bands
+
+- `events(chance)` runs a band now and then. Each one drifts down the frame and fades out over four seconds.
+- `rolling(period)` rolls one band from top to bottom every `period`, like a tape that needs tracking.
+
+Both take a block that shapes the band.
+
+| Band setting | What it does                                                     | Default |
+| ------------ | ---------------------------------------------------------------- | ------- |
+| `height`     | Height as a fraction of the frame, `0.02f` to `0.5f`             | `0.07f` |
+| `shift`      | Largest sideways slide, as a fraction of the width up to `0.1f`  | `0.02f` |
+| `snow`       | How far the band mixes toward black and white snow, `0f` to `1f` | `0.6f`  |
+
+`intensity` scales the slide, the noise and the snow. It scales the chance of an event band by its square.
+
+### Timing a rolling band
+
+A rolling band starts at the top on the first frame of its scope: the clip, each clip of a track, or the composition.
+Moving or trimming a clip doesn't move its band.
+
+Pass `at` to put the band at the top later. `rolling(period = 6.seconds, at = 2.seconds)` is at the top two seconds in,
+and keeps the same period before and after. `at` can't be negative.
+
+To fade the band out, pass `settle = TrackingSettle(over, easing)`. The band is at full strength until `at`, then eases
+to nothing over `over` and doesn't come back. With `over` equal to `period`, it rolls once.
+
+## Settle
+
+`settle(from = 1f, over = 4.seconds)` starts the look at strength `from` and eases it to `intensity`, like a deck
+locking onto a recording. It applies to everything except `motionBlur`, which uses `intensity` from the first frame.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="vhs-settle" />
+
+A settle restarts on every clip when the look is on a track, and on every lap of a looping track. To run it once, put it
+on the composition or on a single clip.
+
+## Snow
+
+`snow` covers the whole frame in black and white noise and drains the colour by the same amount. It scales with the
+look's strength, so `snow(1f)` with `intensity(0f)` and `settle(from = 1f, over = ...)` goes from full snow to a clean
+picture.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="vhs-snow" />
+
+Where a tracking band overlaps the snow, the larger of the two `snow` values applies.
+
+## Motion blur
+
+Phones shoot with a fast shutter, so each frame is sharp. Camcorders exposed each frame for a sixtieth of a second,
+which smeared anything moving. `vhs` measures the motion between frames and adds that smear back. `motionBlur` and
+`intensity` both scale it.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="vhs-motion-blur" />
+
+Use `0f` for footage that came off a tape in the first place.
+
+Only video clips smear. Stills, overlays, and `kenBurns` or `speed` moves stay sharp, and so does the first frame after
+a cut. A slowed clip smears as far as it did when it was shot.
+
+## Preview clock
+
+By default the pattern follows composition time, so a paused preview holds still and matches the export.
+
+With `clock(TapeClock.Wall)`, the noise, dropouts and tracking band keep moving while the preview is paused, as they do
+on a real deck. The preview then no longer matches the export frame for frame:
+
+- `at` is ignored.
+- A band with its own `settle` isn't drawn.
+- The look's own `settle` still follows the frame's time.
+
+Exports, thumbnails and extracted frames always use composition time. So does the JVM desktop preview, see
+[Limits](/reference/limits/#filters).
+
+## Limits
+
+- On a clip or a track, the bars aren't graded, but picture that `vhs` moves into a bar is drawn over the fill.
+- On Android, motion is measured between the frames the edit shows. A clip sped up past 3x in a 30 fps edit stays sharp.
+
+To record a camera display onto the tape, see [Camcorder](/guides/filters/camcorder/#burned-in-or-clean). To match the
+sound, see [Tape audio](/guides/filters/tape-audio/).

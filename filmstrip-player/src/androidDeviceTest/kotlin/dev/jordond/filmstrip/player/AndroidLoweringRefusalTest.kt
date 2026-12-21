@@ -7,26 +7,22 @@ import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.player.contract.withEngine
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
-import dev.jordond.filmstrip.player.internal.toPlaybackError
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * A composition the media3 lowering refuses while the preview rebuilds reads as the error an export of the same
- * composition reports, mapped onto a player's arms.
- */
 class AndroidLoweringRefusalTest {
   @Test
-  fun aLoweringRefusalReadsAsTheExportsInvalidComposition() =
+  fun aLoweringRefusalReadsAsTheErrorItCarries() =
     contractTest { scope ->
       val engine =
         Media3PlayerEngine(
           parent = scope,
           context = contractContext(),
-          planner = Media3PreviewPlanner(CONTRACT_COMPONENTS),
+          planner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
           config = PlayerConfig(),
-          lower = { throw Media3LoweringFailure(REASON) },
+          lower = { _, _ -> throw Media3LoweringFailure(FilmstripError.SourceUnreadable("clip.mp4", REASON)) },
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
         )
       withEngine(engine) { recorder ->
         val failed =
@@ -34,7 +30,7 @@ class AndroidLoweringRefusalTest {
             .awaitComposition(androidFixtureComposition())
             .shouldBeInstanceOf<SetCompositionResult.Failure>()
 
-        failed.error shouldBe FilmstripError.InvalidComposition(REASON).toPlaybackError()
+        failed.error shouldBe PlaybackError.SourceUnreadable(REASON)
         recorder.lastState.status shouldBe PlaybackStatus.Error(failed.error)
       }
     }

@@ -11,12 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.withContext
 
-/**
- * Plans [composition] against [spec] and exports it to [output], off the test's own dispatcher.
- *
- * Fails the calling test when the plan is incapable or the export finishes with anything but a success, and hands back
- * that success.
- */
 internal suspend fun Filmstrip.exportOrFail(
   composition: Composition,
   spec: ExportSpec,
@@ -28,7 +22,7 @@ internal suspend fun Filmstrip.exportOrFail(
       is Verdict.Capable, is Verdict.Degraded -> Unit
     }
 
-    val statuses = export(composition, spec, MediaSink.of(output)).toList()
+    val statuses = export(composition, spec, MediaSink.ofPath(output)).toList()
     when (val finished = statuses.last()) {
       is ExportStatus.Failure -> error(finished.error.message)
       else -> finished.shouldBeInstanceOf<ExportStatus.Success>()

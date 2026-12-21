@@ -1,12 +1,13 @@
 package dev.jordond.filmstrip.compose.ui
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import dev.drewhamilton.poko.Poko
 
 /**
  * What a timeline paints with.
  *
- * Built by [FilmstripTimelineDefaults.colors], which defaults every color, so a host names only the ones it wants to
+ * Built by [TimelineDefaults.colors], which defaults every color, so a host names only the ones it wants to
  * change.
  *
  * @property tile The ground behind a tile whose frame has not arrived.
@@ -18,6 +19,7 @@ import dev.drewhamilton.poko.Poko
  * @property trimHandleGrip The grip drawn inside a trim handle.
  * @property trimScrim What covers the parts of the strip the trim leaves out.
  */
+@Immutable
 @Poko
 public class TimelineColors internal constructor(
   public val tile: Color,

@@ -6,6 +6,7 @@ import android.os.Build
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.PlatformImage
 import dev.jordond.filmstrip.media.writeContentUri
@@ -14,10 +15,6 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/**
- * Android encodes all three formats. WebP is the only one that moves with the OS version, because
- * `WEBP_LOSSY` arrives in API 30 and the module's floor is lower than that.
- */
 internal actual suspend fun PlatformImage.encode(
   spec: StillSpec,
   size: Size,
@@ -32,7 +29,7 @@ internal actual suspend fun PlatformImage.encode(
       if (written) {
         StillBytes.Success(stream.toByteArray(), size, spec.format)
       } else {
-        StillBytes.Failure(FilmstripError.Underlying(NO_CODE, "Bitmap.compress refused to write ${spec.format}."))
+        StillBytes.Failure(FilmstripError.Underlying(null, "Bitmap.compress refused to write ${spec.format}."))
       }
     } finally {
       if (scaled !== source) scaled.recycle()
@@ -45,8 +42,6 @@ internal actual suspend fun writeStill(
   format: StillFormat,
 ): StillWrite =
   withContext(Dispatchers.IO) {
-    // The app's cache directory is where a temporary still belongs. Without an installed context
-    // there is no cache directory to name, so the system one answers instead.
     val temporaryPath = {
       val cache = FilmstripContext.get()?.cacheDir
       if (cache == null) temporaryStillPath(format) else File(cache, temporaryStillName(format)).path
@@ -54,13 +49,6 @@ internal actual suspend fun writeStill(
     writeStillToFiles(bytes, to, temporaryPath) { uri -> writeUri(bytes, uri) }
   }
 
-/**
- * The compress format for [format] on an OS at [sdkInt].
- *
- * `WEBP_LOSSY` and `WEBP_LOSSLESS` split what one `WEBP` value used to mean, and only from API 30.
- * Below that the deprecated value is the only one there is, and it reads [StillSpec.quality] the
- * same way `WEBP_LOSSY` does.
- */
 @Suppress("DEPRECATION", "NewApi")
 internal fun compressFormatOf(
   format: StillFormat,
@@ -85,10 +73,6 @@ private fun Bitmap.scaledTo(size: Size): Bitmap =
     Bitmap.createScaledBitmap(this, size.width, size.height, true)
   }
 
-/**
- * Streams the still out through the content resolver, which is the only thing that can write a
- * `content://` destination. A `file:` URI is a path with a scheme on it and goes the direct way.
- */
 private fun writeUri(
   bytes: ByteArray,
   uri: String,
@@ -99,15 +83,15 @@ private fun writeUri(
   if (parsed == null) return StillWrite.Failure(FilmstripError.SinkUnwritable(uri, NOT_A_URI))
   if (scheme == null || scheme == "file") {
     val path = parsed.path ?: return StillWrite.Failure(FilmstripError.SinkUnwritable(uri, NO_PATH))
-    return writeStillFile(bytes, path, MediaSink.Uri(uri))
+    return writeStillFile(bytes, path, MediaOutput.Uri(uri))
   }
 
   val resolver =
     FilmstripContext.get()?.contentResolver
-      ?: return StillWrite.Failure(FilmstripError.SinkUnwritable(uri, FilmstripContext.MISSING_CONTEXT))
+      ?: return StillWrite.Failure(FilmstripError.ContextMissing(FilmstripContext.MISSING_CONTEXT))
 
   val refused = resolver.writeContentUri(parsed) { it.write(bytes) }
-  return if (refused == null) StillWrite.Success(MediaSink.Uri(uri)) else StillWrite.Failure(refused)
+  return if (refused == null) StillWrite.Success(MediaOutput.Uri(uri)) else StillWrite.Failure(refused)
 }
 
 private const val NOT_A_URI = "The destination is not a valid URI."

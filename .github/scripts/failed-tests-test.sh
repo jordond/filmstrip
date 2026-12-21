@@ -9,7 +9,8 @@ source="$here/fixtures/failed-tests"
 fixtures=$(mktemp -d)
 long=$(mktemp -d)
 summary=$(mktemp)
-trap 'rm -rf "$fixtures" "$long" "$summary"' EXIT
+rerun=$(mktemp -d)
+trap 'rm -rf "$fixtures" "$long" "$summary" "$rerun"' EXIT
 failed=0
 
 lay() {
@@ -50,5 +51,39 @@ check "writes the step summary" "$(cat "$summary")" "### Failed tests
 
 - \`io.filmstrip.player.AndroidEngineContractMediaTest.seeksExactly\`: java.lang.AssertionError: Seek landed at 0.966s, expected 1.0s
 - \`io.filmstrip.player.AppleShortClipSeamHardwareTest.cellTwoFilesWhoseTrimsMeet\`: Slot 12 held slot 11"
+
+lay_in() {
+  mkdir -p "$rerun/$2"
+  cp "$source/$1" "$rerun/$2/TEST-$1"
+}
+lay_in jvm.xml core/build/test-results/jvmTest
+lay_in kotlin-native.xml core/build/test-results/macosArm64Test
+lay_in skipped.xml core/build/test-results/jvmTest
+lay_in skipped.xml quiet/build/test-results/jvmTest
+lay_in js.xml web/browser/build/test-results/jsBrowserTest
+lay_in karma.xml web/browser/build/test-results/karma
+lay_in android.xml player/build/outputs/androidTest-results/connected
+
+check "prints rerun args" "$(python3 "$script" --rerun-args "$rerun")" ":core:jvmTest
+--tests
+io.filmstrip.core.SeekMediaTest
+:core:macosArm64Test
+--tests
+io.filmstrip.player.AppleShortClipSeamHardwareTest
+:web:browser:jsBrowserTest
+--tests
+io.filmstrip.web.BrowserSeekMediaTest"
+check "prints rerun args from stdin" \
+  "$(cd "$rerun" && find . -name '*.xml' -path '*/core/*' | python3 "$script" --rerun-args -)" ":core:jvmTest
+--tests
+io.filmstrip.core.SeekMediaTest
+:core:macosArm64Test
+--tests
+io.filmstrip.player.AppleShortClipSeamHardwareTest"
+check "rerun args of a skip only root" "$(python3 "$script" --rerun-args "$rerun/quiet")" ""
+check "rerun args leave out android results" "$(python3 "$script" --rerun-args "$rerun/player")" ""
+: >"$summary"
+GITHUB_STEP_SUMMARY="$summary" python3 "$script" --rerun-args "$rerun" >/dev/null
+check "rerun args leave the summary alone" "$(cat "$summary")" ""
 
 exit $failed

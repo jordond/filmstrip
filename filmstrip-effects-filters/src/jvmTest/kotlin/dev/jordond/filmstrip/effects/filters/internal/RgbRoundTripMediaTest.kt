@@ -10,12 +10,7 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Runs [RgbRoundTrip]'s steps through the host's ffmpeg and reads the codes they hand over.
- */
 class RgbRoundTripMediaTest {
-  // Every sample lands within half a code of its own value, codes of eight and the samples between them alike. A step
-  // that only scaled to swscale's width, as val*65280/65535, drops 2192 of these a code on 8.0.1.
   @Test
   fun `the way down to eight bits lands every sample on its nearest code on every plane`() {
     val down = filterOf(RgbRoundTrip.toEightBits())
@@ -50,8 +45,6 @@ class RgbRoundTripMediaTest {
     }
   }
 
-  // An untagged frame is read on BT.601 and carried to BT.709, which moves no grey. Without exact rounding swscale
-  // lands a grey luma of 126 on 125 on 8.0.1.
   @Test
   fun `the opening carries every grey of an untagged frame over on its own luma`() {
     val opening = filterOf(RgbRoundTrip.opening())
@@ -81,7 +74,6 @@ class RgbRoundTripMediaTest {
     }
   }
 
-  // swscale widens a code of 200 to 51202, which a read over 257 takes for 199.
   @Test
   fun `every code reads back from its widened sample on every plane`() {
     val code = { plane: String -> RgbRoundTrip.codeOfWidened("$plane(X,Y)") }
@@ -107,7 +99,6 @@ class RgbRoundTripMediaTest {
     cr.zipWithNext().forEach { (left, right) -> abs(left - right) shouldBeGreaterThan STRIPE_CODES }
   }
 
-  // One lit pixel lifts the sample over it by a quarter of its chroma and no sample beside, above or under it.
   @Test
   fun `a chroma sample is the mean of the four pixels it covers`() {
     val toCodes = filterOf(RgbRoundTrip.toCodes())
@@ -169,7 +160,6 @@ class RgbRoundTripMediaTest {
     const val LIT = 6
     const val CHROMA_ZERO = 128.0
 
-    // How far full red sits from no colour in Cr, half the 224 codes chroma spans.
     const val RED_CR = 112.0
   }
 }

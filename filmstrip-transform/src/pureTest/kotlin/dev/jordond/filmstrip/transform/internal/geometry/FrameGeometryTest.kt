@@ -31,8 +31,6 @@ class FrameGeometryTest {
     frameAfter(Rotate(90), Size(1081, 721)) shouldBe Size(721, 1081)
   }
 
-  // The bounding box of the turned picture, worked out here from the angle rather than copied, at three angles
-  // whose two sides each take a different share of the width and the height.
   @Test
   fun `a free angle grows the frame to the bounding box of the turned picture`() {
     listOf(30, 45, 60).forEach { degrees ->
@@ -99,8 +97,6 @@ class FrameGeometryTest {
     frameAfter(Brightness(0.2f), LANDSCAPE) shouldBe LANDSCAPE
   }
 
-  // Inside one stage rotate sorts ahead of scale, so a single stage turns then scales the turned
-  // frame. Across two stages the clip's scale has to finish before the composition's rotate.
   @Test
   fun `each stage is sorted on its own and the stages run in the order given`() {
     frameThrough(LANDSCAPE, listOf(listOf(Scale(720), Rotate(90)))) shouldBe Size(405, 720)
@@ -124,8 +120,6 @@ private val LANDSCAPE = Size(1920, 1080)
 
 private val PORTRAIT = Size(1080, 1920)
 
-// Two to one, so every crop fraction measured against it is exact in a float.
 private val WIDE = Size(1600, 800)
 
-// The nearest pixel, then down to an even one the way the encoder's alignment rounds.
 private fun even(side: Double): Int = side.roundToInt().let { it - it % 2 }

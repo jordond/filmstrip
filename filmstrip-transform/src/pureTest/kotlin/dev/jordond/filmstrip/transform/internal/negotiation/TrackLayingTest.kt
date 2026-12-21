@@ -1,14 +1,17 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.EnvelopePoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.sourceLengthOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
 import dev.jordond.filmstrip.edit.stillHold
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectId
@@ -21,7 +24,7 @@ import dev.jordond.filmstrip.effects.color.Sepia
 import dev.jordond.filmstrip.effects.geometry.Rotate
 import dev.jordond.filmstrip.effects.geometry.Scale
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.transform.internal.FakeResolver
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.MAX_LAID_PASSES
 import dev.jordond.filmstrip.transform.internal.PlannerFixture
 import dev.jordond.filmstrip.transform.internal.composition
@@ -31,6 +34,7 @@ import dev.jordond.filmstrip.transform.internal.geometry.frameAfter
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import dev.jordond.filmstrip.transform.internal.resolve.fadeEnvelope
+import dev.jordond.filmstrip.transform.internal.shouldBeRefusedFor
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -43,10 +47,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How a track's passes are laid onto the composition timeline with every scope's gain folded in, the trim window each
- * clip opens on, and the refusals a track's levels, fades and pass count reach.
- */
 class TrackLayingTest {
   private val fixture = PlannerFixture()
 
@@ -54,7 +54,7 @@ class TrackLayingTest {
   fun `an untrimmed clip opens at zero and runs to the source's end`() {
     val clip = fixture.clip(duration = 6.seconds)
 
-    trimWindow(clip, infoOf(clip)) shouldBe (Duration.ZERO to 6.seconds)
+    trimWindow(clip, fixture.infoOf(clip)) shouldBe (Duration.ZERO to 6.seconds)
   }
 
   @Test
@@ -62,15 +62,15 @@ class TrackLayingTest {
     val past = fixture.clip(duration = 6.seconds, trim = TimeRange.of(2.seconds, 9.seconds))
     val beyond = fixture.clip(duration = 6.seconds, trim = TimeRange.of(7.seconds, 9.seconds))
 
-    trimWindow(past, infoOf(past)) shouldBe (2.seconds to 6.seconds)
-    trimWindow(beyond, infoOf(beyond)).shouldBeNull()
+    trimWindow(past, fixture.infoOf(past)) shouldBe (2.seconds to 6.seconds)
+    trimWindow(beyond, fixture.infoOf(beyond)).shouldBeNull()
   }
 
   @Test
   fun `a copy opens on the sync sample it moved back to`() {
     val clip = fixture.clip(duration = 6.seconds, trim = TimeRange.of(2.seconds, 5.seconds))
 
-    trimWindow(clip, infoOf(clip), openAt = 1_500.milliseconds) shouldBe (1_500.milliseconds to 5.seconds)
+    trimWindow(clip, fixture.infoOf(clip), openAt = 1_500.milliseconds) shouldBe (1_500.milliseconds to 5.seconds)
   }
 
   @Test
@@ -79,8 +79,8 @@ class TrackLayingTest {
     val still = fixture.imageClip(duration = 5.seconds, trim = trim)
     val emptied = fixture.imageClip(duration = 5.seconds, trim = TimeRange.of(5.seconds, 6.seconds))
 
-    trimWindow(still, infoOf(still)) shouldBe (Duration.ZERO to stillHold(5.seconds, trim))
-    trimWindow(emptied, infoOf(emptied)).shouldBeNull()
+    trimWindow(still, fixture.infoOf(still)) shouldBe (Duration.ZERO to stillHold(5.seconds, trim))
+    trimWindow(emptied, fixture.infoOf(emptied)).shouldBeNull()
   }
 
   @Test
@@ -92,15 +92,18 @@ class TrackLayingTest {
 
   @Test
   fun `a clip's level and fades are read against its own trim before anything else`() {
-    val loud = Track(listOf(Clip(fixture.clip().source, audio = AudioLevel.Volume(-1f))))
+    val late = AudioLevel.Envelope(listOf(EnvelopePoint(3.seconds, 1f)))
+    val loud = Track(listOf(Clip(fixture.clip().source, audio = late)))
     val long = Track(listOf(fixture.clip(fadeIn = 1.seconds, fadeOut = 1_500.milliseconds)))
 
-    trackRefusal(0, loud, listOf(2.seconds), 2.seconds) shouldBe
-      "A clip's audio level asks for a negative or non-finite gain, or its envelope has points that fall outside " +
-      "the clip or run backwards."
-    trackRefusal(0, long, listOf(2.seconds), 3.seconds * MAX_LAID_PASSES) shouldBe
-      "A clip's fade is negative, longer than the clip, or its fade in and fade out together run " +
-      "longer than the clip, so the two ramps would cross."
+    trackRefusal(2, loud, listOf(2.seconds), 2.seconds)
+      .shouldBeRefusedFor(CompositionProblem.LevelOutsideSpan, 2, 0)
+      .message shouldBe
+      "A clip's audio envelope has points that fall outside the clip or run backwards."
+    trackRefusal(2, long, listOf(2.seconds), 3.seconds * MAX_LAID_PASSES)
+      .shouldBeRefusedFor(CompositionProblem.FadesOverlap, 2, 0)
+      .message shouldBe
+      "A clip's fade in and fade out together run longer than the clip, so the two ramps would cross."
   }
 
   @Test
@@ -108,7 +111,9 @@ class TrackLayingTest {
     val track = Track(listOf(fixture.clip()), looping = true)
 
     trackRefusal(3, track, listOf(1.milliseconds), MAX_LAID_PASSES.milliseconds).shouldBeNull()
-    trackRefusal(3, track, listOf(1.milliseconds), (MAX_LAID_PASSES + 1).milliseconds) shouldBe
+    trackRefusal(3, track, listOf(1.milliseconds), (MAX_LAID_PASSES + 1).milliseconds)
+      .shouldBeRefusedFor(CompositionProblem.TooManyLoopPasses, 3)
+      .message shouldBe
       "The track at index 3 lays more than $MAX_LAID_PASSES passes, which is the most one track may lay. A " +
       "looping track repeats until the composition ends, so a short clip under a long composition asks for a " +
       "pass per repeat. A track laid once lays one pass per clip."
@@ -116,15 +121,17 @@ class TrackLayingTest {
 
   @Test
   fun `a track's level and fades are read against the whole run`() {
-    val loud = Track(listOf(fixture.clip()), audio = AudioLevel.Volume(Float.NaN))
+    val loud = Track(listOf(fixture.clip()), audio = AudioLevel.Envelope(listOf(EnvelopePoint(3.seconds, 1f))))
     val crossing = Track(listOf(fixture.clip()), fadeIn = 2.seconds, fadeOut = 2.seconds)
 
-    trackRefusal(0, loud, listOf(2.seconds), 2.seconds) shouldBe
-      "A track's audio level asks for a negative or non-finite gain, or its envelope has points that fall " +
-      "outside the track or run backwards."
-    trackRefusal(0, crossing, listOf(2.seconds), 3.seconds) shouldBe
-      "A track's fade is negative, longer than the track, or its fade in and fade out together run longer than " +
-      "the track, so the two ramps would cross."
+    trackRefusal(1, loud, listOf(2.seconds), 2.seconds)
+      .shouldBeRefusedFor(CompositionProblem.LevelOutsideSpan, 1)
+      .message shouldBe
+      "A track's audio envelope has points that fall outside the track or run backwards."
+    trackRefusal(1, crossing, listOf(2.seconds), 3.seconds)
+      .shouldBeRefusedFor(CompositionProblem.FadesOverlap, 1)
+      .message shouldBe
+      "A track's fade in and fade out together run longer than the track, so the two ramps would cross."
     trackRefusal(0, crossing, listOf(2.seconds), 4.seconds).shouldBeNull()
   }
 
@@ -135,8 +142,9 @@ class TrackLayingTest {
     val track = Track(listOf(first, second), start = 1.seconds)
 
     val clips =
-      layer(listOf(first, second), startsAtKeyFrame = true)
-        .lay(track, windows(first, second), 5.seconds)
+      fixture
+        .layer(listOf(first, second), startsAtKeyFrame = true)
+        .lay(track, fixture.windows(first, second), 5.seconds, layer = null)
         .track
         .clips
 
@@ -153,15 +161,18 @@ class TrackLayingTest {
     val track = Track(listOf(clip), audio = AudioLevel.Volume(0.8f))
 
     val gain =
-      layer(
-        listOf(clip),
-        compositionGain = 0.5f,
-      ).lay(track, windows(clip), 2.seconds).track.clips.single().gain
+      fixture
+        .layer(
+          listOf(clip),
+          compositionGain = 0.5f,
+        ).lay(track, fixture.windows(clip), 2.seconds, layer = null)
+        .track.clips
+        .single()
+        .gain
 
     assertNear(0.5f * 0.8f * 0.5f, gain.gainAt(1.seconds))
   }
 
-  // Halfway up the fade, where a fade read per clip rather than over the run would put the first clip at full level.
   @Test
   fun `a track fade is read over the whole run and lands on each pass where it falls`() {
     val first = fixture.clip(duration = 2.seconds)
@@ -169,7 +180,11 @@ class TrackLayingTest {
     val track = Track(listOf(first, second), fadeIn = 2.seconds)
     val run = 4.seconds
 
-    val clips = layer(listOf(first, second)).lay(track, windows(first, second), run).track.clips
+    val clips =
+      fixture
+        .layer(listOf(first, second))
+        .lay(track, fixture.windows(first, second), run, layer = null)
+        .track.clips
 
     val fade = fadeEnvelope(2.seconds, Duration.ZERO).curveOver(run)
     val halfway = fade.gainAt(1.seconds)
@@ -183,7 +198,11 @@ class TrackLayingTest {
     val clip = fixture.clip(duration = 2.seconds, fadeOut = 1_500.milliseconds)
     val track = Track(listOf(clip), looping = true)
 
-    val passes = layer(listOf(clip)).lay(track, windows(clip), 3.seconds).track.clips
+    val passes =
+      fixture
+        .layer(listOf(clip))
+        .lay(track, fixture.windows(clip), 3.seconds, layer = null)
+        .track.clips
 
     passes.map { it.end } shouldBe listOf(2.seconds, 1.seconds)
     val curve = fadeEnvelope(Duration.ZERO, 1_500.milliseconds).curveOver(2.seconds)
@@ -210,10 +229,12 @@ class TrackLayingTest {
         compositionGain = 1f,
         startsAtKeyFrame = false,
         audioLowering = AudioEffectLowering(emptyList()),
+        gapColour = ArgbColor.Black,
         isHeard = { _, _ -> true },
+        isPlain = { _, _ -> false },
       )
 
-    val laid = layer.lay(track, windows(clip), 2.seconds)
+    val laid = layer.lay(track, fixture.windows(clip), 2.seconds, layer = null)
 
     val laidClip = laid.track.clips.single()
     laid.lowered.map { it.spec.id }.last() shouldBe EffectIds.ROTATE
@@ -229,14 +250,15 @@ class TrackLayingTest {
       val length = outputLengthOf(3.seconds, speed)
 
       val laid =
-        layer(listOf(clip))
-          .lay(Track(listOf(clip)), windows(clip), length)
+        fixture
+          .layer(listOf(clip))
+          .lay(Track(listOf(clip)), fixture.windows(clip), length, layer = null)
           .track.clips
           .single()
 
       laid.start shouldBe 1.seconds
       laid.end shouldBe 4.seconds
-      laid.speed shouldBe speed
+      laid.speed.constantFactor shouldBe speed
       laid.sourceDuration shouldBe 3.seconds
       laid.outputDuration shouldBe length
       laid.span shouldBe TimeRange.of(Duration.ZERO, length)
@@ -251,7 +273,11 @@ class TrackLayingTest {
     val run = pass + 1.seconds
     val track = Track(listOf(clip), looping = true)
 
-    val laid = layer(listOf(clip)).lay(track, windows(clip), run).track.clips
+    val laid =
+      fixture
+        .layer(listOf(clip))
+        .lay(track, fixture.windows(clip), run, layer = null)
+        .track.clips
 
     laid.map { it.outputDuration } shouldBe listOf(pass, 1.seconds)
     laid.first().end shouldBe 3.seconds
@@ -266,8 +292,9 @@ class TrackLayingTest {
     val length = outputLengthOf(6.seconds, speed)
 
     val gain =
-      layer(listOf(clip))
-        .lay(Track(listOf(clip)), windows(clip), length)
+      fixture
+        .layer(listOf(clip))
+        .lay(Track(listOf(clip)), fixture.windows(clip), length, layer = null)
         .track.clips
         .single()
         .gain
@@ -282,7 +309,7 @@ class TrackLayingTest {
     val clip = fixture.clip(duration = 3.seconds, fadeIn = 2_500.milliseconds).withSpeed(1.5)
     val track = Track(listOf(clip))
 
-    trackRefusal(0, track, windows(clip).map { it.length }, outputLengthOf(3.seconds, 1.5)).shouldNotBeNull()
+    trackRefusal(0, track, fixture.windows(clip).map { it.length }, outputLengthOf(3.seconds, 1.5)).shouldNotBeNull()
     trackRefusal(0, track, listOf(3.seconds), 3.seconds).shouldBeNull()
   }
 
@@ -290,17 +317,17 @@ class TrackLayingTest {
   fun `a still ignores its speed`() {
     val still = fixture.imageClip(duration = 5.seconds).withSpeed(1.5)
 
-    val window = laidWindowOf(still, infoOf(still)).shouldNotBeNull()
+    val window = laidWindowOf(still, fixture.infoOf(still)).shouldNotBeNull()
 
     window.length shouldBe 5.seconds
-    window.speed shouldBe 1.0
+    window.speed shouldBe ClipSpeed.Normal
   }
 
   @Test
   fun `a clip whose speed leaves it no time on the timeline lays nothing`() {
     val sliver = fixture.clip(duration = 3.seconds, trim = TimeRange.of(Duration.ZERO, 15.nanoseconds)).withSpeed(32.0)
 
-    laidWindowOf(sliver, infoOf(sliver)).shouldBeNull()
+    laidWindowOf(sliver, fixture.infoOf(sliver)).shouldBeNull()
   }
 
   @Test
@@ -348,9 +375,7 @@ class TrackLayingTest {
     val early = fixture.clip(duration = 6.seconds, trim = TimeRange.of(Duration.ZERO, 500.milliseconds))
     val late = Clip(early.source, TimeRange.of(500.milliseconds, 1.seconds))
 
-    // Late plays on from early, and early after late's end at 1 s opens a run of its own.
     loopedOver(early, late).map { it.runStart } shouldBe List(4) { Duration.ZERO }
-    // Late's second pass plays on from early, which ends at 500 ms where late starts, across the wrap.
     loopedOver(late, early).map { it.runStart } shouldBe
       listOf(500.milliseconds, Duration.ZERO, Duration.ZERO, Duration.ZERO)
   }
@@ -362,20 +387,21 @@ class TrackLayingTest {
       val second = Clip(first.source, TimeRange.of(585.milliseconds, 1_100.milliseconds)).withSpeed(speed)
       val other = fixture.clip(duration = 6.seconds, trim = TimeRange.of(585.milliseconds, 1_100.milliseconds))
       val laid = laidOver(first.withSpeed(speed), second)
-      val reads = laid.map { it.earliestReadTime(30) }
-      val lead = outputSlotTime(outputSlotOf(laid[1].span.start, 30), 30) - laid[1].span.start
+      val reads = laid.map { it.earliestReadTime(FrameRate.of(30)) }
+      val lead =
+        outputSlotTime(outputSlotOf(laid[1].span.start, FrameRate.of(30)), FrameRate.of(30)) - laid[1].span.start
 
       reads[0] shouldBe 110.milliseconds
-      reads[1] shouldBe minOf(585.milliseconds, 585.milliseconds + sourceOffsetAt(lead, speed))
+      reads[1] shouldBe minOf(585.milliseconds, 585.milliseconds + sourceLengthOf(lead, speed))
       if (lead.isNegative()) (reads[1] < 585.milliseconds) shouldBe true
-      laidOver(first, other).map { it.earliestReadTime(30) } shouldBe listOf(110.milliseconds, 585.milliseconds)
+      laidOver(first, other).map { it.earliestReadTime(FrameRate.of(30)) } shouldBe
+        listOf(110.milliseconds, 585.milliseconds)
     }
   }
 
   @Test
   fun `a clip that plays on reads no earlier than the run it plays on from opens`() {
     listOf(1.0, 32.0).forEach { speed ->
-      // The run's head covers no slot, so the slot the tail opens on sits ten milliseconds before its span.
       val before = fixture.clip(duration = 6.seconds, trim = TimeRange.of(Duration.ZERO, 9.milliseconds))
       val head =
         Clip(fixture.clip(duration = 6.seconds).source, TimeRange.of(100.milliseconds, (100 + speed).milliseconds))
@@ -386,7 +412,7 @@ class TrackLayingTest {
       val laid = laidOver(before, head, tail)
 
       laid.map { it.runStart } shouldBe listOf(Duration.ZERO, 100.milliseconds, 100.milliseconds)
-      laid.last().earliestReadTime(30) shouldBe 100.milliseconds
+      laid.last().earliestReadTime(FrameRate.of(30)) shouldBe 100.milliseconds
     }
   }
 
@@ -395,41 +421,25 @@ class TrackLayingTest {
     val head = fixture.clip(duration = 6.seconds, trim = TimeRange.of(Duration.ZERO, 5.milliseconds))
     val tail = Clip(head.source, TimeRange.of(5.milliseconds, 900.milliseconds))
 
-    laidOver(head, tail).map { it.earliestReadTime(30) } shouldBe listOf(Duration.ZERO, Duration.ZERO)
+    laidOver(head, tail).map { it.earliestReadTime(FrameRate.of(30)) } shouldBe listOf(Duration.ZERO, Duration.ZERO)
   }
 
   private fun laidOver(vararg clips: Clip): List<ResolvedClip> {
-    val run = clips.fold(Duration.ZERO) { total, clip -> total + outputLengthOf(clip.window, clip.speed) }
-    return layer(clips.toList()).lay(Track(clips.toList()), windows(*clips), run).track.clips
+    val run = clips.fold(Duration.ZERO) { total, clip -> total + checkNotNull(clip.duration) }
+    return fixture
+      .layer(clips.toList())
+      .lay(Track(clips.toList()), fixture.windows(*clips), run, layer = null)
+      .track.clips
   }
 
   private fun loopedOver(vararg clips: Clip): List<ResolvedClip> =
-    layer(clips.toList()).lay(Track(clips.toList(), looping = true), windows(*clips), 2.seconds).track.clips
+    fixture
+      .layer(
+        clips.toList(),
+      ).lay(Track(clips.toList(), looping = true), fixture.windows(*clips), 2.seconds, layer = null)
+      .track.clips
 
   private val Clip.window: Duration get() = checkNotNull(trim?.duration)
-
-  private fun infoOf(clip: Clip) = fixture.infos(composition(clip)).getValue(clip.source)
-
-  private fun windows(vararg clips: Clip): List<LaidWindow> =
-    clips.map { laidWindowOf(it, infoOf(it)).shouldNotBeNull() }
-
-  private fun layer(
-    clips: List<Clip>,
-    compositionGain: Float = 1f,
-    startsAtKeyFrame: Boolean = false,
-  ) = TrackLayer(
-    lowering = StageLowering(listOf(FakeResolver()), { "nothing claimed $it" }),
-    infos = fixture.infos(composition(*clips.toTypedArray())),
-    target = loweringTarget(),
-    layoutFrame = Size(1920, 1080),
-    compositionGeometry = emptyList(),
-    naturalSize = Size(1920, 1080),
-    solidSize = Size(1920, 1080),
-    compositionGain = compositionGain,
-    startsAtKeyFrame = startsAtKeyFrame,
-    audioLowering = AudioEffectLowering(emptyList()),
-    isHeard = { _, _ -> true },
-  )
 
   private fun assertNear(
     expected: Float,
@@ -438,9 +448,6 @@ class TrackLayingTest {
     withClue("expected $expected but the gain was $actual") { (abs(expected - actual) <= 1e-4f).shouldBeTrue() }
   }
 
-  /**
-   * Claims everything, keeping the span and the input frame each effect was measured against.
-   */
   private class SpanRecorder : EffectResolver {
     val spans = mutableMapOf<EffectId, TimeRange>()
     val inputs = mutableMapOf<EffectId, Size>()

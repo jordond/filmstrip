@@ -8,7 +8,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 
 class ColorMatricesTest {
-  // IEC 61966-2-1 gives this matrix to four places, derived from the same primaries and D65 white.
   @Test
   fun srgbPrimariesBuildTheMatrixTheSrgbSpecPublishes() {
     val matrix = rgbToXyz(SRGB).shouldNotBeNull()
@@ -23,8 +22,6 @@ class ColorMatricesTest {
     assertClose(D65_WHITE, apply(matrix, doubleArrayOf(1.0, 1.0, 1.0)), 1e-12)
   }
 
-  // Each channel at half light has to land half way to the white, which a matrix with the white scaled in only at the
-  // ends would miss.
   @Test
   fun halfLightOnEveryChannelLandsHalfWayToTheWhite() {
     val matrix = rgbToXyz(DISPLAY_P3).shouldNotBeNull()
@@ -41,8 +38,6 @@ class ColorMatricesTest {
     assertClose(IDENTITY, rgbToXyz(xyz).shouldNotBeNull(), 1e-12)
   }
 
-  // The collinear primaries are exact in binary, so their determinant comes out at zero rather than at a rounding
-  // error away from it.
   @Test
   fun chromaticitiesThatSpanNoColorSpaceBuildNothing() {
     val collinear = doubleArrayOf(0.25, 0.25, 0.375, 0.375, 0.5, 0.5, 0.3127, 0.3290)
@@ -63,7 +58,6 @@ class ColorMatricesTest {
     assertClose(D50_WHITE, adapted, 1e-12)
   }
 
-  // The published D65 to D50 Bradford matrix, which pins the cone matrix as well as where the white lands.
   @Test
   fun bradfordFromD65ToD50MatchesThePublishedMatrix() {
     assertClose(D65_TO_D50, bradford(D65_WHITE, D50_WHITE), 1e-3)

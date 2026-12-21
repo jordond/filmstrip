@@ -4,6 +4,7 @@ import android.net.Uri
 import dev.jordond.filmstrip.FilmstripContext
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -25,9 +26,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What each Android reader answers when nothing installed a Context.
- */
 class MissingContextTest {
   private val prober = PlatformProber()
 
@@ -48,9 +46,8 @@ class MissingContextTest {
       val refusal =
         failureOf(
           prober.probe(MediaSource.ofUri(CONTENT)),
-        ).shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+        ).shouldBeInstanceOf<FilmstripError.ContextMissing>()
 
-      refusal.source shouldBe CONTENT
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT
     }
 
@@ -59,8 +56,8 @@ class MissingContextTest {
     runTest {
       val refusal =
         failureOf(
-          prober.probe(MediaSource.Bytes(BYTES)),
-        ).shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+          prober.probe(MediaSource.ofBytes(BYTES)),
+        ).shouldBeInstanceOf<FilmstripError.ContextMissing>()
 
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT
     }
@@ -70,9 +67,8 @@ class MissingContextTest {
     runTest {
       val image = MediaSource.Image(ImageSource.ofUri(CONTENT), duration = 2.seconds)
 
-      val refusal = failureOf(prober.probe(image)).shouldBeInstanceOf<FilmstripError.SourceUnreadable>()
+      val refusal = failureOf(prober.probe(image)).shouldBeInstanceOf<FilmstripError.ContextMissing>()
 
-      refusal.source shouldBe CONTENT
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT
     }
 
@@ -88,8 +84,7 @@ class MissingContextTest {
         written
           .shouldBeInstanceOf<StillWrite.Failure>()
           .error
-          .shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
-      refusal.sink shouldBe CONTENT
+          .shouldBeInstanceOf<FilmstripError.ContextMissing>()
       refusal.message shouldBe FilmstripContext.MISSING_CONTEXT
     }
 
@@ -98,7 +93,7 @@ class MissingContextTest {
     runTest {
       val written = writeStill(BYTES, MediaSink.Temporary, StillFormat.Png).shouldBeInstanceOf<StillWrite.Success>()
 
-      val path = written.output.shouldBeInstanceOf<MediaSink.Path>().path
+      val path = written.output.shouldBeInstanceOf<MediaOutput.File>().path
       try {
         path shouldStartWith File(System.getProperty("java.io.tmpdir").shouldNotBeNull()).path
         File(path).readBytes().toList() shouldBe BYTES.toList()

@@ -5,6 +5,7 @@ package dev.jordond.filmstrip.still
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.awaitCatching
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.OffscreenCanvas
 import dev.jordond.filmstrip.media.PlatformImage
@@ -17,14 +18,6 @@ import dev.jordond.filmstrip.media.toByteArray
 import kotlinx.coroutines.await
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * A browser encodes through a canvas, and `convertToBlob` is the only asynchronous encoder of the
- * four, which is what makes the whole path suspend.
- *
- * A browser that will not encode the media type that was asked for does not fail: it falls back to
- * PNG and says so on the blob's own type. Reading that back is what refuses WebP where WebP is not
- * there, rather than handing the caller a PNG named `.webp`.
- */
 internal actual suspend fun PlatformImage.encode(
   spec: StillSpec,
   size: Size,
@@ -40,7 +33,7 @@ internal actual suspend fun PlatformImage.encode(
   val mimeType = spec.format.mimeType
   val blob =
     awaitCatching { target.convertToBlob(blobOptions(mimeType, spec.qualityFraction)).await() }.getOrElse { refused ->
-      return StillBytes.Failure(FilmstripError.Underlying(NO_CODE, refused.message ?: REFUSED))
+      return StillBytes.Failure(FilmstripError.Underlying(null, refused.message ?: REFUSED))
     }
 
   if (blob.type != mimeType) {
@@ -50,10 +43,6 @@ internal actual suspend fun PlatformImage.encode(
   return StillBytes.Success(blob.arrayBuffer().await().toByteArray(), size, spec.format)
 }
 
-/**
- * A browser has no filesystem, so a still is delivered rather than written. This follows the same
- * convention the browser export engine hands a finished file over on.
- */
 internal actual suspend fun writeStill(
   bytes: ByteArray,
   to: MediaSink,
@@ -61,26 +50,26 @@ internal actual suspend fun writeStill(
 ): StillWrite {
   val blob = blobOf(bytes, format.mimeType)
 
-  return when (to) {
+  return when (val arm = to) {
     is MediaSink.Uri -> {
-      StillWrite.Success(MediaSink.Uri(URL.createObjectURL(blob)))
+      StillWrite.Success(MediaOutput.ObjectUrl(URL.createObjectURL(blob)))
     }
     is MediaSink.Path -> {
-      downloadBlob(blob, to.path.substringAfterLast('/').ifBlank { to.path })
-      StillWrite.Success(to)
+      val name =
+        arm.path
+          .substringAfterLast('/')
+          .ifBlank { arm.path }
+      downloadBlob(blob, name)
+      StillWrite.Success(MediaOutput.Download(name))
     }
     is MediaSink.Temporary -> {
       val name = temporaryStillName(format)
       downloadBlob(blob, name)
-      StillWrite.Success(MediaSink.Path(name))
+      StillWrite.Success(MediaOutput.Download(name))
     }
   }
 }
 
-/**
- * The canvas the blob is taken from: this one when it is already [size], and a second one drawn
- * down to [size] otherwise.
- */
 private fun OffscreenCanvas.scaledTo(size: Size): OffscreenCanvas? {
   if (width == size.width && height == size.height) return this
 
@@ -90,7 +79,7 @@ private fun OffscreenCanvas.scaledTo(size: Size): OffscreenCanvas? {
   return scaled
 }
 
-private fun noContext() = FilmstripError.Underlying(NO_CODE, "This browser gave back no 2D canvas context.")
+private fun noContext() = FilmstripError.Underlying(null, "This browser gave back no 2D canvas context.")
 
 private const val CONTEXT_2D = "2d"
 

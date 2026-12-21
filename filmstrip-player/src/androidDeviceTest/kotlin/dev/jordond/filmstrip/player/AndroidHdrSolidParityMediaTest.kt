@@ -15,16 +15,8 @@ import dev.jordond.filmstrip.test.tenBitFrameCodesAt
 import java.io.File
 import kotlin.time.Duration
 
-/**
- * The HDR solid parity contract on media3, which needs a device with an HDR encoder on API 34 or later.
- */
 internal class AndroidHdrSolidParityMediaTest : HdrSolidParityContractTest(AndroidHdrParity)
 
-/**
- * media3's side of the suites that hold a kept HDR grade's preview to its export.
- *
- * The export is decoded back to ten-bit samples by the platform decoder, which never saw the composition.
- */
 internal object AndroidHdrParity : HdrParityBackend, ClipParityBackend by AndroidClipParity {
   private val exports = mutableMapOf<Composition, File>()
 
@@ -38,7 +30,6 @@ internal object AndroidHdrParity : HdrParityBackend, ClipParityBackend by Androi
 
   override fun hdrReadback(engine: PlayerEngine): HdrPreviewReadback = (engine as Media3PlayerEngine).hdrReadback
 
-  // media3's limit: below API 34 the preview hands back no HDR frame, see hdrReadbackLimit.
   override suspend fun encodesHdr(): Boolean = hdrReadbackLimit(Build.VERSION.SDK_INT) == null && super.encodesHdr()
 
   override suspend fun exportHdrCodes(

@@ -10,13 +10,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * How [platedSamples] lays text over a plate by its glyphs, the step the browser and Android draw text through.
- *
- * Glyph bytes are written by hand here, so every blend is read against source over worked from the authored codes'
- * samples. An ordinary glyph texel is modelled the way a platform stores it, premultiplied on the eight-bit grid and
- * divided back out, and a color glyph texel holds a color far from the text's.
- */
 class PlatedSamplesTest {
   @Test
   fun uncoveredTexelsHoldThePlateAndCoveredOnesTheText() {
@@ -65,7 +58,6 @@ class PlatedSamplesTest {
     half[ALPHA] shouldBe sampleOfCode(HALF_COVERAGE)
   }
 
-  // Every alpha a texel can hold, every code each channel can hold, through each way a platform rounds the round trip.
   @Test
   fun anOrdinaryTexelAtEveryAlphaReadsAsInk() {
     for (store in Store.entries) {
@@ -176,7 +168,6 @@ class PlatedSamplesTest {
 
   private fun Int.hex(): String = toUInt().toString(16)
 
-  // How a platform premultiplies a code on the eight-bit grid and divides it back out, clamped to the top code.
   private enum class Store {
     RoundedBothWays,
     BlitThenRounded,
@@ -191,7 +182,6 @@ class PlatedSamplesTest {
       val premultiplied =
         when (this) {
           RoundedBothWays, RoundedThenTruncated -> (code.toDouble() * alpha / TOP_CODE).roundToInt()
-          // A blitter scales by the coverage plus one over 256 and drops the remainder.
           BlitThenRounded, BlitThenTruncated -> code * (alpha + 1) shr 8
         }
       val divided = premultiplied.toDouble() * TOP_CODE / alpha
@@ -213,17 +203,13 @@ class PlatedSamplesTest {
     const val OPAQUE = 0xFF
     const val STALE: Short = 0x1234
 
-    // A color glyph's own color, every channel far from the text's.
     val COLOR_GLYPH = listOf(0x20, 0x30, 0xD0)
 
-    // Text alphas and coverages apart from each other and from the ends, so a dropped text alpha moves the blend.
     val TEXT_ALPHAS = listOf(0xFF, 0x80, 0x40)
     val COVERAGES = listOf(0x40, 0x80, 0xC0)
 
-    // Alphas in the middle of the range, where the bound is a few codes wide, and full alpha, where it is narrowest.
     val BOUND_ALPHAS = listOf(0x40, 0x80, 0xC0, 0xFF)
 
-    // Steps the blue channel through every code out of step with red and green.
     const val SPREAD = 97
 
     const val CHANNELS = 4

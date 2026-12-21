@@ -25,55 +25,14 @@ import androidx.media3.effect.OverlayEffect as Media3OverlayEffect
 @InternalFilmstripApi
 public const val MAX_OVERLAYS_PER_EFFECT: Int = 15
 
-/**
- * Lowers a resolved placement onto media3's two-anchor overlay settings.
- *
- * Media3 rendezvous the overlay's anchor with the background's, and both are normalized device
- * coordinates rather than fractions: centre origin, `-1..1`, and +Y up where filmstrip authors +Y
- * down. Its scale is a multiplier on the overlay bitmap's own pixel size rather than a fraction of
- * the frame, so the drawn size is `bitmap * scale` and the multiplier is what turns one into the
- * other.
- *
- * The renderer brings the two anchors together itself, so the placement's pair crosses over as it
- * stands rather than through [OverlayPlacement.rectOn].
- *
- * @param bitmap The rasterized overlay's pixel size.
- * @param opacity Alpha applied to the whole overlay.
- * @param hdrLuminance The multiplier media3 scales the overlay's light by on an HDR frame.
- */
 internal fun OverlayPlacement.toOverlaySettings(
   bitmap: Size,
   opacity: Float,
   hdrLuminance: Float = OverlaySettings.DEFAULT_HDR_LUMINANCE_MULTIPLIER,
 ): StaticOverlaySettings = AnimatedOverlaySettings(hdrLuminance).update(this, bitmap, opacity).fixed()
 
-/**
- * The same settings with the overlay's alpha taken to zero, for the frames a timed overlay sits
- * outside.
- *
- * `OverlayShaderProgram.drawFrame` asks each overlay for its settings twice, once for the HDR
- * luminance multiplier and once for the matrix and the alpha, so handing back a settings object
- * that was already built is what keeps timing an overlay free.
- */
 internal fun StaticOverlaySettings.hidden(): StaticOverlaySettings = fixed(alpha = 0f)
 
-/**
- * One overlay's settings for the frame being drawn, rewritten in place each time it is asked for.
- *
- * `OverlayShaderProgram` reads the object inside `drawFrame` and keeps no reference to it, so a
- * single instance the overlay updates and hands back serves a whole export. Each pair is replaced
- * only when its numbers move, which leaves an overlay animating opacity alone allocating nothing
- * per frame.
- *
- * Mutating it in place is safe because the instance belongs to one overlay on one GL thread, and
- * both of `drawFrame`'s reads of a frame happen inside that one call, so nothing holds the values
- * across the next frame's rewrite.
- *
- * Its HDR luminance multiplier belongs to the texels rather than to the frame, so it is fixed for the overlay's life
- * unless the overlay draws a different picture on each frame, which sets it before it answers for that frame.
- *
- * @property hdrLuminance The multiplier media3 scales the overlay's light by on an HDR frame.
- */
 internal class AnimatedOverlaySettings(
   var hdrLuminance: Float = OverlaySettings.DEFAULT_HDR_LUMINANCE_MULTIPLIER,
 ) : OverlaySettings {
@@ -92,16 +51,6 @@ internal class AnimatedOverlaySettings(
 
   override fun getHdrLuminanceMultiplier(): Float = hdrLuminance
 
-  /**
-   * Rewrites these settings to draw [placement] at [opacity], and answers them.
-   *
-   * The one place a placement is turned into media3's numbers, which is why the settings built once
-   * at resolve come through here as well.
-   *
-   * @param placement Where the overlay lands on the frame being drawn.
-   * @param bitmap The rasterized overlay's pixel size.
-   * @param opacity Alpha applied to the whole overlay.
-   */
   fun update(
     placement: OverlayPlacement,
     bitmap: Size,
@@ -119,9 +68,6 @@ internal class AnimatedOverlaySettings(
   }
 }
 
-// Copies what any settings answer into an immutable set, at [alpha] rather than their own when one
-// is named. The builder range-checks the anchors, which the numbers reaching it have already been
-// held inside.
 private fun OverlaySettings.fixed(alpha: Float = alphaScale): StaticOverlaySettings =
   StaticOverlaySettings
     .Builder()
@@ -132,8 +78,6 @@ private fun OverlaySettings.fixed(alpha: Float = alphaScale): StaticOverlaySetti
     .setHdrLuminanceMultiplier(hdrLuminanceMultiplier)
     .build()
 
-// Both sides are unboxed before the comparison, or the boxing is the allocation the reuse was
-// meant to save.
 private fun AndroidPair<Float, Float>.movedTo(
   x: Float,
   y: Float,
@@ -143,30 +87,12 @@ private fun AndroidPair<Float, Float>.movedTo(
   return if (heldX == x && heldY == y) this else AndroidPair(x, y)
 }
 
-// Media3 documents both anchors as @FloatRange(from = -1, to = 1) on StaticOverlaySettings.Builder,
-// and implementing OverlaySettings directly walks past that check rather than lifting the limit, so
-// an anchor an animation carried off the frame, or an OverlayPosition.At point past an edge, is held
-// at the edge here. It is media3's limit and no other backend's: Apple, ffmpeg and the browser keep
-// going.
 private fun Anchor.ndcX(): Float = (2f * x - 1f).coerceIn(-1f, 1f)
 
 private fun Anchor.ndcY(): Float = (1f - 2f * y).coerceIn(-1f, 1f)
 
 private fun Int.ratioTo(native: Int): Float = if (native <= 0) 1f else toFloat() / native
 
-/**
- * Decides how an overlay resolves onto a frame of [transfer], or an SDR one when it is null.
- *
- * The texels are mapped for the transfer before this is asked, so an opaque texel lands where a fill
- * of its color does on every grade. Every overlay on an HLG grade reports as degraded, opaque or not,
- * since media3 blends it in scene light and nothing here knows whether its texels are partly covered.
- * A picture Android's decoder lands short of its file reports each of its [limits] as a cause, on every grade.
- * The causes list the limits in order, then the HLG blend when the grade is HLG.
- *
- * @param effect The overlay, already carrying texels mapped for [transfer].
- * @param limits Each way Android's decoder lands the overlay's picture short of what its file stores, or empty when it
- * lands as stored or is not a picture.
- */
 internal fun media3OverlayResolution(
   effect: PlatformEffect,
   transfer: HdrTransfer?,
@@ -176,9 +102,6 @@ internal fun media3OverlayResolution(
   return if (causes.isEmpty()) EffectResolution.Resolved(effect) else EffectResolution.Degraded(effect, causes)
 }
 
-// media3 1.11.1 holds an HLG frame as scene light and its overlay shader blends in whatever light the
-// frame is held in, with no hook to move the blend elsewhere. That is media3's limit rather than
-// filmstrip's: the same overlay blends in display light on every other backend.
 internal val HLG_SCENE_LIGHT: Degradation =
   Degradation(
     DegradationReason.ApproximateAlgorithm,

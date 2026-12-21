@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effects.filters.film.Film
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
@@ -10,9 +11,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
-/**
- * A plan with a look runs each decoder on one thread, a plain plan keeps ffmpeg's count, and the flag moves no sample.
- */
 class FfmpegLookDecoderMediaTest {
   private val draw = FilterFrames()
 

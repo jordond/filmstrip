@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import androidx.compose.runtime.Immutable
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.EffectStage
@@ -12,6 +13,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  *
  * @property visibleDuring When the overlay is drawn, or null for the whole composition.
  */
+@Immutable
 public interface OverlayEffect : EffectSpec {
   public val visibleDuring: TimeRange?
 

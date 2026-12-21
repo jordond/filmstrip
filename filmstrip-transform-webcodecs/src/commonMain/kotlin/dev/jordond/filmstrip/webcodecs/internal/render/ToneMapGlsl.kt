@@ -14,12 +14,6 @@ import dev.jordond.filmstrip.transform.internal.hdr.TONE_MAP_MASTERING_PEAK_NITS
 import dev.jordond.filmstrip.transform.internal.hdr.TONE_MAP_OETF_GAMMA
 import dev.jordond.filmstrip.transform.internal.hdr.TONE_MAP_PQ_GAIN_SCALE
 
-/**
- * GLSL for `vec3 toneMappedSdr(vec3 signal)`, the shared tone curve on a BT.2020 signal of this transfer.
- *
- * It takes the same steps as `toneMappedSdr` in the same order, and every figure in it is read off the curve's own
- * pieces. The result is the encoded BT.709 SDR signal, zero to one on each channel.
- */
 internal fun toneMapGlsl(transfer: HdrTransfer): String =
   """
   const mat3 TONE_MAP_BT2020_TO_BT709 = ${TONE_MAP_BT2020_TO_BT709.glsl()};
@@ -52,7 +46,6 @@ private fun toneMapLinearGlsl(transfer: HdrTransfer): String =
     }
   }
 
-// The PQ gain is the knee read on the green channel, and black green takes the straight part's slope.
 private fun toneMapGainGlsl(transfer: HdrTransfer): String =
   when (transfer) {
     HdrTransfer.Pq -> {
@@ -89,7 +82,6 @@ private val PQ_KNEE_GLSL =
     """.trimIndent()
   }
 
-// The piece as KneePiece.at writes it, a statement that returns its level for `level`.
 private fun KneePiece.glsl(): String =
   "float t = (level - ${start.glsl()}) / ${width.glsl()}; " +
     "return (${from.glsl()} * (1.0 + 2.0 * t) + ${startRise.glsl()} * t) * (1.0 - t) * (1.0 - t) + " +
@@ -97,7 +89,6 @@ private fun KneePiece.glsl(): String =
 
 private fun Rgb.glsl(): String = "vec3(${r.glsl()}, ${g.glsl()}, ${b.glsl()})"
 
-// GLSL's mat3 takes its columns in turn, where the shared matrix is stored as its rows.
 private fun RgbMatrix.glsl(): String =
   "mat3(" +
     listOf(Rgb::r, Rgb::g, Rgb::b).joinToString(", ") { column ->

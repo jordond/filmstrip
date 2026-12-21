@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -9,6 +10,7 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.effect.FilterNode
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FilterGraphBuilder
@@ -22,6 +24,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.restateGrade
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.solidMediaInfoOf
@@ -58,7 +61,6 @@ class FillLoweringTest {
       "overlay=shortest=1:format=yuv420:alpha=straight,format=pix_fmts=yuv420p"
   }
 
-  // The codes come from the shared HDR light, so this reads them off it rather than off a number.
   @Test
   fun `a kept grade writes one frame of the fill's ten bit codes and loops it`() {
     for (transfer in HdrTransfer.entries) {
@@ -114,7 +116,6 @@ class FillLoweringTest {
     val graph = flattened(Fill.Solid(MID_GREEN), HdrTransfer.Pq, pixelFormat = "yuv420p10le", clipAlpha = 0x80)
 
     graph shouldContain "maskedmerge"
-    // The only overlay left lays a fully clear copy of the frames on the fill, to cut the fill to their length.
     Regex("overlay").findAll(graph).count() shouldBe 1
     graph shouldContain "lut=a=0"
   }
@@ -166,13 +167,6 @@ class FillLoweringTest {
       "[0:v]null[read];[read]setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc[graded]"
   }
 
-  /**
-   * The chain that lays the frame read off `read` over the pad [fill] writes, failing when no chain reads them in that
-   * order.
-   *
-   * Pad labels the flatten makes up for itself are matched rather than spelled out, so only `read`, the pad this test
-   * hands in, is named.
-   */
   private fun String.fillUnderRead(fill: String): String {
     val pad =
       withClue("no chain writes $fill") {
@@ -192,13 +186,19 @@ class FillLoweringTest {
     val graph = FilterGraphBuilder()
     graph.chain(listOf("0:v"), listOf(FilterNode("null")), "read")
     val negotiated = negotiated(fill, hdrTransfer, clipAlpha)
-    val out = graph.flattenOntoFill("read", negotiated, frameRate = 25, pixelFormat = pixelFormat, mutableListOf())
+    val out =
+      graph.flattenOntoFill(
+        "read",
+        negotiated,
+        frameRate = FrameRate.of(25),
+        pixelFormat = pixelFormat,
+        mutableListOf(),
+      )
     return graph.build(out)
   }
 
-  // A solid of [alpha] stands in for any clip, since the flatten reads only whether a clip carries alpha.
   private fun trackOf(alpha: Int): ResolvedTrack {
-    val solid = MediaSource.Solid((alpha shl 24) or (MID_GREEN and 0xFFFFFF), 1.seconds)
+    val solid = MediaSource.Solid(ArgbColor((alpha shl 24) or (MID_GREEN.argb and 0xFFFFFF)), 1.seconds)
     val clip =
       ResolvedClip(
         source = solid,
@@ -210,11 +210,17 @@ class FillLoweringTest {
         startsAtKeyFrame = true,
         span = TimeRange.of(Duration.ZERO, solid.duration),
         sourceIndex = 0,
+        lane = 0,
       )
-    return ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = listOf(clip))
+    return ResolvedTrack(
+      TrackContent.AudioAndVideo,
+      looping = false,
+      start = Duration.ZERO,
+      clips = listOf(clip),
+      layer = null,
+    )
   }
 
-  // The flatten reads the output frame, the fill and the grade, so nothing else here is filled in.
   private fun negotiated(
     fill: Fill,
     hdrTransfer: HdrTransfer?,
@@ -230,8 +236,11 @@ class FillLoweringTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.None,
           bitrate = null,
-          frameRate = 25,
+          frameRate = FrameRate.of(25),
           audioFormat = null,
+          keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = size,
       fill = fill,
@@ -246,12 +255,9 @@ class FillLoweringTest {
   }
 
   private companion object {
-    // Halfway up the green channel and well off either end of the other two, so a code read off the
-    // wrong channel or clamped to a range end would not land on the same answer.
-    val MID_GREEN = 0xFF308020.toInt()
-    val BLACK = 0xFF000000.toInt()
+    val MID_GREEN = ArgbColor(0xFF308020)
+    val BLACK = ArgbColor(0xFF000000)
 
-    // MID_GREEN at alpha 0x80, which lands on 32896 of 65535.
-    val HALF_GREEN = 0x80308020.toInt()
+    val HALF_GREEN = ArgbColor(0x80308020)
   }
 }

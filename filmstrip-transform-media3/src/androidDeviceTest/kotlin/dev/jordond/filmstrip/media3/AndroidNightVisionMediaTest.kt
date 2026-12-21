@@ -20,10 +20,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * What a [NightVision] leaves clean in a real export. How close each pixel lands is read off the shader's own output
- * in the filters module.
- */
 class AndroidNightVisionMediaTest {
   private val probe = Media3ExportProbe { filters() }
 
@@ -48,7 +44,7 @@ class AndroidNightVisionMediaTest {
     val file = File(probe.context.cacheDir, "nightvision-grey.mp4")
     val grey = GREY.toFloat()
     if (!file.exists()) probe.writeBarsClip(file, WIDTH, HEIGHT, listOf(floatArrayOf(grey, grey, grey)))
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private suspend fun greenOfSwatch(edit: Composition): Double =
@@ -65,7 +61,7 @@ class AndroidNightVisionMediaTest {
       bitmap.eraseColor(SWATCH_COLOR)
       file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE)
   }
 
   private companion object {
@@ -79,7 +75,6 @@ class AndroidNightVisionMediaTest {
     const val SWATCH_FX = 0.15f
     const val SWATCH_FY = 0.2f
 
-    // What an encoder moves a flat read by.
     const val ENCODER_CODES = 5.0
   }
 }

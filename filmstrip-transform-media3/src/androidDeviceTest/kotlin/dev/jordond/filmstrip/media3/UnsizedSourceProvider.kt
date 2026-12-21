@@ -10,12 +10,6 @@ import java.io.File
 import java.io.FileNotFoundException
 import kotlin.concurrent.thread
 
-/**
- * Hands out a file from the test APK's cache without telling its reader how long it is.
- *
- * A [PIPE] URI streams the file through a pipe, which has no length and cannot seek. An [UNSIZED] URI opens the file
- * itself and declares no length, so a reader has to ask the descriptor. Neither answers a query for its size.
- */
 class UnsizedSourceProvider : ContentProvider() {
   override fun onCreate(): Boolean = true
 
@@ -35,7 +29,6 @@ class UnsizedSourceProvider : ContentProvider() {
     return AssetFileDescriptor(descriptor, 0, AssetFileDescriptor.UNKNOWN_LENGTH)
   }
 
-  // A reader that stops early closes its end, which ends the write with an IOException nobody waits on.
   private fun pipeOf(file: File): ParcelFileDescriptor {
     val (read, write) = ParcelFileDescriptor.createPipe()
     thread(isDaemon = true) {
@@ -81,9 +74,6 @@ class UnsizedSourceProvider : ContentProvider() {
     const val PIPE = "pipe"
     const val UNSIZED = "unsized"
 
-    /**
-     * The `content://` URI the cache file [name] is handed out at as [kind], [PIPE] or [UNSIZED].
-     */
     fun uriOf(
       kind: String,
       name: String,

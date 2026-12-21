@@ -18,10 +18,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a copy keeps of the last frame's length when the source's last frame lasts longer than the ones before it,
- * read off the written container against the source's own on every API level.
- */
 class AndroidCopyTailMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -30,7 +26,7 @@ class AndroidCopyTailMediaTest {
     runTest(timeout = TIMEOUT) {
       val short = File(probe.context.cacheDir, SHORT_COPY_SOURCE)
       writePictureEndingInsideItsLastFrame(probe.fixtureFile(CLIP), short, LAST_FRAME_LASTS)
-      val source = MediaSource.of(short.path)
+      val source = MediaSource.ofPath(short.path)
       val plan = probe.plan(Composition(listOf(Track(listOf(Clip(source))))), ExportSpec())
       withClue("an untouched source is meant to copy, blocked by ${plan.copyBlockedBy}") {
         plan.path shouldBe ExportPath.Copy
@@ -46,8 +42,6 @@ class AndroidCopyTailMediaTest {
       }
     }
 
-  // The last frame is the source's second sync sample, so a snapped trim that opens on it copies that frame alone, and
-  // its length has to be counted from where the copy opens.
   @Test
   fun aSnappedCopyOfJustTheLastFrameKeepsItsLength() =
     runTest(timeout = TIMEOUT) {
@@ -55,7 +49,7 @@ class AndroidCopyTailMediaTest {
       val lastFrame = writePictureEndingInsideItsLastFrame(probe.fixtureFile(CLIP), short, LAST_FRAME_LASTS)
       val clip =
         Clip(
-          MediaSource.of(short.path),
+          MediaSource.ofPath(short.path),
           trim = TimeRange.of(lastFrame, lastFrame + LAST_FRAME_LASTS),
           snapWithin = 1.seconds,
         )
@@ -69,8 +63,6 @@ class AndroidCopyTailMediaTest {
       videoTrackLength(copy) shouldBe LAST_FRAME_LASTS
     }
 
-  // A trim that starts inside the last frame, within snapWithin of the sync sample that frame is, opens the copy on that
-  // sample, and the frame's length is still counted from there.
   @Test
   fun aSnappedCopyStartingInsideTheLastFrameKeepsItsLength() =
     runTest(timeout = TIMEOUT) {
@@ -78,7 +70,7 @@ class AndroidCopyTailMediaTest {
       val lastFrame = writePictureEndingInsideItsLastFrame(probe.fixtureFile(CLIP), short, LAST_FRAME_LASTS)
       val clip =
         Clip(
-          MediaSource.of(short.path),
+          MediaSource.ofPath(short.path),
           trim = TimeRange.of(lastFrame + INSIDE_LAST_FRAME, lastFrame + LAST_FRAME_LASTS),
           snapWithin = 1.seconds,
         )
@@ -92,7 +84,6 @@ class AndroidCopyTailMediaTest {
       videoTrackLength(copy) shouldBe LAST_FRAME_LASTS
     }
 
-  // A container declaring a track length shorter than its samples must not cost the copy the samples past it.
   @Test
   fun aCopyOfASourceDeclaringALengthShorterThanItsSamplesKeepsEverySample() =
     runTest(timeout = TIMEOUT) {
@@ -101,7 +92,7 @@ class AndroidCopyTailMediaTest {
       writePictureEndingInsideItsLastFrame(probe.fixtureFile(CLIP), short, LAST_FRAME_LASTS)
       short.copyTo(declaring, overwrite = true)
       declareTrackLength(declaring, DECLARED_MS)
-      val plan = probe.plan(Composition(listOf(Track(listOf(Clip(MediaSource.of(declaring.path)))))), ExportSpec())
+      val plan = probe.plan(Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(declaring.path)))))), ExportSpec())
       withClue("an untouched source is meant to copy, blocked by ${plan.copyBlockedBy}") {
         plan.path shouldBe ExportPath.Copy
       }
@@ -111,29 +102,38 @@ class AndroidCopyTailMediaTest {
       videoSampleTimes(copy) shouldBe videoSampleTimes(declaring)
     }
 
-  // Rewrites the duration of every tkhd and mdhd box in place, whichever box version carries it.
   private fun declareTrackLength(
     file: File,
     millis: Int,
   ) {
     val bytes = file.readBytes()
-    for (type in listOf("tkhd", "mdhd")) {
-      val tag = type.toByteArray()
-      for (at in 0..bytes.size - 4) {
-        if (!tag.indices.all { bytes[at + it] == tag[it] }) continue
-        val wide = bytes[at + 4].toInt() == 1
-        if (type == "tkhd") {
-          // In movie units, after the version, two times, the track id and a reserved word.
-          if (wide) writeLong(bytes, at + 32, millis.toLong()) else writeInt(bytes, at + 24, millis.toLong())
-        } else {
-          val scale = readInt(bytes, if (wide) at + 24 else at + 16)
-          val value = millis.toLong() * scale / 1000
-          if (wide) writeLong(bytes, at + 32, value) else writeInt(bytes, at + 20, value)
-        }
-      }
+    val movieScale = boxesOf(bytes, "mvhd").single().let { (at, wide) -> timescaleOf(bytes, at, wide) }
+    for ((at, wide) in boxesOf(bytes, "tkhd")) {
+      val value = millis.toLong() * movieScale / 1000
+      if (wide) writeLong(bytes, at + 32, value) else writeInt(bytes, at + 24, value)
+    }
+    for ((at, wide) in boxesOf(bytes, "mdhd")) {
+      val value = millis.toLong() * timescaleOf(bytes, at, wide) / 1000
+      if (wide) writeLong(bytes, at + 32, value) else writeInt(bytes, at + 20, value)
     }
     file.writeBytes(bytes)
   }
+
+  private fun boxesOf(
+    bytes: ByteArray,
+    type: String,
+  ): List<Pair<Int, Boolean>> {
+    val tag = type.toByteArray()
+    return (0..bytes.size - 5)
+      .filter { at -> tag.indices.all { bytes[at + it] == tag[it] } }
+      .map { at -> at to (bytes[at + 4].toInt() == 1) }
+  }
+
+  private fun timescaleOf(
+    bytes: ByteArray,
+    at: Int,
+    wide: Boolean,
+  ): Long = readInt(bytes, if (wide) at + 24 else at + 16)
 
   private fun readInt(
     bytes: ByteArray,
@@ -162,7 +162,6 @@ class AndroidCopyTailMediaTest {
     val INSIDE_LAST_FRAME = 20.milliseconds
     const val SHORT_COPY_SOURCE = "android_copy_tail_source.mp4"
 
-    // Longer than the 1/30 s frames before it, and not a whole number of milliseconds.
     val LAST_FRAME_LASTS = 50.milliseconds + 111.microseconds
   }
 }

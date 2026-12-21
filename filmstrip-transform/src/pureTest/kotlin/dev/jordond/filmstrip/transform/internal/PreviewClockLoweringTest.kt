@@ -56,7 +56,13 @@ class PreviewClockLoweringTest {
       .planner(resolvers = listOf(seen, FakeResolver()))
       .negotiate(
         composition,
-        Ask(ExportSpec(), fixture.device(), fixture.infos(composition), previewClock = previewClock),
+        Ask(
+          ExportSpec(),
+          fixture.device(),
+          fixture.infos(composition),
+          previewClock = previewClock,
+          undecodable = emptyMap(),
+        ),
       ).composition
       .shouldNotBeNull()
   }

@@ -1,19 +1,22 @@
 package dev.jordond.filmstrip.avfoundation.internal.composition
 
 import dev.jordond.filmstrip.avfoundation.internal.chain.BT709_CODE_SPACE
-import dev.jordond.filmstrip.avfoundation.internal.chain.ChainSnapshot
+import dev.jordond.filmstrip.avfoundation.internal.chain.ClipSpan
 import dev.jordond.filmstrip.avfoundation.internal.chain.CoreImageChain
+import dev.jordond.filmstrip.avfoundation.internal.chain.SourceFrameMismatch
+import dev.jordond.filmstrip.avfoundation.internal.chain.blurredAlong
+import dev.jordond.filmstrip.avfoundation.internal.chain.motionSince
+import dev.jordond.filmstrip.avfoundation.internal.chain.rotated
 import dev.jordond.filmstrip.avfoundation.internal.chain.sdPrimariesMoved
 import dev.jordond.filmstrip.avfoundation.internal.chain.toneMapped
+import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_BUFFER_SURFACE_KEY
 import dev.jordond.filmstrip.avfoundation.internal.interop.PIXEL_FORMAT_KEY
-import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.media.HdrTransfer
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CValue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectBase.OverrideInit
 import kotlinx.cinterop.alloc
-import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.interpretObjCPointer
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.objcPtr
@@ -30,15 +33,12 @@ import platform.AVFoundation.AVVideoTransferFunction_SMPTE_ST_2084_PQ
 import platform.AVFoundation.AVVideoYCbCrMatrix_ITU_R_709_2
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFStringRef
-import platform.CoreGraphics.CGRectMake
-import platform.CoreImage.CIColor
 import platform.CoreImage.CIContext
 import platform.CoreImage.CIImage
 import platform.CoreImage.kCIImageColorSpace
 import platform.CoreMedia.CMTimeRange
 import platform.CoreMedia.kCMPersistentTrackID_Invalid
 import platform.CoreVideo.CVBufferCopyAttachment
-import platform.CoreVideo.CVBufferSetAttachment
 import platform.CoreVideo.CVPixelBufferCreate
 import platform.CoreVideo.CVPixelBufferGetHeight
 import platform.CoreVideo.CVPixelBufferGetPixelFormatType
@@ -46,7 +46,6 @@ import platform.CoreVideo.CVPixelBufferGetWidth
 import platform.CoreVideo.CVPixelBufferRef
 import platform.CoreVideo.CVPixelBufferRefVar
 import platform.CoreVideo.CVPixelBufferRelease
-import platform.CoreVideo.kCVAttachmentMode_ShouldPropagate
 import platform.CoreVideo.kCVImageBufferColorPrimariesKey
 import platform.CoreVideo.kCVImageBufferColorPrimaries_ITU_R_709_2
 import platform.CoreVideo.kCVImageBufferTransferFunctionKey
@@ -56,11 +55,10 @@ import platform.CoreVideo.kCVImageBufferYCbCrMatrix_ITU_R_709_2
 import platform.CoreVideo.kCVPixelFormatType_32BGRA
 import platform.CoreVideo.kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
 import platform.CoreVideo.kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+import platform.CoreVideo.kCVPixelFormatType_64RGBAHalf
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.NSArray
 import platform.Foundation.NSDictionary
-import platform.Foundation.NSError
-import platform.Foundation.NSLocalizedDescriptionKey
 import platform.Foundation.NSNull
 import platform.Foundation.NSNumber
 import platform.Foundation.NSString
@@ -81,51 +79,38 @@ import platform.darwin.NSObject
 import platform.darwin.NSObjectMeta
 import kotlin.time.Duration
 
-/**
- * What every frame of a plan drawn by [AvCompositor] is drawn from.
- *
- * AVFoundation builds the compositor itself and hands it nothing of ours, so the instruction carries the chain and
- * reaches each request as this same object.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal class AvCompositorInstruction(
   private val range: CValue<CMTimeRange>,
-  private val track: Int,
+  private val tracks: Map<Pair<Int, Int>, Int>,
   val chain: CoreImageChain,
+  private val references: Map<Pair<Int, Int>, Int> = emptyMap(),
 ) : NSObject(),
   AVVideoCompositionInstructionProtocol {
   override fun timeRange(): CValue<CMTimeRange> = range
 
   override fun enablePostProcessing(): Boolean = false
 
-  // Every frame moves on with the clock, even across a held tail where the source does not.
   override fun containsTweening(): Boolean = true
 
-  override fun requiredSourceTrackIDs(): List<*> = listOf(NSNumber.numberWithInt(track))
+  override fun requiredSourceTrackIDs(): List<*> =
+    (tracks.values + references.values).distinct().map(NSNumber::numberWithInt)
 
   override fun passthroughTrackID(): Int = kCMPersistentTrackID_Invalid
+
+  fun trackOf(span: ClipSpan): Int = tracks.getValue(span.track to span.lane)
+
+  fun referenceTrackOf(span: ClipSpan): Int = references.getValue(span.track to span.lane)
 }
 
-/**
- * Renders a tone mapped plan and any plan holding an SD clip: the head of each source frame, then the chain.
- *
- * This compositor takes HDR frames and conforms colour itself, and the composition names no colour, so AVFoundation
- * hands over each clip's frames with the codes and tags its own file carries. An HDR clip's codes go through the tone
- * map kernel and then count as BT.709 SDR codes, and an SDR clip's end up as BT.709 codes too, an SD clip's through
- * the shared SD matrices, so the chain sees the same kind of image either way. The result is written in BT.709 codes
- * and tagged BT.709, without which the writer colour matches the frame out of what it thinks the frame is.
- *
- * A request with no source is a timeline gap, and it goes through the chain as a black frame.
- *
- * Nothing may throw out of a request, since this is a callback from Objective-C. What a step throws is latched by
- * [CoreImageChain.drawn], and anything else fails the request.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class AvCompositor
   @OverrideInit
   constructor() :
   NSObject(),
     AVVideoCompositingProtocol {
+    private val frames = FramesInFlight()
+
     override fun sourcePixelBufferAttributes(): Map<Any?, *> = compositorSourceAttributes()
 
     override fun requiredPixelBufferAttributesForRenderContext(): Map<Any?, *> = compositorOutputAttributes()
@@ -136,59 +121,50 @@ internal class AvCompositor
 
     override fun renderContextChanged(newRenderContext: AVVideoCompositionRenderContext) = Unit
 
-    override fun startVideoCompositionRequest(asyncVideoCompositionRequest: AVAsynchronousVideoCompositionRequest) {
-      autoreleasepool {
-        val request = asyncVideoCompositionRequest
-        try {
-          render(request)
-        } catch (broken: Exception) {
-          request.finishWithError(
-            NSError.errorWithDomain(
-              ERROR_DOMAIN,
-              code = 0,
-              userInfo = errorDetail(broken.message ?: broken.toString()),
-            ),
-          )
-        }
-      }
-    }
-
-    private fun render(request: AVAsynchronousVideoCompositionRequest) {
-      val instruction = request.videoCompositionInstruction() as AvCompositorInstruction
-      val chain = instruction.chain
-      val state = chain.current
-      val track = (request.sourceTrackIDs().firstOrNull() as? NSNumber)?.intValue
-      val head = state.head(track?.let(request::sourceFrameByTrackID), request.time())
-      val image = chain.drawn(state, head, request.time())
-
-      val output = request.renderContext.newPixelBuffer() ?: error(NO_OUTPUT_BUFFER)
-      try {
-        val context = chain.renderer ?: error(NO_RENDERER)
-        context.renderCodes(image, output, state)
-        output.tagBt709()
-        request.finishWithComposedVideoFrame(output)
-      } finally {
-        CVPixelBufferRelease(output)
-      }
-    }
+    override fun startVideoCompositionRequest(asyncVideoCompositionRequest: AVAsynchronousVideoCompositionRequest) =
+      asyncVideoCompositionRequest.composed(
+        AVAsynchronousVideoCompositionRequest::sdrPicture,
+        CIContext::startCodes,
+        frames,
+      )
 
     companion object : NSObjectMeta()
   }
 
-/**
- * The compositor's class, in the shape AVFoundation's setter is typed as.
- *
- * The setter takes a `Class`, which cinterop types as an instance of the protocol.
- */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+internal class AvHdrCompositor
+  @OverrideInit
+  constructor() :
+  NSObject(),
+    AVVideoCompositingProtocol {
+    private val frames = FramesInFlight()
+
+    override fun sourcePixelBufferAttributes(): Map<Any?, *> = hdrCompositorSourceAttributes()
+
+    override fun requiredPixelBufferAttributesForRenderContext(): Map<Any?, *> = hdrCompositorOutputAttributes()
+
+    override fun supportsHDRSourceFrames(): Boolean = true
+
+    override fun canConformColorOfSourceFrames(): Boolean = false
+
+    override fun renderContextChanged(newRenderContext: AVVideoCompositionRenderContext) = Unit
+
+    override fun startVideoCompositionRequest(asyncVideoCompositionRequest: AVAsynchronousVideoCompositionRequest) =
+      asyncVideoCompositionRequest.composed(
+        AVAsynchronousVideoCompositionRequest::hdrPicture,
+        CIContext::startHdr,
+        frames,
+      )
+
+    companion object : NSObjectMeta()
+  }
+
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun compositorClass(): AVVideoCompositingProtocol = interpretObjCPointer(AvCompositor.objcPtr())
 
-/**
- * The buffers a compositor asks for its sources in, ten-bit for a graded signal, eight-bit for an SDR one and BGRA for
- * a source with an alpha channel, which the biplanar formats cannot carry.
- *
- * A source decoded to one of these reaches the compositor untouched.
- */
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+internal fun hdrCompositorClass(): AVVideoCompositingProtocol = interpretObjCPointer(AvHdrCompositor.objcPtr())
+
 internal fun compositorSourceAttributes(): Map<Any?, *> =
   pixelFormats(
     kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange,
@@ -196,12 +172,18 @@ internal fun compositorSourceAttributes(): Map<Any?, *> =
     kCVPixelFormatType_32BGRA,
   )
 
-/**
- * The buffers a compositor renders into, the same format the SDR route reads from its handler.
- */
-internal fun compositorOutputAttributes(): Map<Any?, *> = pixelFormats(kCVPixelFormatType_32BGRA)
+internal fun compositorOutputAttributes(): Map<Any?, *> = onSurface(pixelFormats(kCVPixelFormatType_32BGRA))
 
-// A real dictionary, since a bridged Kotlin map is not one once it crosses into Apple's media APIs.
+internal fun hdrCompositorSourceAttributes(): Map<Any?, *> =
+  pixelFormats(kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange, kCVPixelFormatType_64RGBAHalf)
+
+internal fun hdrCompositorOutputAttributes(): Map<Any?, *> =
+  onSurface(pixelFormats(kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange))
+
+@OptIn(BetaInteropApi::class)
+private fun onSurface(attributes: Map<Any?, *>): Map<Any?, *> =
+  attributes + (NSString.create(string = PIXEL_BUFFER_SURFACE_KEY) to emptyMap<Any?, Any?>())
+
 @OptIn(BetaInteropApi::class)
 private fun pixelFormats(vararg formats: UInt): Map<Any?, *> =
   NSDictionary.dictionaryWithObject(
@@ -209,39 +191,40 @@ private fun pixelFormats(vararg formats: UInt): Map<Any?, *> =
     forKey = NSString.create(string = PIXEL_FORMAT_KEY),
   )
 
-// A real dictionary for the same reason as pixelFormats.
-@OptIn(BetaInteropApi::class)
-private fun errorDetail(message: String): Map<Any?, *> =
-  NSDictionary.dictionaryWithObject(
-    NSString.create(string = message),
-    forKey = NSString.create(string = NSLocalizedDescriptionKey.orEmpty()),
-  )
-
 @OptIn(ExperimentalForeignApi::class)
-private fun AVAsynchronousVideoCompositionRequest.time() = compositionTime.toDuration()
-
-/**
- * The image the chain starts from at [time], from [frame] or black when there is none.
- *
- * The curve comes from the transfer [frame] itself carries, which reads true whatever format the frame arrived in.
- *
- * @throws IllegalStateException When the clip the plan puts at [time] carries another transfer than [frame] does.
- */
-@OptIn(ExperimentalForeignApi::class)
-private fun ChainSnapshot.head(
-  frame: CVPixelBufferRef?,
+private fun AVAsynchronousVideoCompositionRequest.sdrPicture(
+  instruction: AvCompositorInstruction,
+  span: ClipSpan,
   time: Duration,
 ): CIImage {
-  if (frame == null) return blackFrame()
-  val carried = frame.hdrTransfer()
-  val span = spans.firstOrNull { it.covers(time) }
-  span?.let { check(it.sourceTransfer == carried) { transferMismatch(time, it.sourceTransfer, carried) } }
-  return when {
-    carried != null -> frame.toneMappedHead(carried)
-    // The chain swaps the photo in for a still's seed, so the seed's own colour goes nowhere.
-    span?.still != null -> frame.rawCodes().asBt709Codes()
-    else -> frame.sdrHead(span?.sdColor)
-  }
+  val shown = frameOf(instruction.trackOf(span), time).codesOf(span, time)
+  val scale = span.shutterScaleAt(time) ?: return shown.asBt709Codes()
+  val reference = frameOf(instruction.referenceTrackOf(span), time).codesOf(span, time)
+  return shown.blurredAlong(shown.motionSince(reference), scale).asBt709Codes()
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun AVAsynchronousVideoCompositionRequest.hdrPicture(
+  instruction: AvCompositorInstruction,
+  span: ClipSpan,
+  time: Duration,
+): CIImage = CIImage.imageWithCVPixelBuffer(frameOf(instruction.trackOf(span), time)).rotated(span.rotationDegrees)
+
+@OptIn(ExperimentalForeignApi::class)
+private fun AVAsynchronousVideoCompositionRequest.frameOf(
+  track: Int,
+  time: Duration,
+): CVPixelBufferRef = checkNotNull(sourceFrameByTrackID(track)) { noSourceFrame(time) }
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CVPixelBufferRef.codesOf(
+  span: ClipSpan,
+  time: Duration,
+): CIImage {
+  val carried = hdrTransfer()
+  if (span.sourceTransfer != carried) throw SourceFrameMismatch(transferMismatch(time, span.sourceTransfer, carried))
+  val codes = if (carried != null) rawCodes().toneMapped(carried) else sdrCodes(span.sdColor)
+  return codes.rotated(span.rotationDegrees)
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -259,46 +242,28 @@ private fun transferMismatch(
 ): String =
   "The plan puts a clip of ${planned.describe()} at $time, and AVFoundation delivered a frame of ${carried.describe()}."
 
+private fun noSourceFrame(time: Duration): String =
+  "AVFoundation handed the compositor no frame of a clip it draws at $time."
+
 private fun HdrTransfer?.describe(): String = this?.name ?: "SDR"
 
 @OptIn(ExperimentalForeignApi::class)
-private fun ChainSnapshot.blackFrame(): CIImage =
-  CIImage
-    .imageWithColor(CIColor.blackColor)
-    .imageByCroppingToRect(CGRectMake(0.0, 0.0, output.size.width.toDouble(), output.size.height.toDouble()))
-
-/**
- * An SDR clip's frame as BT.709 codes.
- *
- * This composition names no colour, so the frame carries its own tags and Core Image decodes it with its real matrix. A
- * frame of [color] then moves onto BT.709's primaries with the shared matrices. Any other frame not tagged BT.709 goes
- * through VideoToolbox's pixel transfer. A BGRA frame, which is how a source with alpha arrives, already holds RGB
- * codes and keeps its straight alpha attachment, so it is read as it is.
- *
- * @param color The SD colour read off the clip when it was planned, or null when it has none.
- * @throws IllegalStateException When the pixel transfer cannot convert the frame.
- */
-@OptIn(ExperimentalForeignApi::class)
-internal fun CVPixelBufferRef.sdrHead(color: SdSourceColor?): CIImage {
-  if (color != null) return rawCodes().sdPrimariesMoved(color).asBt709Codes()
+internal fun CVPixelBufferRef.sdrCodes(color: SdSourceColor?): CIImage {
+  if (color != null) return rawCodes().sdPrimariesMoved(color)
   if (carriesBt709() || CVPixelBufferGetPixelFormatType(this) == kCVPixelFormatType_32BGRA) {
-    return rawCodes().asBt709Codes()
+    return rawCodes()
   }
 
   val converted = convertedToBt709()
   try {
-    return converted.rawCodes().asBt709Codes()
+    return converted.rawCodes()
   } finally {
     CVPixelBufferRelease(converted)
   }
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun CVPixelBufferRef.toneMappedHead(transfer: HdrTransfer): CIImage =
-  rawCodes().toneMapped(transfer).asBt709Codes()
-
-@OptIn(ExperimentalForeignApi::class)
-private fun CIImage.asBt709Codes(): CIImage =
+internal fun CIImage.asBt709Codes(): CIImage =
   imageByColorMatchingColorSpaceToWorkingSpace(BT709_CODE_SPACE) ?: error(NO_CODE_SPACE)
 
 @OptIn(ExperimentalForeignApi::class)
@@ -310,11 +275,6 @@ private fun CVPixelBufferRef.carriesBt709(): Boolean =
     tag(kCVImageBufferTransferFunctionKey) == AVVideoTransferFunction_ITU_R_709_2 &&
     tag(kCVImageBufferYCbCrMatrixKey) == AVVideoYCbCrMatrix_ITU_R_709_2
 
-/**
- * A new [sdrTransferFormat] buffer holding this frame in BT.709. The caller releases it.
- *
- * @throws IllegalStateException When the transfer cannot do it.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun CVPixelBufferRef.convertedToBt709(): CVPixelBufferRef =
   memScoped {
@@ -360,50 +320,9 @@ private fun CVPixelBufferRef.convertedToBt709(): CVPixelBufferRef =
     }
   }
 
-// The buffer's RGB signal with no colour space, so nothing moves the codes on the way in.
 @OptIn(ExperimentalForeignApi::class)
 private fun CVPixelBufferRef.rawCodes(): CIImage =
   CIImage.imageWithCVPixelBuffer(this, options = mapOf(kCIImageColorSpace to NSNull()))
 
-@OptIn(ExperimentalForeignApi::class)
-private fun CIContext.renderCodes(
-  image: CIImage,
-  output: CVPixelBufferRef,
-  state: ChainSnapshot,
-) {
-  val size = state.output.size
-  render(
-    image,
-    toCVPixelBuffer = output,
-    bounds = CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble()),
-    colorSpace = BT709_CODE_SPACE,
-  )
-}
-
-@OptIn(ExperimentalForeignApi::class)
-private fun CVPixelBufferRef.tagBt709() {
-  CVBufferSetAttachment(
-    this,
-    kCVImageBufferColorPrimariesKey,
-    kCVImageBufferColorPrimaries_ITU_R_709_2,
-    kCVAttachmentMode_ShouldPropagate,
-  )
-  CVBufferSetAttachment(
-    this,
-    kCVImageBufferTransferFunctionKey,
-    kCVImageBufferTransferFunction_ITU_R_709_2,
-    kCVAttachmentMode_ShouldPropagate,
-  )
-  CVBufferSetAttachment(
-    this,
-    kCVImageBufferYCbCrMatrixKey,
-    kCVImageBufferYCbCrMatrix_ITU_R_709_2,
-    kCVAttachmentMode_ShouldPropagate,
-  )
-}
-
-private const val ERROR_DOMAIN = "dev.jordond.filmstrip.avfoundation.compositor"
-private const val NO_OUTPUT_BUFFER = "AVFoundation handed the compositor no buffer to render into."
 private const val NO_TRANSFER = "VideoToolbox would not convert an SDR frame to BT.709."
-private const val NO_RENDERER = "This process has no Core Image context to render a frame through."
 private const val NO_CODE_SPACE = "Core Image would not read a tone mapped frame as BT.709 codes."

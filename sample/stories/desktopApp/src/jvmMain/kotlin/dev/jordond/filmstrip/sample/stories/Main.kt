@@ -6,10 +6,6 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 
-/**
- * The desktop story editor. The window opens wide enough for the stage with a tool rail and an inspector either side
- * of it.
- */
 fun main() =
   application {
     Window(

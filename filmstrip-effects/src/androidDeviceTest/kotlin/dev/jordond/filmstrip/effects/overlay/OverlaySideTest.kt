@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.effects.overlay
 
 import androidx.core.graphics.createBitmap
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -9,8 +10,10 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PictureCrop
 import dev.jordond.filmstrip.picture.PictureOrientation
@@ -25,13 +28,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How long a side an overlay raster may have on Android before it is refused by name.
- *
- * Text and pictures are both uploaded to an OpenGL ES texture, so each is drawn at the device's texture side and
- * refused one pixel past it, with the reason worked from its own size. Text laid out far past any raster is refused
- * rather than drawn or thrown.
- */
 class OverlaySideTest {
   @Test
   fun textAsLongAsTheTextureSideDrawsAndOnePastIsRefused() {
@@ -44,7 +40,6 @@ class OverlaySideTest {
     refused.reason shouldBe textPastTextureSide(size.width, size.height, side - 1, OPEN_GL_ES)
   }
 
-  // The resolver hands the raster the side its capabilities give, so text past it never reaches media3.
   @Test
   fun theResolverRefusesTextPastTheTextureSideItIsGiven() {
     val size = drawnSize()
@@ -58,7 +53,7 @@ class OverlaySideTest {
 
   @Test
   fun aPictureAsLongAsTheTextureSideResolvesAndOnePastIsRefused() {
-    val overlay = ImageOverlay(ImageSource.Bytes(ByteArray(0)), Corner.TopStart, 0f, OVERLAY_SCALE)
+    val overlay = ImageOverlay(ImageSource.ofBytes(ByteArray(0)), Corner.TopStart, 0f, OVERLAY_SCALE)
     val picture = DecodedPicture(createBitmap(PICTURE.width, PICTURE.height), color = null)
 
     val drawn = with(BuiltInEffectResolver()) { overlay.toOverlay(picture, PREVIEW, PICTURE.width) }
@@ -69,11 +64,9 @@ class OverlaySideTest {
     refused.message shouldBe picturePastTextureSide(PICTURE.width, PICTURE.height, PICTURE.width - 1, OPEN_GL_ES)
   }
 
-  // The raster media3 uploads is the picture cut and turned, so the side is read off the shown size. The stored width
-  // is past the side that resolves, which a check on the stored bitmap would refuse.
   @Test
   fun aCutAndTurnedPictureIsMeasuredAtTheSizeItIsShown() {
-    val overlay = ImageOverlay(ImageSource.Bytes(ByteArray(0)), Corner.TopStart, 0f, OVERLAY_SCALE)
+    val overlay = ImageOverlay(ImageSource.ofBytes(ByteArray(0)), Corner.TopStart, 0f, OVERLAY_SCALE)
     val bitmap = createBitmap(PICTURE.width, PICTURE.height)
     val picture = DecodedPicture(bitmap, color = null, orientation = PictureOrientation.Rotate90, crop = CUT)
     val shown = PictureOrientation.Rotate90.orientedSize(CUT.size)
@@ -87,7 +80,6 @@ class OverlaySideTest {
     refused.message shouldBe picturePastTextureSide(shown.width, shown.height, side - 1, OPEN_GL_ES)
   }
 
-  // A font size far past the documented range lays out past any side an Int holds, which is refused by its size.
   @Test
   fun hugeTextWithAPlateIsRefusedAndNeverThrows() {
     val style = TextStyle(fontSize = HUGE, backgroundColor = PLATE)
@@ -103,8 +95,6 @@ class OverlaySideTest {
     refused.reason shouldBe reason
   }
 
-  // StaticLayout places its lines in Int pixels, so the block lays out at every size whose sides an Int holds and at
-  // none past that, where the sides are measured instead.
   @Test
   fun theBlockLaysOutExactlyWhereTheSidesFitAnInt() {
     var sizes = 0
@@ -148,12 +138,10 @@ class OverlaySideTest {
 
   private companion object {
     val FRAME = Size(1280, 720)
-    val STYLE = TextStyle(color = 0xFFC8C8C8.toInt(), backgroundColor = 0x40C8C8C8)
+    val STYLE = TextStyle(color = ArgbColor(0xFFC8C8C8), backgroundColor = ArgbColor(0x40C8C8C8))
 
-    // Wider than it is tall, so the side refused is the width.
     val PICTURE = Size(12, 8)
 
-    // Ten of the picture's twelve columns, which a quarter turn shows eight wide and ten tall.
     val CUT = PictureCrop(1, 0, Size(10, 8))
     val PREVIEW =
       Attributes(
@@ -162,15 +150,17 @@ class OverlaySideTest {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 1.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
 
     const val TEXT = "Filmstrip"
-    const val PLATE = 0x80808080.toInt()
+    val PLATE = ArgbColor(0x80808080)
     const val HUGE = 1e7f
 
-    // Three percent apart from well inside an Int to past it, so a few sizes land on each side of the edge.
     const val SWEEP_FROM = 1e4f
     const val SWEEP_TO = 1e7f
     const val SWEEP_STEP = 1.03f

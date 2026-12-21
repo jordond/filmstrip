@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.geometry.Scale
@@ -7,6 +8,7 @@ import dev.jordond.filmstrip.effects.geometry.applyTo
 import dev.jordond.filmstrip.effects.geometry.crop
 import dev.jordond.filmstrip.effects.geometry.retainedRect
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
@@ -24,14 +26,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports of a canvas crop and a scale over clips of different shapes, and of a cut that is not whole, read back from
- * the written file.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleFramePlacementHardwareTest : ApplePlacementCase() {
-  // A cut of the fixture that is 640 by 359.44 pixels, so the whole pixels it keeps are the planner's to say. The frame
-  // written is the one the plan reports, whatever the encoder has to align it to.
   @Test
   fun `a clip crop to a frame that is not whole is written at the planned size`() =
     runTest(timeout = TIMEOUT) {
@@ -45,13 +41,13 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
       val (path, plan) =
         exported(
           compositionOf {
-            clip(MediaSource.of(fixture(LANDSCAPE))) {
+            clip(MediaSource.ofPath(fixture(LANDSCAPE))) {
               trim(0.seconds, 1.seconds)
               effects { add(crop) }
             }
           },
           temporaryPath("odd-cut"),
-          ExportSpec(bitrate = COLOR_READ_BITRATE),
+          ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
         )
 
       val written = frameOf(path)
@@ -61,9 +57,6 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
       remove(path)
     }
 
-  // The canvas's aspect and the frame's height make the frame, whichever of two clips of different shapes is first. The
-  // frame is the plan's, the same for both orders, and its edges hold what the plan places there: a bar where the
-  // content stays clear of the edge and the picture where it reaches it.
   @Test
   fun `a canvas crop and a scale write the frame of the aspect whichever clip comes first`() =
     runTest(timeout = TIMEOUT) {
@@ -74,14 +67,14 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
           val (path, plan) =
             exported(
               compositionOf {
-                order.forEach { name -> clip(MediaSource.of(fixture(name))) { trim(0.seconds, 1.seconds) } }
+                order.forEach { name -> clip(MediaSource.ofPath(fixture(name))) { trim(0.seconds, 1.seconds) } }
                 effects { stages.forEach { add(it) } }
-                fill(Fill.Solid(SLATE.toArgb()))
+                fill(Fill.Solid(ArgbColor(SLATE.toArgb())))
               },
               temporaryPath("canvas-frame"),
-              ExportSpec(bitrate = COLOR_READ_BITRATE),
+              ExportSpec(videoRate = VideoRate.Fixed(COLOR_READ_BITRATE)),
             )
-          val first = (filmstrip.probe(MediaSource.of(fixture(order.first()))) as ProbeResult.Success).info.video!!
+          val first = (filmstrip.probe(MediaSource.ofPath(fixture(order.first()))) as ProbeResult.Success).info.video!!
           val content = placementOf(first.displaySize, listOf(emptyList(), stages), plan.output.size).drawnRect
 
           val written = frameOf(path)
@@ -96,9 +89,6 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
       }
     }
 
-  // The first row, last row, first column and last column of the frame, each a bar where the content stays two pixels
-  // or more clear of it and the picture where the content reaches it. A column or row of padding the frame should not
-  // have, or one it lost, flips one of the four.
   private fun assertEdges(
     name: String,
     frame: FrameProbe,
@@ -124,7 +114,6 @@ class AppleFramePlacementHardwareTest : ApplePlacementCase() {
   }
 
   private companion object {
-    // An aspect a hair wider than the fixture's, which keeps its whole width and all but a pixel of its height.
     const val CUT_WIDE = 641
     const val CUT_HIGH = 360
   }

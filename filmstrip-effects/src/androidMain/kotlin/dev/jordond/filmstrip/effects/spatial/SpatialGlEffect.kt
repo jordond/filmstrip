@@ -13,21 +13,6 @@ import dev.jordond.filmstrip.effects.media3SignalUniforms
 import dev.jordond.filmstrip.effects.stepTargetFormat
 import dev.jordond.filmstrip.media.HdrTransfer
 
-/**
- * Draws a [GaussianBlur] or a [Vignette] as a media3 pass running [SpatialShader]'s steps.
- *
- * media3 says which domain the frame is in when it asks for the program. A graph in HDR holds the light of [transfer],
- * which the steps move to the SDR signal and back through [media3SignalUniforms]. Any other graph holds codes, which a
- * readback that tone maps a kept grade to BT.709 gets too.
- *
- * media3 holds a frame's color straight, not premultiplied, and clears a bar it letterboxes to no alpha, so the steps
- * read and write straight color and each pixel keeps the alpha it came with. The fill painted after them reads that
- * alpha the same way.
- *
- * @property spec The blur or vignette to draw, which is all [steps] reads besides the domain.
- * @property transfer The grade the plan keeps, or null when it writes SDR.
- * @property steps [SpatialShader]'s steps for [spec] on a frame holding a domain's light, or codes when it is null.
- */
 internal class SpatialGlEffect private constructor(
   val spec: EffectSpec,
   val transfer: HdrTransfer?,
@@ -56,9 +41,6 @@ internal class SpatialGlEffect private constructor(
     )
   }
 
-  /**
-   * The steps this effect runs on a graph holding [domain]'s light, or codes when it is null.
-   */
   fun stepsIn(domain: HdrColorMatrixUniforms?): List<GlStep> =
     steps(domain).map { step ->
       GlStep(
@@ -69,7 +51,6 @@ internal class SpatialGlEffect private constructor(
       ) { _, width, height -> step.uniformsAt(width, height) }
     }
 
-  // Compared by value so media3 keeps the program across clips that lower to the same pass.
   override fun equals(other: Any?): Boolean =
     this === other || (other is SpatialGlEffect && spec == other.spec && transfer == other.transfer)
 

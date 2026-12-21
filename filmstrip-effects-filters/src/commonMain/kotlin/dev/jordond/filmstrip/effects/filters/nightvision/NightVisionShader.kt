@@ -64,7 +64,6 @@ public object NightVisionShader {
 
 private const val RESOLUTION = "uResolution"
 
-// HASH_GLSL reads the seed under this name.
 private const val SEED = "uSeed"
 private const val TICK = "uTick"
 private const val CELL_SPAN = "uCellSpan"

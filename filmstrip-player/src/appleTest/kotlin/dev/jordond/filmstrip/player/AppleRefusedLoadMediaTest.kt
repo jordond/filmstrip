@@ -27,12 +27,6 @@ import platform.Foundation.NSNotificationCenter
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * What a load refused over an item already loaded leaves behind.
- *
- * The item stays attached and the transport keeps running, while the status reports the refusal until a load is
- * applied.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleRefusedLoadMediaTest {
   init {
@@ -99,7 +93,13 @@ class AppleRefusedLoadMediaTest {
     }
 
   private fun engine(scope: CoroutineScope): AvPlayerEngine =
-    AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+    AvPlayerEngine(
+      scope,
+      AvPreviewPlanner(CONTRACT_COMPONENTS),
+      PlayerConfig(),
+      muted = true,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+    )
 
   private suspend fun AvPlayerEngine.awaitReady(
     recorder: ContractRecorder,
@@ -109,9 +109,9 @@ class AppleRefusedLoadMediaTest {
     awaitContract("the item to be ready") { recorder.lastState.status == PlaybackStatus.Ready }
   }
 
-  private fun unreadable(): Composition = clipOf(MediaSource.of(appleFixtureClip() + ".absent"), CLIP_LENGTH)
+  private fun unreadable(): Composition = clipOf(MediaSource.ofPath(appleFixtureClip() + ".absent"), CLIP_LENGTH)
 
-  private fun shorter(): Composition = clipOf(MediaSource.of(appleFixtureClip()), CLIP_LENGTH / 2)
+  private fun shorter(): Composition = clipOf(MediaSource.ofPath(appleFixtureClip()), CLIP_LENGTH / 2)
 
   private fun clipOf(
     source: MediaSource,

@@ -4,7 +4,9 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.edit.outputSlotsOf
-import dev.jordond.filmstrip.edit.sourceOffsetAt
+import dev.jordond.filmstrip.edit.sourceLengthOf
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -13,7 +15,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 
 class NearestFrameTest {
-  // 25 fps, so every half way point is a whole number of microseconds and a tie is exact.
   private val frame = 40.milliseconds
   private val times = (0..9).map { frame * it }
 
@@ -37,8 +38,6 @@ class NearestFrameTest {
     nearestSourceFrame(times, frame * 4 + frame / 2) shouldBe 4
   }
 
-  // 30 fps in whole microseconds puts frames 31 and 32 at 1 033 333 and 1 066 666, so half way is 1 049 999.5 and no
-  // target lands on it. A trim at half a frame read at 0.7 reaches 1 050 000.
   @Test
   fun `a target within a microsecond of half way takes the earlier frame`() {
     val thirtieths = (0..40).map { (it * 1_000_000L / 30).microseconds }
@@ -84,39 +83,68 @@ class NearestFrameTest {
   @Test
   fun `a slot's source time walks the trim at the clip's speed from where its span opens`() {
     val trimStart = 200.milliseconds
-    val spanStart = outputSlotTime(15, 30)
+    val spanStart = outputSlotTime(15, FrameRate.of(30))
 
-    sourceTimeOfSlot(trimStart, spanStart, 1.5, 22, 30, trimStart) shouldBe
-      trimStart + sourceOffsetAt(outputSlotTime(22, 30) - spanStart, 1.5)
+    sourceTimeOfSlot(
+      trimStart,
+      spanStart,
+      steadySpeedSteps(1.5, Duration.INFINITE),
+      22,
+      FrameRate.of(30),
+      trimStart,
+    ) shouldBe
+      trimStart + sourceLengthOf(outputSlotTime(22, FrameRate.of(30)) - spanStart, 1.5)
   }
 
   @Test
   fun `a slot before the span of a clip that plays on reads back from the trim by the lead scaled by the speed`() {
     val spanStart = 475.milliseconds
-    val lead = spanStart - outputSlotTime(14, 30)
+    val lead = spanStart - outputSlotTime(14, FrameRate.of(30))
 
     listOf(1.0 / 32, 0.5, 1.0, 1.5, 7.0, 32.0).forEach { speed ->
-      sourceTimeOfSlot(585.milliseconds, spanStart, speed, 14, 30, runStart = 110.milliseconds) shouldBe
-        585.milliseconds + sourceOffsetAt(-lead, speed)
+      sourceTimeOfSlot(
+        585.milliseconds,
+        spanStart,
+        steadySpeedSteps(speed, Duration.INFINITE),
+        14,
+        FrameRate.of(30),
+        runStart = 110.milliseconds,
+      ) shouldBe
+        585.milliseconds + sourceLengthOf(-lead, speed)
     }
   }
 
   @Test
   fun `a slot before the span of a clip that plays on from nothing reads the trim's own start at every speed`() {
     listOf(1.0 / 32, 0.5, 1.0, 1.5, 7.0, 32.0).forEach { speed ->
-      sourceTimeOfSlot(585.milliseconds, 475.milliseconds, speed, 14, 30, runStart = 585.milliseconds) shouldBe
+      sourceTimeOfSlot(
+        585.milliseconds,
+        475.milliseconds,
+        steadySpeedSteps(speed, Duration.INFINITE),
+        14,
+        FrameRate.of(30),
+        runStart = 585.milliseconds,
+      ) shouldBe
         585.milliseconds
     }
   }
 
   @Test
   fun `a slot never reads before where the run it plays on from opens`() {
-    val lead = 475.milliseconds - outputSlotTime(14, 30)
+    val lead = 475.milliseconds - outputSlotTime(14, FrameRate.of(30))
 
     listOf(0.5, 1.0, 4.0, 32.0).forEach { speed ->
-      val unclamped = 585.milliseconds + sourceOffsetAt(-lead, speed)
+      val unclamped = 585.milliseconds + sourceLengthOf(-lead, speed)
       listOf(unclamped - 1.milliseconds, unclamped, unclamped + 1.milliseconds, 585.milliseconds).forEach { opens ->
-        val read = sourceTimeOfSlot(585.milliseconds, 475.milliseconds, speed, 14, 30, runStart = opens)
+        val read =
+          sourceTimeOfSlot(
+            585.milliseconds,
+            475.milliseconds,
+            steadySpeedSteps(speed, Duration.INFINITE),
+            14,
+            FrameRate.of(30),
+            runStart = opens,
+          )
 
         read shouldBe maxOf(opens, unclamped)
       }
@@ -125,12 +153,26 @@ class NearestFrameTest {
 
   @Test
   fun `a slot on or past the span reads the same whatever run the clip plays on from`() {
-    val spanStart = outputSlotTime(15, 30)
+    val spanStart = outputSlotTime(15, FrameRate.of(30))
 
     listOf(0.5, 1.0, 2.0).forEach { speed ->
       listOf(15L, 16L, 22L).forEach { slot ->
-        sourceTimeOfSlot(200.milliseconds, spanStart, speed, slot, 30, runStart = 50.milliseconds) shouldBe
-          sourceTimeOfSlot(200.milliseconds, spanStart, speed, slot, 30, runStart = 200.milliseconds)
+        sourceTimeOfSlot(
+          200.milliseconds,
+          spanStart,
+          steadySpeedSteps(speed, Duration.INFINITE),
+          slot,
+          FrameRate.of(30),
+          runStart = 50.milliseconds,
+        ) shouldBe
+          sourceTimeOfSlot(
+            200.milliseconds,
+            spanStart,
+            steadySpeedSteps(speed, Duration.INFINITE),
+            slot,
+            FrameRate.of(30),
+            runStart = 200.milliseconds,
+          )
       }
     }
   }
@@ -146,14 +188,28 @@ class NearestFrameTest {
           val end = start + (1_000.milliseconds - start) * speed
           val whole = outputLengthOf(end - start, speed)
           val second = TimeRange.of(outputLengthOf(seam - start, speed), whole)
-          outputSlotsOf(TimeRange.of(Duration.ZERO, whole), frameRate).forEach { slot ->
+          outputSlotsOf(TimeRange.of(Duration.ZERO, whole), FrameRate.of(frameRate)).forEach { slot ->
             val read =
-              if (slot in outputSlotsOf(second, frameRate)) {
-                sourceTimeOfSlot(seam, second.start, speed, slot, frameRate, runStart = start)
+              if (slot in outputSlotsOf(second, FrameRate.of(frameRate))) {
+                sourceTimeOfSlot(
+                  seam,
+                  second.start,
+                  steadySpeedSteps(speed, Duration.INFINITE),
+                  slot,
+                  FrameRate.of(frameRate),
+                  runStart = start,
+                )
               } else {
-                sourceTimeOfSlot(start, Duration.ZERO, speed, slot, frameRate, runStart = start)
+                sourceTimeOfSlot(
+                  start,
+                  Duration.ZERO,
+                  steadySpeedSteps(speed, Duration.INFINITE),
+                  slot,
+                  FrameRate.of(frameRate),
+                  runStart = start,
+                )
               }
-            read shouldBe start + sourceOffsetAt(outputSlotTime(slot, frameRate), speed)
+            read shouldBe start + sourceLengthOf(outputSlotTime(slot, FrameRate.of(frameRate)), speed)
           }
         }
       }

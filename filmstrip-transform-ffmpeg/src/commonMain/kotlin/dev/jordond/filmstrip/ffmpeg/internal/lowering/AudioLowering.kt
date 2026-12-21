@@ -1,33 +1,29 @@
 package dev.jordond.filmstrip.ffmpeg.internal.lowering
 
+import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.audioFramesOf
+import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.effect.FilterArgument
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Writes the audio half of the graph [GraphLowering] builds, onto the same [graph] and [inputs].
- *
- * Every track carrying sound is joined clip by clip, delayed to its own start, then mixed and cut to
- * the composition's duration. A clip whose source has no audio contributes silence of its own length.
- * A clip's audio effects are written as their own filters ahead of its level, and the composition's
- * after the mix.
- * [branchPad] hands out the pad a laid clip reads its audio from, by track and by clip.
- */
 internal class AudioLowering(
   negotiated: ResolvedComposition,
   private val graph: FilterGraphBuilder,
   private val inputs: MutableList<InputSpec>,
+  private val window: AudioWindow = AudioWindow.NONE,
   private val branchPad: (trackIndex: Int, clipIndex: Int) -> String,
 ) {
   private val tracks = negotiated.tracks
   private val format = checkNotNull(negotiated.output.audioFormat) { "AudioLowering needs an audio format" }
   private val mixEffects = negotiated.mixAudioEffects.flatMap { it.effect.newFilters(format) }
   private val duration = negotiated.duration
+  private val remaining = (duration - window.start).coerceAtLeast(Duration.ZERO)
 
   fun build(): String {
     val contributing =
@@ -36,38 +32,66 @@ internal class AudioLowering(
       }
     if (contributing.isEmpty()) return silence()
 
-    val trackLabels = contributing.map { (trackIndex, track) -> trackLabel(trackIndex, track) }
+    val trackLabels =
+      contributing.map { (trackIndex, track) -> fromWindow(trackLabel(trackIndex, track), track) }
     val mixed = if (trackLabels.size == 1) trackLabels.single() else mix(trackLabels)
     return finish(mixed)
   }
 
-  // One track's clips joined in order and delayed to the track's own start.
+  private fun opensOf(clip: ResolvedClip): Duration = window.openings[clip]?.opened ?: Duration.ZERO
+
+  private fun sourceOffsetOf(clip: ResolvedClip): Duration = window.openings[clip]?.openedSource ?: Duration.ZERO
+
+  private fun ResolvedClip.sounds(): Boolean = hasAudio && window.dropped.none { it === this }
+
+  private fun fromWindow(
+    label: String,
+    track: ResolvedTrack,
+  ): String {
+    val skipped = window.start
+    if (skipped <= Duration.ZERO) return label
+    return "${label}w".also {
+      graph.chain(
+        listOf(label),
+        listOf(FilterNode("atrim", "start_sample" to audioFramesOf(skipped, format.sampleRate).toString()), ASETPTS),
+        it,
+      )
+    }
+  }
+
   private fun trackLabel(
     trackIndex: Int,
     track: ResolvedTrack,
   ): String {
+    val overlaps = track.clips.zipWithNext().any { (outgoing, incoming) -> incoming.span.start < outgoing.span.end() }
+    val positions = SamplePositions(track)
     val segments =
       track.clips.mapIndexed { clipIndex, clip ->
         val label = "a${trackIndex}c$clipIndex"
-        graph.chain(
-          listOf(audioPad(clip, trackIndex, clipIndex)),
-          audioNodes(clip),
-          label,
-        )
+        val pad = audioPad(clip, trackIndex, clipIndex)
+        if (clip.sounds() && clip.speed.constantFactor == null) {
+          graph.chain(listOf(pad), sourceNodes(clip), "${label}r")
+          graph.chain(
+            listOf(steppedStretch(clip, "${label}r")),
+            exactly(clip.outputDuration - opensOf(clip)) + effectNodes(clip) + frontPad(clip) +
+              if (overlaps) exactly(positions.length(clipIndex)) else emptyList(),
+            label,
+          )
+        } else {
+          graph.chain(
+            listOf(pad),
+            audioNodes(clip) + frontPad(clip) + if (overlaps) exactly(positions.length(clipIndex)) else emptyList(),
+            label,
+          )
+        }
         label
       }
 
     var label =
-      if (segments.size == 1) {
-        segments.single()
-      } else {
-        "at$trackIndex".also {
-          graph.chain(
-            segments,
-            listOf(FilterNode("concat", "n" to segments.size.toString(), "v" to "0", "a" to "1")),
-            it,
-          )
-        }
+      when {
+        segments.size == 1 -> segments.single()
+        overlaps -> overlapped(trackIndex, segments, positions)
+        else -> joined(segments, "at$trackIndex")
       }
 
     if (track.start > Duration.ZERO) {
@@ -82,15 +106,89 @@ internal class AudioLowering(
     return label
   }
 
-  // Every track mixed into one, running as long as the longest of them.
+  private fun joined(
+    segments: List<String>,
+    label: String,
+  ): String =
+    label.also {
+      graph.chain(
+        segments,
+        listOf(FilterNode("concat", "n" to segments.size.toString(), "v" to "0", "a" to "1")),
+        it,
+      )
+    }
+
+  private fun overlapped(
+    trackIndex: Int,
+    segments: List<String>,
+    positions: SamplePositions,
+  ): String {
+    val parts = segments.mapIndexed { index, label -> cutParts(label, positions.parts(index), positions.start(index)) }
+    val ordered = mutableListOf<String>()
+    segments.indices.forEach { index ->
+      parts[index][IN_PART]?.let { incoming ->
+        val outgoing = checkNotNull(parts[index - 1][OUT_PART]) { "An overlap needs the outgoing clip's tail." }
+        ordered += "a${trackIndex}x$index".also { crossfaded(outgoing, incoming, it) }
+      }
+      parts[index][MID_PART]?.let { ordered += it }
+    }
+    return if (ordered.size == 1) ordered.single() else joined(ordered, "at$trackIndex")
+  }
+
+  private fun cutParts(
+    label: String,
+    parts: List<LongRange>,
+    origin: Long,
+  ): Map<Int, String> {
+    val kept = parts.withIndex().filter { !it.value.isEmpty() }
+    val names = kept.associate { (part, _) -> part to "${label}p$part" }
+    if (kept.size == 1) {
+      graph.chain(listOf(label), listOf(ASETPTS), names.values.single())
+      return names
+    }
+    if (kept.isEmpty()) return names
+    graph.asplit(label, names.values.map { "${it}i" })
+    kept.forEach { (part, range) ->
+      graph.chain(
+        listOf("${names.getValue(part)}i"),
+        listOf(
+          FilterNode(
+            "atrim",
+            "start_sample" to (range.first - origin).toString(),
+            "end_sample" to (range.last + 1 - origin).toString(),
+          ),
+          ASETPTS,
+        ),
+        names.getValue(part),
+      )
+    }
+    return names
+  }
+
+  private fun crossfaded(
+    outgoing: String,
+    incoming: String,
+    label: String,
+  ) {
+    graph.chain(
+      listOf(outgoing, incoming),
+      listOf(
+        FilterNode(
+          "amix",
+          "inputs" to "2",
+          "duration" to "longest",
+          "dropout_transition" to "0",
+          "normalize" to "0",
+        ),
+      ),
+      label,
+    )
+  }
+
   private fun mix(trackLabels: List<String>): String =
     "amixed".also { label ->
       graph.chain(
         trackLabels,
-        // normalize defaults to true and divides the output by the input count, which would
-        // silently halve the dialogue the moment a music bed is added. dropout_transition
-        // defaults to a two-second ramp when an input ends, which would fade the primary track
-        // up when the bed runs out.
         listOf(
           FilterNode(
             "amix",
@@ -104,27 +202,21 @@ internal class AudioLowering(
       )
     }
 
-  // The mix cut to the composition's duration, with its timestamps restarted and its format pinned, then run through
-  // the composition's audio effects.
   private fun finish(mixed: String): String {
     val out = "aout"
     graph.chain(
       listOf(mixed),
       listOf(
-        atrimTo(duration),
+        atrimTo(remaining),
         ASETPTS,
         FilterNode("aresample", "async" to "1", "first_pts" to "0"),
         aformat(),
-      ) + pinned(mixEffects, Duration.ZERO, duration),
+      ) + pinned(mixEffects, window.start, remaining),
       out,
     )
     return out
   }
 
-  // An effect's filters over a stream that opens at [opens] on the composition timeline, then the stream put back to
-  // the length and format it had going in. The stream is stamped with composition time first, so a filter reading `t`
-  // reads the same clock at either scope. A filter is free to lengthen its input, change its layout or restamp it,
-  // and what follows reads none of that.
   private fun pinned(
     effects: List<FilterNode>,
     opens: Duration,
@@ -147,16 +239,12 @@ internal class AudioLowering(
       )
   }
 
-  // A clip whose source carries no audio still occupies time on the track, so it contributes
-  // silence for exactly its own length. Without that a concat drifts by the silent clip. The filler
-  // is per pass rather than split off one input, since a pass the run cut short holds less time
-  // than the ones before it.
   private fun audioPad(
     clip: ResolvedClip,
     trackIndex: Int,
     clipIndex: Int,
   ): String {
-    if (clip.hasAudio) return branchPad(trackIndex, clipIndex)
+    if (clip.sounds()) return branchPad(trackIndex, clipIndex)
     val generated = inputs.size
     inputs +=
       InputSpec(
@@ -168,59 +256,148 @@ internal class AudioLowering(
 
   private fun audioNodes(clip: ResolvedClip): List<FilterNode> =
     buildList {
-      if (clip.hasAudio) {
+      addAll(sourceNodes(clip))
+      val factor = clip.speed.constantFactor
+      if (clip.sounds() && factor != null && factor != 1.0) addAll(steadyStretch(clip, factor, opensOf(clip)))
+      addAll(effectNodes(clip))
+    }
+
+  private fun opensClock(opens: Duration): String? =
+    if (opens > Duration.ZERO) "${audioFramesOf(opens, format.sampleRate)}/${format.sampleRate}" else null
+
+  private fun frontPad(clip: ResolvedClip): List<FilterNode> {
+    val opens = opensOf(clip)
+    if (opens <= Duration.ZERO || !clip.sounds()) return emptyList()
+    val samples = audioFramesOf(opens, format.sampleRate)
+    return listOf(
+      FilterNode("asetpts", "expr" to "PTS-STARTPTS+$samples/SR/TB"),
+      FilterNode("aresample", "async" to "1", "first_pts" to "0"),
+    )
+  }
+
+  private fun sourceNodes(clip: ResolvedClip): List<FilterNode> =
+    buildList {
+      if (clip.sounds()) {
         add(
           FilterNode(
             "atrim",
-            "start" to formatSeconds(clip.start.seconds()),
+            "start" to formatSeconds((clip.start + sourceOffsetOf(clip)).seconds()),
             "end" to formatSeconds(clip.end.seconds()),
           ),
         )
       }
       add(ASETPTS)
       add(aformat())
-      if (clip.hasAudio && clip.speed != 1.0) addAll(stretchedNodes(clip))
-      addAll(pinned(clip.audioEffects.flatMap { it.effect.newFilters(format) }, clip.span.start, clip.outputDuration))
-      // Every scope's level is already multiplied into this, the composition's included, so the mix
-      // carries no gain node of its own.
+    }
+
+  private fun effectNodes(clip: ResolvedClip): List<FilterNode> =
+    buildList {
+      val opens = opensOf(clip)
+      addAll(
+        pinned(
+          clip.audioEffects.flatMap { it.effect.newFilters(format) },
+          clip.span.start + opens,
+          clip.outputDuration - opens,
+        ),
+      )
       val constant = clip.gain.constant
       if (constant != null) {
         if (constant != 1f) add(FilterNode("volume", "volume" to constant.toString()))
       } else {
-        // volume's limit, not the curve's: it reads its expression once per frame, so the frame
-        // size is what the ramp steps at. A default 1024-sample frame steps a fade every 21 ms,
-        // which zippers on a tone, so the frames are cut to RAMP_FRAME_SAMPLES ahead of it. Padding
-        // is off because asetnsamples otherwise rounds the last frame up with silence, and the
-        // concat below would lay that between this clip and the next.
         add(FilterNode("asetnsamples", "n" to RAMP_FRAME_SAMPLES.toString(), "p" to "0"))
-        volumeExpressions(clip.gain).forEach { add(FilterNode("volume", "volume" to it, "eval" to "frame")) }
+        volumeExpressions(clip.gain, opensClock(opens)).forEach {
+          add(
+            FilterNode(
+              "volume",
+              "volume" to it,
+              "eval" to "frame",
+            ),
+          )
+        }
       }
     }
 
-  // atempo works out its own length and rounds it per fragment, so the result is padded or cut to the sample count the
-  // clip's span says and the next clip opens exactly where the plan laid it.
-  private fun stretchedNodes(clip: ResolvedClip): List<FilterNode> {
-    val samples = audioFramesOf(clip.outputDuration, format.sampleRate).toString()
-    // atempo's limit: it writes nothing until it holds a whole fragment, measured at 1.4 s of source at 32, and pad's
-    // silence is then all that clip plays. Silence after the source fills the fragment, and the cut below drops it.
-    val filler = FilterNode("apad", "pad_dur" to formatSeconds(ATEMPO_FILLER_SECONDS * maxOf(clip.speed, 1.0)))
-    return listOf(filler) + atempoStagesFor(clip.speed).map { FilterNode("atempo", "tempo" to it.toString()) } +
-      listOf(
-        FilterNode("apad", "whole_len" to samples),
-        FilterNode("atrim", "end_sample" to samples),
-        ASETPTS,
+  private fun steadyStretch(
+    clip: ResolvedClip,
+    factor: Double,
+    opens: Duration,
+  ): List<FilterNode> = tempoStage(factor) + exactly(clip.outputDuration - opens)
+
+  private fun steppedStretch(
+    clip: ResolvedClip,
+    input: String,
+  ): String {
+    val opened = opensOf(clip)
+    val skipped = sourceOffsetOf(clip)
+    val steps = if (skipped > Duration.ZERO) clip.speed.steps.filter { it.sourceTo > skipped } else clip.speed.steps
+    val sourceLength = clip.end - clip.start - skipped
+    val chunks = steps.indices.map { "${input}s$it" }
+    graph.asplit(input, steps.indices.map { "${input}i$it" })
+    steps.forEachIndexed { index, step ->
+      val before = if (index > 0) ATEMPO_STEP_CROSSFADE / 2 else Duration.ZERO
+      val after = if (index < steps.lastIndex) ATEMPO_STEP_CROSSFADE / 2 else Duration.ZERO
+      val from = maxOf(step.sourceFrom, skipped) - skipped
+      val readFrom = (from - (ATEMPO_STEP_PREROLL + before) * step.factor).coerceAtLeast(Duration.ZERO)
+      val readTo = minOf(sourceLength, step.sourceTo - skipped + (ATEMPO_STEP_PREROLL + after) * step.factor)
+      val opens = outputLengthOf(from - readFrom, step.factor) - before
+      val length = step.outputTo - maxOf(step.outputFrom, opened)
+      graph.chain(
+        listOf("${input}i$index"),
+        listOf(
+          FilterNode("atrim", "start" to formatSeconds(readFrom.seconds()), "end" to formatSeconds(readTo.seconds())),
+          ASETPTS,
+        ) + tempoStage(step.factor) +
+          listOf(
+            FilterNode(
+              "atrim",
+              "start" to formatSeconds(opens.seconds()),
+              "end" to formatSeconds((opens + before + length + after).seconds()),
+            ),
+            ASETPTS,
+          ),
+        chunks[index],
       )
+    }
+    return chunks.drop(1).foldIndexed(chunks.first()) { index, joined, chunk ->
+      "${input}x$index".also {
+        graph.chain(
+          listOf(joined, chunk),
+          listOf(FilterNode("acrossfade", "d" to formatSeconds(ATEMPO_STEP_CROSSFADE.seconds()))),
+          it,
+        )
+      }
+    }
   }
+
+  private fun filler(factor: Double): FilterNode =
+    FilterNode("apad", "pad_dur" to formatSeconds(ATEMPO_FILLER_SECONDS * maxOf(factor, 1.0)))
+
+  private fun tempoStage(factor: Double): List<FilterNode> =
+    listOf(FFMPEG_ATEMPO_FIRST_FRAME, filler(factor)) + atempoNodes(factor)
+
+  private fun atempoNodes(factor: Double): List<FilterNode> =
+    atempoStagesFor(factor).map { FilterNode("atempo", "tempo" to it.toString()) }
+
+  private fun exactly(length: Long): List<FilterNode> {
+    val samples = length.toString()
+    return listOf(
+      FilterNode("apad", "whole_len" to samples),
+      FilterNode("atrim", "end_sample" to samples),
+      ASETPTS,
+    )
+  }
+
+  private fun exactly(length: Duration): List<FilterNode> = exactly(audioFramesOf(length, format.sampleRate))
 
   private fun silence(): String {
     val index = inputs.size
     inputs +=
       InputSpec(
         source = InputSource.Generated("anullsrc=r=${format.sampleRate}:cl=stereo"),
-        durationSeconds = duration.seconds(),
+        durationSeconds = remaining.seconds(),
       )
     return "aout".also {
-      graph.chain(listOf("$index:a"), listOf(ASETPTS, aformat()) + pinned(mixEffects, Duration.ZERO, duration), it)
+      graph.chain(listOf("$index:a"), listOf(ASETPTS, aformat()) + pinned(mixEffects, window.start, remaining), it)
     }
   }
 
@@ -236,19 +413,42 @@ internal class AudioLowering(
       ),
     )
 
+  private inner class SamplePositions(
+    private val track: ResolvedTrack,
+  ) {
+    private val origin =
+      track.clips
+        .first()
+        .span.start
+
+    fun start(index: Int): Long = audioFramesOf(track.clips[index].span.start - origin, format.sampleRate)
+
+    fun end(index: Int): Long = audioFramesOf(track.clips[index].span.end() - origin, format.sampleRate)
+
+    fun length(index: Int): Long = end(index) - start(index)
+
+    fun parts(index: Int): List<LongRange> {
+      val start = start(index)
+      val end = end(index)
+      val opens = if (index > 0) maxOf(start, end(index - 1)) else start
+      val closes = if (index < track.clips.lastIndex) minOf(end, start(index + 1)) else end
+      return listOf(start until opens, opens until closes, closes until end)
+    }
+  }
+
   private companion object {
     val ASETPTS = FilterNode("asetpts", "expr" to "PTS-STARTPTS")
+    val FFMPEG_ATEMPO_FIRST_FRAME = FilterNode("asetnsamples", "n" to "1024", "p" to "0")
+    const val IN_PART = 0
+    const val MID_PART = 1
+    const val OUT_PART = 2
   }
 }
 
-private val ResolvedClip.hasAudio: Boolean get() = audioTrack != null
+private fun TimeRange.end(): Duration = checkNotNull(endExclusive) { "A laid clip's span has no end." }
 
-/**
- * The atempo stages that multiply out to [speed], each inside what one atempo filter takes.
- *
- * One atempo filter takes no less than [ATEMPO_MIN], so a speed under that runs through as many stages at the floor as
- * it needs, with what is left in the last one.
- */
+internal val ResolvedClip.hasAudio: Boolean get() = audioTrack != null
+
 internal fun atempoStagesFor(speed: Double): List<Double> =
   buildList {
     var left = speed
@@ -259,14 +459,12 @@ internal fun atempoStagesFor(speed: Double): List<Double> =
     add(left)
   }
 
-// atempo's limit on one filter instance, read from af_atempo.c on n8.0. CLIP_SPEED_RANGE never reaches the ceiling, so
-// only the floor takes more than one stage.
 private const val ATEMPO_MIN = 0.5
 
-// Twice the fragment atempo cuts at its default window, in source seconds at a speed of 1.
 private const val ATEMPO_FILLER_SECONDS = 0.12
 
-// The frame size a ramping branch is cut to, a literal because it pins ffmpeg's own granularity
-// rather than anything the shared curve says. 64 samples is 1.3 ms at 48 kHz, against the 21 ms a
-// default 1024-sample frame would step a fade at.
-private const val RAMP_FRAME_SAMPLES = 64
+internal const val RAMP_FRAME_SAMPLES = 64
+
+internal val ATEMPO_STEP_PREROLL: Duration = 100.milliseconds
+
+internal val ATEMPO_STEP_CROSSFADE: Duration = 10.milliseconds

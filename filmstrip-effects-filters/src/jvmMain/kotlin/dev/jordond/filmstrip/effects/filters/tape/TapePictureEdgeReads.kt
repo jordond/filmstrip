@@ -5,19 +5,6 @@ import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.exactCrop
 import kotlin.math.ceil
 
-/**
- * Writes [TapePictureSignal.pixelAt]'s read of a frame as one `geq`, tap by tap, for the pixels beside an edge of the
- * picture.
- *
- * A read there divides by alpha at every tap of the blur, which no pass over the whole row can follow, so each tap is
- * the premultiplied mix of the two columns either side, taken straight again, held at the frame's edge and faded to
- * black past it. The luma blur and its wide partner give the halo, and the chroma planes blur on their own tap table
- * with the alpha at chroma's size as the mean of the luma alpha it covers.
- *
- * Only a pixel whose taps can land across an edge at its row's shift runs them. A `geq` takes the branch of an `if` it
- * needs and skips the other, so every other pixel costs a compare. A second `geq` draws a mask of those pixels, and
- * `maskedmerge` lays the exact read over the plain tape through it.
- */
 internal class TapePictureEdgeReads(
   private val nodes: TapePictureExpressions,
   private val params: TapePictureParams,
@@ -27,11 +14,6 @@ internal class TapePictureEdgeReads(
   private val lumaReach = tapReach(params, width, chroma = false)
   private val chromaReach = tapReach(params, width, chroma = true) / 2.0 + EDGE_CHROMA_ROOM
 
-  /**
-   * The branches that read each core of [coverage] exactly, lay it over its stretch of [base] and join every stretch
-   * across the frame into [into]. The frame is read from [frame]0 and up, one pad for each core's read and one for its
-   * mask, which the caller fans out to.
-   */
   fun branches(
     coverage: Coverage.Edges,
     frame: String,
@@ -90,25 +72,13 @@ internal class TapePictureEdgeReads(
     return listOf(fanOut) + lays + joined
   }
 
-  /**
-   * The pads [branches] reads the frame from, which the caller writes the frame to.
-   */
   fun reads(
     coverage: Coverage.Edges,
     frame: String,
   ): List<String> = coverage.cores.indices.flatMap { listOf("$frame$it", "$frame${it}Mask") }
 
-  /**
-   * The `geq` that reads every pixel of the frame exactly, for a frame that can be clear anywhere. It writes the alpha
-   * the frame has at the shifted column, as [TapePictureSignal.pixelAt] does, so a look after it reads the picture
-   * where the picture is. The cores of an edge read leave alpha to the plain tape they merge over.
-   */
   fun everywhere(): FilterNode = read(0, null)
 
-  /**
-   * The `geq` for a window that starts [origin] luma pixels into the frame, drawing the pixels beside [edges], or all
-   * of them when it is null. [origin] is even, so the window's chroma starts on a sample.
-   */
   private fun read(
     origin: Int,
     edges: List<Int>?,
@@ -139,10 +109,6 @@ internal class TapePictureEdgeReads(
     )
   }
 
-  /**
-   * The `geq` that draws 255 in each pixel [read] draws and 0 in the rest, for the core that starts [origin] luma
-   * pixels into the frame.
-   */
   private fun mask(
     origin: Int,
     edges: List<Int>,
@@ -152,8 +118,6 @@ internal class TapePictureEdgeReads(
     return FilterNode("geq", "lum" to luma, "cb" to chroma, "cr" to chroma, "a" to "255")
   }
 
-  // A pixel counts the edges its read starts within a blur's reach of. The read starts at the pixel's column less the
-  // row's shift, which register 7 holds in this plane's samples. The sum is a count of those edges.
   private fun near(
     origin: Int,
     edges: List<Int>?,
@@ -168,7 +132,6 @@ internal class TapePictureEdgeReads(
 
   private fun chromaShift() = "st(7,(ld(8)+${figures.linear(OPENING_LEVEL) { chromaShift }})*$width*$CHROMA_SCALE)"
 
-  // The luma blur in register 6 and the wide blur in 9, each as a sum over the table, then the ring they make.
   private fun lumaTaps(plane: Plane): String {
     val near = taps(plane, lumaSigma(), LUMA_TAPS, LUMA_TAP_STEP, 6)
     val far = taps(plane, wideSigma(), LUMA_TAPS, LUMA_TAP_STEP, 9)
@@ -181,8 +144,6 @@ internal class TapePictureEdgeReads(
     "${taps(plane, chromaSigma(), CHROMA_TAPS, CHROMA_TAP_STEP, 6)};" +
       "0.5+ld(6)/${TapePictureSignal.tapSum(CHROMA_TAPS, CHROMA_TAP_STEP)}"
 
-  // A blur's sigma as a fraction of the width, as a number for a look that holds one strength and as an expression of
-  // the level in register 0 for one that settles.
   private fun lumaSigma(): Sigma =
     if (figures.moves) {
       Sigma.Moving(
@@ -222,9 +183,6 @@ internal class TapePictureEdgeReads(
     return reads.joinToString(";")
   }
 
-  // One tap added into register [sum] at [weight]. Registers 1 to 5 hold its position, its fade, its two columns'
-  // weights and their sum, and 8 its value. Each `;` step nests a level of the parser, which allows a hundred, so a tap
-  // is one term, its steps added together and scaled to nothing.
   private fun tap(
     plane: Plane,
     offset: String,
@@ -252,11 +210,9 @@ internal class TapePictureEdgeReads(
     ).joinToString("+", "(", ")*0")
   }
 
-  // Chroma's alpha at a sample is the mean of the four luma alphas it covers, as the area scale makes it.
   private fun meanAlpha(column: String): String =
     "(alpha(2*($column),2*Y)+alpha(2*($column)+1,2*Y)+alpha(2*($column),2*Y+1)+alpha(2*($column)+1,2*Y+1))/4"
 
-  // How far a tap sits from its pixel in the samples of a plane, per tap's share of the sigma.
   private sealed interface Sigma {
     fun offset(
       index: Int,
@@ -294,8 +250,6 @@ internal class TapePictureEdgeReads(
     }
   }
 
-  // A plane's samples per luma pixel, where its window starts in its own samples, its black code and its two readers,
-  // each taking a column of the window.
   private class Plane(
     val scale: Double,
     val origin: Int,
@@ -309,7 +263,6 @@ internal class TapePictureEdgeReads(
     const val EDGE_CHROMA_ROOM = 4
     const val MERGED_PLANES = 7
 
-    // Where a settling look's level is while a row opens, and while a pixel is drawn.
     const val OPENING_LEVEL = "ld(9)"
     const val PIXEL_LEVEL = "ld(0)"
   }

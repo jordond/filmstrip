@@ -1,39 +1,42 @@
 package dev.jordond.filmstrip.media3
 
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.platformProber
+import dev.jordond.filmstrip.internal.undecodableSource
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.FormatHint
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.NEUTRAL_CONTAINER_EXTENSION
+import dev.jordond.filmstrip.media.PixelAspect
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.media.containerExtensionOf
+import dev.jordond.filmstrip.media.describe
+import dev.jordond.filmstrip.media.displaySizeOf
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.HDR_CLIP
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
+import dev.jordond.filmstrip.test.HevcAlphaClips
+import dev.jordond.filmstrip.test.NtscClip
 import dev.jordond.filmstrip.test.ThreeAudio
 import dev.jordond.filmstrip.test.ThreeAudioGapped
 import dev.jordond.filmstrip.test.ThreeAudioMatroska
 import dev.jordond.filmstrip.test.ThreeAudioTs
+import dev.jordond.filmstrip.test.UnreadableCase
+import dev.jordond.filmstrip.test.WebmAlphaClips
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
+import java.io.File
 import kotlin.io.encoding.Base64
 import kotlin.test.Test
 
-/**
- * What the prober reports about a track, against clips whose every field is known up front.
- *
- * These are per-track facts, read off the extractor. The fixtures are generated to a spec, so the
- * expected values are that spec, never whatever the device happened to say.
- *
- * Worth running on more than one device. The Fold 7 publishes several per-track keys that stock
- * Android does not, so a reading that only works there passes here and fails in the field.
- */
 class AndroidProbeTest {
   private val probe = Media3ExportProbe()
 
@@ -43,8 +46,6 @@ class AndroidProbeTest {
       val info = infoOf(CLIP)
       val video = withClue("no video track") { info.video.shouldNotBeNull() }
 
-      // A file-level read reports the container's video/mp4 for both tracks, so a codec that tells
-      // the two apart is the check that these come off the tracks.
       withClue("video codec: ${video.codec}") { video.codec.kind shouldBe CodecKind.H264 }
       withClue("audio codec") {
         info.audio
@@ -58,11 +59,24 @@ class AndroidProbeTest {
     runTest(timeout = TIMEOUT) {
       val thirty = infoOf(CLIP)
       val twentyFour = infoOf(CLIP_24FPS)
+      val ntsc = infoOf(NtscClip.FILE_NAME)
 
-      // The planner falls back to thirty when the source rate is absent, so a single thirty-fps
-      // fixture cannot tell a real reading from the fallback.
-      withClue("30fps clip") { thirty.video?.frameRate shouldBe 30f }
-      withClue("24fps clip") { twentyFour.video?.frameRate shouldBe 24f }
+      withClue("30fps clip") { thirty.video?.frameRate shouldBe FrameRate.of(30) }
+      withClue("24fps clip") { twentyFour.video?.frameRate shouldBe FrameRate.of(24) }
+      withClue("29.97fps clip") { ntsc.video?.frameRate shouldBe NtscClip.RATE }
+    }
+
+  @Test
+  fun readsThePixelAspectTheMovieStatesAndGrowsTheDisplaySizeByIt() =
+    runTest(timeout = TIMEOUT) {
+      val video = withClue("no video track") { infoOf(ANAMORPHIC_CLIP).video.shouldNotBeNull() }
+      val ratio = PixelAspect(4, 3).ratio
+
+      withClue("pixel aspect of ${video.pixelAspectRatio}") { video.pixelAspectRatio shouldBe ratio }
+      withClue("display size ${video.displaySize}") {
+        video.displaySize shouldBe displaySizeOf(video.codedSize, 0, ratio)
+      }
+      withClue("coded size ${video.codedSize}") { video.codedSize shouldBe Size(480, 360) }
     }
 
   @Test
@@ -85,8 +99,6 @@ class AndroidProbeTest {
       video.hdrTransfer shouldBe HdrTransfer.Pq
     }
 
-  // Eight bit is a reading here, not a default. It comes from the profile, and the ladder
-  // returns null when nothing in the track says.
   @Test
   fun readsEightBitOffAnSdrClip() =
     runTest(timeout = TIMEOUT) {
@@ -103,8 +115,6 @@ class AndroidProbeTest {
 
       val fromBytes = probe.infoOf(MediaSource.ofBytes(bytes, FormatHint.Mp4))
 
-      // The buffer is written to the cache and probed as the file it landed on, so the two readings
-      // are of the same container and every field has to agree.
       withClue("duration") { fromBytes.duration shouldBe fromFile.duration }
       withClue("video codec") { fromBytes.video?.codec?.kind shouldBe fromFile.video?.codec?.kind }
       withClue("frame") { fromBytes.video?.displaySize shouldBe fromFile.video?.displaySize }
@@ -118,14 +128,11 @@ class AndroidProbeTest {
     runTest(timeout = TIMEOUT) {
       val bytes = bytesOf(CLIP)
 
-      // Nothing names the container, so the file is written under a name that claims nothing and
-      // the retriever has to work it out from the bytes.
       val info = probe.infoOf(MediaSource.ofBytes(bytes))
 
       withClue("no video track") { info.video.shouldNotBeNull() }.codec.kind shouldBe CodecKind.H264
     }
 
-  // AMR has no magic of its own in the shared function, so it lands under the neutral name and the retriever sniffs it.
   @Test
   fun readsABufferUnderTheNeutralName() =
     runTest(timeout = TIMEOUT) {
@@ -137,7 +144,6 @@ class AndroidProbeTest {
       withClue("no audio track") { audio.shouldNotBeNull() }.sampleRate shouldBe AMR_SAMPLE_RATE
     }
 
-  // The ids 5, 9 and 12 are no track's place, so they can only come off the track headers.
   @Test
   fun namesTheTracksOfAGappedFixtureByTheirTrackHeaders() =
     runTest(timeout = TIMEOUT) {
@@ -167,7 +173,6 @@ class AndroidProbeTest {
       ThreeAudioTs.assertProbed(infoOf(ThreeAudioTs.fileName))
     }
 
-  // The platform prober and media3 each open the packed range, and the track headers have to come from that range too.
   @Test
   fun readsTheTrackHeadersOfAnMp4PackedInsideALargerFile() =
     runTest(timeout = TIMEOUT) {
@@ -182,31 +187,65 @@ class AndroidProbeTest {
 
   private fun bytesOf(name: String): ByteArray = probe.fixtureFile(name).readBytes()
 
-  // Android's decoders hand a video back opaque and the extractor names no alpha track, so a VP9 WebM tagged with alpha
-  // reads as opaque and the planner never expects a fill to show through it.
   @Test
-  fun readsAVp9WebmWithAlphaAsOpaque() =
+  fun readsAVp9WebmWithAlphaAsAlpha() =
     runTest(timeout = TIMEOUT) {
-      val info = probe.infoOf(MediaSource.Bytes(Base64.decode(ALPHA_WEBM)))
+      val file =
+        File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "alpha-tagged.webm").apply {
+          writeBytes(Base64.decode(WebmAlphaClips.TAGGED))
+        }
+      val info = probe.infoOf(MediaSource.ofPath(file.path))
 
       withClue("the fixture is a VP9 track") {
         info.video
           .shouldNotBeNull()
           .codec.kind shouldBe CodecKind.Vp9
       }
-      withClue("alpha the platform cannot decode is dropped") { info.video?.hasAlpha shouldBe false }
+      withClue("the platform decodes its alpha") { info.video?.hasAlpha shouldBe true }
     }
+
+  @Test
+  fun readsAnHevcClipWithAnAlphaLayer() =
+    runTest(timeout = TIMEOUT) {
+      for ((name, clip) in listOf("half" to HevcAlphaClips.HALF, "ramp" to HevcAlphaClips.RAMP)) {
+        val info = probe.infoOf(layered(name, Base64.decode(clip)))
+
+        withClue("the $name clip's codec") {
+          info.video
+            .shouldNotBeNull()
+            .codec.kind shouldBe CodecKind.Hevc
+        }
+        withClue("the $name clip's alpha") { info.video?.hasAlpha shouldBe true }
+      }
+      withClue("an HEVC clip of one layer") { infoOf(HDR_CLIP).video?.hasAlpha shouldBe false }
+    }
+
+  @Test
+  fun refusesAnHevcClipWithAnAlphaLayerThatDoesNotDecode() =
+    runTest(timeout = TIMEOUT) {
+      val garbled = UnreadableCase.GarbledMdat.bytesFrom(Base64.decode(HevcAlphaClips.RAMP)).shouldNotBeNull()
+      val source = layered("garbled", garbled)
+
+      val failure = platformProber().probe(source).shouldBeInstanceOf<ProbeResult.Failure>()
+      failure.error.message shouldBe undecodableSource(source.describe()).message
+    }
+
+  private fun layered(
+    name: String,
+    bytes: ByteArray,
+  ): MediaSource {
+    val cache = InstrumentationRegistry.getInstrumentation().targetContext.cacheDir
+    return MediaSource.ofPath(File(cache, "layered-$name.mov").apply { writeBytes(bytes) }.path)
+  }
 
   private suspend fun infoOf(name: String): MediaInfo = probe.infoOf(probe.fixture(name))
 
   private companion object {
     const val CLIP_24FPS = "android_export_24fps.mp4"
+    const val ANAMORPHIC_CLIP = "android_export_anamorphic.mp4"
   }
 }
 
-/**
- * One second of AMR silence, which is short enough to spell out here and holds no box a sniffer could take for ISO.
- */
 internal fun silentAmr(): ByteArray {
   val frame = ByteArray(AMR_FRAME_BYTES).also { it[0] = AMR_12K2_FRAME_HEADER }
   return "#!AMR\n".encodeToByteArray() + ByteArray(AMR_FRAME_BYTES * AMR_FRAMES_PER_SECOND) { frame[it % frame.size] }
@@ -216,18 +255,3 @@ private const val AMR_SAMPLE_RATE = 8_000
 private const val AMR_FRAME_BYTES = 32
 private const val AMR_FRAMES_PER_SECOND = 50
 private const val AMR_12K2_FRAME_HEADER: Byte = 0x3C
-
-// A 64 by 64 VP9 WebM of one half transparent frame, written by libvpx with its alpha plane kept.
-private const val ALPHA_WEBM =
-  "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAMrEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZU" +
-    "rmtTrIHWTbuMU6uEElTDZ1OsggE2TbuMU6uEHFO7a1OsggMV7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
-    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxM" +
-    "YXZmNjMuMS4xMDJXQYxMYXZmNjMuMS4xMDJEiYhAaQAAAAAAABZUrmvbrgEAAAAAAABS14EBc8WIzLtOl87j/oqcgQAitZyDdW5k" +
-    "iIEAhoVWX1ZQOYOBASPjg4QB/KBV4JSwgUC6gUCagQJTwIEBVbCEVbmBAVXugQHsAQAAAAAAAAIAABJUw2f+c3OfY8CAZ8iZRaOH" +
-    "RU5DT0RFUkSHjExhdmY2My4xLjEwMnNz2WPAi2PFiMy7TpfO4/6KZ8ikRaOHRU5DT0RFUkSHl0xhdmM2My4xLjEwMiBsaWJ2cHgt" +
-    "dnA5Z8ihRaOIRFVSQVRJT05Eh5MwMDowMDowMC4yMDAwMDAwMDAAH0O2dUFW54EAoNKhroEAAACCSYNCAAPwA/YAOCQcGEIAADBg" +
-    "AAATv//3FNgAEf///+qHH/////OIAAB1oZ+mne6BAaWYgkmDQgAD8AP2ADgkHBhCAAAwYAAATgAAoLGhk4EAIQCGAECSnABJQAAD" +
-    "IAAAVHB1oZamlO6BAaWPhgBAkpwASUAAAyAAAFRw+4HfoLGhk4EAQwCGAECSnABKwAADIAAAVHB1oZamlO6BAaWPhgBAkpwASsAA" +
-    "AyAAAFRw+4HeoLGhk4EAZACGAECSnABJwAADIAAAVHB1oZamlO6BAaWPhgBAkpwAScAAAyAAAFRw+4HfoLGhk4EAhQCGAECSnABI" +
-    "oAADIAAAVHB1oZamlO6BAaWPhgBAkpwASKAAAyAAAFRw+4HfoLGhk4EApwCGAECSnABHgAADIAAAVHB1oZamlO6BAaWPhgBAkpwA" +
-    "R4AAAyAAAFRw+4HeHFO7a5G7j7OBALeK94EB8YIBufCBAw=="

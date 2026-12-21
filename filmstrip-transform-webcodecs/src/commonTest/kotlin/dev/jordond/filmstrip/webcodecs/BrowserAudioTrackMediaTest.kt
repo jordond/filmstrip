@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
@@ -12,6 +13,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.media.AudioTrackId
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
@@ -43,13 +45,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Which audio track of a source with three of them the browser probes, exports and previews.
- *
- * The probe reads the published fixtures ffmpeg wrote, as MP4, as an MP4 whose track ids skip, as Matroska and as a
- * transport stream, served beside the test bundle. The exports and previews read a copy muxed here to the same shape
- * [ThreeAudio] describes, checked against it the same way. Each track is heard by the tone it carries.
- */
 class BrowserAudioTrackMediaTest {
   @Test
   fun theProbeListsEveryAudioTrackOfThePublishedFixture() =
@@ -72,14 +67,12 @@ class BrowserAudioTrackMediaTest {
     runTest {
       val source = MediaSource.Uri("/base/kotlin/${ThreeAudioTs.fileName}")
 
-      // mediabunny reads no language off a transport stream.
       ThreeAudioTs.assertProbed(
         BrowserProber().probe(source).shouldBeInstanceOf<ProbeResult.Success>().info,
         readsLanguage = false,
       )
     }
 
-  // The ids 5, 9 and 12 are no track's place, so they can only come off the track headers.
   @Test
   fun theProbeNamesTheTracksOfAGappedFixtureByTheirTrackHeaders() =
     runTest {
@@ -89,7 +82,7 @@ class BrowserAudioTrackMediaTest {
   @Test
   fun theProbeNamesTheTracksOfAGappedFixtureHeldInMemory() =
     runTest {
-      val source = MediaSource.Bytes(gappedBlob().arrayBuffer().await().toByteArray())
+      val source = MediaSource.ofBytes(gappedBlob().arrayBuffer().await().toByteArray())
 
       ThreeAudioGapped.assertProbed(BrowserProber().probe(source).shouldBeInstanceOf<ProbeResult.Success>().info)
     }
@@ -182,12 +175,11 @@ class BrowserAudioTrackMediaTest {
       assertHears(decodeAudioSamples(output), last, "the copied track")
     }
 
-  // Only a clip at another speed is handed over a slice at a time, which is what lets the test hear the preview.
   @Test
   fun aPreviewOfASpedClipHearsTheTrackItNames() =
     runTest {
       val first = ThreeAudio.tracks.first().id
-      val clip = Clip(threeAudio(), audioTrack = first, speed = SPEED)
+      val clip = Clip(threeAudio(), audioTrack = first, speed = ClipSpeed.Constant(SPEED))
       val tracks = resolvedTracksOf(Composition(listOf(Track(listOf(clip)))))
       val sources = SourceCache()
       val slices = mutableListOf<StretchedAudio>()
@@ -209,7 +201,7 @@ class BrowserAudioTrackMediaTest {
   private suspend fun gappedBlob() = fetch(GAPPED.uri).await().blob().await()
 
   private suspend fun threeAudio(): MediaSource =
-    MediaSource.Bytes(
+    MediaSource.ofBytes(
       makeClipWithAudioTracks(
         tracks =
           ThreeAudio.tracks.map { track ->
@@ -249,7 +241,7 @@ class BrowserAudioTrackMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = statuses.filterIsInstance<ExportStatus.Success>().single()
-    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri)
+    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url)
   }
 
   private suspend fun resolvedTracksOf(composition: Composition): List<ResolvedTrack> =

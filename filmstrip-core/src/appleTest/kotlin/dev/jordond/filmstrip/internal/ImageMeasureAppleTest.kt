@@ -17,7 +17,6 @@ import kotlin.random.Random
 import kotlin.test.Test
 
 class ImageMeasureAppleTest {
-  // ImageIO names a bitmap com.microsoft.bmp, and only the last component is the name every target shares.
   @Test
   fun aBitmapInMemoryMeasuresToItsBoundsUnderTheTrailingComponentOfItsType() =
     runTest {
@@ -36,7 +35,7 @@ class ImageMeasureAppleTest {
     runTest {
       val path = write(rotatedImageProbeBytes(MIRRORED_IMAGE_PROBE_ORIENTATION, bigEndian = false))
 
-      val measured = measureImage(ImageSource.of(path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
+      val measured = measureImage(ImageSource.ofPath(path)).shouldBeInstanceOf<ImageMeasurement.Measured>()
 
       measured.size shouldBe IMAGE_PROBE_SIZE
       measured.exifOrientation shouldBe MIRRORED_IMAGE_PROBE_ORIENTATION
@@ -55,7 +54,7 @@ class ImageMeasureAppleTest {
     runTest {
       val absent = Path(SystemTemporaryDirectory, "filmstrip-absent-${Random.nextLong(0, Long.MAX_VALUE)}.jpg")
 
-      measureImage(ImageSource.of(absent.toString())).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
+      measureImage(ImageSource.ofPath(absent.toString())).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
       measureImage(ImageSource.ofUri("file://$absent")).shouldBeInstanceOf<ImageMeasurement.Unreadable>()
     }
 

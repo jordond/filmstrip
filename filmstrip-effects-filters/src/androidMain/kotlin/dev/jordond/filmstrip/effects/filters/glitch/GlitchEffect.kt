@@ -12,13 +12,6 @@ import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.effects.filters.internal.FULL_FRAME_VERTEX_SHADER
 import dev.jordond.filmstrip.effects.filters.internal.requireGles3
 
-/**
- * Draws a [Glitch] as one media3 pass running [GlitchShader].
- *
- * The planner tone maps an HDR source for a [Glitch], so a frame processor in HDR here is a bug and is refused by name.
- * [GlitchShader] is GLSL ES 3.00, which media3 can only link on an OpenGL ES 3 context. That is the device's limit,
- * and a context below it is refused by name too.
- */
 internal class GlitchEffect(
   private val glitch: Glitch,
 ) : GlEffect {
@@ -35,17 +28,11 @@ internal class GlitchEffect(
     return GlitchShaderProgram(glitch)
   }
 
-  // Compared by value so a preview can tell a re-lowering that changed this pass from one that produced it again.
   override fun equals(other: Any?): Boolean = this === other || (other is GlitchEffect && glitch == other.glitch)
 
   override fun hashCode(): Int = glitch.hashCode()
 }
 
-/**
- * Runs [GlitchShader] over a frame the same size as the input.
- *
- * A frame's uniforms come from its presentation time alone, so a seek lands on the bursts an export draws there.
- */
 internal class GlitchShaderProgram(
   private val glitch: Glitch,
 ) : BaseGlShaderProgram(false, TEXTURE_POOL_CAPACITY) {
@@ -82,7 +69,6 @@ internal class GlitchShaderProgram(
       program.use()
       program.setSamplerTexIdUniform(GlitchShader.TEXTURE, inputTexId, 0)
       program.setFloatsUniform(GlitchShader.RESOLUTION, floatArrayOf(width.toFloat(), height.toFloat()))
-      // A GL texture runs from the bottom left.
       program.setFloatUniform(GlitchShader.FLIP_V, 1f)
       GlitchShader.uniforms(glitch, presentationTimeUs / MICROS_PER_SECOND).forEach { (name, value) ->
         program.setFloatUniform(name, value)

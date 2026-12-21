@@ -19,7 +19,7 @@ public object OverlayHandleDefaults {
   /**
    * The radius of the round knob a composed overlay element draws for its size handle and its turn handle.
    *
-   * The knob is grabbed over [HandleTouchSize], which is wider than it is drawn.
+   * The knob is grabbed over [TouchSize], which is wider than it is drawn.
    */
   public val KnobRadius: Dp = 5.dp
 
@@ -35,15 +35,7 @@ public object OverlayHandleDefaults {
    *
    * Wider than the knob so a finger or a coarse pointer can still take it.
    */
-  public val HandleTouchSize: Dp = 24.dp
-
-  /**
-   * The palette a handle draws with unless a host passes its own.
-   *
-   * Built once from [colors] and shared by every handle that falls back to it, across every recomposition a drag runs
-   * through.
-   */
-  public val Palette: OverlayHandleColors = colors()
+  public val TouchSize: Dp = 24.dp
 
   /**
    * A neutral palette, and the one thing to override for a themed host.

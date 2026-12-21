@@ -24,8 +24,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
 import kotlin.test.Test
 
-// How a clip's shared placement lands in ffmpeg's whole pixels. scale, crop and pad only take whole pixels, so every
-// rect here is the shared one rounded by inWholePixelsOf.
 class PlacementNodesTest {
   @Test
   fun `a contained frame is scaled to its rect and padded at its offset`() {
@@ -60,8 +58,6 @@ class PlacementNodesTest {
     rect.drawnAt(ChromaGrid.Subsampled) shouldBe (rect.left to rect.top)
   }
 
-  // An odd canvas runs in 4:4:4, where pad takes an odd height and offset as given, so the 767 rows the planner
-  // measures every later effect against are the rows the graph builds.
   @Test
   fun `a canvas of odd height is built at the placement's own size with its content at the shared rect`() {
     val placement =
@@ -75,8 +71,6 @@ class PlacementNodesTest {
       "pad=w=${canvas.size.width}:h=${canvas.size.height}:x=${rect.left}:y=${rect.top}:color=black@0"
   }
 
-  // A canvas whose size and offset are all even is already on the 4:2:0 grid, so it never leaves the format it is
-  // handed and its chroma goes through untouched.
   @Test
   fun `a canvas of even size and offset stays in its own format`() {
     val placement = placementOf(EVEN_SOURCE, listOf(listOf(Crop(AspectRatio.Square, Fit.Contain), PAN)), ODD_FRAME)
@@ -93,7 +87,6 @@ class PlacementNodesTest {
     graph shouldNotContain "444"
   }
 
-  // A full chroma chain takes an odd figure as given, so the frame lands on the shared rect's own column.
   @Test
   fun `an odd offset on a full chroma chain is padded where the shared rect puts it`() {
     val frame = Size(1920, 1080)
@@ -128,8 +121,6 @@ class PlacementNodesTest {
     fullChromaFormat("yuva420p10le") shouldBe "yuva444p10le"
   }
 
-  // 1350 into 1920 leaves 570 to share, so the shared rect starts on an odd column. ffmpeg's pad lands an offset on
-  // the 4:2:0 chroma grid, rounding an odd one down, and the graph says so rather than leaving ffmpeg to move it.
   @Test
   fun `an odd offset is pinned to the chroma grid ffmpeg pads on`() {
     val frame = Size(1920, 1080)
@@ -140,9 +131,6 @@ class PlacementNodesTest {
       "pad=w=1920:h=1080:x=284:y=0:color=black"
   }
 
-  // A 90x160 clip cut to 4:3 is 90x67, a hair wider than 4:3, so it lands a pixel down from the top of a 120x90 frame
-  // and reaches its foot. The 4:2:0 grid lifts it back to the top, which leaves the foot open, so the frame is padded
-  // to its full size rather than left a row short.
   @Test
   fun `a frame the chroma grid lifts off the far edge is still padded to the whole frame`() {
     val frame = Size(120, 90)

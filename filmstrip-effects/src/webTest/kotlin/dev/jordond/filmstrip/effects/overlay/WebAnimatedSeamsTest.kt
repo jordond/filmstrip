@@ -13,8 +13,10 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.WebGlOverlay
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -40,10 +42,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The seams the browser's animated atlas shares with the other backends: the turn a tag asks for, the limits it names,
- * the one atlas a picture named twice is drawn from and the grade an overlay lands on.
- */
 class WebAnimatedSeamsTest {
   @Test
   fun everyFrameOfATaggedApngIsInTheAtlasTurnedTheWayItsTagSays() =
@@ -75,8 +73,6 @@ class WebAnimatedSeamsTest {
       }
     }
 
-  // The atlas holds eight bits a channel, which is the browser's limit and not the file's, so a sixteen bit APNG is
-  // held as the code nearest each sample.
   @Test
   fun aSixteenBitSampleIsHeldAsTheNearestEightBitCode() {
     for (sample in 0..0xFFFF) {
@@ -217,7 +213,7 @@ class WebAnimatedSeamsTest {
   )
 
   private fun attributes(
-    frameRate: Float? = 30f,
+    frameRate: FrameRate? = FrameRate.of(30),
     transfer: HdrTransfer? = null,
   ) = Attributes(
     inputSize = Size(1280, 720),
@@ -227,6 +223,9 @@ class WebAnimatedSeamsTest {
     hdrTransfer = transfer,
     frameRate = frameRate,
     span = TimeRange.of(Duration.ZERO, 10.seconds),
+    opaque = NormalizedRect.Full,
+    previewClock = null,
+    storedSize = Size(1280, 720),
   )
 
   private companion object {

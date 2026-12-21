@@ -18,6 +18,7 @@ import dev.jordond.filmstrip.effects.filters.tape.TapePictureParams
 import dev.jordond.filmstrip.effects.filters.tape.TapePictureSignal
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
 import io.kotest.assertions.withClue
@@ -29,13 +30,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.DurationUnit
 
-/**
- * Looks drawn at a clip's scope on frames whose alpha sits part way or at none, through the real browser compositor.
- *
- * An [AlphaLeftOf] pass ahead of the look takes the left of the clip's frame to half alpha, or clears it the way a bar
- * is clear. Every read is held against the look's shared function on straight colour, read between pixels the way the
- * look's shader does, and laid by the alpha the pixel ends on over black, which a clip filling the frame lies over.
- */
 class BrowserLookAlphaMediaTest {
   @Test
   fun aClipCrtBesideAClearBarKeepsThePicturesColour() =
@@ -48,8 +42,6 @@ class BrowserLookAlphaMediaTest {
       val width = drawn.size.width
       val height = drawn.size.height
       val bar = (QUARTER * width).toInt()
-      // The read between the bar's last column and the picture's first that lands nearest half way, in the middle
-      // half where the curve leaves the picture whole.
       val (x, y, share) =
         (height / 4 until height * 3 / 4)
           .flatMap { row -> (0 until width / 2).map { column -> column to row } }
@@ -148,7 +140,7 @@ class BrowserLookAlphaMediaTest {
   fun aClipCamcorderOnHalfAlphaReadsStraightColour() =
     runTest {
       val camcorder = Camcorder(listOf(OsdElement.Rec(), OsdElement.Counter()))
-      val raster = CamcorderOsd(camcorder, ALPHA_FRAME_RATE.toFloat()).rasterAt(READ_TIME, WIDTH, HEIGHT)
+      val raster = CamcorderOsd(camcorder, FrameRate.of(ALPHA_FRAME_RATE)).rasterAt(READ_TIME, WIDTH, HEIGHT)
       assertRowsLaid(camcorder) { plain, x, y ->
         val column = (x * WIDTH).toInt()
         val argb = raster.argbAt(column, y)
@@ -165,8 +157,6 @@ class BrowserLookAlphaMediaTest {
       }
     }
 
-  // Draws look over a half alpha left half of the edge clip and holds every pixel of a spread of rows against expected,
-  // which gives straight colour from 0 to 1 and the alpha after it, laid over black.
   private suspend fun assertRowsLaid(
     look: EffectSpec,
     expected: (plain: PreviewFrame, x: Double, y: Int) -> DoubleArray,
@@ -196,18 +186,26 @@ class BrowserLookAlphaMediaTest {
   private fun halfAlphaOf(column: Int): Double = if (column < WIDTH / 2) HALF else 1.0
 
   private suspend fun flat(color: Rgb): MediaSource =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, ALPHA_FRAME_RATE) { _, _ -> color })
+    MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, _ -> color })
 
   private suspend fun verticalEdge(): MediaSource =
-    MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, ALPHA_FRAME_RATE) { _, x, _ -> if (x < WIDTH / 2) LIGHT else DARK },
+    MediaSource.ofBytes(
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, x, _ ->
+        if (x <
+          WIDTH / 2
+        ) {
+          LIGHT
+        } else {
+          DARK
+        }
+      },
     )
 }
 
 private val BRIGHT = Rgb(230, 200, 120)
 private val LIGHT = Rgb(220, 180, 140)
 private val DARK = Rgb(40, 60, 90)
-private val READ_TIME = outputSlotTime(ALPHA_READ_SLOT, ALPHA_FRAME_RATE)
+private val READ_TIME = outputSlotTime(ALPHA_READ_SLOT, FrameRate.of(ALPHA_FRAME_RATE))
 private val READ_SECONDS = READ_TIME.toDouble(DurationUnit.SECONDS)
 private const val WIDTH = 320
 private const val HEIGHT = 180
@@ -224,11 +222,8 @@ private const val BYTE_MASK = 0xFF
 private const val RED_SHIFT = 16
 private const val GREEN_SHIFT = 8
 
-// How far from half way between the bar and the picture a read may land and still tell.
 private const val BOUNDARY_SLACK = 0.3
 
-// A straight bilinear read takes the bar's black in by the share again, which lands this many codes off or more.
 private const val TELLS = 10.0
 
-// Each eight bit target between the steps rounds once, the straight colour under the fill once more, and the read once.
 private const val DRAWN_CODES = 3.0

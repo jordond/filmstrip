@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.picture.animated
 
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.picture.PictureContainer
 import dev.jordond.filmstrip.test.AnimatedPictures.Blend
@@ -18,19 +19,12 @@ private const val SLOTS_PER_SECOND = 1000
 internal fun animatedOf(bytes: ByteArray): AnimatedPicture =
   animatedPictureOf(bytes).shouldBeInstanceOf<AnimatedRead.Animated>().picture
 
-/**
- * The timeline a file storing [storedMillis] and [plays] must have, every delay passed through [shownFrameDelay].
- */
 internal fun expectedTimeline(
   container: PictureContainer,
   storedMillis: List<Int>,
   plays: FramePlays,
 ): FrameTimeline = FrameTimeline(storedMillis.map { shownFrameDelay(container, it.milliseconds) }, plays)
 
-/**
- * Holds [actual] to [expected] on its frame count, its plays, its cycle and the frame it shows on every millisecond of
- * its first two cycles, which reads the middle of every frame and not just where one starts.
- */
 internal fun sameTimeline(
   actual: FrameTimeline,
   expected: FrameTimeline,
@@ -41,15 +35,12 @@ internal fun sameTimeline(
   val slots = expected.cycle.inWholeMilliseconds * 2 + 1
   for (slot in 0 until slots) {
     withClue("slot $slot") {
-      actual.frameOnSlot(Duration.ZERO, slot, SLOTS_PER_SECOND) shouldBe
-        expected.frameOnSlot(Duration.ZERO, slot, SLOTS_PER_SECOND)
+      actual.frameOnSlot(Duration.ZERO, slot, FrameRate.of(SLOTS_PER_SECOND)) shouldBe
+        expected.frameOnSlot(Duration.ZERO, slot, FrameRate.of(SLOTS_PER_SECOND))
     }
   }
 }
 
-/**
- * Holds every frame of [picture] to its operation in [ops]: the region, the blend and the disposal.
- */
 internal fun sameFrames(
   picture: AnimatedPicture,
   ops: List<Op>,
@@ -76,10 +67,6 @@ internal fun sameFrames(
   }
 }
 
-/**
- * Holds the decoded samples of every frame of [picture] to the texels of its operation's tile, a sample being its 8-bit
- * channel times 257.
- */
 internal fun sameSamples(
   picture: AnimatedPicture,
   ops: List<Op>,
@@ -104,9 +91,6 @@ internal fun sameSamples(
   }
 }
 
-/**
- * Holds the decoded texels of every frame of [picture] to the texels of its operation's tile.
- */
 internal fun sameTexels(
   picture: AnimatedPicture,
   ops: List<Op>,
@@ -124,9 +108,6 @@ internal fun sameTexels(
   }
 }
 
-/**
- * The packed ARGB texels of [frame], taking the top byte of each sample of a frame stored as samples.
- */
 internal fun argbOf(frame: StoredFrame): IntArray =
   when (val pixels = frame.pixels) {
     is FramePixels.Texels -> {

@@ -12,8 +12,9 @@ a second are left out, since a shard puts a class with no weight by its name ins
 
 The sources after `--scope name` also write `@name class seconds` lines, the longest time those sources alone gave
 each class. A Gradle call given -PtestWeights=name packs by only those lines, across all its test tasks at once.
-`--keep file` reads an earlier weights file and carries over its unscoped lines for classes no source timed, like
-the hardware classes only a local lane runs.
+`--keep file` reads an earlier weights file and carries over its lines for classes no source timed, like the hardware
+classes only a local lane runs, and its @scope lines for classes no source of that scope timed, like those of a cell
+that timed out before it kept its results.
 
 Usage: slowest-tests.py [root] [count]
        slowest-tests.py --weights [--keep file] source... [--scope name source...]...
@@ -85,20 +86,21 @@ def logged_times(path):
     return totals
 
 
-def kept_weights(path):
-    kept = {}
+def kept_weights(path, kept, kept_scoped):
     with open(path, encoding="utf-8") as lines:
         for line in lines:
             parts = line.split()
             if len(parts) == 2 and not line.startswith("#"):
                 kept[parts[0]] = float(parts[1])
-    return kept
+            elif len(parts) == 3 and line.startswith("@"):
+                kept_scoped[parts[0][1:]][parts[1]] = float(parts[2])
 
 
 def weights(arguments):
     longest = defaultdict(float)
     scoped = defaultdict(lambda: defaultdict(float))
     kept = {}
+    kept_scoped = defaultdict(dict)
     scope = None
     arguments = iter(arguments)
     for source in arguments:
@@ -106,7 +108,7 @@ def weights(arguments):
             scope = next(arguments)
             continue
         if source == "--keep":
-            kept.update(kept_weights(next(arguments)))
+            kept_weights(next(arguments), kept, kept_scoped)
             continue
         times = class_times(source) if os.path.isdir(source) else logged_times(source)
         for (name, _), seconds in times.items():
@@ -117,6 +119,9 @@ def weights(arguments):
                 scoped[scope][name] = max(scoped[scope][name], seconds)
     for name, seconds in kept.items():
         longest.setdefault(name, seconds)
+    for scope, times in kept_scoped.items():
+        for name, seconds in times.items():
+            scoped[scope].setdefault(name, seconds)
     print(WEIGHTS_HEADER, end="")
     for name, seconds in sorted(longest.items()):
         if seconds >= WEIGHT_FLOOR:

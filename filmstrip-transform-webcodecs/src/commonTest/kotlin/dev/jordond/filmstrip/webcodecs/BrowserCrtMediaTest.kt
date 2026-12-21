@@ -50,9 +50,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A [Crt] drawn through the real browser compositor, read against [CrtSignal] and against itself at a larger size.
- */
 class BrowserCrtMediaTest : BrowserCrtFixture() {
   @Test
   fun aCompositionCrtLandsOnTheSignalAtAMidIntensity() =
@@ -203,7 +200,6 @@ class BrowserCrtMediaTest : BrowserCrtFixture() {
     withClue("$width by $height at a factor of $factor") { worst shouldBeLessThan PARITY_CODES }
   }
 
-  // A spread over the frame, and every pixel near a side where the curve's edge crosses a small pixel.
   private fun parityReads(size: Int): List<Int> {
     val margin = size / PARITY_MARGIN_OF_SIZE
     return ((0 until size step PARITY_STRIDE) + (0 until margin) + (size - margin until size)).distinct()
@@ -261,23 +257,15 @@ private const val MIDDLE_READS = 6
 private const val PARITY_STRIDE = 7
 private const val PARITY_MARGIN_OF_SIZE = 16
 
-// A lit pixel of the bright fixture, well off black after the darkest of the look at full intensity.
 private const val LIT_CODES = 100.0
 
-// The product of the patterns and the gain that puts a white read past the top of the code range, whichever way the
-// fixture's white rounds, and that white.
 private const val PAST_FULL_SCALE = 1.02
 private const val WHITE_READ_CODES = 250.0
 
-// A read and the picture it is held against each round to one eight bit code. Measured at 0.53.
 private const val SIGNAL_CODES = 1.0
 
-// Well past SIGNAL_CODES, so a read landing inside it says the look is there.
 private const val EFFECT_CODES = 6.0
 
-// A small frame and a box of a large one each round, the footprint leaves the curve's stretch out, and a box the
-// curve's edge crosses weighs the pattern under it unevenly. Measured at 2.5 on such a box, and 1.5 away from one.
 private const val PARITY_CODES = 3.0
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

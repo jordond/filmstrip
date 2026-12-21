@@ -45,12 +45,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * Exports whose clips are cut to a size 4:2:0 cannot hold on its own chroma grid, read back from the written file.
- *
- * `crop` rounds an odd size down on such a frame unless it is exact, which left the plan a row or a column wider than
- * the frame ffmpeg wrote.
- */
 class FfmpegOddCropMediaTest : OddCropMediaCase() {
   @Test
   fun `a clip crop of odd height is written at the planned size with its last row`() =
@@ -126,31 +120,24 @@ class FfmpegOddCropMediaTest : OddCropMediaCase() {
     }
 
   @Test
-  fun `every look exports a cut of odd height, of odd width and a frame odd both ways at the planned size`() =
-    runTest(timeout = TIMEOUT) {
-      val cases =
-        listOf(
-          Triple(PORTRAIT, listOf<EffectSpec>(FOUR_THREE), "odd height"),
-          Triple(LANDSCAPE, listOf<EffectSpec>(Crop(AspectRatio(3, 4))), "odd width"),
-          Triple(Size(321, 181), emptyList<EffectSpec>(), "odd both ways"),
-          Triple(Size(181, 321), listOf<EffectSpec>(Crop(AspectRatio(4, 3), Fit.Contain)), "odd with clear bars"),
-          Triple(Size(321, 181), listOf<EffectSpec>(Crop(AspectRatio(4, 5), Fit.Contain)), "odd bars either side"),
-        )
-      val failures = mutableListOf<String>()
-      for ((size, cuts, name) in cases) {
-        val source = flatClip(size)
-        for (look in LOOKS) {
-          try {
-            val (written, plan) = exported(compositionOf(source, cuts + look))
-            if (written.size != plan.output.size) failures += "$name under ${look::class.simpleName}: ${written.size}"
-          } catch (failed: IllegalStateException) {
-            failures += "$name under ${look::class.simpleName}: ${failed.message?.lines()?.firstOrNull()}"
-          }
-        }
-        source.delete()
-      }
-      withClue(failures.joinToString("\n")) { failures.isEmpty().shouldBeTrue() }
-    }
+  fun `every look exports a cut of odd height at the planned size`() =
+    runTest(timeout = TIMEOUT) { assertEveryLook(PORTRAIT, listOf(FOUR_THREE)) }
+
+  @Test
+  fun `every look exports a cut of odd width at the planned size`() =
+    runTest(timeout = TIMEOUT) { assertEveryLook(LANDSCAPE, listOf(Crop(AspectRatio(3, 4)))) }
+
+  @Test
+  fun `every look exports a frame odd both ways at the planned size`() =
+    runTest(timeout = TIMEOUT) { assertEveryLook(Size(321, 181), emptyList()) }
+
+  @Test
+  fun `every look exports an odd frame with clear bars at the planned size`() =
+    runTest(timeout = TIMEOUT) { assertEveryLook(Size(181, 321), listOf(Crop(AspectRatio(4, 3), Fit.Contain))) }
+
+  @Test
+  fun `every look exports an odd frame with bars either side at the planned size`() =
+    runTest(timeout = TIMEOUT) { assertEveryLook(Size(321, 181), listOf(Crop(AspectRatio(4, 5), Fit.Contain))) }
 
   @Test
   fun `four clips of mixed sizes under a clip crop each and a composition canvas export at the planned size`() =
@@ -161,7 +148,7 @@ class FfmpegOddCropMediaTest : OddCropMediaCase() {
         val composition =
           compositionOf {
             sources.forEach { source ->
-              clip(MediaSource.of(source.absolutePath)) { effects { add(Crop(aspect)) } }
+              clip(MediaSource.ofPath(source.absolutePath)) { effects { add(Crop(aspect)) } }
             }
             effects {
               add(Crop(AspectRatio(4, 3), Fit.Contain))
@@ -185,12 +172,30 @@ class FfmpegOddCropMediaTest : OddCropMediaCase() {
       source.delete()
     }
 
+  private suspend fun assertEveryLook(
+    size: Size,
+    cuts: List<EffectSpec>,
+  ) {
+    val source = flatClip(size)
+    val failures = mutableListOf<String>()
+    for (look in LOOKS) {
+      try {
+        val (written, plan) = exported(compositionOf(source, cuts + look))
+        if (written.size != plan.output.size) failures += "${look::class.simpleName}: ${written.size}"
+      } catch (failed: IllegalStateException) {
+        failures += "${look::class.simpleName}: ${failed.message?.lines()?.firstOrNull()}"
+      }
+    }
+    source.delete()
+    withClue(failures.joinToString("\n")) { failures.isEmpty().shouldBeTrue() }
+  }
+
   private suspend fun assertSeveralClips(sizes: List<Size>) {
     val sources = sizes.map { flatClip(it) }
     val composition =
       compositionOf {
         sources.forEach { source ->
-          clip(MediaSource.of(source.absolutePath)) { effects { add(FOUR_THREE) } }
+          clip(MediaSource.ofPath(source.absolutePath)) { effects { add(FOUR_THREE) } }
         }
         effects {
           add(Crop(AspectRatio(4, 3), Fit.Contain))

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
-import dev.jordond.filmstrip.player.PlaybackError.Underlying.Companion.NO_PLATFORM_CODE
 import kotlin.time.Duration
 
 /**
@@ -14,8 +13,9 @@ import kotlin.time.Duration
  * internal so a snapshot is only ever assembled where every axis is known.
  *
  * @property status Where the player is in its lifecycle.
- * @property playWhenReady Intent. Flipped synchronously by [VideoPlayer.play] and
- *   [VideoPlayer.pause], and never by buffering, so this is what a play or pause button reads.
+ * @property playWhenReady Intent. Moved by [VideoPlayer.play] and [VideoPlayer.pause], and never by buffering, so
+ *   this is what a play or pause button reads. A call made on the player's thread has moved it by the time it returns,
+ *   and one made elsewhere moves it in call order.
  * @property isStalled Data. True when playback cannot advance at the current position, so this is
  *   what a spinner reads.
  * @property isSeeking True when a seek has been issued and its frame has not been presented.
@@ -33,37 +33,19 @@ public class PlayerState
     public val isStalled: Boolean,
     public val isSeeking: Boolean,
     public val duration: Duration?,
-    public val shuttleRate: Float? = null,
+    public val shuttleRate: Float?,
   ) {
-    /**
-     * Strictly playing: ready, wanted, and not stalled.
-     *
-     * Answers "is video advancing", so it drives analytics rather than buttons. It is false while
-     * buffering even though the user pressed play.
-     *
-     * On Android it stays true through a scrub of a playing player, though media3 holds the picture on each frame the
-     * scrub seeks to until [PlayerTransport.endScrub].
-     */
     public val isPlaying: Boolean
       get() = status == PlaybackStatus.Ready && playWhenReady && !isStalled
 
-    /**
-     * True when something is in flight that the user should see a spinner for.
-     */
     public val isBusy: Boolean
       get() = status == PlaybackStatus.Preparing || isStalled || isSeeking
 
-    /**
-     * True when a composition is loaded and presentable.
-     */
     public val hasComposition: Boolean
       get() = status == PlaybackStatus.Ready || status == PlaybackStatus.Ended
 
     public companion object {
-      /**
-       * Idle, not wanted, not stalled, not seeking, no duration, no shuttle.
-       */
-      public val Initial: PlayerState = PlayerState(PlaybackStatus.Idle, false, false, false, null)
+      public val Initial: PlayerState = PlayerState(PlaybackStatus.Idle, false, false, false, null, shuttleRate = null)
     }
   }
 
@@ -106,6 +88,8 @@ public sealed interface PlaybackStatus {
 
   /**
    * The player was closed. Terminal: no flow of this player emits again.
+   *
+   * [VideoPlayer.state] reads this as soon as `close()` returns, and a state listener is told it once.
    */
   public data object Released : PlaybackStatus
 }
@@ -124,12 +108,22 @@ public sealed interface PlaybackError {
   public val message: String
 
   /**
+   * A stable name for this arm in lowercase snake case, the same on [dev.jordond.filmstrip.FilmstripError] where an
+   * arm means the same thing.
+   *
+   * It is what an `else` branch logs, since a minifier can rename the class.
+   */
+  public val code: String
+
+  /**
    * The source could not be opened or read.
    */
   @Poko
   public class SourceUnreadable(
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "source_unreadable"
+  }
 
   /**
    * The preview cannot be played here.
@@ -140,7 +134,9 @@ public sealed interface PlaybackError {
   @Poko
   public class UnsupportedFormat(
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "unsupported_format"
+  }
 
   /**
    * No decoder was available, or every decode session was already taken.
@@ -148,7 +144,9 @@ public sealed interface PlaybackError {
   @Poko
   public class DecoderUnavailable(
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "decoder_unavailable"
+  }
 
   /**
    * The source is DRM-protected. It cannot be previewed with effects applied, and it cannot be
@@ -157,7 +155,9 @@ public sealed interface PlaybackError {
   @Poko
   public class SourceNotExportable(
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "source_not_exportable"
+  }
 
   /**
    * A backend the preview needs was not registered.
@@ -171,25 +171,77 @@ public sealed interface PlaybackError {
   public class BackendMissing(
     public val artifact: String,
     override val message: String,
-  ) : PlaybackError
+  ) : PlaybackError {
+    override val code: String get() = "backend_missing"
+  }
+
+  /**
+   * A filmstrip artifact on the classpath was built for another version than the core it runs on, so the preview has
+   * nothing registered to play with.
+   *
+   * @property artifact The Maven coordinate of the first mismatched artifact, in name order.
+   * @property artifactVersion The version [artifact] was built for.
+   * @property coreVersion The version of the core that is running.
+   */
+  @Poko
+  public class VersionMismatch(
+    public val artifact: String,
+    public val artifactVersion: String,
+    public val coreVersion: String,
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "version_mismatch"
+  }
+
+  /**
+   * An external program the preview drives was not found, is too old to use, or was built without a part the edit
+   * needs.
+   *
+   * @property tool The program that is missing, such as `ffmpeg`.
+   * @property foundVersion What was found, when something was found but was unusable. Null when nothing was found.
+   */
+  @Poko
+  public class ToolchainMissing(
+    public val tool: String,
+    public val foundVersion: String?,
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "toolchain_missing"
+  }
+
+  /**
+   * The player was closed before the request could be answered.
+   */
+  @Poko
+  public class Released(
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "released"
+  }
+
+  /**
+   * Android only: the preview needed the application `Context` and none was installed.
+   */
+  @Poko
+  public class ContextMissing(
+    override val message: String,
+  ) : PlaybackError {
+    override val code: String get() = "context_missing"
+  }
 
   /**
    * A platform failure filmstrip could not classify.
    *
-   * @property platformCode The platform's own error code, or [NO_PLATFORM_CODE] when the platform
-   *   gave none.
+   * On Android a codec the system took back reads as media3's `ERROR_CODE_DECODING_RESOURCES_RECLAIMED`, 4006, whatever
+   * code media3 reported it under.
+   *
+   * @property platformCode The platform's own error code, or null when it gave none.
    */
   @Poko
   public class Underlying(
-    public val platformCode: Int,
+    public val platformCode: Int?,
     override val message: String,
   ) : PlaybackError {
-    public companion object {
-      /**
-       * Sentinel for [platformCode] when the platform reported no numeric code, the same one
-       * [FilmstripError.Underlying] carries.
-       */
-      public const val NO_PLATFORM_CODE: Int = FilmstripError.Underlying.NO_PLATFORM_CODE
-    }
+    override val code: String get() = "underlying"
   }
 }

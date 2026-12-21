@@ -20,13 +20,6 @@ public actual class PlatformImage
     public actual val heightPx: Int
       get() = bitmap?.height ?: 0
 
-    /**
-     * The underlying bitmap, still owned by this object.
-     *
-     * For a caller who wants to draw the frame rather than copy it. Do not recycle it, call [close].
-     *
-     * @return the bitmap, or null once [close] has been called.
-     */
     public fun asBitmap(): Bitmap? = bitmap
 
     public actual fun toRgba8888(): ByteArray {

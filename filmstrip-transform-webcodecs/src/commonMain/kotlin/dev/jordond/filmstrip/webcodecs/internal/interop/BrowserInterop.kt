@@ -4,7 +4,10 @@ package dev.jordond.filmstrip.webcodecs.internal.interop
 
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.JsArray
@@ -13,14 +16,6 @@ import kotlin.js.JsNumber
 import kotlin.js.JsString
 import kotlin.js.Promise
 
-// Almost everything the browser export touches is a typed external in webMain, shared by both
-// targets. What is left here is the handful of things js and wasmJs genuinely spell differently:
-// writing an object literal, and copying a Kotlin array into the JavaScript heap.
-
-/**
- * An options object, built key by key because neither target can write a JavaScript literal from
- * shared code.
- */
 internal expect class JsOptions() {
   fun put(
     key: String,
@@ -50,159 +45,70 @@ internal expect class JsOptions() {
   fun build(): JsAny
 }
 
-/**
- * A one-element JavaScript array, for the blob constructor.
- */
 internal expect fun jsArrayOf(value: JsAny): JsArray<JsAny>
 
-/**
- * A JavaScript array of [values], in order. The plane layout a ten-bit `VideoFrame` is built from
- * is the one call site, and it is three entries long.
- */
 internal expect fun jsArrayOf(values: List<JsAny>): JsArray<JsAny>
 
-/**
- * A shallow copy of [source] with [key] set to [value].
- *
- * A decoder config comes out of mediabunny and is asked about with a hint added to it. Copying
- * rather than writing into it leaves the object mediabunny still holds alone.
- */
 internal expect fun jsCopyWith(
   source: JsAny,
   key: String,
   value: String,
 ): JsAny
 
-/**
- * Copies uniform or vertex data into the JavaScript heap. Most call sites are nine floats or
- * fewer. A blurred fill's kernel weights are the one that runs long.
- */
 internal expect fun FloatArray.toFloat32Array(): Float32Array
 
-/**
- * Copies encoded media into the JavaScript heap so mediabunny can read it.
- *
- * The js target hands over the backing typed array as-is. wasmJs has to copy, which is the one
- * place a large [dev.jordond.filmstrip.media.MediaSource.Bytes] costs anything. A
- * [dev.jordond.filmstrip.media.MediaSource.Uri] is range-requested instead and never buffered.
- */
 internal expect fun ByteArray.toUint8Array(): Uint8Array
 
-/**
- * Copies bytes back out of the JavaScript heap, which is what a read-back frame arrives as.
- *
- * The js target views the same buffer. wasmJs copies, and does it in chunks rather than a byte at a
- * time, because a frame is megabytes and a call per byte would dominate the read.
- */
 internal expect fun Uint8Array.toByteArray(): ByteArray
 
-/**
- * True when the page has a `VideoEncoder` global at all. Reading the global directly would throw
- * where it is missing, which is why the check is spelled per target.
- */
 internal expect fun hasVideoEncoder(): Boolean
 
-/**
- * True when the page has an `AudioEncoder` global at all.
- */
 internal expect fun hasAudioEncoder(): Boolean
 
-/**
- * True when the page has a `VideoDecoder` global at all, which every frame this backend draws is decoded through.
- */
 internal expect fun hasVideoDecoder(): Boolean
 
-/**
- * A `VideoDecoder` configured with [config], or null when the browser refuses the config.
- *
- * The caller closes the decoder it gets with [closeVideoDecoder].
- */
 internal expect fun openVideoDecoder(config: JsAny): JsAny?
 
-/**
- * Flushes [decoder] with nothing queued, answering true once the flush settles and false when it rejects.
- */
 internal expect fun flushVideoDecoder(decoder: JsAny): Promise<JsBoolean>
 
-/**
- * Closes [decoder] unless it is already closed, which rejects a flush still waiting on it.
- */
 internal expect fun closeVideoDecoder(decoder: JsAny)
 
-/**
- * Races [promise] against a timer of [ms] milliseconds.
- *
- * The result is the promise's value when it settles first. When the timer wins, [onExpire] runs once and the result is
- * null. The timer is cleared as soon as either side settles.
- */
 internal expect fun settleWithin(
   promise: Promise<JsAny?>,
   ms: Double,
   onExpire: () -> Unit,
 ): Promise<JsAny?>
 
-/**
- * True when the page has an `AudioDecoder` global at all, which every sample the preview plays is decoded through.
- */
 internal expect fun hasAudioDecoder(): Boolean
 
-/**
- * True when the page has an `AudioContext` global at all, which the preview's clock and its monitor
- * volume both run on.
- */
 internal expect fun hasAudioContext(): Boolean
 
-/**
- * Reads a JavaScript number as a Kotlin [Double]. The js target already represents it as one, so there the call is
- * free. wasmJs converts across the boundary.
- */
 internal expect fun JsNumber.asDouble(): Double
 
-/**
- * Reads a JavaScript string as a Kotlin [String]. The js target already represents it as one, so there the call is
- * free. wasmJs copies it across the boundary.
- */
 internal expect fun JsString.asString(): String
 
-/**
- * VP9 Profile 2, 10-bit 4:2:0. The one HDR profile any browser encoder here was measured to take.
- */
 internal const val HDR_VP9_CODEC: String = "vp09.02.10.10"
 
-/**
- * The encoder codec string WebCodecs accepts, matched to the output size and the grade.
- *
- * H.264 and HEVC carry their level in the codec string, and a level too low for the frame is
- * refused with a message about coded area rather than about the encoder, so the string is picked
- * per size rather than probed once. A profile is 8-bit or 10-bit in the same way, which is why an
- * HDR export has to say so here rather than tagging an 8-bit stream on the way out.
- *
- * @param hdr Whether the encoder is being handed a grade to keep.
- */
 internal fun webCodecString(
   codec: VideoCodec,
   size: Size,
   hdr: Boolean = false,
+  frameRate: FrameRate = FrameRate.of(AV1_PROBE_RATE),
 ): String =
   when (codec) {
     VideoCodec.H264, VideoCodec.Hevc -> {
-      // Neither has a browser encoder for its 10-bit profile, so the HDR ladder never picks one and
-      // an 8-bit string here can never end up carrying a grade.
       check(!hdr) { "$codec has no browser encoder for a 10-bit profile" }
-      when (codec) {
-        VideoCodec.H264 -> {
-          when {
-            size.height > HEIGHT_1080 -> "avc1.420033"
-            size.height > HEIGHT_720 -> "avc1.420028"
-            else -> "avc1.42001F"
-          }
+      if (codec == VideoCodec.H264) {
+        when {
+          size.height > HEIGHT_1080 -> "avc1.420033"
+          size.height > HEIGHT_720 -> "avc1.420028"
+          else -> "avc1.42001F"
         }
-        else -> {
-          when {
-            size.height > HEIGHT_1080 -> "hvc1.1.6.L153.B0"
-            size.height > HEIGHT_720 -> "hvc1.1.6.L120.B0"
-            else -> "hvc1.1.6.L93.B0"
-          }
+      } else {
+        when {
+          size.height > HEIGHT_1080 -> "hvc1.1.6.L153.B0"
+          size.height > HEIGHT_720 -> "hvc1.1.6.L120.B0"
+          else -> "hvc1.1.6.L93.B0"
         }
       }
     }
@@ -212,87 +118,120 @@ internal fun webCodecString(
     VideoCodec.Auto, VideoCodec.MatchSource -> {
       error("$codec is resolved by the planner before this is called")
     }
-    VideoCodec.Vp8, VideoCodec.Av1 -> {
-      error("$codec is never the ladder's encode pick, only ever copied across")
+    VideoCodec.Vp8 -> {
+      check(!hdr) { "$codec has no browser encoder for a 10-bit profile" }
+      "vp8"
+    }
+    VideoCodec.Av1 -> {
+      check(!hdr) { "$codec has no browser encoder for a 10-bit profile" }
+      "av01.0.${av1LevelIndex(size, frameRate).toString().padStart(2, '0')}M.08"
     }
   }
 
-/**
- * The codec key mediabunny's encoder takes for [webCodecString]'s codec.
- */
+private data class Av1Level(
+  val index: Int,
+  val maxPicSize: Long,
+  val maxHSize: Int,
+  val maxVSize: Int,
+  val maxDisplayRate: Long,
+)
+
+private val AV1_LEVELS =
+  listOf(
+    Av1Level(0, 147_456, 2_048, 1_152, 4_423_680),
+    Av1Level(1, 278_784, 2_816, 1_584, 8_363_520),
+    Av1Level(4, 665_856, 4_352, 2_448, 19_975_680),
+    Av1Level(5, 1_065_024, 5_504, 3_096, 31_950_720),
+    Av1Level(8, 2_359_296, 6_144, 3_456, 70_778_880),
+    Av1Level(9, 2_359_296, 6_144, 3_456, 141_557_760),
+    Av1Level(12, 8_912_896, 8_192, 4_352, 267_386_880),
+    Av1Level(13, 8_912_896, 8_192, 4_352, 534_773_760),
+    Av1Level(14, 8_912_896, 8_192, 4_352, 1_069_547_520),
+    Av1Level(15, 8_912_896, 8_192, 4_352, 1_069_547_520),
+    Av1Level(16, 35_651_584, 16_384, 8_704, 1_069_547_520),
+    Av1Level(17, 35_651_584, 16_384, 8_704, 2_139_095_040),
+    Av1Level(18, 35_651_584, 16_384, 8_704, 4_278_190_080),
+    Av1Level(19, 35_651_584, 16_384, 8_704, 4_278_190_080),
+  )
+
+internal fun av1LevelIndex(
+  size: Size,
+  frameRate: FrameRate,
+): Int {
+  val picture = size.width.toLong() * size.height
+  val rate = picture * frameRate.toDouble()
+  val level =
+    AV1_LEVELS.firstOrNull {
+      picture <= it.maxPicSize &&
+        size.width <= it.maxHSize &&
+        size.height <= it.maxVSize &&
+        rate <= it.maxDisplayRate
+    } ?: AV1_LEVELS.last()
+  return level.index
+}
+
+private const val AV1_PROBE_RATE = 30
+
 internal fun muxCodecKey(codec: VideoCodec): String =
   when (codec) {
     VideoCodec.H264 -> "avc"
     VideoCodec.Hevc -> "hevc"
     VideoCodec.Vp9 -> "vp9"
     VideoCodec.Auto, VideoCodec.MatchSource -> error("$codec is resolved by the planner before this is called")
-    VideoCodec.Vp8, VideoCodec.Av1 -> error("$codec is never the ladder's encode pick, only ever copied across")
+    VideoCodec.Vp8 -> "vp8"
+    VideoCodec.Av1 -> "av1"
   }
 
-/**
- * The codec key mediabunny's audio encoder takes for [codec].
- */
 internal fun muxAudioCodecKey(codec: AudioCodec): String =
   when (codec) {
     AudioCodec.Aac -> "aac"
     AudioCodec.Opus -> "opus"
-    else -> error("$codec has no browser audio encoder")
+    AudioCodec.Auto,
+    AudioCodec.Alac,
+    AudioCodec.Mp3,
+    AudioCodec.Flac,
+    AudioCodec.Vorbis,
+    AudioCodec.None,
+    -> error("$codec has no browser audio encoder")
   }
 
-/**
- * The container an encode writes: VP8, VP9 and AV1 go in WebM, the others in MP4.
- *
- * An HDR VP9 encode is the exception and goes in MP4. Both containers carry a complete color tag,
- * but mediabunny rewrites the VP9 frame header's color space bits on every WebM key frame from a
- * map that has no entry for `bt2020-ncl` and writes zero there, while the MP4 muxer leaves the
- * encoder's own header alone.
- *
- * A file with no video track follows its audio instead, so Opus goes in WebM and anything else in MP4.
- *
- * @param video The codec the video track is written with, or null when the file has none.
- * @param audio The codec the audio track is written with.
- * @param hdr Whether the encode carries a grade.
- */
-internal fun containerFor(
-  video: VideoCodec?,
-  audio: AudioCodec = AudioCodec.None,
-  hdr: Boolean = false,
-): String =
-  when {
-    video == null -> if (audio == AudioCodec.Opus) WEBM else MP4
-    video == VideoCodec.Vp9 && hdr -> MP4
-    video == VideoCodec.Vp8 || video == VideoCodec.Vp9 || video == VideoCodec.Av1 -> WEBM
-    else -> MP4
+internal fun outputFormatOf(container: Container): JsAny =
+  when (container) {
+    Container.Mp4 -> Mp4OutputFormat()
+    Container.Mov -> MovOutputFormat()
+    Container.WebM -> WebMOutputFormat()
   }
 
-/**
- * Whether the file [containerFor] picks for this encode carries [audio].
- *
- * mediabunny's WebM muxer takes no AAC and throws on it, so WebM carries Opus only of the codecs this backend encodes.
- * MP4 carries both AAC and Opus.
- *
- * @param video The codec the video track is written with, or null when the file has none.
- * @param audio The codec the audio track would be written with.
- * @param hdr Whether the encode carries a grade.
- */
-internal fun containerCarries(
+internal fun mimeTypeOf(
+  container: Container,
+  hasVideo: Boolean,
+): String {
+  val type = if (hasVideo) "video" else "audio"
+  return when (container) {
+    Container.Mp4 -> "$type/mp4"
+    Container.Mov -> "$type/quicktime"
+    Container.WebM -> "$type/webm"
+  }
+}
+
+internal fun webmLimit(
+  container: Container,
   video: VideoCodec?,
   audio: AudioCodec,
   hdr: Boolean,
-): Boolean = containerFor(video, audio, hdr) != WEBM || audio == AudioCodec.Opus || audio == AudioCodec.None
+): String? =
+  if (container == Container.WebM && video == VideoCodec.Vp9 && hdr) {
+    "mediabunny's WebM muxer drops the HDR color space from VP9 frames, so the browser writes HDR VP9 in MP4 only."
+  } else {
+    null
+  }
 
-/**
- * The extension a file written in [container] is named with.
- *
- * An MP4 with no video track is named `.m4a`, the extension a player expects such a file to carry.
- */
-internal fun fileExtensionOf(
-  container: String,
-  writesVideo: Boolean,
-): String = if (!writesVideo && container == MP4) "m4a" else container
-
-internal const val MP4: String = "mp4"
-internal const val WEBM: String = "webm"
+internal val BROWSER_CONTAINERS: ContainerSupport =
+  ContainerSupport(
+    writes = setOf(Container.Mp4, Container.Mov, Container.WebM),
+    copies = setOf(Container.Mp4, Container.Mov, Container.WebM),
+    limit = ::webmLimit,
+  )
 
 private const val HEIGHT_720 = 720
 private const val HEIGHT_1080 = 1080

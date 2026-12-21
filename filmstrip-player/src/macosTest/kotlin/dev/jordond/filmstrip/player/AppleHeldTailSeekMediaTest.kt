@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -27,14 +28,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Where a seek into the held tail on the AVFoundation engine reports it landed.
- *
- * The primary is a short cut of the fixture under an audio track that runs well past it, so the picture holds the
- * primary's last frame from [heldTail]'s first slot to the end. On this backend that tail is one frame stretched over
- * the whole run, and every slot in it shows the same picture, so a seek anywhere inside it lands on the slot it asked
- * for rather than on the slot the stretch opens on.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleHeldTailSeekMediaTest {
   init {
@@ -49,8 +42,8 @@ class AppleHeldTailSeekMediaTest {
 
       val reported = recorder.seekCompletions.last().position
       reported shouldBe resolved.seekLandingOf(at)
-      reported shouldBe slotTime(outputSlotOf(at, FIXTURE_FRAME_RATE))
-      resolved.heldTail shouldContain outputSlotOf(reported, FIXTURE_FRAME_RATE)
+      reported shouldBe slotTime(outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE)))
+      resolved.heldTail shouldContain outputSlotOf(reported, FrameRate.of(FIXTURE_FRAME_RATE))
 
       engine.drainCallbacks()
       recorder.playhead shouldBe reported
@@ -64,7 +57,7 @@ class AppleHeldTailSeekMediaTest {
 
       val reported = recorder.seekCompletions.last().position
       reported shouldBe resolved.seekLandingOf(at)
-      reported shouldBe slotTime(outputSlotOf(at, FIXTURE_FRAME_RATE))
+      reported shouldBe slotTime(outputSlotOf(at, FrameRate.of(FIXTURE_FRAME_RATE)))
 
       engine.drainCallbacks()
       recorder.playhead shouldBe reported
@@ -90,10 +83,6 @@ class AppleHeldTailSeekMediaTest {
       }
     }
 
-  /**
-   * A time a third of a frame into the slot halfway along the tail, so it sits well away from the slot the stretch
-   * opens on and from the end, and off the slot's own start.
-   */
   private fun midTail(resolved: ResolvedComposition): Duration {
     val tail = resolved.heldTail
     val middle = tail.first + (tail.last - tail.first) / 2
@@ -117,7 +106,7 @@ class AppleHeldTailSeekMediaTest {
     }
 
   private fun heldTailComposition(): Composition {
-    val source = MediaSource.of(appleFixtureClip())
+    val source = MediaSource.ofPath(appleFixtureClip())
     return Composition(
       tracks =
         listOf(
@@ -137,7 +126,7 @@ class AppleHeldTailSeekMediaTest {
     awaitContract("the seek to $at to complete") { recorder.seekCompletions.size > before }
   }
 
-  private fun slotTime(slot: Long): Duration = outputSlotTime(slot, FIXTURE_FRAME_RATE)
+  private fun slotTime(slot: Long): Duration = outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
 
   private companion object {
     val PRIMARY_LENGTH: Duration = 500.milliseconds

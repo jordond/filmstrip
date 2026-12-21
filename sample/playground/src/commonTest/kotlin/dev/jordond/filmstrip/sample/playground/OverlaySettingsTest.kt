@@ -20,7 +20,7 @@ class OverlaySettingsTest {
     val code = codeText(overlaysCode(OverlaySettings()))
     code shouldContain "val animation = fade(500.milliseconds, 500.milliseconds)"
     code shouldContain "    text = \"Day one\","
-    code shouldContain "    at = 1.seconds..9.seconds,"
+    code shouldContain "    visibleDuring = 1.seconds..<9.seconds,"
     code shouldContain "    style = TextStyle(weight = FontWeight.Bold, backgroundColor = 0x80000000.toInt()),"
     code shouldNotContain "anchor ="
     code shouldContain "    corner = Corner.TopEnd,"
@@ -95,7 +95,7 @@ class OverlaySettingsTest {
     val settings = OverlaySettings(caption = false, logo = false, spinner = true, spinnerFrameMs = 160)
     val edit =
       overlaysEdit(
-        MediaSource.of("clip.mp4"),
+        MediaSource.ofPath("clip.mp4"),
         ImageSource.ofUri("logo.png"),
         sheet,
         ::stickerOf,
@@ -114,7 +114,7 @@ class OverlaySettingsTest {
   fun `a spinner that is off leaves no sheet in the edit`() {
     val edit =
       overlaysEdit(
-        MediaSource.of("clip.mp4"),
+        MediaSource.ofPath("clip.mp4"),
         ImageSource.ofUri("logo.png"),
         ImageSource.ofUri("sheet.png"),
         ::stickerOf,
@@ -138,7 +138,7 @@ class OverlaySettingsTest {
     val settings = OverlaySettings(caption = false, logo = false, sticker = true, stickerFormat = StickerFormat.Apng)
     val edit =
       overlaysEdit(
-        MediaSource.of("clip.mp4"),
+        MediaSource.ofPath("clip.mp4"),
         ImageSource.ofUri("logo.png"),
         ImageSource.ofUri("sheet.png"),
         ::stickerOf,

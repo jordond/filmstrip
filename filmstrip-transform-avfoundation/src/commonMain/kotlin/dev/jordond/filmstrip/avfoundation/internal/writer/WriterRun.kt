@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.writer
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.videoCompositionOutput
@@ -13,7 +14,7 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.transform.internal.heldTail
@@ -42,7 +43,6 @@ import platform.AVFoundation.AVAssetReaderTrackOutput
 import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVAssetWriter
 import platform.AVFoundation.AVAssetWriterInput
-import platform.AVFoundation.AVFileTypeMPEG4
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.mediaTimeScale
@@ -61,17 +61,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
-/**
- * Drives one export with an `AVAssetReader` pulling composited frames and mixed samples, and an
- * `AVAssetWriter` encoding them.
- *
- * A reader and a writer on every path, copy included, so a bitrate, an output size and a frame
- * rate are settable everywhere [dev.jordond.filmstrip.export.OutputFormat] promises them, and
- * progress stays linear in the work done.
- *
- * @param copyVideoPackets How many video samples a copy writes before its video stops, or null when it writes every
- * sample the composition holds.
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class WriterRun(
   private val prober: MediaProber,
@@ -84,9 +73,7 @@ internal class WriterRun(
 ) {
   private val queue = dispatch_queue_create(QUEUE_LABEL, attr = null)
 
-  // A plan on the grid renders a frame every frame duration until the audio ends, which can be up to half a slot past
-  // the last slot, so the video pump stops once it reaches a frame past that slot.
-  private val clockFrameRate: Int? =
+  private val clockFrameRate: FrameRate? =
     resolved.output.frameRate.takeIf {
       resolved.path != ExportPath.Copy &&
         (!resolved.heldTail.isEmpty() || composition.drawnByCompositor || composition.timedByGrid)
@@ -119,35 +106,28 @@ internal class WriterRun(
     }
   }
 
-  /**
-   * Opens the reader and the writer and starts both pumps.
-   *
-   * Everything that can be refused is refused here, as a status, never an exception, so the run
-   * itself only ever ends one way.
-   */
   private fun start(outcome: CompletableDeferred<WriterOutcome>): Startup {
     shortOfSpace()?.let { return Startup.Rejected(it) }
 
-    // The writer refuses to open onto a file that already exists, and the run owns everything at
-    // this path from here on.
     destination.discard()
 
     val asset = composition.composition
-    // The factories, not the constructors. An Objective-C `init` that answers nil reaches Kotlin as
-    // a non-null reference that is not there, and both of these answer nil for reasons a caller has
-    // to be told about.
     val reader =
       memScoped {
         val failure = alloc<ObjCObjectVar<NSError?>>()
         AVAssetReader.assetReaderWithAsset(asset, error = failure.ptr)
           ?: return Startup.Rejected(
-            failure.value?.toFilmstripError(FailingSide.Reader) ?: FilmstripError.InvalidComposition(NO_READER),
+            failure.value?.toFilmstripError(FailingSide.Reader) ?: FilmstripError.Underlying(null, NO_READER),
           )
       }
     val writer =
       memScoped {
         val failure = alloc<ObjCObjectVar<NSError?>>()
-        AVAssetWriter.assetWriterWithURL(destination.url, fileType = AVFileTypeMPEG4, error = failure.ptr)
+        AVAssetWriter.assetWriterWithURL(
+          destination.url,
+          fileType = resolved.output.container.fileType,
+          error = failure.ptr,
+        )
           ?: return Startup.Rejected(
             failure.value?.toFilmstripError(FailingSide.Writer)
               ?: FilmstripError.SinkUnwritable(destination.path, NO_WRITER),
@@ -156,14 +136,9 @@ internal class WriterRun(
 
     val videoTracks = asset.tracksWithMediaType(AVMediaTypeVideo)
     val audioTracks = asset.tracksWithMediaType(AVMediaTypeAudio)
-    // The hints are only alive for as long as it takes to open the inputs, which retain whichever
-    // one they were handed.
     val videoHint = videoTracks.copyFormatHint()
     val audioHint = audioTracks.copyFormatHint()
 
-    // A copying input carries no output settings, so the only thing describing what it is
-    // writing is the source's format. Without one there is nothing to copy and the encode
-    // is the honest answer.
     val copies =
       resolved.path == ExportPath.Copy &&
         videoHint != null &&
@@ -172,7 +147,7 @@ internal class WriterRun(
     val pumps =
       try {
         if (refusesFallbackEncode(resolved.path, copies, resolved.hdrTransfer)) {
-          return Startup.Rejected(FilmstripError.InvalidComposition(NO_HDR_COPY))
+          return Startup.Rejected(FilmstripError.Underlying(null, NO_HDR_COPY))
         }
         pumpsFor(videoTracks, audioTracks, copies, videoHint, audioHint)
       } finally {
@@ -180,7 +155,11 @@ internal class WriterRun(
         audioHint?.let { CFRelease(it) }
       }
 
-    if (pumps.isEmpty()) return Startup.Rejected(FilmstripError.InvalidComposition(NOTHING_TO_WRITE))
+    if (pumps.isEmpty()) {
+      return Startup.Rejected(
+        FilmstripError.InvalidComposition(CompositionProblem.NothingToEncode, NOTHING_TO_WRITE, null, null),
+      )
+    }
     attach(reader, writer, pumps)?.let { return Startup.Rejected(it) }
     begin(reader, writer)?.let { return Startup.Rejected(it) }
 
@@ -201,13 +180,6 @@ internal class WriterRun(
     return Startup.Running(session)
   }
 
-  /**
-   * The pumps this export moves samples through, one per kind of track the output carries.
-   *
-   * An input takes output settings or a format hint, never both. AVFoundation refuses one carrying
-   * a full settings dictionary alongside a hint describing a different format, so the encode names
-   * its settings and the copy names the source.
-   */
   private fun pumpsFor(
     videoTracks: List<*>,
     audioTracks: List<*>,
@@ -243,19 +215,10 @@ internal class WriterRun(
           },
         sourceFormatHint = hint.takeIf { copies },
       )
-    // An encode writes each frame on the composition's own tick. A copy is always a single clip, since
-    // the plan refuses to copy more than one (CopyBlocker.MultipleClips), so the composition's video
-    // track carries that clip's source timescale and each sample is written at the time its source holds it.
     input.mediaTimeScale = if (copies) (tracks.first() as AVAssetTrack).naturalTimeScale else MEDIA_TIMESCALE
     return WriterPump(input, videoOutput(tracks, copies), reportsProgress = true)
   }
 
-  /**
-   * The audio pump, or null when the output carries no audio and nothing is being copied.
-   *
-   * An encode with composition audio effects reads its mix through [MixAudioEffects], which runs them on the samples
-   * after every level.
-   */
   private fun audioPump(
     tracks: List<*>,
     copies: Boolean,
@@ -280,19 +243,13 @@ internal class WriterRun(
     return WriterPump(input, output, reportsProgress = false, read = mixed::next, failure = mixed::failure)
   }
 
-  /**
-   * Adds every pump's output to [reader] and its input to [writer], or says which side refused one.
-   *
-   * Never assert-then-add. A release build would drop the assertion and write a file with a track
-   * missing, which reads as a successful export of the wrong thing.
-   */
   private fun attach(
     reader: AVAssetReader,
     writer: AVAssetWriter,
     pumps: List<WriterPump>,
   ): FilmstripError? {
     pumps.forEach { pump ->
-      if (!reader.canAddOutput(pump.output)) return FilmstripError.InvalidComposition(READER_REFUSED)
+      if (!reader.canAddOutput(pump.output)) return FilmstripError.Underlying(null, READER_REFUSED)
       if (!writer.canAddInput(pump.input)) return FilmstripError.NoEncoder(resolved.output.videoCodec, WRITER_REFUSED)
       reader.addOutput(pump.output)
       pump.input.expectsMediaDataInRealTime = false
@@ -301,9 +258,6 @@ internal class WriterRun(
     return null
   }
 
-  /**
-   * Starts the writer's session at zero and then the reader, or says which of them refused.
-   */
   private fun begin(
     reader: AVAssetReader,
     writer: AVAssetWriter,
@@ -318,9 +272,6 @@ internal class WriterRun(
     return null
   }
 
-  /**
-   * Waits for both pumps to drain, emitting progress as the video one climbs.
-   */
   private suspend fun FlowCollector<ExportStatus>.awaitOutcome(
     outcome: CompletableDeferred<WriterOutcome>,
     session: WriterSession,
@@ -335,8 +286,6 @@ internal class WriterRun(
       val position = session.writtenMicros.microseconds
       val fraction =
         if (resolved.duration > Duration.ZERO) {
-          // Monotonic by contract, and a pump can report a lower timestamp than the last one it
-          // wrote when the audio and video streams interleave out of order.
           max(reported, (position / resolved.duration).toFloat().coerceIn(0f, 1f))
         } else {
           reported
@@ -371,12 +320,10 @@ internal class WriterRun(
       }
     }
 
-  // AVAssetWriter reports what it was handed, not what landed in the container, and Success carries
-  // a MediaInfo. Reading the written file back is the only answer that is about the real file.
   private suspend fun probed(): ExportStatus =
     when (val probe = prober.probe(destination.asSource())) {
       is ProbeResult.Failure -> ExportStatus.Failure(FilmstripError.SinkUnwritable(destination.path, NOT_READABLE))
-      is ProbeResult.Success -> ExportStatus.Success(destination.sink, probe.info, resolved.adjustments)
+      is ProbeResult.Success -> ExportStatus.Success(destination.output, probe.info, resolved.adjustments)
     }
 
   private fun videoOutput(
@@ -402,13 +349,6 @@ internal class WriterRun(
       ).apply { audioMix = composition.audioMix }
     }
 
-  /**
-   * Refuses before opening anything when the plan's own size estimate does not fit.
-   *
-   * Every transcode carries the plan's bitrate. A copy carries none, so there is no number to check
-   * against. The headroom matches the one the planner puts on [ExportEstimate.outputSizeBytesMax],
-   * so a caller who checked that number sees the same answer here.
-   */
   private fun shortOfSpace(): FilmstripError? {
     val bitrate = resolved.output.bitrate?.bitsPerSecond ?: return null
     val required =
@@ -433,7 +373,7 @@ internal class WriterRun(
       ?.toFilmstripError(resolved.output.videoCodec, side, resolved.readSources, destination.path)
       ?.also { components.attachFailure(it, platformFailure(AVFOUNDATION_BACKEND, side.codecRole)) }
       ?: FilmstripError.Underlying(
-        FilmstripError.Underlying.NO_PLATFORM_CODE,
+        null,
         "AVFoundation refused to start and reported no error.",
       )
 
@@ -477,19 +417,3 @@ internal class WriterRun(
 }
 
 private fun String.parentDirectory(): String = substringBeforeLast('/', missingDelimiterValue = ".").ifEmpty { "/" }
-
-/**
- * Whether an export planned as a copy has to be refused rather than encoded instead.
- *
- * A copy is the only way a graded source reaches a device that cannot encode the grade, so falling
- * back to an encode would ask VideoToolbox for what `capabilities()` said it has not got and write
- * an SDR stream into a file tagged BT.2020. An SDR copy the writer cannot describe re-encodes to the
- * same picture, so only a graded one is refused.
- *
- * @param canCopy Whether the writer could describe every track well enough to copy it.
- */
-internal fun refusesFallbackEncode(
-  path: ExportPath,
-  canCopy: Boolean,
-  transfer: HdrTransfer?,
-): Boolean = path == ExportPath.Copy && !canCopy && transfer != null

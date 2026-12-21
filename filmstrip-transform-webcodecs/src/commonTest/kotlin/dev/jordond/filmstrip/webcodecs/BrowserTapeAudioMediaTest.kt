@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.filters.tape.Wobble
 import dev.jordond.filmstrip.effects.filters.tape.tapeAudioParams
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
@@ -25,6 +26,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
 import io.kotest.matchers.doubles.plusOrMinus
@@ -41,12 +43,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * A [TapeAudio] in the browser's export mix, read as samples and held to [tapeAudioParams].
- *
- * [TestTones] runs ahead of it, so the tape is handed tones whose level and pitch are known. Nothing is encoded, so
- * what is read is what the kernel wrote.
- */
 class BrowserTapeAudioMediaTest {
   @Test
   fun aSteadyTapeNarrowsTheBandToItsCornersAndLaysItsHissUnderTheSound() =
@@ -91,7 +87,6 @@ class BrowserTapeAudioMediaTest {
       first.toList() shouldBe second.toList()
     }
 
-  // A window boundary is where a kernel that started over would lose its place on the tape.
   @Test
   fun theTapeIsTheSameAcrossShortWindows() =
     runTest {
@@ -132,7 +127,13 @@ class BrowserTapeAudioMediaTest {
       BrowserAudioMix.mixInto(
         tracks =
           listOf(
-            ResolvedTrack(TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips),
+            ResolvedTrack(
+              TrackContent.AudioAndVideo,
+              looping = false,
+              start = Duration.ZERO,
+              clips = clips,
+              layer = null,
+            ),
           ),
         format = AudioFormat(sampleRate = RATE, channelCount = 1),
         duration = WHOLE,
@@ -152,7 +153,7 @@ class BrowserTapeAudioMediaTest {
   }
 
   private suspend fun toneSource(): MediaSource =
-    MediaSource.Bytes(makeClipWithAudio(frames = frames(WHOLE, FIXTURE_RATE), frameRate = FIXTURE_RATE))
+    MediaSource.ofBytes(makeClipWithAudio(frames = frames(WHOLE, FIXTURE_RATE), frameRate = FrameRate.of(FIXTURE_RATE)))
 
   private fun clipOf(
     source: MediaSource,
@@ -179,7 +180,8 @@ class BrowserTapeAudioMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(Duration.ZERO, played),
       sourceIndex = 0,
-      speed = speed,
+      lane = 0,
+      speed = steadySpeedSteps(speed, length),
       audioEffects = effects,
     )
   }

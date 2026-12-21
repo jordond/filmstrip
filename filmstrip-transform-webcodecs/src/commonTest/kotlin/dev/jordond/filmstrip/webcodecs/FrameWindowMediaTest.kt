@@ -1,9 +1,10 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.webcodecs.internal.ClipKey
 import dev.jordond.filmstrip.webcodecs.internal.FrameStream
 import dev.jordond.filmstrip.webcodecs.internal.FrameWindow
-import dev.jordond.filmstrip.webcodecs.internal.NO_CLIP
 import dev.jordond.filmstrip.webcodecs.internal.SourceReader
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -13,12 +14,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The decoded frames a preview holds ahead of its playhead, read off a generated clip.
- *
- * Every case ends by clearing the window and counting what it closed against what it opened, since a
- * frame the window loses track of is a decoder frame nobody ever releases.
- */
 class FrameWindowMediaTest {
   @Test
   fun fillingStopsAtTheWindowsCapacity() =
@@ -33,8 +28,6 @@ class FrameWindowMediaTest {
       window.assertClearedClean()
     }
 
-  // A quarter of a frame either side of the seventh frame, so the nearer of the two straddling it is
-  // never a tie. Each advance drops what the one before it left behind.
   @Test
   fun advancingDropsWhatThePlayheadLeftAndAnswersWithTheNearerFrame() =
     runTest {
@@ -52,7 +45,6 @@ class FrameWindowMediaTest {
       window.assertClearedClean()
     }
 
-  // An advance never decodes past the window's own bound, however far ahead the playhead is.
   @Test
   fun advancingStopsAtTheWindowsCapacity() =
     runTest {
@@ -65,7 +57,6 @@ class FrameWindowMediaTest {
       window.assertClearedClean()
     }
 
-  // The bound leaves an older frame in hand, which is not what an export draws there, so the window says it fell short.
   @Test
   fun aWindowStoppedAtItsBoundDoesNotReachThePlayhead() =
     runTest {
@@ -102,7 +93,6 @@ class FrameWindowMediaTest {
       window.assertClearedClean()
     }
 
-  // Past the last frame the window keeps that frame as the answer, and still reads the clip.
   @Test
   fun aDrainedClipKeepsItsLastFrame() =
     runTest {
@@ -113,7 +103,7 @@ class FrameWindowMediaTest {
       window.size shouldBe 1
       assertNear(frameUs(FRAMES - 1), window.nearest(frameUs(FRAMES + 5)).shouldNotBeNull().microsecondTimestamp)
       window.holds(CLIP) shouldBe true
-      window.holds(CLIP + 1) shouldBe false
+      window.holds(OTHER_CLIP) shouldBe false
       window.assertClearedClean()
     }
 
@@ -123,9 +113,9 @@ class FrameWindowMediaTest {
       val window = seated(FrameWindow(CAPACITY))
       window.fill()
 
-      window.seat(CLIP + 1, stream())
+      window.seat(OTHER_CLIP, stream())
 
-      window.clipIndex shouldBe CLIP + 1
+      window.key shouldBe OTHER_CLIP
       window.size shouldBe 0
       window.closed shouldBe window.opened
       window.holds(CLIP) shouldBe false
@@ -137,19 +127,20 @@ class FrameWindowMediaTest {
   private suspend fun stream(): FrameStream {
     val reader =
       withClue("the generated clip did not open") {
-        SourceReader.of(MediaSource.Bytes(clip())).shouldNotBeNull()
+        SourceReader.of(MediaSource.ofBytes(clip())).shouldNotBeNull()
       }
     return withClue("the generated clip has no video") {
       reader.frames(0.0, Double.POSITIVE_INFINITY).shouldNotBeNull()
     }
   }
 
-  private suspend fun clip(): ByteArray = bytes ?: makeClip(frames = FRAMES, frameRate = RATE).also { bytes = it }
+  private suspend fun clip(): ByteArray =
+    bytes ?: makeClip(frames = FRAMES, frameRate = FrameRate.of(RATE)).also { bytes = it }
 
   private fun FrameWindow.assertClearedClean() {
     clear()
     size shouldBe 0
-    clipIndex shouldBe NO_CLIP
+    key.shouldBeNull()
     withClue("the window opened $opened frames and closed $closed") { closed shouldBe opened }
   }
 
@@ -167,7 +158,8 @@ class FrameWindowMediaTest {
     const val RATE = 30
     const val CAPACITY = 4
     const val WIDE = 8
-    const val CLIP = 2
+    val CLIP = ClipKey(0, 2)
+    val OTHER_CLIP = ClipKey(0, 3)
     const val SEVENTH = 6
     const val FRAME_US = 1_000_000.0 / RATE
     var bytes: ByteArray? = null

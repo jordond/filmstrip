@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -64,7 +65,6 @@ class WrapGuardTest {
     guard.seekLanded(middle) shouldBe middle.firstSlot
   }
 
-  // The narrowed range starts in the middle of the old one, so the redirect cannot pass by landing on either end.
   @Test
   fun `a range narrowed to the middle of the old one redirects to its own first slot`() {
     val guard = WrapGuard()
@@ -75,7 +75,7 @@ class WrapGuardTest {
 
     redirect shouldBe middle.firstSlot
     (redirect > long.firstSlot && redirect < long.lastSlot) shouldBe true
-    outputSlotTime(redirect, RATE) shouldBe outputSlotTime(middle.firstSlot, RATE)
+    outputSlotTime(redirect, FrameRate.of(RATE)) shouldBe outputSlotTime(middle.firstSlot, FrameRate.of(RATE))
   }
 
   @Test
@@ -173,7 +173,7 @@ class WrapGuardTest {
     guard.mayWrap(running = true) shouldBe true
   }
 
-  private fun wrapOf(range: TimeRange): LoopWrap = loopWrapOf(range, LENGTH, RATE).shouldNotBeNull()
+  private fun wrapOf(range: TimeRange): LoopWrap = loopWrapOf(range, LENGTH, FrameRate.of(RATE)).shouldNotBeNull()
 
   private companion object {
     const val RATE = 30

@@ -8,17 +8,25 @@ left out. Android writes an assumption skip as a failure, so one is not printed.
 skipped, so the step never fails the job.
 
 With GITHUB_STEP_SUMMARY set the same lines are appended to the job summary as a list. Given `-` in place of a root
-it reads the result files to check from stdin, separated by NUL or newline.
+it reads the result files to check from stdin, separated by NUL or newline, relative to the working directory.
 
-Usage: failed-tests.py [root | -]
+With --rerun-args it prints the Gradle arguments that run each failed class again instead, one per line: a task path
+like `:filmstrip-core:jvmTest`, then `--tests <class>` for every class of that task with a failed test. The task is
+the directory the XML sits in under build/test-results and the project is the directory holding that build
+directory. Android device results are left out, since connectedAndroidDeviceTest takes no --tests. Nothing else is
+written, the job summary included.
+
+Usage: failed-tests.py [--rerun-args] [root | -]
 """
 
 import os
 import re
 import sys
 import xml.etree.ElementTree as ElementTree
+from collections import defaultdict
 
-RESULT_DIRS = ("/build/test-results/", "/build/outputs/androidTest-results/")
+TEST_RESULTS = "/build/test-results/"
+RESULT_DIRS = (TEST_RESULTS, "/build/outputs/androidTest-results/")
 SKIPPED_DIRS = {".git", ".gradle", "node_modules", "kotlin-js-store"}
 KARMA_DIR = "/test-results/karma/"
 TASK_PREFIX = re.compile(r"^[a-z][A-Za-z0-9]*Test\.")
@@ -61,14 +69,41 @@ def failures(path):
             body = first_line(problem.text)
             if ASSUMPTION.match(problem.get("type") or "") or ASSUMPTION.match(body):
                 continue
-            name = TASK_PREFIX.sub("", case.get("classname", "?")) + "." + case.get("name", "?")
-            yield name, first_line(problem.get("message")) or body
+            yield TASK_PREFIX.sub("", case.get("classname", "?")), case.get("name", "?"), first_line(
+                problem.get("message")
+            ) or body
+
+
+def rerun_args(paths, root):
+    classes = defaultdict(set)
+    for path in paths:
+        relative = "/" + os.path.relpath(path, root)
+        marker = relative.find(TEST_RESULTS)
+        if marker < 0:
+            continue
+        project = relative[:marker].replace("/", ":")
+        task = relative[marker + len(TEST_RESULTS) :].split("/")[0]
+        gradle_path = f"{project}:{task}"
+        for name, _, _ in failures(path):
+            classes[gradle_path].add(name)
+    for gradle_path in sorted(classes):
+        print(gradle_path)
+        for name in sorted(classes[gradle_path]):
+            print("--tests")
+            print(name)
 
 
 def main():
-    source = sys.argv[1] if len(sys.argv) > 1 else "."
+    arguments = sys.argv[1:]
+    rerun = arguments[:1] == ["--rerun-args"]
+    if rerun:
+        arguments = arguments[1:]
+    source = arguments[0] if arguments else "."
     paths = listed_files() if source == "-" else result_files(source)
-    found = sorted({failure for path in paths for failure in failures(path)})
+    if rerun:
+        rerun_args(paths, "." if source == "-" else source)
+        return
+    found = sorted({(f"{name}.{test}", message) for path in paths for name, test, message in failures(path)})
     for name, message in found:
         print(f"FAIL {name}: {message}"[:LINE_LIMIT])
     summary = os.environ.get("GITHUB_STEP_SUMMARY")

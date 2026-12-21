@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
@@ -37,17 +38,11 @@ internal class AppleHdrSolidParityHardwareTest : HdrSolidParityContractTest(Appl
   }
 }
 
-/**
- * AVFoundation's side of the suites that hold a kept HDR grade's preview to its export.
- *
- * The export is decoded back to ten-bit biplanar buffers by a track reader that never saw the composition, and read
- * through the same buffer reader the preview's codes come off.
- */
 internal object AppleHdrParity : HdrParityBackend, ClipParityBackend by AppleClipParity {
   private val exports = mutableMapOf<Composition, String>()
 
   override suspend fun hdrFixture(transfer: HdrTransfer): MediaSource =
-    MediaSource.of(
+    MediaSource.ofPath(
       when (transfer) {
         HdrTransfer.Pq -> appleFixture("android_export_hdr.mp4")
         HdrTransfer.Hlg -> appleFixture("android_export_hdr_hlg.mp4")
@@ -66,13 +61,12 @@ internal object AppleHdrParity : HdrParityBackend, ClipParityBackend by AppleCli
       exports.getOrPut(composition) {
         AppleClipParity.export(
           composition,
-          ExportSpec(hdr = HdrMode.KeepHdr, bitrate = PREVIEW_PARITY_EXPORT_BITRATE),
+          ExportSpec(hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE)),
         )
       }
     return codesAt(path, position, x, y)
   }
 
-  // The last frame the file shows at or before position, read as codes at the given fractions of its size.
   @OptIn(ExperimentalForeignApi::class)
   private fun codesAt(
     path: String,

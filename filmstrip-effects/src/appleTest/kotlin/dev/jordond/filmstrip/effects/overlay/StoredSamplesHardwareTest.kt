@@ -23,12 +23,6 @@ import platform.CoreGraphics.CGImageRelease
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Holds the stored samples the Apple overlay raster reads back to the ones a picture stores, however many bands the
- * read takes, and holds a value Core Image hands back as not a number to 0.
- *
- * The banded read goes through the raster's own [codeReader].
- */
 @OptIn(ExperimentalForeignApi::class)
 class StoredSamplesHardwareTest {
   @Test
@@ -37,7 +31,6 @@ class StoredSamplesHardwareTest {
     val image = straightPicture()
     val codes = image.bitmapCodes()
     CGImageRelease(image)
-    // Two rows a band, so seven rows read in three full bands and one of a single row.
     val read = codes.orFail("the straight picture").image.storedSamples(SIZE, reader, bandTexels = 2 * WIDTH)
 
     val expected =
@@ -72,9 +65,6 @@ class StoredSamplesHardwareTest {
     samples.map { it.toInt() and SAMPLE_MASK } shouldBe expected
   }
 
-  /**
-   * A [WIDTH] by [HEIGHT] RGBA picture with straight alpha, each texel holding the codes [texel] gives it.
-   */
   private fun straightPicture(): CGImageRef {
     val bytes =
       ByteArray(WIDTH * HEIGHT * CHANNELS) { index ->
@@ -112,7 +102,6 @@ class StoredSamplesHardwareTest {
     const val MAX_SAMPLE = 65535.0
     val SIZE = Size(WIDTH, HEIGHT)
 
-    // Every texel's codes differ, and every fourth along a diagonal has no alpha.
     fun texel(
       x: Int,
       y: Int,

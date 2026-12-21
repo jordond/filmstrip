@@ -28,10 +28,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Exports asked for under and above the smallest frame each VideoToolbox encoder opens a session at, read back at the
- * size the planner settled on.
- */
 class AppleMinFrameHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
 
@@ -72,7 +68,7 @@ class AppleMinFrameHardwareTest {
       MeasuredFrame(
         asked,
       ).fittedBetween(encoder.minSize, encoder.maxSize, encoder.sizeAlignment).shouldNotBeNull()
-    val composition = compositionOf { clip(MediaSource.of(fixture(CLIP))) }
+    val composition = compositionOf { clip(MediaSource.ofPath(fixture(CLIP))) }
     val spec = ExportSpec(heightPx = height, videoCodec = encoder.codec)
     val output = TestScratch.directory + "filmstrip-apple-min-frame-${encoder.codec}-$height.mp4"
 
@@ -97,7 +93,6 @@ class AppleMinFrameHardwareTest {
     return expected
   }
 
-  // The smallest height whose frame, at the fixture's shape, has both sides on the floor.
   private suspend fun heightReaching(encoder: VideoEncoderCapability): Int {
     val source = shape()
     val forWidth = (encoder.minSize.width * source.height.toFloat() / source.width).roundToInt()
@@ -105,7 +100,7 @@ class AppleMinFrameHardwareTest {
   }
 
   private suspend fun shape(): Size =
-    withContext(Dispatchers.Default) { filmstrip.probe(MediaSource.of(fixture(CLIP))) }
+    withContext(Dispatchers.Default) { filmstrip.probe(MediaSource.ofPath(fixture(CLIP))) }
       .shouldBeInstanceOf<ProbeResult.Success>()
       .info.video
       .shouldNotBeNull()

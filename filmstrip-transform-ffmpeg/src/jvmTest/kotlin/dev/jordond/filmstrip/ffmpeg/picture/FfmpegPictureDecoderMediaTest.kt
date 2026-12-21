@@ -27,9 +27,11 @@ import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.orientedJpeg
 import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.pictureColor
@@ -60,12 +62,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The child processes an overlay picture is read through, which never outlive the read.
- *
- * A stand-in for ffmpeg that records its process id and then sleeps is what a hung decode looks like from here, so a
- * test can stop it part way and prove it is gone.
- */
 class FfmpegPictureDecoderMediaTest {
   private val directory: File = Files.createTempDirectory("filmstrip-picture").toFile()
   private val scratch = File(directory, "scratch").apply { mkdirs() }
@@ -77,9 +73,6 @@ class FfmpegPictureDecoderMediaTest {
     directory.deleteRecursively()
   }
 
-  // The resolve runs the way the planner's does, blocking inside interruptibly, on an HDR grade and a picture the JDK
-  // cannot read, so the decode is the hanging ffmpeg. What the resolve returned or threw is caught inside the block,
-  // since the coroutine itself ends cancelled whether or not the interrupt escaped it.
   @Test
   fun `cancelling a plan part way through a decode stops the ffmpeg it spawned and ends the plan cancelled`() =
     runBlocking<Unit> {
@@ -181,7 +174,7 @@ class FfmpegPictureDecoderMediaTest {
 
     val refused = decoder.decode(ImageSource.ofBytes(PICTURE)).shouldBeInstanceOf<OverlayPictureRead.Refused>()
 
-    refused.reason shouldBe DISK_FULL
+    refused.reason shouldBe IOException(DISK_FULL).toString()
     withClue("the half written picture was left in ${scratch.list()?.toList()}") {
       scratch
         .list()
@@ -199,7 +192,7 @@ class FfmpegPictureDecoderMediaTest {
     val decoder = FfmpegPictureDecoder(hostFfmpeg, scratch = scratch)
 
     decoder.measure(ImageSource.ofBytes(webp.readBytes())).value() shouldBe OVERLAY_SIZE
-    decoder.measure(ImageSource.of(webp.absolutePath)).value() shouldBe OVERLAY_SIZE
+    decoder.measure(ImageSource.ofPath(webp.absolutePath)).value() shouldBe OVERLAY_SIZE
     withClue("the picture's bytes were left in ${scratch.list()?.toList()}") {
       scratch
         .list()
@@ -210,7 +203,6 @@ class FfmpegPictureDecoderMediaTest {
     webp.delete()
   }
 
-  // Display P3 orange sits outside BT.709, so a decode that color managed it on the way would move the stored samples.
   @Test
   fun `a decode carries a tagged picture's color beside the samples it stores`() {
     if (!fixture.available()) return
@@ -273,7 +265,6 @@ class FfmpegPictureDecoderMediaTest {
     ycbcrScale(unsubsampled) shouldBe "scale=in_color_matrix=bt2020:in_range=pc:flags=full_chroma_int"
   }
 
-  // Each case names AV1, and a HEIC with the same coding goes through the same scale.
   private fun coding(
     matrix: Int,
     fullRange: Boolean,
@@ -288,8 +279,6 @@ class FfmpegPictureDecoderMediaTest {
     sizeOfFrameCrc(PICTURE).shouldBeNull()
   }
 
-  // EXIF orientation 6 turns the picture a quarter clockwise, which the decoder leaves to its caller, so its decode and
-  // its measure both keep the stored size.
   @Test
   fun `an orientation 6 JPEG decodes and measures at its stored size`() {
     if (!fixture.available()) return
@@ -316,8 +305,6 @@ class FfmpegPictureDecoderMediaTest {
     withClue("a failed read said nothing: $reasons") { reasons.all { it.isNotBlank() }.shouldBeTrue() }
   }
 
-  // Writes its own pid where the test can read it, then sleeps well past any test's timeout. exec keeps the pid the
-  // one the decoder spawned, so stopping it is what ends the sleep.
   private fun hangingBinary(): String {
     val script = File(directory, "hanging-ffmpeg")
     script.writeText("#!/bin/sh\necho $$ > '${pidFile.absolutePath}'\nexec sleep $HANG_SECONDS\n")
@@ -325,8 +312,6 @@ class FfmpegPictureDecoderMediaTest {
     return script.absolutePath
   }
 
-  // The stand-in writes its pid once it is running, so this waits on the file rather than on a guess at how long a
-  // spawn takes.
   private fun spawnedPid(): Long {
     val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(SPAWN_SECONDS)
     while (System.nanoTime() < deadline) {
@@ -346,7 +331,6 @@ class FfmpegPictureDecoderMediaTest {
   private fun <T> OverlayPictureDecode<T>.value(): T? = (this as? OverlayPictureRead.Read<T>)?.value
 
   private companion object {
-    // The hop to 4:4:4 eight-bit samples at full and at limited range that comes before the matrix.
     const val FULL_HOP = "scale=in_range=pc:out_range=pc,format=yuv444p"
     const val LIMITED_HOP = "scale=in_range=tv:out_range=tv,format=yuv444p"
 
@@ -370,8 +354,11 @@ class FfmpegPictureDecoderMediaTest {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt2020,
         hdrTransfer = HdrTransfer.Pq,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 2.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
     val sdrAttributes =
       Attributes(
@@ -380,8 +367,11 @@ class FfmpegPictureDecoderMediaTest {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 2.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
     val posix = !System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
     const val SHORT_TIMEOUT = 1_500L

@@ -6,19 +6,15 @@ import dev.jordond.filmstrip.effects.filters.film.FilmSignal
 import dev.jordond.filmstrip.effects.filters.internal.lumaOf
 import kotlin.math.exp
 
-// The lift, a gain on the luma code that rolls off past the knee toward 1. Not measured, tuned on real footage.
 internal const val NIGHT_VISION_GAIN = 1.15
 internal const val NIGHT_VISION_KNEE = 0.8
 
-// The grain's largest delta on the luma code, heavier than film's.
 internal const val NIGHT_VISION_NOISE = 0.12
 
-// The phosphor ramp, black at 0, a P43 style green at RAMP_MID and near white at 1, linear between the stops.
 internal const val RAMP_MID = 0.6
 internal val RAMP_MID_COLOUR = doubleArrayOf(0.14, 0.7, 0.12)
 internal val RAMP_TOP_COLOUR = doubleArrayOf(0.82, 1.0, 0.74)
 
-// The look's own vignette, in vignetteGain's terms.
 internal const val NIGHT_VISION_VIGNETTE_STRENGTH = 0.6
 internal const val NIGHT_VISION_VIGNETTE_RADIUS = 0.75
 internal const val NIGHT_VISION_VIGNETTE_SOFTNESS = 0.35
@@ -92,10 +88,6 @@ public object NightVisionSignal {
     height: Int,
   ): Double = vignetteAt((x + HALF) / width, (y + HALF) / height, width.toDouble() / height)
 
-  /**
-   * What the look's vignette multiplies a point [x], [y] by, each a fraction of the frame from its top left corner, on
-   * a frame [aspect] times as wide as it is tall.
-   */
   internal fun vignetteAt(
     x: Double,
     y: Double,

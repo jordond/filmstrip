@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -12,13 +13,6 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * How a sink named by URI is routed, and the copy out to a target through the real content resolver.
- *
- * On a device because the routing is Android's own `Uri` parsing, which the host stubs do not answer.
- *
- * Camel case test names, because dex below version 040, which needs API 30, rejects a space in a method name.
- */
 class Media3DestinationUriTest {
   private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
   private val root = File(context.cacheDir, "media3-destination-uri").apply { mkdirs() }
@@ -32,11 +26,12 @@ class Media3DestinationUriTest {
   fun aFileUriIsWrittenToItsOwnPath() {
     val path = File(root, "out.mp4").path
 
-    val destination = ready(Uri.fromFile(File(path)).toString())
+    val uri = Uri.fromFile(File(path)).toString()
+    val destination = ready(uri)
 
     destination.path shouldBe path
-    destination.publish().shouldBeInstanceOf<Media3Destination.PublishResult.Success>().sink shouldBe
-      MediaSink.Path(path)
+    destination.publish().shouldBeInstanceOf<Media3Destination.PublishResult.Success>().output shouldBe
+      MediaOutput.Uri(uri)
   }
 
   @Test
@@ -70,11 +65,11 @@ class Media3DestinationUriTest {
   fun aTargetIsHandedEveryByteThroughTheResolver() {
     val scratch = File(root, "scratch.mp4").apply { writeBytes(BYTES) }
     val target = File(root, "published.mp4")
-    val reported = MediaSink.Uri(CONTENT)
+    val reported = MediaOutput.Uri(CONTENT)
 
     val published = Media3Destination(scratch.path, context, Uri.fromFile(target), reported).publish()
 
-    published.shouldBeInstanceOf<Media3Destination.PublishResult.Success>().sink shouldBe reported
+    published.shouldBeInstanceOf<Media3Destination.PublishResult.Success>().output shouldBe reported
     target.readBytes().toList() shouldBe BYTES.toList()
     withClue("the scratch file was left behind") { scratch.exists() shouldBe false }
   }
@@ -83,7 +78,7 @@ class Media3DestinationUriTest {
   fun aProviderThatDoesNotExistIsUnwritable() {
     val scratch = File(root, "scratch.mp4").apply { writeBytes(BYTES) }
 
-    val target = Media3Destination(scratch.path, context, Uri.parse(NO_PROVIDER), MediaSink.Uri(NO_PROVIDER))
+    val target = Media3Destination(scratch.path, context, Uri.parse(NO_PROVIDER), MediaOutput.Uri(NO_PROVIDER))
 
     val error = target.publish().shouldBeInstanceOf<Media3Destination.PublishResult.Failure>().error
 
@@ -92,12 +87,13 @@ class Media3DestinationUriTest {
   }
 
   private fun ready(uri: String): Media3Destination =
-    resolveDestination(context, MediaSink.Uri(uri)).shouldBeInstanceOf<DestinationResult.Ready>().destination
+    resolveDestination(context, MediaSink.Uri(uri), "mp4").shouldBeInstanceOf<DestinationResult.Ready>().destination
 
   private fun failed(uri: String): FilmstripError.SinkUnwritable =
     resolveDestination(
       context,
       MediaSink.Uri(uri),
+      "mp4",
     ).shouldBeInstanceOf<DestinationResult.Failed>().error.shouldBeInstanceOf<FilmstripError.SinkUnwritable>()
 
   private companion object {

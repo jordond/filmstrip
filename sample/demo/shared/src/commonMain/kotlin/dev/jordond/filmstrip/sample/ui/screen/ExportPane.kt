@@ -36,8 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.sample.ExportOptions
 import dev.jordond.filmstrip.sample.SampleAppState
 import dev.jordond.filmstrip.sample.ui.Chip
@@ -49,16 +51,10 @@ import dev.jordond.filmstrip.sample.ui.Tokens
 import dev.jordond.filmstrip.sample.ui.drawTubeScanlines
 import dev.jordond.filmstrip.sample.ui.isCompactWidth
 
-/**
- * Everything between an edit and a file, laid out as the deck's blue setup menu: what to ask the encoder for, what this
- * device says it will actually do, and the run itself.
- *
- * A narrow pane keeps the verdict and the run on a strip under the rows, and one with the room gives them a column of
- * their own. The scene around it decides whether this is a bottom sheet or a dialog.
- */
 @Composable
 public fun ExportPane(
   state: SampleAppState,
+  overlays: OverlayBaker,
   modifier: Modifier = Modifier,
 ) {
   val compact = isCompactWidth()
@@ -80,7 +76,7 @@ public fun ExportPane(
             .drawBehind { drawTubeScanlines() },
         ) {
           MenuHeader(state, compact)
-          if (columns) WideMenu(state) else PhoneMenu(state)
+          if (columns) WideMenu(state, overlays) else PhoneMenu(state, overlays)
         }
       }
     }
@@ -88,7 +84,10 @@ public fun ExportPane(
 }
 
 @Composable
-private fun ColumnScope.PhoneMenu(state: SampleAppState) {
+private fun ColumnScope.PhoneMenu(
+  state: SampleAppState,
+  overlays: OverlayBaker,
+) {
   Column(
     Modifier
       .fillMaxWidth()
@@ -99,11 +98,14 @@ private fun ColumnScope.PhoneMenu(state: SampleAppState) {
     SetupRows(state, labelWidth = null)
     DeviceDetailsBlock(state, Modifier.padding(top = 12.dp))
   }
-  PhoneDeviceStrip(state)
+  PhoneDeviceStrip(state, overlays)
 }
 
 @Composable
-private fun ColumnScope.WideMenu(state: SampleAppState) {
+private fun ColumnScope.WideMenu(
+  state: SampleAppState,
+  overlays: OverlayBaker,
+) {
   Row(
     Modifier
       .fillMaxWidth()
@@ -118,7 +120,7 @@ private fun ColumnScope.WideMenu(state: SampleAppState) {
       }
       SetupRows(state, labelWidth = LABEL_WIDTH)
     }
-    WideDeviceColumn(state, Modifier.width(DEVICE_WIDTH).fillMaxHeight())
+    WideDeviceColumn(state, overlays, Modifier.width(DEVICE_WIDTH).fillMaxHeight())
   }
 }
 
@@ -149,9 +151,6 @@ private fun MenuHeader(
   }
 }
 
-/**
- * Two words either side of the menu's vector chevron, since the fonts hold no such glyph.
- */
 @Composable
 private fun MenuPath(
   from: String,
@@ -280,7 +279,7 @@ private fun SetupRows(
   }
   SetupRow("Frame rate", labelWidth) {
     ChipGroup(
-      options = listOf("Source" to null, "24" to 24, "30" to 30, "60" to 60),
+      options = listOf("Source" to null, "24" to FrameRate.of(24), "30" to FrameRate.of(30), "60" to FrameRate.of(60)),
       selected = options.frameRate,
       enabled = !busy,
       onSelect = {
@@ -325,10 +324,6 @@ private fun SetupRows(
   }
 }
 
-/**
- * One line of the setup menu under a faint rule, its label above the values on a phone and in a column of
- * [labelWidth] on a wide window.
- */
 @Composable
 private fun SetupRow(
   label: String,

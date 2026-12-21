@@ -2,18 +2,25 @@
 
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.edit.trackOf
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.AudioTrackInfo
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.trackCodecOf
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.GainSegment
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.speedStepsOf
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import dev.jordond.filmstrip.webcodecs.internal.SourceCache
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
 import dev.jordond.filmstrip.webcodecs.internal.audio.DecodeCache
@@ -31,20 +38,14 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
-/**
- * What the export mix writes for a clip that plays at another speed, read in output time against the shared functions.
- *
- * The level is read as RMS and never as a peak, since a stretch overlapping grains is free to move a single tone's
- * peak and the other backends do the same.
- */
 class BrowserSpeedMixMediaTest {
   @Test
   fun aClipKeepsItsPitchLengthAndLevelAtEverySpeed() =
     runTest {
       RANGE.forEach { speed ->
         val trim = sourceLengthFor(speed)
-        val bytes = makeClipWithAudio(frames = framesOf(trim), frameRate = FIXTURE_RATE)
-        val source = MediaSource.Bytes(bytes)
+        val bytes = makeClipWithAudio(frames = framesOf(trim), frameRate = FrameRate.of(FIXTURE_RATE))
+        val source = MediaSource.ofBytes(bytes)
         val unity = mix(listOf(clipOf(source, Duration.ZERO, trim, 1.0)), trim)
         val clip = clipOf(source, Duration.ZERO, trim, speed)
 
@@ -58,17 +59,15 @@ class BrowserSpeedMixMediaTest {
       }
     }
 
-  // The tone moves part of the way through the source, so a slice cut one to one reads the wrong tone at the middle
-  // of a clip even though both ends of it agree.
   @Test
   fun aTrimmedClipReadsTheSourceTheSharedFunctionsNameAtEveryOutputTime() =
     runTest {
-      val source = MediaSource.Bytes(steppedTone())
+      val source = MediaSource.ofBytes(steppedTone())
       val clip = clipOf(source, TRIM_FROM, TRIM_TO, speed = 1.5)
 
       val mixed = mix(listOf(clip), clip.outputDuration)
 
-      mixed.size shouldBe outputFramesOf(outputLengthOf(clip.sourceDuration, clip.speed))
+      mixed.size shouldBe outputFramesOf(clip.speed.outputLength)
       listOf(0.2.seconds, 0.5.seconds, 0.85.seconds, 1.2.seconds).forEach { at ->
         val expected = if (clip.sourceTimeAt(at) < TONE_STEP) TONE_HZ else STEPPED_HZ
         withClue("at $at, source ${clip.sourceTimeAt(at)}") {
@@ -80,7 +79,7 @@ class BrowserSpeedMixMediaTest {
   @Test
   fun aSecondClipOpensWhereTheFirstClipsOutputDurationEnds() =
     runTest {
-      val source = MediaSource.Bytes(steppedTone())
+      val source = MediaSource.ofBytes(steppedTone())
       val first = clipOf(source, Duration.ZERO, 0.8.seconds, speed = 0.7)
       val second = clipOf(source, 1.2.seconds, 2.seconds, speed = 1.5, at = first.span.endInclusiveOrThrow())
       val total = first.outputDuration + second.outputDuration
@@ -93,13 +92,15 @@ class BrowserSpeedMixMediaTest {
         (STEPPED_HZ plusOrMinus DOMINANT_STEP_HZ)
     }
 
-  // A window boundary is where a stretcher that started over would jump phase, so the fixture crosses a good many.
   @Test
   fun aSpedClipCrossesWindowsWithoutAClick() =
     runTest {
       listOf(1.0 / 32.0, 0.7, 1.5).forEach { speed ->
         val trim = if (speed < 0.1) 0.25.seconds else 2.seconds
-        val source = MediaSource.Bytes(makeClipWithAudio(frames = framesOf(trim), frameRate = FIXTURE_RATE))
+        val source =
+          MediaSource.ofBytes(
+            makeClipWithAudio(frames = framesOf(trim), frameRate = FrameRate.of(FIXTURE_RATE)),
+          )
         val clip = clipOf(source, Duration.ZERO, trim, speed)
 
         val windowed = mix(listOf(clip), clip.outputDuration, window = SHORT_WINDOW)
@@ -114,9 +115,36 @@ class BrowserSpeedMixMediaTest {
     }
 
   @Test
+  fun aRampedClipReadsTheSourceItsStepsReachAcrossWindows() =
+    runTest {
+      val source = MediaSource.ofBytes(steppedTone())
+      val steps = speedStepsOf(RAMP, TRIM_FROM, TRIM_TO, FrameRate.of(FIXTURE_RATE))
+      val clip = clipOf(source, TRIM_FROM, TRIM_TO, steps)
+
+      val whole = mix(listOf(clip), clip.outputDuration)
+      val windowed = mix(listOf(clip), clip.outputDuration, window = SHORT_WINDOW)
+
+      whole.size shouldBe outputFramesOf(steps.outputLength)
+      val worst = windowed.indices.maxOf { abs(windowed[it] - whole[it]) }
+      withClue("the windowed ramp diverged from one pass by $worst") { (worst < MAX_DIVERGENCE) shouldBe true }
+      val read =
+        steps.steps.map { (it.outputFrom + it.outputTo) / 2 }.filter { at ->
+          val opens = clip.sourceTimeAt(at - READ_SPAN / 2) < TONE_STEP
+          opens == clip.sourceTimeAt(at + READ_SPAN / 2) < TONE_STEP
+        }
+      (read.size > steps.steps.size / 2) shouldBe true
+      read.forEach { at ->
+        val expected = if (clip.sourceTimeAt(at) < TONE_STEP) TONE_HZ else STEPPED_HZ
+        withClue("at $at, source ${clip.sourceTimeAt(at)}") {
+          whole.dominantAround(at) shouldBe (expected plusOrMinus DOMINANT_STEP_HZ)
+        }
+      }
+    }
+
+  @Test
   fun everyWholePassOfALoopingClipAtASpeedDecodesOnce() =
     runTest {
-      val source = MediaSource.Bytes(makeClipWithAudio(frames = FIXTURE_RATE, frameRate = FIXTURE_RATE))
+      val source = MediaSource.ofBytes(makeClipWithAudio(frames = FIXTURE_RATE, frameRate = FrameRate.of(FIXTURE_RATE)))
       val length = outputLengthOf(1.seconds, MIDDLE_SPEED)
       val passes = List(LOOP_PASSES) { clipOf(source, Duration.ZERO, 1.seconds, MIDDLE_SPEED, at = length * it) }
       val decoded = DecodeCache()
@@ -137,11 +165,10 @@ class BrowserSpeedMixMediaTest {
       decoded.decodes shouldBe 1
     }
 
-  // A fade reads output time, so the middle of the curve has to land at the middle of the clip on the timeline.
   @Test
   fun aFadeOnASpedClipFollowsItsCurveInOutputTime() =
     runTest {
-      val source = MediaSource.Bytes(makeClipWithAudio(frames = FIXTURE_RATE, frameRate = FIXTURE_RATE))
+      val source = MediaSource.ofBytes(makeClipWithAudio(frames = FIXTURE_RATE, frameRate = FrameRate.of(FIXTURE_RATE)))
       val flat = clipOf(source, Duration.ZERO, 1.seconds, MIDDLE_SPEED)
       val length = flat.outputDuration
       val fade = ResolvedGain(listOf(GainSegment(Duration.ZERO, length, FADE_FROM, FADE_TO)))
@@ -157,7 +184,6 @@ class BrowserSpeedMixMediaTest {
       }
     }
 
-  // The source a stretcher reads runs through it and is not held, so going faster costs a window nothing extra.
   @Test
   fun aFasterClipCostsAWindowNoMoreThanOneAtSpeedOne() {
     val hour = 1.seconds * SECONDS_PER_HOUR
@@ -204,8 +230,18 @@ class BrowserSpeedMixMediaTest {
     at: Duration = Duration.ZERO,
     gain: ResolvedGain? = null,
     info: MediaInfo = infoOf(to),
+  ): ResolvedClip = clipOf(source, from, to, steadySpeedSteps(speed, to - from), at, gain, info)
+
+  private fun clipOf(
+    source: MediaSource,
+    from: Duration,
+    to: Duration,
+    speed: SpeedSteps,
+    at: Duration = Duration.ZERO,
+    gain: ResolvedGain? = null,
+    info: MediaInfo = infoOf(to),
   ): ResolvedClip {
-    val length = outputLengthOf(to - from, speed)
+    val length = speed.outputLength
     return ResolvedClip(
       source = source,
       info = info,
@@ -216,12 +252,19 @@ class BrowserSpeedMixMediaTest {
       startsAtKeyFrame = true,
       span = TimeRange.of(at, at + length),
       sourceIndex = 0,
+      lane = 0,
       speed = speed,
     )
   }
 
   private fun trackOf(clips: List<ResolvedClip>): ResolvedTrack =
-    ResolvedTrack(content = TrackContent.AudioAndVideo, looping = false, start = Duration.ZERO, clips = clips)
+    ResolvedTrack(
+      content = TrackContent.AudioAndVideo,
+      looping = false,
+      start = Duration.ZERO,
+      clips = clips,
+      layer = null,
+    )
 
   private fun infoOf(duration: Duration): MediaInfo =
     MediaInfo(
@@ -233,13 +276,12 @@ class BrowserSpeedMixMediaTest {
     )
 
   private suspend fun steppedTone(): ByteArray =
-    makeClipWithAudio(frames = STEPPED_FRAMES, frameRate = FIXTURE_RATE) { seconds ->
+    makeClipWithAudio(frames = STEPPED_FRAMES, frameRate = FrameRate.of(FIXTURE_RATE)) { seconds ->
       if (seconds.seconds < TONE_STEP) TONE_HZ else STEPPED_HZ
     }
 
   private fun TimeRange.endInclusiveOrThrow(): Duration = start + checkNotNull(duration)
 
-  // Enough source that the output runs long enough to read, whichever way the speed goes.
   private fun sourceLengthFor(speed: Double): Duration =
     when {
       speed < 0.1 -> 0.5.seconds
@@ -283,5 +325,7 @@ class BrowserSpeedMixMediaTest {
     val TONE_STEP = 1.5.seconds
     val SHORT_WINDOW = 200.milliseconds
     val READ_SPAN = 160.milliseconds
+    val RAMP =
+      ClipSpeed.Ramp(listOf(SpeedPoint(TRIM_FROM, 1.0), SpeedPoint(TONE_STEP, 0.25), SpeedPoint(TRIM_TO, 1.0)))
   }
 }

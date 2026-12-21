@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.hdr
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
@@ -26,6 +27,7 @@ import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.internal.period
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -45,12 +47,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Solid fills on a kept HDR grade, read back as ten-bit codes against where the shared HDR light puts the color.
- *
- * The HDR fixture is contained in a portrait frame and starts late, so one export carries both a letterbox bar and a
- * leading gap. Every expected code comes from [authoredHdrNits], [signalFromNits] and [tenBitCodesFromSignal].
- */
 class FfmpegHdrFillMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -87,7 +83,7 @@ class FfmpegHdrFillMediaTest {
     val frames = writtenFrames(exported.file.absolutePath)
     assertOnTheGrid(frames, slots, rate, what)
     val written = writtenVideoLength(exported.file)
-    val halfFrame = 1.seconds / rate / 2
+    val halfFrame = rate.period / 2
     withClue("$what: the video stream runs $written where the plan runs ${plan.duration}") {
       ((written - plan.duration).absoluteValue <= halfFrame).shouldBeTrue()
     }
@@ -112,7 +108,7 @@ class FfmpegHdrFillMediaTest {
         val gap = tenBitCodesAt(exported.file, pointIn(HALF, HALF, size))
         exported.file.delete()
 
-        val name = "$transfer ${color.toUInt().toString(16)}"
+        val name = "$transfer $color"
         listOfNotNull(
           missOf(bar, expected, "$name bar"),
           missOf(gap, expected, "$name gap"),
@@ -158,7 +154,7 @@ class FfmpegHdrFillMediaTest {
 
   private suspend fun exportedWithGap(
     transfer: HdrTransfer,
-    fill: Int,
+    fill: ArgbColor,
     passes: Int = 1,
   ): ExportedOverlay {
     val source = if (transfer == HdrTransfer.Pq) fixture.hdr else fixture.hdrHlg
@@ -166,8 +162,8 @@ class FfmpegHdrFillMediaTest {
     val composition =
       compositionOf {
         track {
-          repeat(passes) { clip(MediaSource.of(source.absolutePath)) }
-          startAt(GAP_LEAD)
+          repeat(passes) { clip(MediaSource.ofPath(source.absolutePath)) }
+          start(GAP_LEAD)
         }
         effects { crop(AspectRatio.Portrait, fit = Fit.Contain) }
         fill(Fill.Solid(fill))
@@ -180,7 +176,7 @@ class FfmpegHdrFillMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -189,11 +185,9 @@ class FfmpegHdrFillMediaTest {
   }
 
   private companion object {
-    // The fixture runs two seconds, so the gap and the picture after it both hold a run of frames.
     val GAP_LEAD = 500.milliseconds
     val BAR_AT = 1500.milliseconds
 
-    // Passes of the fixture joined after the gap, so the fill runs under a concat as well as a single clip.
     val JOINED_PASSES = listOf(2, 3)
   }
 }

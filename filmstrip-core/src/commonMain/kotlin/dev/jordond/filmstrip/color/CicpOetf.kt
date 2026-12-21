@@ -90,17 +90,11 @@ public data class CicpOetf internal constructor(
   }
 }
 
-/**
- * The [CicpOetf] for the transfer characteristics code point [transfer].
- *
- * @throws IllegalArgumentException for PQ or HLG, which have no curve here.
- */
 internal fun cicpOetf(transfer: Int): CicpOetf {
   require(transfer != PQ && transfer != HLG) { "transfer $transfer has no constant luminance curve" }
   return CicpOetf(if (transfer in OWN_CURVES) transfer else BT709)
 }
 
-// The power segment H.273 shares between BT.709 and SMPTE 240M, with alpha the curve's own.
 private fun poweredSegment(
   light: Double,
   alpha: Double,

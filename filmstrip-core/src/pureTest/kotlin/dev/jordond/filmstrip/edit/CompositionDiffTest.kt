@@ -1,19 +1,22 @@
 package dev.jordond.filmstrip.edit
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effect.EffectSpec
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.geometry.Fill
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.motion.Easing
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-// diff() and effectsRevision() both read straight off Composition, with no device and no
-// resolver, so every case here runs on the host with fabricated sources and fabricated effects.
+@OptIn(ExperimentalFilmstripApi::class)
 class CompositionDiffTest {
   @Test
   fun `a null previous is structural`() {
@@ -31,8 +34,6 @@ class CompositionDiffTest {
   fun `rebuilding the same edit through a copy method still reports equal`() {
     val crop = fakeEffect(EffectIds.CROP_RECT, EffectStage.Geometry, rect = 0.8f)
     val original = composition(clip(effects = listOf(crop)))
-    // withEffects always returns a fresh instance, even when the value handed to it is the one the
-    // composition already holds, which is what a UI does when a drag settles back where it started.
     val rebuilt = original.withEffects(original.effects)
 
     diff(original, rebuilt) shouldBe CompositionDiff.Equal
@@ -88,6 +89,41 @@ class CompositionDiffTest {
   }
 
   @Test
+  fun `any change to either transition is structural and moves the revision`() {
+    val base = Transition(TransitionKind.FadeThrough(ArgbColor.White), 1.seconds)
+    val changed =
+      listOf(
+        base.withEasing(Easing.EaseIn),
+        base.withKind(TransitionKind.FadeThrough(ArgbColor.Black)),
+        base.withDuration(2.seconds),
+        base.withAudio(AudioCrossfade.Cut),
+      )
+    val withers: List<(Clip, Transition?) -> Clip> =
+      listOf({ c, t -> c.withTransitionIn(t) }, { c, t -> c.withTransitionOut(t) })
+
+    withers.forEach { set ->
+      val previous = composition(set(clip(), base))
+      changed.forEach { next ->
+        diff(previous, composition(set(clip(), next))) shouldBe CompositionDiff.Structural
+        (previous.effectsRevision() == composition(set(clip(), next)).effectsRevision()) shouldBe false
+      }
+      diff(previous, composition(set(clip(), null))) shouldBe CompositionDiff.Structural
+      diff(composition(clip()), previous) shouldBe CompositionDiff.Structural
+      (composition(clip()).effectsRevision() == previous.effectsRevision()) shouldBe false
+      diff(previous, composition(set(clip(), base))) shouldBe CompositionDiff.Equal
+    }
+  }
+
+  @Test
+  fun `a dissolve kind change is structural`() {
+    val dissolve = Transition(TransitionKind.Dissolve, 1.seconds)
+    val fade = dissolve.withKind(TransitionKind.FadeThrough())
+
+    diff(composition(clip().withTransitionIn(dissolve)), composition(clip().withTransitionIn(fade))) shouldBe
+      CompositionDiff.Structural
+  }
+
+  @Test
   fun `changing a track's start is structural`() {
     val previous = Composition(listOf(Track(listOf(clip()), start = 0.seconds)))
     val next = Composition(listOf(Track(listOf(clip()), start = 1.seconds)))
@@ -111,9 +147,27 @@ class CompositionDiffTest {
     diff(previous, next) shouldBe CompositionDiff.Structural
   }
 
-  // A crop commit reads as a parameter change under diff(), because the timeline it plays over has
-  // not moved, even though every cached thumbnail is now wrong. effectsRevision() carries that half
-  // of the story; see the test below.
+  @Test
+  fun `moving a layer or changing its opacity is parameters only and moves the revision`() {
+    val placed = LayerPlacement(NormalizedRect(0.1f, 0.1f, 0.5f, 0.5f), opacity = 0.5f)
+    val previous = layered(placed)
+
+    listOf(placed.withRect(NormalizedRect(0.2f, 0.1f, 0.6f, 0.5f)), placed.withOpacity(0.8f), null).forEach {
+      val next = layered(it)
+      diff(previous, next) shouldBe CompositionDiff.ParametersOnly
+      (previous.effectsRevision() == next.effectsRevision()) shouldBe false
+    }
+  }
+
+  @Test
+  fun `changing a placed layer's content is structural`() {
+    val placed = LayerPlacement(NormalizedRect(0.1f, 0.1f, 0.5f, 0.5f))
+    val previous = layered(placed)
+    val next = previous.withTracks(listOf(previous.tracks[0], previous.tracks[1].withContent(TrackContent.Video)))
+
+    diff(previous, next) shouldBe CompositionDiff.Structural
+  }
+
   @Test
   fun `committing a crop is parameters only rather than structural`() {
     val previous = composition(clip(effects = listOf(fakeEffect(EffectIds.CROP_RECT, EffectStage.Geometry, rect = 1f))))
@@ -156,10 +210,6 @@ class CompositionDiffTest {
     diff(previous, next) shouldBe CompositionDiff.ParametersOnly
   }
 
-  // Rotate and flip both rank in the Geometry stage, at 0 and 1, so the pipeline runs them in the
-  // same order regardless of which one was declared first. A comparison that reads the raw list
-  // would see two different lists and call this a parameter change; the real answer is that
-  // nothing changed at all.
   @Test
   fun `reordering effects that resolve to the same pipeline is equal`() {
     val rotate = fakeEffect(EffectIds.ROTATE, EffectStage.Geometry)
@@ -170,8 +220,6 @@ class CompositionDiffTest {
     diff(previous, next) shouldBe CompositionDiff.Equal
   }
 
-  // Crop and crop-rect share a rank, so their relative order is settled by declaration order, and
-  // swapping them genuinely changes which one the pipeline runs first.
   @Test
   fun `reordering same-ranked effects changes the pipeline`() {
     val crop = fakeEffect(EffectIds.CROP, EffectStage.Geometry)
@@ -267,15 +315,16 @@ class CompositionDiffTest {
     audio: AudioSpec = AudioSpec.Keep,
   ): Composition = Composition(listOf(Track(clips.toList())), audio = audio, fill = fill)
 
+  private fun layered(placement: LayerPlacement?): Composition =
+    Composition(listOf(Track(listOf(clip())), Track(listOf(clip("/fixtures/layer.mp4")), placement = placement)))
+
   private fun clip(
     path: String = "/fixtures/clip.mp4",
     trim: TimeRange? = null,
     effects: List<EffectSpec> = emptyList(),
     audio: AudioLevel = AudioLevel.Inherit,
-  ): Clip = Clip(MediaSource.of(path), trim, effects, audio)
+  ): Clip = Clip(MediaSource.ofPath(path), trim, effects, audio)
 
-  // A minimal EffectSpec fabricated in-place, since the built-in effects live in filmstrip-effects,
-  // a module core cannot depend on. rect stands in for whatever a real effect's own parameter is.
   private fun fakeEffect(
     specId: EffectId,
     specStage: EffectStage,

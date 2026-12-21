@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.media
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.time.Duration
 
 /**
@@ -41,7 +42,7 @@ public expect class PlatformImage : AutoCloseable {
 }
 
 /**
- * A single frame rendered through a composition's effect chain.
+ * A single frame rendered through a composition's effect chain, for a frame call or a thumbnail.
  *
  * A frame that could not be produced is a [Failure] arm rather than a thrown exception, so branch
  * on it.
@@ -50,17 +51,19 @@ public sealed interface FrameResult {
   /**
    * The frame was produced.
    *
+   * Only filmstrip builds one. A test makes its own with `testFrame` from `filmstrip-testing`.
+   *
    * @property image The rendered frame. The caller owns it and must [PlatformImage.close] it.
    * @property presentationTime The composition time that was actually rendered, which may sit
    *   a little either side of the time that was asked for.
-   * @property colorSpace The color space the frame was rendered in.
    */
   @Poko
-  public class Success(
-    public val image: PlatformImage,
-    public val presentationTime: Duration,
-    public val colorSpace: ColorSpace,
-  ) : FrameResult
+  public class Success
+    @InternalFilmstripApi
+    constructor(
+      public val image: PlatformImage,
+      public val presentationTime: Duration,
+    ) : FrameResult
 
   /**
    * The frame could not be produced.

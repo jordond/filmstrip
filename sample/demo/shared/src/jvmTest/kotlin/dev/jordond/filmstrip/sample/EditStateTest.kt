@@ -1,8 +1,5 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
-
 package dev.jordond.filmstrip.sample
 
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effect.canonicalOrder
@@ -25,9 +22,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * What the editor's knobs author, checked without a composition on screen.
- */
 class EditStateTest {
   @Test
   fun `every color knob reaches the composition in the order the pipeline runs them`() {
@@ -160,6 +154,6 @@ class EditStateTest {
   }
 
   private companion object {
-    val SOURCE = MediaSource.of("/tmp/clip.mp4")
+    val SOURCE = MediaSource.ofPath("/tmp/clip.mp4")
   }
 }

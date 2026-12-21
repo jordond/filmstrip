@@ -6,13 +6,6 @@ import android.util.Base64
 import dev.jordond.filmstrip.geometry.Size
 import java.io.ByteArrayOutputStream
 
-/**
- * A `data:` URI of a PNG [size] pixels across, every pixel the packed ARGB [color].
- *
- * media3 reads it through its default data source like any other picture, so a solid reaches the chain as a decoded
- * image at the size the plan laid it at. A few of the most recent are kept, since a preview lowers the same edit again
- * on every read.
- */
 internal fun solidPngUri(
   color: Int,
   size: Size,

@@ -31,7 +31,7 @@ class AvObserversMediaTest {
   fun `a notification observer hears its name posted by the object it watches and nothing else`() {
     val watched = NSObject()
     val posted = mutableListOf<NSNotification>()
-    val observer = AvNotificationObserver(NAME, watched) { posted += it }
+    val observer = AvNotificationObserver(NAME, watched, AvCallbackBoundary { }) { posted += it }
 
     post(watched)
     post(NSObject())
@@ -45,7 +45,7 @@ class AvObserversMediaTest {
   fun `a disposed notification observer hears nothing and disposes again harmlessly`() {
     val watched = NSObject()
     var heard = 0
-    val observer = AvNotificationObserver(NAME, watched) { heard++ }
+    val observer = AvNotificationObserver(NAME, watched, AvCallbackBoundary { }) { heard++ }
 
     observer.dispose()
     observer.dispose()
@@ -55,12 +55,14 @@ class AvObserversMediaTest {
   }
 
   @Test
-  fun `a notification observer that throws never lets it reach the poster`() {
+  fun `a notification observer that throws reports it to the boundary instead of the poster`() {
     val watched = NSObject()
-    val observer = AvNotificationObserver(NAME, watched) { error("the engine's handler failed") }
+    val broken = mutableListOf<Throwable>()
+    val observer = AvNotificationObserver(NAME, watched, AvCallbackBoundary { broken += it }) { error(HANDLER_FAILED) }
 
     post(watched)
 
+    broken.single().message shouldBe HANDLER_FAILED
     observer.dispose()
   }
 
@@ -68,7 +70,7 @@ class AvObserversMediaTest {
   fun `a key value observer hears an item it watches become ready`() =
     contractTest {
       val changes = AtomicInt(0)
-      val observer = AvKeyValueObserver { changes.incrementAndGet() }
+      val observer = AvKeyValueObserver(AvCallbackBoundary { }) { changes.incrementAndGet() }
       val item = fixtureItem()
 
       observer.observeItem(item)
@@ -85,7 +87,7 @@ class AvObserversMediaTest {
   fun `a key value observer hears the player's transport and nothing once disposed`() =
     contractTest {
       val changes = AtomicInt(0)
-      val observer = AvKeyValueObserver { changes.incrementAndGet() }
+      val observer = AvKeyValueObserver(AvCallbackBoundary { }) { changes.incrementAndGet() }
       val item = fixtureItem()
       val player = AVPlayer(playerItem = item)
       awaitContract("the item to be ready") { item.status == AVPlayerItemStatusReadyToPlay }
@@ -107,18 +109,20 @@ class AvObserversMediaTest {
     }
 
   @Test
-  fun `a key value observer that throws keeps delivering`() {
+  fun `a key value observer that throws reports each failure and keeps delivering`() {
     val calls = AtomicInt(0)
+    val broken = mutableListOf<Throwable>()
     val observer =
-      AvKeyValueObserver {
+      AvKeyValueObserver(AvCallbackBoundary { broken += it }) {
         calls.incrementAndGet()
-        error("the engine's handler failed")
+        error(HANDLER_FAILED)
       }
 
     observer.changed()
     observer.changed()
 
     calls.value shouldBe 2
+    broken.map { it.message } shouldBe listOf(HANDLER_FAILED, HANDLER_FAILED)
     observer.dispose()
   }
 
@@ -133,5 +137,6 @@ class AvObserversMediaTest {
 
   private companion object {
     const val NAME = "dev.jordond.filmstrip.test.AvObserversMediaTest"
+    const val HANDLER_FAILED = "the engine's handler failed"
   }
 }

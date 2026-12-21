@@ -36,7 +36,6 @@ function contrast(foreground: string, background: string): number {
   return (hi! + 0.05) / (lo! + 0.05)
 }
 
-// Every foreground and ground pair the docs and /api set text in.
 const textPairs = [
   ['text', 'ground'],
   ['text', 'panel'],

@@ -1,6 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
-import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.effects.geometry.Crop
@@ -15,9 +15,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * How the planner refuses a [Fill.Blurred] on a device that cannot draw one.
- */
 class FillLimitPlanTest {
   private val fixture = PlannerFixture()
   private val squareContain = Crop(AspectRatio.Square, fit = Fit.Contain)
@@ -27,10 +24,15 @@ class FillLimitPlanTest {
     val edit = Composition(listOf(Track(listOf(fixture.clip()))), listOf(squareContain), fill = Fill.Blurred())
     val planner = fixture.planner(fillLimit = { LIMIT })
 
-    val verdict = planner.negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit))).verdict
+    val verdict =
+      planner
+        .negotiate(
+          edit,
+          Ask(ExportSpec(), fixture.device(), fixture.infos(edit), undecodable = emptyMap()),
+        ).verdict
 
     val reason = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-    val message = reason.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message
+    val message = reason.shouldBeRefusedFor(CompositionProblem.FillBlur).message
     message shouldContain "Fill.Blurred"
     message shouldContain LIMIT
   }
@@ -48,7 +50,7 @@ class FillLimitPlanTest {
       )
 
     planner
-      .negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit)))
+      .negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit), undecodable = emptyMap()))
       .verdict
       .shouldBeInstanceOf<Verdict.Capable>()
 

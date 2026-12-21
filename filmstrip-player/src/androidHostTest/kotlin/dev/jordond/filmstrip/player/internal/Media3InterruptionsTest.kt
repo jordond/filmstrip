@@ -7,13 +7,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * How the media3 engine reads a `playWhenReady` change and a [PlaybackException], taken apart from the player that
- * raises them.
- *
- * Every one of these is a place where media3 says less than filmstrip's contract does, so the
- * mapping is the whole of the behaviour and none of it needs a decoder to check.
- */
 class Media3InterruptionsTest {
   @Test
   fun `audio focus, a lost route and a remote transport are interruptions`() {
@@ -22,7 +15,6 @@ class Media3InterruptionsTest {
     isInterruption(Player.PLAY_WHEN_READY_CHANGE_REASON_REMOTE) shouldBe true
   }
 
-  // The one that would turn every composition that plays through into an external pause.
   @Test
   fun `reaching the end of the media is never an interruption`() {
     isInterruption(Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) shouldBe false
@@ -72,7 +64,6 @@ class Media3InterruptionsTest {
       .shouldBeInstanceOf<PlaybackError.UnsupportedFormat>()
   }
 
-  // The two arms a preview reaches that an export does not, which is why they keep their code.
   @Test
   fun `an effect pipeline failure carries media3's own code through`() {
     val init = playbackErrorFor(PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED, WHY)

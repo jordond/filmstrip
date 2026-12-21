@@ -12,11 +12,13 @@ import dev.jordond.filmstrip.effect.CoreImageEffect
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.PlatformEffect
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.imageMediaInfoOf
@@ -29,6 +31,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.test.runTest
@@ -39,12 +42,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A step that throws while a chain draws, before and after a parameter swap.
- *
- * A frame still in flight from the parameters a swap replaced is stale, so what it throws neither latches the chain's
- * failure nor reaches its listener. A frame drawn against the parameters the swap put in place does both.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CoreImageChainFailureTest {
   @Test
@@ -66,7 +63,7 @@ class CoreImageChainFailureTest {
 
       val failure = chain.failure.shouldBeInstanceOf<FilmstripError.UnsupportedEffect>()
       failure.specId shouldBe SPEC_ID
-      failure.message shouldBe REASON
+      failure.message shouldStartWith IllegalStateException(REASON).toString()
       reported shouldBe listOf(failure)
     }
 
@@ -120,7 +117,6 @@ class CoreImageChainFailureTest {
       stage = EffectStage.Color,
     )
 
-  // A still whose file is never opened, since every frame drawn here falls past its span.
   private fun resolved(effect: ResolvedEffect): ResolvedComposition =
     ResolvedComposition(
       tracks =
@@ -130,6 +126,7 @@ class CoreImageChainFailureTest {
             looping = false,
             start = Duration.ZERO,
             clips = listOf(still()),
+            layer = null,
           ),
         ),
       compositionEffects = listOf(effect),
@@ -139,8 +136,11 @@ class CoreImageChainFailureTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = FRAME_RATE,
+          frameRate = FrameRate.of(FRAME_RATE),
           audioFormat = null,
+          keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,
@@ -163,6 +163,7 @@ class CoreImageChainFailureTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, CLIP),
       sourceIndex = 0,
+      lane = 0,
     )
 
   private companion object {
@@ -172,7 +173,7 @@ class CoreImageChainFailureTest {
     val OUTPUT = Size(640, 360)
     val CLIP = 1.seconds
     val PAST_THE_CLIP = 5.seconds
-    val PHOTO = ImageSource.of("/filmstrip/does-not-exist.png")
+    val PHOTO = ImageSource.ofPath("/filmstrip/does-not-exist.png")
     val SOURCE: CIImage =
       CIImage(color = CIColor.blackColor).imageByCroppingToRect(CGRectMake(0.0, 0.0, 640.0, 360.0))
   }

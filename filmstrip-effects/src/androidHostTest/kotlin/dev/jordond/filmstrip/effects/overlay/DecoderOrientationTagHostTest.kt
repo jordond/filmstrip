@@ -9,10 +9,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Hands pictures tagged with every orientation to Android's decoder, checking it is given each one with the tag core
- * reads written as 1, so [rasterFor] is the only thing that turns it.
- */
 class DecoderOrientationTagHostTest {
   @Test
   fun `the decoder is handed every tagged picture with its tag written as 1`() {
@@ -38,7 +34,6 @@ class DecoderOrientationTagHostTest {
   private companion object {
     const val LATEST_API = 36
 
-    // A start of image marker and an end of image marker, enough for an Exif segment to go between.
     val BARE_JPEG = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xD9.toByte())
   }
 }

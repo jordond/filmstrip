@@ -7,9 +7,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * How [pictureContainerOf] tells containers apart by their opening bytes, and how the readers built on it agree.
- */
 class PictureContainerOfTest {
   @Test
   fun `each container is told by its own opening bytes`() {

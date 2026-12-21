@@ -14,8 +14,10 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.shouldBe
@@ -30,10 +32,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A picture whose server never answers is refused by name once the wait runs out, and the same images still read the
- * pictures asked for after it.
- */
 class WebOverlayFetchTimeoutTest {
   @Test
   fun aFetchThatNeverAnswersIsAbortedAndRefusedByNameAndTheNextPreloadStillWorks() =
@@ -97,8 +95,11 @@ class WebOverlayFetchTimeoutTest {
         layoutSize = FRAME,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 1.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
       )
     val CAPABILITIES =
       RenderCapabilities(
@@ -123,8 +124,6 @@ private external interface HungFonts : JsAny {
 
 private external fun <T : JsAny> eval(code: String): T
 
-// Makes `fetch` of [uri] never settle, whatever signal it was handed, and every other URI go to the real one. The
-// answer says whether the request was aborted.
 private fun hangFetch(uri: String): HungFetch =
   eval(
     """
@@ -142,7 +141,6 @@ private fun hangFetch(uri: String): HungFetch =
     """,
   )
 
-// Makes the fonts of the page never finish loading, and counts the loads asked for.
 private fun hangFontLoads(): HungFonts =
   eval(
     """

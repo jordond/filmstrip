@@ -8,8 +8,10 @@ import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.ffmpeg.internal.picture.FfmpegPictureDecoder
 import dev.jordond.filmstrip.ffmpeg.support.HdrRender.CAPABILITIES
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.animated.AnimatedCopies
@@ -22,14 +24,6 @@ import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Resolves the animated picture at the path it is given, on an SDR grade or on a kept PQ grade when a second argument
- * says `pq`, in a JVM of its own with a heap that only holds the copies a lowering needs, and exits with 0 when the
- * overlay resolved.
- *
- * Called with [COUNT] and a path instead, it prints the peak [animatedPeakBytes] counts for that picture, one line for
- * each of [COUNTED] in order, so the JVM that sizes the heap never decodes the picture itself.
- */
 internal object AtlasMemoryProbe {
   val SIZE = Size(480, 270)
   const val FRAMES = 100
@@ -51,10 +45,13 @@ internal object AtlasMemoryProbe {
         layoutSize = frame,
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = if (args.getOrNull(1) == "pq") HdrTransfer.Pq else null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 3.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = frame,
       )
-    val spec = ImageOverlay(ImageSource.of(args.first()), Corner.TopStart)
+    val spec = ImageOverlay(ImageSource.ofPath(args.first()), Corner.TopStart)
     val resolution = BuiltInEffectResolver(FfmpegPictureDecoder("ffmpeg")).resolve(spec, CAPABILITIES, attributes)
     if (resolution is EffectResolution.Resolved) {
       println("resolved")

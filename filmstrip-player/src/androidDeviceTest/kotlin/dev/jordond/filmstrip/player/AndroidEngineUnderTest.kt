@@ -6,18 +6,17 @@ import dev.jordond.filmstrip.player.contract.EngineUnderTest
 import dev.jordond.filmstrip.player.contract.Interruption
 import dev.jordond.filmstrip.player.internal.Media3PlayerEngine
 import dev.jordond.filmstrip.player.internal.Media3PreviewPlanner
+import dev.jordond.filmstrip.player.internal.platformDuration
 import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
-/**
- * The media3 engine wrapped so a contract suite can count what CompositionPlayer underneath it did.
- *
- * @param scope The dispatcher everything a listener sees is confined to.
- * @param planner Lowers an edit, or refuses it. Replaced by a suite that needs one to misbehave.
- */
+internal val LOGIC_KEY_READ_DEADLINE: Duration = 1.minutes
+
 internal class AndroidEngineUnderTest(
   scope: CoroutineScope,
-  planner: Media3PreviewPlanner = Media3PreviewPlanner(CONTRACT_COMPONENTS),
+  planner: Media3PreviewPlanner = Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+  keyReadDeadline: Duration = LOGIC_KEY_READ_DEADLINE,
 ) : EngineUnderTest {
   override val engine: Media3PlayerEngine =
     Media3PlayerEngine(
@@ -25,6 +24,7 @@ internal class AndroidEngineUnderTest(
       context = contractContext(),
       planner = planner,
       config = PlayerConfig(),
+      keyReadDeadline = keyReadDeadline,
     )
 
   override val platformLoads: Int get() = engine.platformLoads
@@ -39,12 +39,6 @@ internal class AndroidEngineUnderTest(
     engine.fence.awaitDrained()
   }
 
-  /**
-   * Hands the engine's receiver the intent the system sends as an output route goes away.
-   *
-   * The delivery ahead of it belongs to Android and no test can run it: the action is a protected
-   * broadcast, so a process that is not the system is refused when it tries to send one.
-   */
   override fun stage(interruption: Interruption) {
     when (interruption) {
       Interruption.OutputRouteChanged -> {

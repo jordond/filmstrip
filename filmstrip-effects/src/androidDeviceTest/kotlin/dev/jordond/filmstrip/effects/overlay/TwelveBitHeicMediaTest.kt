@@ -13,14 +13,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Assume.assumeTrue
 import kotlin.test.Test
 
-/**
- * Android's HEIC decoder handed a twelve-bit HEIC the way an overlay hands it over, and as it stands.
- *
- * [read] refuses it as [DecoderRefusal.HeicTwelveBitNoFrame] whatever its matrix and range. Android's own decoder is
- * pinned handing back no frame for it into eight bits or half floats, so a platform that starts drawing it shows here.
- *
- * Skipped by name on an Android whose HEIC decoder hands back no frame for an eight-bit test still.
- */
 class TwelveBitHeicMediaTest {
   @Test
   fun aTwelveBitHeicIsRefusedByName() {
@@ -28,7 +20,7 @@ class TwelveBitHeicMediaTest {
 
     for (matrix in listOf(BT709, BT601, BT2020)) {
       for (full in listOf(true, false)) {
-        val picture = ImageSource.Bytes(twelveBit(matrix, full)).read(context = null)
+        val picture = ImageSource.ofBytes(twelveBit(matrix, full)).read(context = null)
 
         val reason = withClue("matrix $matrix full $full") { picture.shouldBeInstanceOf<RefusedPicture>() }.reason
         withClue("matrix $matrix full $full") { reason shouldBe DecoderRefusal.HeicTwelveBitNoFrame.message }
@@ -36,7 +28,6 @@ class TwelveBitHeicMediaTest {
     }
   }
 
-  // Android's own HEIC decoder, pinned so a platform that starts handing back a frame shows here.
   @Test
   fun theDecoderHandsBackNoFrame() {
     assumeHeicDecodes()

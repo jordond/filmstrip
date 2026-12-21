@@ -258,7 +258,6 @@ class FrameCanvasTest {
   private companion object {
     val SHIFTS = intArrayOf(16, 8, 0, 24)
 
-    // The painter rounds to 8 bits, so a 16-bit result may sit half a code, 257 over 2 rounded up, from its answer.
     const val HALF_CODE = (257 + 1) / 2
   }
 }

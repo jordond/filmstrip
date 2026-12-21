@@ -10,13 +10,6 @@ import dev.jordond.filmstrip.picture.bytes.ascii
 import dev.jordond.filmstrip.picture.bytes.malformed
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Reads a GIF into its frames, decoding every frame in core.
- *
- * The blocks are walked once for the frames' headers, which settles whether the file animates and whether it fits
- * [ceiling], and then each frame's LZW stream is decoded. A frame that is not written whole, an index past its colour
- * table and a frame past the canvas are not guessed at. An index past its table reads as transparent.
- */
 internal fun ByteView.readGif(ceiling: Long): AnimatedRead {
   val frames = ArrayList<GifFrame>()
   var started = 0
@@ -219,8 +212,6 @@ private fun ByteView.gatherBlocks(from: Int): ByteArray {
   return out
 }
 
-// The row of the frame the [stored]th stored row of an interlaced image of [height] rows belongs to. The four passes
-// store every eighth row from 0, every eighth from 4, every fourth from 2 and every other row from 1.
 private fun interlacedRow(
   stored: Int,
   height: Int,

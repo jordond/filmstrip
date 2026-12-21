@@ -6,11 +6,13 @@ import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputLengthOf
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.VideoTrackInfo
@@ -23,6 +25,7 @@ import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
+import dev.jordond.filmstrip.transform.internal.steadySpeedSteps
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.seconds
@@ -30,34 +33,35 @@ import kotlin.time.Duration.Companion.seconds
 private val FRAME_SIZE = Size(320, 180)
 private const val MICROS_PER_SECOND = 1_000_000L
 
-/**
- * A video clip of [length] cut from the start of a source running at [sourceRate], laid at [at] and played at [speed].
- */
 internal fun resolvedClip(
   sourceRate: Int,
   length: Duration,
   speed: Double = 1.0,
   at: Duration = Duration.ZERO,
   source: String = "clip.mp4",
+  sourceLength: Duration = length + 1.seconds,
+  codec: String = "avc1",
+  hasAlpha: Boolean = false,
+  shutter: Duration? = null,
 ): ResolvedClip =
   ResolvedClip(
-    source = MediaSource.of(source),
+    source = MediaSource.ofPath(source),
     info =
       MediaInfo(
-        duration = length + 1.seconds,
+        duration = sourceLength,
         video =
           VideoTrackInfo(
             codedSize = FRAME_SIZE,
             displaySize = FRAME_SIZE,
             rotationDegrees = 0,
             pixelAspectRatio = 1f,
-            frameRate = sourceRate.toFloat(),
-            codec = trackCodecOf("avc1"),
+            frameRate = FrameRate.of(sourceRate),
+            codec = trackCodecOf(codec),
             bitDepth = 8,
             colorSpace = ColorSpace.Bt709,
             hdrTransfer = null,
             bitrate = null,
-            hasAlpha = false,
+            hasAlpha = hasAlpha,
           ),
         audioTracks = emptyList(),
         isExportable = true,
@@ -69,12 +73,11 @@ internal fun resolvedClip(
     startsAtKeyFrame = false,
     span = TimeRange.of(at, at + outputLengthOf(length, speed)),
     sourceIndex = 0,
-    speed = speed,
+    lane = 0,
+    speed = steadySpeedSteps(speed, length),
+    shutter = shutter,
   )
 
-/**
- * Every sample of a source running at [sourceRate] for [seconds], and where its track ends.
- */
 internal fun samplesAt(
   sourceRate: Int,
   seconds: Int,
@@ -83,15 +86,21 @@ internal fun samplesAt(
   return FrameBounds(samples, samples.last() + (MICROS_PER_SECOND / sourceRate).microseconds)
 }
 
-/**
- * The plan of [clips] on one track at [frameRate].
- */
 internal fun resolvedTrack(
   clips: List<ResolvedClip>,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): ResolvedComposition =
   ResolvedComposition(
-    tracks = listOf(ResolvedTrack(content = TrackContent.Video, looping = false, start = Duration.ZERO, clips = clips)),
+    tracks =
+      listOf(
+        ResolvedTrack(
+          content = TrackContent.Video,
+          looping = false,
+          start = Duration.ZERO,
+          clips = clips,
+          layer = null,
+        ),
+      ),
     compositionEffects = emptyList(),
     output =
       OutputFormat(
@@ -101,6 +110,9 @@ internal fun resolvedTrack(
         bitrate = null,
         frameRate = frameRate,
         audioFormat = null,
+        keyFrameSpacing = null,
+        audioBitrate = null,
+        container = Container.Mp4,
       ),
     layoutSize = FRAME_SIZE,
     fill = Fill.Black,
@@ -112,9 +124,6 @@ internal fun resolvedTrack(
     path = ExportPath.Transcode,
   )
 
-/**
- * What a driver reads for [clips], each one off [bounds].
- */
 internal fun readsOf(
   clips: List<ResolvedClip>,
   bounds: FrameBounds,

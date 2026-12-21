@@ -22,6 +22,7 @@ import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -41,14 +42,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Rotate and Scale drawn through a real browser export and read back out of the written file.
- *
- * Every frame size comes from `frameAfter`, every fitted edge from `containScale` or `coverScale` and every overlay
- * rect from `placedOn` and `rectOn`, so a case measures the compositor against the shared geometry rather than against
- * a number of its own. The fixtures carry a different color in each quadrant or band, so a frame turned or fitted the
- * wrong way reads a different color.
- */
 class BrowserGeometryExportMediaTest {
   @Test
   fun eachQuarterTurnMovesTheQuadrantsCounterClockwise() =
@@ -66,8 +59,6 @@ class BrowserGeometryExportMediaTest {
       }
     }
 
-  // The crop is listed first and still runs on the turned frame, since rotation leads the canonical order. Cropping
-  // first would keep the source's top left quadrant, which is another color.
   @Test
   fun aCropAfterARotationCutsTheTurnedFrame() =
     runTest {
@@ -93,7 +84,7 @@ class BrowserGeometryExportMediaTest {
       val bytes = quadrantClip()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes)), Clip(MediaSource.Bytes(bytes))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes)), Clip(MediaSource.ofBytes(bytes))))),
           effects = listOf(Rotate(QUARTER_TURN)),
           audio = AudioSpec.Remove,
         )
@@ -109,8 +100,6 @@ class BrowserGeometryExportMediaTest {
       }
     }
 
-  // A wide clip after a 4:3 one that sets the frame. Contain leaves bars above and below it, Crop cuts its sides, and
-  // Stretch fills the frame on both axes, so the edge band and the bar row read differently under each.
   @Test
   fun aScaleFitsAWideClipIntoTheFrameItsFitNames() =
     runTest {
@@ -120,7 +109,7 @@ class BrowserGeometryExportMediaTest {
         val scale = Scale(SCALED_HEIGHT, fit)
         val composition =
           Composition(
-            tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(opener)), Clip(MediaSource.Bytes(wide))))),
+            tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(opener)), Clip(MediaSource.ofBytes(wide))))),
             effects = listOf(scale),
             audio = AudioSpec.Remove,
           )
@@ -147,8 +136,8 @@ class BrowserGeometryExportMediaTest {
             listOf(
               Track(
                 listOf(
-                  Clip(MediaSource.Bytes(opener)),
-                  Clip(MediaSource.Bytes(quadrantClip()), effects = listOf(Rotate(QUARTER_TURN))),
+                  Clip(MediaSource.ofBytes(opener)),
+                  Clip(MediaSource.ofBytes(quadrantClip()), effects = listOf(Rotate(QUARTER_TURN))),
                 ),
               ),
             ),
@@ -159,7 +148,7 @@ class BrowserGeometryExportMediaTest {
       val slot = written.lastIndex
       val preview = previewOf(composition)
       try {
-        val drawn = preview.frameAt(outputSlotTime(slot.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val drawn = preview.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         for ((x, y) in QUADRANT_PROBES + listOf(EDGE_PROBE to 0.3)) {
           assertReads(
             written[slot].at(x, y),
@@ -173,9 +162,6 @@ class BrowserGeometryExportMediaTest {
       }
     }
 
-  // A tall turned clip contained in a wide frame leaves bars either side, and the blurred background covers them with
-  // the turned frame. The source's edge rows land on the turned frame's sides, so a background scaled or turned from
-  // the unturned frame reads another band in the bar.
   @Test
   fun aBlurredFillBehindATurnedClipCoversTheBarsWithTheTurnedFrame() =
     runTest {
@@ -187,8 +173,8 @@ class BrowserGeometryExportMediaTest {
             listOf(
               Track(
                 listOf(
-                  Clip(MediaSource.Bytes(opener)),
-                  Clip(MediaSource.Bytes(rowBandedClip()), effects = listOf(turn)),
+                  Clip(MediaSource.ofBytes(opener)),
+                  Clip(MediaSource.ofBytes(rowBandedClip()), effects = listOf(turn)),
                 ),
               ),
             ),
@@ -206,7 +192,7 @@ class BrowserGeometryExportMediaTest {
 
       val preview = previewOf(composition)
       try {
-        val previewed = preview.frameAt(outputSlotTime(slot.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val previewed = preview.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         for (x in FILL_PROBES) {
           val expected = bandAt(turned(1, 0.5 + (x - 0.5) / coverW, 0.5 + (FILL_ROW - 0.5) / coverH).second)
           assertReads(expected, written[slot].at(x, FILL_ROW), "the bar at $x", Rgb.DEFAULT_TOLERANCE.toFloat())
@@ -222,7 +208,6 @@ class BrowserGeometryExportMediaTest {
       }
     }
 
-  // A clip overlay is placed on the clip's own frame, so a composition turn carries it to the turned corner.
   @Test
   fun aClipOverlayUnderACompositionRotationMovesToTheTurnedCorner() =
     runTest {
@@ -232,7 +217,7 @@ class BrowserGeometryExportMediaTest {
       val turn = Rotate(QUARTER_TURN)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip), effects = listOf(badge))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip), effects = listOf(badge))))),
           effects = listOf(turn),
           audio = AudioSpec.Remove,
         )
@@ -240,7 +225,6 @@ class BrowserGeometryExportMediaTest {
       val slot = written.lastIndex
       val frame = written[slot]
       val rect = badge.placedOn(BADGED_SIZE, BADGE_PNG).rectOn(BADGED_SIZE)
-      // One counter-clockwise quarter turn carries a source point (x, y) to (y, 1 - x).
       val turnedX = rect.middleY
       val turnedY = 1.0 - rect.middleX
 
@@ -255,7 +239,7 @@ class BrowserGeometryExportMediaTest {
 
       val preview = previewOf(composition)
       try {
-        val previewed = preview.frameAt(outputSlotTime(slot.toLong(), FRAME_RATE)).shouldNotBeNull()
+        val previewed = preview.frameAt(outputSlotTime(slot.toLong(), FrameRate.of(FRAME_RATE))).shouldNotBeNull()
         assertReads(
           frame.at(turnedX, turnedY),
           previewed.at(turnedX, turnedY),
@@ -284,23 +268,35 @@ class BrowserGeometryExportMediaTest {
     clipEffects: List<EffectSpec>,
   ): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = clipEffects)))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = clipEffects)))),
       audio = AudioSpec.Remove,
     )
 }
 
 private suspend fun quadrantClip(): ByteArray =
-  makePixelClip(width = QUADRANT_SIZE.width, height = QUADRANT_SIZE.height, frameRate = FRAME_RATE) { _, x, y ->
+  makePixelClip(
+    width = QUADRANT_SIZE.width,
+    height = QUADRANT_SIZE.height,
+    frameRate = FrameRate.of(FRAME_RATE),
+  ) { _, x, y ->
     quadrantAt((x + 0.5) / QUADRANT_SIZE.width to (y + 0.5) / QUADRANT_SIZE.height)
   }
 
 private suspend fun bandedClip(): ByteArray =
-  makePixelClip(width = BANDED_SIZE.width, height = BANDED_SIZE.height, frameRate = FRAME_RATE) { _, x, _ ->
+  makePixelClip(
+    width = BANDED_SIZE.width,
+    height = BANDED_SIZE.height,
+    frameRate = FrameRate.of(FRAME_RATE),
+  ) { _, x, _ ->
     bandAt((x + 0.5) / BANDED_SIZE.width)
   }
 
 private suspend fun rowBandedClip(): ByteArray =
-  makePixelClip(width = ROW_BANDED_SIZE.width, height = ROW_BANDED_SIZE.height, frameRate = FRAME_RATE) { _, _, y ->
+  makePixelClip(
+    width = ROW_BANDED_SIZE.width,
+    height = ROW_BANDED_SIZE.height,
+    frameRate = FrameRate.of(FRAME_RATE),
+  ) { _, _, y ->
     bandAt((y + 0.5) / ROW_BANDED_SIZE.height)
   }
 
@@ -321,8 +317,6 @@ private fun bandAt(x: Double): Rgb =
     else -> Rgb.Green
   }
 
-// Where a point of the turned frame was on the source, measured from the top left. One counter-clockwise quarter turn
-// brings the source's right edge to the top, so the output's top left came from the source's top right.
 private fun turned(
   turns: Int,
   x: Double,
@@ -333,7 +327,6 @@ private fun turned(
   return point
 }
 
-// Half the drawn quad's width and height as fractions of the output's, under the fit's own scale.
 private fun halfExtents(
   fit: Fit,
   drawn: Size,
@@ -348,7 +341,6 @@ private fun halfExtents(
   return (drawn.width * scale / output.width).toDouble() to (drawn.height * scale / output.height).toDouble()
 }
 
-// The banded clip's color at an output point, or the black fill where the fitted quad does not reach.
 private fun fittedAt(
   halfW: Double,
   halfH: Double,
@@ -374,17 +366,17 @@ private const val EDGE_BAND = 0.1
 private const val EDGE_PROBE = 0.03
 private const val BAR_PROBE = 0.0625
 
-// Banded the way bandedClip is but down its rows, so a quarter turn lays the bands across the turned frame's width.
 private val ROW_BANDED_SIZE = Size(128, 64)
 
-// A sigma of one output pixel, the least sigmaFor gives, so a probe a few pixels inside a band reads that band.
 private const val FINE_BLUR = 0.01f
 
-// The middle of the left bar and a point inside each edge band the cover scale lays across the bars.
 private val FILL_PROBES = listOf(0.05, 0.2, 0.95)
 private const val FILL_ROW = 0.5
 
 private val BADGED_SIZE = Size(256, 128)
 private val BADGE_PNG = Size(8, 4)
-private val BADGE_IMAGE: ImageSource = ImageSource.ofBytes(OverlayPixels.pngOf(BADGE_PNG, AuthoredColors.MID_GREEN))
-private val BADGE = rgbOf(AuthoredColors.MID_GREEN)
+private val BADGE_IMAGE: ImageSource =
+  ImageSource.ofBytes(
+    OverlayPixels.pngOf(BADGE_PNG, AuthoredColors.MID_GREEN.argb),
+  )
+private val BADGE = rgbOf(AuthoredColors.MID_GREEN.argb)

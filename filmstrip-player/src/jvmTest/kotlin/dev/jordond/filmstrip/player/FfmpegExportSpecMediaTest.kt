@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.player
 
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.capability.OutputProperty
 import dev.jordond.filmstrip.capability.PreviewFidelity
 import dev.jordond.filmstrip.codec.Bitrate
@@ -13,6 +14,8 @@ import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.effectsRevision
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -25,7 +28,6 @@ import dev.jordond.filmstrip.player.internal.FfmpegPreviewPlanner
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.PreviewPlan
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.transform.internal.hdr.Rgb
 import dev.jordond.filmstrip.transform.internal.hdr.toneMappedSdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
@@ -43,9 +45,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The export a player stands in for, on a flat PQ clip written here at a mid-range grey.
- */
 class FfmpegExportSpecMediaTest {
   @Test
   fun `a tone map spec brings a live preview onto the shared curve and a bitrate change rebuilds nothing`() =
@@ -54,7 +53,7 @@ class FfmpegExportSpecMediaTest {
       val codes = tenBitCodesFromSignal(floatArrayOf(signal.toFloat(), signal.toFloat(), signal.toFloat()))
       val clip = writeFlatPq(codes)
       val edit =
-        Composition(listOf(Track(listOf(Clip(MediaSource.of(clip.absolutePath))))), audio = AudioSpec.Remove)
+        Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(clip.absolutePath))))), audio = AudioSpec.Remove)
       val planner = FfmpegPreviewPlanner(CONTRACT_COMPONENTS)
       val autoKeeps =
         planner
@@ -74,14 +73,17 @@ class FfmpegExportSpecMediaTest {
 
       val request =
         ThumbnailRequest(edit, POSITION, null, edit.effectsRevision(), precise = true, exportSpec = TONE_MAP)
-      val source = createThumbnailSource(request, CONTRACT_COMPONENTS).shouldNotBeNull()
+      val source =
+        platformPlayback(
+          FilmstripBuilder(),
+        ).createThumbnailSource(request, CONTRACT_COMPONENTS).shouldNotBeNull()
       val thumbnail =
         suspendCancellableCoroutine { waiting ->
           val handle = source.requestThumbnail(request) { waiting.resume(it) }
           waiting.invokeOnCancellation { handle.cancel() }
-        }.shouldBeInstanceOf<ThumbnailResult.Success>()
+        }.shouldBeInstanceOf<FrameResult.Success>()
 
-      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig())
+      val engine = FfmpegPlayerEngine(parent = scope, planner = planner, config = PlayerConfig(), audio = null)
       withEngine(engine) { recorder ->
         engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -106,7 +108,6 @@ class FfmpegExportSpecMediaTest {
           }
         }
 
-        // The strip frame of the same spec is the frame the preview shows.
         val strip = thumbnail.image.toRgba8888()
         thumbnail.image.close()
         val stripCentre = 4 * (frame.size.height / 2 * frame.size.width + frame.size.width / 2)
@@ -119,14 +120,13 @@ class FfmpegExportSpecMediaTest {
         }
 
         val settled = engine.platformLoads
-        engine.setExportSpec(ExportSpec(hdr = HdrMode.ToneMapToSdr, bitrate = Bitrate.mbps(8)))
+        engine.setExportSpec(ExportSpec(hdr = HdrMode.ToneMapToSdr, videoRate = VideoRate.Fixed(Bitrate.mbps(8))))
         engine.awaitQuiet()
         engine.platformLoads shouldBe settled
       }
       clip.delete()
     }
 
-  // FFV1 is lossless and native to ffmpeg, so every build this backend supports writes it and the grey stays put.
   private fun writeFlatPq(codes: IntArray): File {
     val file = File.createTempFile("filmstrip-export-spec", ".mkv").also { it.delete() }
     val graph =
@@ -158,7 +158,6 @@ class FfmpegExportSpecMediaTest {
     const val NITS = 500.0
     const val MAX_CODE = 255.0
 
-    // What every backend's tone map meets against the shared curve, in 8-bit codes.
     const val CURVE_CODES = 2.0
     val POSITION = 200.milliseconds
     val TIMEOUT = 3.minutes

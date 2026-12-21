@@ -3,10 +3,6 @@ package dev.jordond.filmstrip.transform.internal
 import dev.jordond.filmstrip.InternalFilmstripApi
 import kotlin.time.Duration
 
-// How far off the time it was asked for a served frame may land, derived once. Every backend seeks
-// differently and each one is free to land closer than this, but none of them may land further, and
-// a shared bound is something a backend's tests can be held to where a sentence is not.
-
 /**
  * How far the frame a source served may sit from the time that was asked for.
  *

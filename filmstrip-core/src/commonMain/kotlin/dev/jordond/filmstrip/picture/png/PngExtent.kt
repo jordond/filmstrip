@@ -38,7 +38,4 @@ public fun pngExtent(bytes: ByteArray): PngExtent? {
   }
 }
 
-/**
- * The most decode bytes [pngExtent] sizes, 1 GiB. Under it a row of the largest picture still fits in an [Int].
- */
 internal const val MAX_PNG_EXTENT_BYTES: Long = 1L shl 30

@@ -42,25 +42,10 @@ public actual class PlatformImage
     public actual val heightPx: Int
       get() = image?.let { CGImageGetHeight(it).toInt() } ?: 0
 
-    /**
-     * The frame as a `CIImage`, for further Core Image work without a round trip through bytes.
-     *
-     * @return the image, or null once [close] has been called.
-     */
     public fun toCIImage(): CIImage? = image?.let { CIImage.imageWithCGImage(it) }
 
-    // Still owned by this object, for the encoder in the same module. Not exposed: a Swift caller
-    // takes toCIImage() or toNSData() instead.
     internal fun cgImage(): CGImageRef? = image
 
-    /**
-     * The pixels as tightly packed RGBA_8888 in an `NSData`, which Swift sees as `Data`.
-     *
-     * The path a Swift caller should take, since it reads at native speed rather than one bridged
-     * call per byte.
-     *
-     * @return the pixel data, or an empty `NSData` once [close] has been called.
-     */
     public fun toNSData(): NSData {
       val bytes = toRgba8888()
       if (bytes.isEmpty()) return NSData()
@@ -69,16 +54,6 @@ public actual class PlatformImage
       }
     }
 
-    /**
-     * The pixels are read in the frame's own color space wherever Core Graphics will take one.
-     * Naming a device space instead converts the frame on its way out, and a frame rendered for
-     * Rec.709 then stops matching the file the same pipeline encodes. A device space is the
-     * fallback for an image Core Graphics will not open a matching context for, such as a
-     * monochrome or CMYK one.
-     *
-     * Throws when neither space opens a context, rather than answering with the zeroed buffer that
-     * a caller would read as a black frame.
-     */
     public actual fun toRgba8888(): ByteArray {
       val source = image ?: return ByteArray(0)
       val width = CGImageGetWidth(source).toInt()
@@ -109,13 +84,6 @@ public actual class PlatformImage
       return bytes
     }
 
-    /**
-     * A tightly packed RGBA context over [target], or null when [space] is not one Core Graphics
-     * will draw eight-bit RGBA into.
-     *
-     * The row stride is set here, so the rows carry none of the padding Core Graphics adds for its
-     * own alignment, which the contract forbids.
-     */
     private fun contextFor(
       target: CValuesRef<*>,
       width: Int,

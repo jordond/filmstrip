@@ -15,9 +15,12 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.test.AuthoredColors
@@ -38,13 +41,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An overlay picture named by path is read when the export starts, whatever it held when the edit was planned.
- */
 class AndroidOverlayPictureAtExportMediaTest {
   private val probe = Media3ExportProbe()
   private val picture = File(probe.context.cacheDir, "picture-at-export.png")
-  private val badge = ImageOverlay(ImageSource.of(picture.path), Corner.BottomEnd, scale = BADGE_SCALE)
+  private val badge = ImageOverlay(ImageSource.ofPath(picture.path), Corner.BottomEnd, scale = BADGE_SCALE)
 
   @AfterTest
   fun cleanUp() {
@@ -54,24 +54,24 @@ class AndroidOverlayPictureAtExportMediaTest {
   @Test
   fun aPictureChangedAfterPlanningDrawsItsNewBytes() =
     runTest(timeout = TIMEOUT) {
-      picture.writeBytes(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN))
+      picture.writeBytes(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb))
       val plan = probe.plan(composition())
 
-      picture.writeBytes(OverlayPixels.pngOf(CHANGED_SIZE, AuthoredColors.MID_GREY))
+      picture.writeBytes(OverlayPixels.pngOf(CHANGED_SIZE, AuthoredColors.MID_GREY.argb))
 
       val written = probe.writtenBy(probe.finish(plan))
-      val size = written.codes.size
+      val size = written.shown
       val rect = badge.placedOn(size, CHANGED_SIZE).rectOn(size)
       val drawn = written.rgbAt((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f)
       withClue("read $drawn") {
-        (distance(drawn, AuthoredColors.MID_GREY) < distance(drawn, AuthoredColors.MID_GREEN)) shouldBe true
+        (distance(drawn, AuthoredColors.MID_GREY.argb) < distance(drawn, AuthoredColors.MID_GREEN.argb)) shouldBe true
       }
     }
 
   @Test
   fun aPictureDeletedAfterPlanningIsRefusedByName() =
     runTest(timeout = TIMEOUT) {
-      picture.writeBytes(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN))
+      picture.writeBytes(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb))
       val plan = probe.plan(composition())
 
       picture.delete()
@@ -84,8 +84,8 @@ class AndroidOverlayPictureAtExportMediaTest {
   @Test
   fun everyEffectNamingAPictureDrawsTheOneReadItsLoweringMade() =
     runTest(timeout = TIMEOUT) {
-      picture.writeBytes(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN))
-      val second = ImageOverlay(ImageSource.of(picture.path), Corner.TopStart)
+      picture.writeBytes(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb))
+      val second = ImageOverlay(ImageSource.ofPath(picture.path), Corner.TopStart)
       val composition = Composition(listOf(Track(listOf(Clip(probe.fixture())))), listOf(badge, second))
       val resolver = BuiltInEffectResolver()
 
@@ -102,25 +102,27 @@ class AndroidOverlayPictureAtExportMediaTest {
   @Test
   fun anAnimatedGifDrawsItsFirstFrameAtTimeZeroAndItsLastOnceItHasPlayed() =
     runTest(timeout = TIMEOUT) {
-      picture.writeBytes(OverlayPixels.twoFrameGifOf(PLANNED_SIZE, AuthoredColors.MID_GREEN, AuthoredColors.MID_GREY))
+      picture.writeBytes(
+        OverlayPixels.twoFrameGifOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb, AuthoredColors.MID_GREY.argb),
+      )
       val plan = probe.plan(composition())
 
       val finished = probe.finish(plan)
       val written = probe.writtenBy(finished)
-      val size = written.codes.size
+      val size = written.shown
       val rect = badge.placedOn(size, PLANNED_SIZE).rectOn(size)
       val middleX = (rect.left + rect.right) / 2f
       val middleY = (rect.top + rect.bottom) / 2f
       val zero = written.rgbAt(middleX, middleY)
       withClue("read $zero at time zero") {
-        (distance(zero, AuthoredColors.MID_GREEN) < distance(zero, AuthoredColors.MID_GREY)) shouldBe true
+        (distance(zero, AuthoredColors.MID_GREEN.argb) < distance(zero, AuthoredColors.MID_GREY.argb)) shouldBe true
       }
-      val file = File(finished.output.shouldBeInstanceOf<MediaSink.Path>().path)
+      val file = File(finished.output.shouldBeInstanceOf<MediaOutput.File>().path)
       val bitmap = probe.frame(file, GIF_LATER)
       val argb = bitmap.getPixel((middleX * bitmap.width).toInt(), (middleY * bitmap.height).toInt())
       val later = Triple((argb shr 16) and 0xFF, (argb shr 8) and 0xFF, argb and 0xFF)
       withClue("read $later at $GIF_LATER") {
-        (distance(later, AuthoredColors.MID_GREY) < distance(later, AuthoredColors.MID_GREEN)) shouldBe true
+        (distance(later, AuthoredColors.MID_GREY.argb) < distance(later, AuthoredColors.MID_GREEN.argb)) shouldBe true
       }
     }
 
@@ -146,8 +148,11 @@ class AndroidOverlayPictureAtExportMediaTest {
         layoutSize = Size(320, 180),
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         span = TimeRange.of(Duration.ZERO, 1.seconds),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = Size(320, 180),
       )
     val PLANNED_SIZE = Size(64, 32)
     val CHANGED_SIZE = Size(32, 64)

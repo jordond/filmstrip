@@ -9,15 +9,11 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The retained rectangle, computed once in shared code so both backends cut the same region.
- */
 class CropGeometryTest {
   @Test
   fun landscapeToPortraitCutsWidth() {
     val rect = Crop(AspectRatio.Portrait).retainedRect(Size(1920, 1080))
 
-    // A 16:9 frame reframed to 9:16 keeps a slice whose width is 9/16 of its height.
     assertClose(0.31640625f, rect.width)
     rect.height shouldBe 1f
     rect.isValid shouldBe true
@@ -34,7 +30,6 @@ class CropGeometryTest {
     leftmost.left shouldBe 0f
     assertClose(1f, rightmost.right)
     (leftmost.left < centred.left && centred.left < rightmost.left) shouldBe true
-    // The anchor moves the window. It never changes its size.
     assertClose(centred.width, leftmost.width)
     assertClose(centred.width, rightmost.width)
   }
@@ -52,7 +47,6 @@ class CropGeometryTest {
     val contained = Crop(AspectRatio.Portrait, fit = Fit.Contain).retainedRect(Size(1920, 1080))
     val stretched = Crop(AspectRatio.Portrait, fit = Fit.Stretch).retainedRect(Size(1920, 1080))
 
-    // Neither removes pixels: one letterboxes into its canvas and the other stretches.
     contained.width shouldBe 1f
     contained.height shouldBe 1f
     stretched.width shouldBe 1f

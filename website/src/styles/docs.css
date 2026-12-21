@@ -182,6 +182,28 @@ h1#_top {
   padding: 0;
 }
 
+.sidebar-content details details > summary {
+  padding-inline-start: 1.25rem;
+  color: var(--muted-strong);
+}
+
+.sidebar-content details details > summary:hover {
+  color: var(--text);
+}
+
+.sidebar-content details details > summary .large {
+  font-family: inherit;
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+}
+
+.sidebar-content details details > ul {
+  margin-inline-start: 1.5rem;
+  border-inline-start: 1px solid var(--line);
+}
+
 .sidebar-content ul a {
   position: relative;
   padding-inline-start: 1.25rem;

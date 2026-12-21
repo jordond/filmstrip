@@ -7,8 +7,8 @@ import dev.jordond.filmstrip.geometry.Anchor
 /**
  * Where an [ImageOverlay] sits on the frame it is drawn on.
  *
- * [Corner] tucks the overlay into one corner, inset from both edges. [At] puts the overlay's centre on any point of the
- * frame, which is how a freely placed sticker or title lands where it was dropped.
+ * [Corner] tucks the overlay into one corner, inset from both edges. [Centered] puts the overlay's centre on any point
+ * of the frame, which is how a freely placed sticker or title lands where it was dropped.
  */
 @Immutable
 public sealed interface OverlayPosition {
@@ -38,7 +38,7 @@ public sealed interface OverlayPosition {
    */
   @Poko
   @Immutable
-  public class At(
+  public class Centered(
     public val center: Anchor,
   ) : OverlayPosition
 }

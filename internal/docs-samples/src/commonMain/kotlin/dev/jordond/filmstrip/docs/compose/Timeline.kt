@@ -15,15 +15,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.VideoSurface
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
 import dev.jordond.filmstrip.compose.rememberPlayheadState
 import dev.jordond.filmstrip.compose.rememberScrubState
-import dev.jordond.filmstrip.compose.ui.FilmstripTimeline
-import dev.jordond.filmstrip.compose.ui.TimelineOptions
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
+import dev.jordond.filmstrip.compose.ui.CropBox
+import dev.jordond.filmstrip.compose.ui.Timeline
+import dev.jordond.filmstrip.compose.ui.TimelinePlayhead
+import dev.jordond.filmstrip.compose.ui.TimelineTrim
+import dev.jordond.filmstrip.compose.ui.TimelineZoom
+import dev.jordond.filmstrip.compose.ui.TrimConstraint
 import dev.jordond.filmstrip.compose.ui.VideoStage
-import dev.jordond.filmstrip.compose.ui.component.CropOverlay
-import dev.jordond.filmstrip.compose.ui.geometry.TimelineZoom
-import dev.jordond.filmstrip.compose.ui.interaction.TrimConstraint
+import dev.jordond.filmstrip.compose.ui.rememberTimelineState
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
@@ -40,17 +42,17 @@ internal fun Editor(
 ) {
   // region timeline
   val composition = remember(source) { compositionOf { clip(source) } }
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   val playerState by player.state.collectAsState()
   val playhead = rememberPlayheadState(player)
 
   Column {
     VideoSurface(player, Modifier.weight(1f))
 
-    FilmstripTimeline(
+    Timeline(
       renderer = filmstrip,
       composition = composition,
-      duration = playhead.duration ?: Duration.ZERO,
+      state = rememberTimelineState(playhead.duration ?: Duration.ZERO),
       position = playhead.positionProvider(),
       isPlaying = playerState.isPlaying,
       scrub = rememberScrubState(player),
@@ -67,21 +69,27 @@ internal fun TrimEditor(
   // region trim
   var trimRange by remember(source) { mutableStateOf(TimeRange.from(Duration.ZERO)) }
   val composition = remember(source) { compositionOf { clip(source) } }
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   val playerState by player.state.collectAsState()
   val playhead = rememberPlayheadState(player)
+  val position = playhead.positionProvider()
 
-  FilmstripTimeline(
+  Timeline(
     renderer = filmstrip,
     composition = composition,
-    duration = playhead.duration ?: Duration.ZERO,
-    position = playhead.positionProvider(),
+    state = rememberTimelineState(playhead.duration ?: Duration.ZERO),
+    position = position,
     isPlaying = playerState.isPlaying,
     scrub = rememberScrubState(player),
-    trim = trimRange,
-    onTrimChange = { range ->
-      trimRange = range
-      player.setPlaybackRange(range)
+    overlay = {
+      TimelineTrim(
+        range = trimRange,
+        onRangeChange = { range ->
+          trimRange = range
+          player.setPlaybackRange(range)
+        },
+      )
+      TimelinePlayhead(position)
     },
   )
   // endregion
@@ -106,18 +114,23 @@ internal fun OptionedTimeline(
   isPlaying: Boolean,
 ) {
   // region options
-  FilmstripTimeline(
+  var trimRange by remember { mutableStateOf(TimeRange.from(Duration.ZERO)) }
+
+  Timeline(
     renderer = filmstrip,
     composition = composition,
-    duration = duration,
+    state = rememberTimelineState(duration, initialZoom = TimelineZoom.of(4)),
     position = position,
     isPlaying = isPlaying,
-    zoom = TimelineZoom.of(4),
-    options =
-      TimelineOptions(
-        followPlayhead = false,
-        trimConstraint = TrimConstraint.MinDuration(1.seconds),
-      ),
+    followPlayhead = false,
+    overlay = {
+      TimelineTrim(
+        range = trimRange,
+        onRangeChange = { trimRange = it },
+        constraint = TrimConstraint.MinDuration(1.seconds),
+      )
+      TimelinePlayhead(position)
+    },
   )
   // endregion
 }
@@ -130,7 +143,7 @@ internal fun CropStage(
 ) {
   // region stage
   val composition = remember(source) { compositionOf { clip(source) } }
-  val player = rememberFilmstripPlayer(filmstrip, composition)
+  val player = rememberVideoPlayer(filmstrip, composition)
   var rect by remember(source) { mutableStateOf(NormalizedRect.Full) }
 
   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -139,7 +152,7 @@ internal fun CropStage(
       outputAspect = aspect,
       modifier = Modifier.padding(16.dp),
     ) {
-      CropOverlay(rect = rect, onRectChange = { rect = it })
+      CropBox(rect = rect, onRectChange = { rect = it })
     }
   }
   // endregion

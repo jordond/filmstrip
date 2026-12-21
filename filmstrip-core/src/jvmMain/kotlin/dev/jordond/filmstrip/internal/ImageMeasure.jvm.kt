@@ -3,9 +3,10 @@ package dev.jordond.filmstrip.internal
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.filePathOf
-import dev.jordond.filmstrip.picture.ALPHA_HEADER_BYTES
 import dev.jordond.filmstrip.picture.exifOrientationOf
-import dev.jordond.filmstrip.picture.imageHasAlphaOf
+import dev.jordond.filmstrip.picture.imageMediaTypeOf
+import dev.jordond.filmstrip.picture.pictureHasAlphaOf
+import dev.jordond.filmstrip.picture.pictureStoredSizeOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -14,37 +15,58 @@ import java.io.IOException
 import javax.imageio.ImageIO
 import javax.imageio.stream.ImageInputStream
 
-/**
- * ImageIO picks a reader off the stream's own magic bytes and answers the bounds from the header, so nothing here pulls
- * the picture into memory. The readers the JDK ships do not surface an orientation, so it is read through
- * [exifOrientationOf] first, straight out of the array for bytes and from the ranges of a file that hold the tag.
- */
 internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
   withContext(Dispatchers.IO) {
     val stream = image.openImageStream() ?: return@withContext ImageMeasurement.Unreadable()
 
     try {
       val orientation =
-        when (image) {
-          is ImageSource.Bytes -> exifOrientationOf(image.bytes)
-          else -> exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
+        when (val arm = image) {
+          is ImageSource.Bytes -> {
+            exifOrientationOf(arm.unsafeBytes())
+          }
+          is ImageSource.Path, is ImageSource.Uri -> {
+            exifOrientationOf(stream.length()) { start, count -> stream.readAt(start, count) }
+          }
         }
-      val hasAlpha = imageHasAlphaOf(stream.readAt(0, ALPHA_HEADER_BYTES))
+      val hasAlpha =
+        when (val arm = image) {
+          is ImageSource.Bytes -> {
+            pictureHasAlphaOf(arm.unsafeBytes())
+          }
+          is ImageSource.Path, is ImageSource.Uri -> {
+            pictureHasAlphaOf(stream.length()) { start, count -> stream.readAt(start, count) }
+          }
+        }
       stream.seek(0)
 
-      val reader =
-        ImageIO.getImageReaders(stream).asSequence().firstOrNull()
-          ?: return@withContext ImageMeasurement.Unreadable()
+      val stored =
+        when (val arm = image) {
+          is ImageSource.Bytes -> {
+            pictureStoredSizeOf(arm.unsafeBytes())
+          }
+          is ImageSource.Path, is ImageSource.Uri -> {
+            pictureStoredSizeOf(stream.length()) { start, count -> stream.readAt(start, count) }
+          }
+        }
+      stream.seek(0)
+
+      val reader = ImageIO.getImageReaders(stream).asSequence().firstOrNull()
       try {
-        reader.input = stream
-        ImageMeasurement.Measured(
-          size = Size(reader.getWidth(FIRST_IMAGE), reader.getHeight(FIRST_IMAGE)),
-          exifOrientation = orientation,
-          format = reader.formatName.lowercase(),
-          hasAlpha = hasAlpha,
-        )
+        if (reader != null) reader.input = stream
+        val size = stored ?: reader?.let { Size(it.getWidth(FIRST_IMAGE), it.getHeight(FIRST_IMAGE)) }
+        if (size == null) {
+          ImageMeasurement.Unreadable()
+        } else {
+          ImageMeasurement.Measured(
+            size = size,
+            exifOrientation = orientation,
+            format = reader?.formatName?.lowercase() ?: formatOf(image, stream),
+            hasAlpha = hasAlpha,
+          )
+        }
       } finally {
-        reader.dispose()
+        reader?.dispose()
       }
     } catch (unreadable: IOException) {
       ImageMeasurement.Unreadable()
@@ -53,9 +75,19 @@ internal actual suspend fun measureImage(image: ImageSource): ImageMeasurement =
     }
   }
 
-/**
- * Up to [count] bytes from [start], or fewer when the stream ends first.
- */
+private fun formatOf(
+  image: ImageSource,
+  stream: ImageInputStream,
+): String {
+  val header =
+    when (val arm = image) {
+      is ImageSource.Bytes -> arm.unsafeBytes().copyOf(minOf(arm.unsafeBytes().size, HEADER_BYTES))
+      is ImageSource.Path, is ImageSource.Uri -> stream.readAt(0, HEADER_BYTES)
+    }
+
+  return imageMediaTypeOf(header).substringAfterLast('/')
+}
+
 private fun ImageInputStream.readAt(
   start: Long,
   count: Int,
@@ -74,16 +106,16 @@ private fun ImageInputStream.readAt(
 
 private fun ImageSource.openImageStream(): ImageInputStream? =
   try {
-    when (this) {
+    when (val arm = this) {
       is ImageSource.Path -> {
-        File(path).takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
+        File(arm.path).takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
       is ImageSource.Uri -> {
-        val named = filePathOf(uri)?.let(::File)
+        val named = filePathOf(arm.uri)?.let(::File)
         named?.takeIf { it.isFile }?.let(ImageIO::createImageInputStream)
       }
       is ImageSource.Bytes -> {
-        ImageIO.createImageInputStream(ByteArrayInputStream(bytes))
+        ImageIO.createImageInputStream(ByteArrayInputStream(arm.unsafeBytes()))
       }
     }
   } catch (unreadable: IOException) {
@@ -91,3 +123,4 @@ private fun ImageSource.openImageStream(): ImageInputStream? =
   }
 
 private const val FIRST_IMAGE = 0
+private const val HEADER_BYTES = 64

@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.contractTest
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
 import io.kotest.assertions.withClue
@@ -22,13 +23,6 @@ import kotlin.time.Duration.Companion.microseconds
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where a media3 file's video track ends when a longer audio track runs past the picture.
- *
- * media3 writes no frame over the slots the audio runs past the primary, so the last frame is held there by the video
- * track's own length. That length is the slots the composition covers, so it ends on the frame grid rather than on the
- * composition's own length, which [BED] puts between two slots.
- */
 class AndroidVideoTrackEndMediaTest {
   @Test
   fun aVideoTrackUnderLongerAudioEndsOnTheLastSlotTheCompositionCovers() =
@@ -42,7 +36,8 @@ class AndroidVideoTrackEndMediaTest {
           ),
         )
       val duration = checkNotNull(edit.duration)
-      val gridEnd = outputSlotTime(videoSlotsOf(duration, FIXTURE_FRAME_RATE), FIXTURE_FRAME_RATE)
+      val gridEnd =
+        outputSlotTime(videoSlotsOf(duration, FrameRate.of(FIXTURE_FRAME_RATE)), FrameRate.of(FIXTURE_FRAME_RATE))
       withClue("the composition ends on a slot, so either end reads the same") { gridEnd shouldNotBe duration }
 
       videoTrackLengthOf(androidExportedFile(edit)) shouldBe gridEnd
@@ -63,7 +58,6 @@ class AndroidVideoTrackEndMediaTest {
   }
 
   private companion object {
-    // A third of a slot past the 36th, at the fixture's rate.
     val BED = 1_210.milliseconds
   }
 }

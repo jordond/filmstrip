@@ -23,10 +23,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Which of a source's audio tracks a media3 export plays, heard by the tone each track of [ThreeAudio] carries, and of
- * [ThreeAudioMatroska], whose tracks are named by their place.
- */
 class AndroidAudioTrackMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -81,7 +77,6 @@ class AndroidAudioTrackMediaTest {
 
   private fun compositionOf(clip: Clip) = Composition(listOf(Track(listOf(clip))))
 
-  // The chosen tone stands well clear of the other two, which a track mixed in or swapped for another would not.
   private fun assertHears(
     file: File,
     id: AudioTrackId,
@@ -114,7 +109,6 @@ class AndroidAudioTrackMediaTest {
   private companion object {
     val TIMEOUT = 3.minutes
 
-    // Inside the fixture's two seconds, clear of the encoder's fade in and its tail.
     val READ_FROM = 500.milliseconds
     val READ_LENGTH = 1_000.milliseconds
     const val CLEAR_OF_THE_OTHERS = 10f

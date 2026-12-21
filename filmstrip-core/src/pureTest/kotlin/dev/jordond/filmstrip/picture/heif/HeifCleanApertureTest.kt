@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.picture.fixtures.heifItems
 import dev.jordond.filmstrip.picture.orientedSamples
 import dev.jordond.filmstrip.picture.pictureCropOf
 import dev.jordond.filmstrip.picture.pictureExtentOf
+import dev.jordond.filmstrip.picture.pictureFrameOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -14,8 +15,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
 class HeifCleanApertureTest {
-  // Each clap on the 40 by 30 frame, with the texels libheif keeps: its left edge rounded towards zero, its top edge
-  // to the nearest with a half up, and an edge past the frame pulled back onto it.
   @Test
   fun eachClapKeepsTheTexelsLibheifCropsTo() {
     for ((index, case) in CASES.withIndex()) {
@@ -26,8 +25,6 @@ class HeifCleanApertureTest {
     }
   }
 
-  // A clap after a turn or mirror crops the picture as shown. Reading the shown crop back to the stored picture has to
-  // give the same texels as turning the stored crop, for every one of the eight orientations.
   @Test
   fun aClapAfterATurnKeepsTheStoredTexelsTheShownCropShows() {
     val stored = IntArray(FRAME.width * FRAME.height) { it }
@@ -51,7 +48,6 @@ class HeifCleanApertureTest {
     }
   }
 
-  // Two claps each crop what the one ahead of them left, so the second is centred on the first's crop.
   @Test
   fun aSecondClapCropsWhatTheFirstLeft() {
     val transforms = transformsOf(listOf(clap(Size(20, 10)), clap(Size(10, 4))))
@@ -59,8 +55,6 @@ class HeifCleanApertureTest {
     transforms.crop shouldBe PictureCrop(15, 13, Size(10, 4))
   }
 
-  // The still measure and the crop a backend cuts come from the same read, so they agree on a centred and an offset
-  // clap, and only the crop is read for one reaching past the frame.
   @Test
   fun aFileMeasuresAtTheSizeOfTheCropABackendCuts() {
     for ((index, case) in CASES.withIndex()) {
@@ -70,6 +64,14 @@ class HeifCleanApertureTest {
       withClue("case $index crop") { crop shouldBe case.crop }
       withClue("case $index measure") { pictureExtentOf(file) shouldBe crop?.size?.takeUnless { case.clamped } }
     }
+  }
+
+  @Test
+  fun aFrameIsTheStoredSizeAheadOfAnyClap() {
+    val file = heifItems(listOf(ispe(Size(60_000, 50_000)), clap(Size(100, 100))))
+
+    pictureFrameOf(file) shouldBe Size(60_000, 50_000)
+    pictureExtentOf(file) shouldBe Size(100, 100)
   }
 
   @Test
@@ -87,7 +89,6 @@ class HeifCleanApertureTest {
 
   private fun byteViewOf(bytes: ByteArray): ByteView = ByteView(bytes, bytes.size)
 
-  // The texels of a picture of frame's size from left and top, width by height.
   private fun IntArray.cropped(
     frame: Size,
     left: Int,

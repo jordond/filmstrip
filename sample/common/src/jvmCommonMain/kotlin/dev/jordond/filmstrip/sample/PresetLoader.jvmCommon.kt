@@ -6,9 +6,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URI
 
-// Android points java.io.tmpdir at the app's own cache directory, so one implementation covers the
-// phone and the desktop. The download lands beside the destination and is renamed into place, so an
-// interrupted fetch is never mistaken for a cached clip.
 public actual suspend fun loadPreset(preset: SamplePreset): MediaSource =
   withContext(Dispatchers.IO) {
     val directory = File(System.getProperty("java.io.tmpdir"), CACHE_DIRECTORY).apply { mkdirs() }
@@ -23,7 +20,7 @@ public actual suspend fun loadPreset(preset: SamplePreset): MediaSource =
       check(partial.renameTo(cached)) { "Downloaded ${preset.name} but could not move it to ${cached.path}." }
     }
 
-    MediaSource.of(cached.absolutePath)
+    MediaSource.ofPath(cached.absolutePath)
   }
 
 public actual val presetsAvailable: Boolean = true

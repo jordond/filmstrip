@@ -24,22 +24,10 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.fail
 
-/**
- * Overlay pictures that describe their color, decoded by Android to the samples their files store.
- *
- * Each picture carries a description Android may convert from when it is left in: an ICC profile, PNG gamma and
- * chromaticities, PNG `cICP`, and AVIF and HEIC `prof` and `nclx`. Read through [decode], each lands on its stored
- * samples and reports the color core reads from its file. On a device because the decode is Android's.
- *
- * A test of a description this Android ignores anyway skips by name, since the decode would pass with or without the
- * hiding. The host byte tests in `HiddenColorDescriptionsHostTest` are the guard for those.
- */
 class HiddenColorDescriptionsMediaTest {
-  // A half covered texel is where a premultiplied decode loses codes, so it reads back exactly only when the decode
-  // keeps the codes straight.
   @Test
   fun aDecodeKeepsAHalfCoveredTexelStraight() {
-    val picture = ImageSource.Bytes(OverlayPixels.pngOf(SIDE, SOFT_TEXEL)).decode(context = null).shouldNotBeNull()
+    val picture = ImageSource.ofBytes(OverlayPixels.pngOf(SIDE, SOFT_TEXEL)).decode(context = null).shouldNotBeNull()
 
     picture.bitmap.getPixel(1, 1).toUInt() shouldBe SOFT_TEXEL.toUInt()
   }
@@ -48,7 +36,7 @@ class HiddenColorDescriptionsMediaTest {
   fun everyIccTaggedPngDecodesToItsStoredCodesAndItsColor() {
     for (tagged in IccPictures.ALL) {
       val png = tagged.pngOf(SIDE)
-      val picture = withClue("$tagged") { ImageSource.Bytes(png).decode(context = null).shouldNotBeNull() }
+      val picture = withClue("$tagged") { ImageSource.ofBytes(png).decode(context = null).shouldNotBeNull() }
 
       assertSameLight(png, picture, "$tagged")
       withClue("$tagged was converted") { picture.bitmap.getPixel(1, 1).toUInt() shouldBe tagged.texel.toUInt() }
@@ -59,7 +47,7 @@ class HiddenColorDescriptionsMediaTest {
   fun everyColorPngDecodesToItsStoredCodesAndItsColor() {
     for (tagged in ColorPictures.PNGS) {
       val png = tagged.pngOf(SIDE)
-      val picture = withClue("$tagged") { ImageSource.Bytes(png).decode(context = null).shouldNotBeNull() }
+      val picture = withClue("$tagged") { ImageSource.ofBytes(png).decode(context = null).shouldNotBeNull() }
 
       assertSameLight(png, picture, "$tagged")
       withClue("$tagged was converted") { picture.bitmap.getPixel(1, 1).toUInt() shouldBe tagged.texel.toUInt() }
@@ -84,8 +72,6 @@ class HiddenColorDescriptionsMediaTest {
     assertHidden(file, decodeCentre(file.describedAsSrgb()), "AVIF nclx")
   }
 
-  // A sixteen-bit picture comes back as half floats, which hold each sample within a sixteenth of an eight-bit code.
-  // API 26 to 28 decode them as linear light and land within SIXTEEN_BIT_STEP_BEFORE_API29, as the limits page says.
   @Test
   fun aSixteenBitPngDecodesToItsSamplesAtSixteenBits() {
     val step =
@@ -94,7 +80,7 @@ class HiddenColorDescriptionsMediaTest {
       ColorPictures.HDR_PNGS.mapNotNull { tagged ->
         val picture =
           withClue("$tagged") {
-            ImageSource.Bytes(tagged.pngOf(SIDE)).decode(context = null).shouldNotBeNull()
+            ImageSource.ofBytes(tagged.pngOf(SIDE)).decode(context = null).shouldNotBeNull()
           }
 
         withClue("$tagged") { picture.bitmap.config shouldBe Bitmap.Config.RGBA_F16 }
@@ -115,7 +101,6 @@ class HiddenColorDescriptionsMediaTest {
       val file = tagged.bytes()
       val picture = assertStoredSamples(file, "$tagged")
 
-      // Android's AVIF decoder lands the file where its API level reads the matrix and range the file records.
       val conversion = withClue("$tagged") { file.conversionHere().shouldNotBeNull() }
       withClue("$tagged") { picture.limits shouldBe conversion.limits }
       val want = tagged.ycbcr.argbThrough(conversion.matrix, conversion.fullRange, file)
@@ -140,7 +125,6 @@ class HiddenColorDescriptionsMediaTest {
     }
   }
 
-  // Skips when the description makes no difference to this Android's decode, since the hiding is then untested here.
   private fun assertHidden(
     file: ByteArray,
     stored: Int,
@@ -151,14 +135,11 @@ class HiddenColorDescriptionsMediaTest {
 
     val picture =
       withClue("the $what picture did not decode") {
-        ImageSource.Bytes(file).decode(context = null).shouldNotBeNull()
+        ImageSource.ofBytes(file).decode(context = null).shouldNotBeNull()
       }
     withClue("the $what picture was converted") { picture.bitmap.centre().toUInt() shouldBe stored.toUInt() }
   }
 
-  // The stored samples of a YCbCr picture are what Android makes of the same file described as sRGB, its codestream
-  // stating the nearest matrix its decoder reads of the picture's own, beside the primaries the decoder pairs with
-  // that. Its nclx keeps the sRGB primaries, so the decoder converts nothing.
   private fun assertStoredSamples(
     file: ByteArray,
     what: String,
@@ -179,15 +160,14 @@ class HiddenColorDescriptionsMediaTest {
         is UnturnedHeif.Refused -> fail("$what was refused, ${restated.message}")
       }
     val stored = decodeCentre(described)
-    val picture = withClue("$what did not decode") { ImageSource.Bytes(file).decode(context = null).shouldNotBeNull() }
+    val picture =
+      withClue("$what did not decode") { ImageSource.ofBytes(file).decode(context = null).shouldNotBeNull() }
 
     assertSameLight(file, picture, what)
     withClue("$what was converted") { picture.bitmap.centre().toUInt() shouldBe stored.toUInt() }
     return picture
   }
 
-  // The color a decode reports is held to core's read of the file through the light it gives a spread of texels, so
-  // two pictures without a color do not pass by both being null.
   private fun assertSameLight(
     file: ByteArray,
     picture: DecodedPicture,
@@ -219,10 +199,6 @@ class HiddenColorDescriptionsMediaTest {
   }
 }
 
-/**
- * This HEIF with its `colr prof` box renamed to a type no reader knows and its `nclx` primaries and transfer set to
- * sRGB's, the matrix and range kept, or itself when it carries neither.
- */
 internal fun ByteArray.describedAsSrgb(): ByteArray =
   copyOf().apply {
     indexOf("prof").takeIf { it >= 0 }?.let { "xxxx".encodeToByteArray().copyInto(this, it - BOX_TYPE_BEFORE_COLOR) }
@@ -231,7 +207,6 @@ internal fun ByteArray.describedAsSrgb(): ByteArray =
 
 private fun ByteArray.indexOf(type: String): Int = String(this, Charsets.ISO_8859_1).indexOf(type)
 
-// A colr box's type sits right before its color type.
 private const val BOX_TYPE_BEFORE_COLOR = 4
 private const val SRGB_PRIMARIES: Byte = 1
 private const val SRGB_TRANSFER: Byte = 13

@@ -12,6 +12,7 @@ import dev.jordond.filmstrip.effects.color.colorMatrixOf
 import dev.jordond.filmstrip.effects.color.transform
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
@@ -72,15 +73,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
-/**
- * Sources that are not tagged BT.709, graded through the SDR export chain.
- *
- * Each case writes a flat clip in a mid-range color, once with no color tags at all and once tagged BT.601, and
- * exports it with and without a saturation. The saturation runs on the BT.709 codes Core Image hands it, so it lands
- * where the shared matrix says only if those are the codes the file is written with. The expectation is the plain
- * export's own reading pushed through that matrix, so whatever the source's own tags did to the color is in both
- * readings and cancels.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSourceColorSpaceHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -105,10 +97,6 @@ class AppleSourceColorSpaceHardwareTest {
       )
     }
 
-  /**
-   * Writes a clip carrying [tags], or none when it is null, and checks a saturation on it lands where the shared
-   * matrix puts the plain export's reading in BT.709 codes.
-   */
   private suspend fun assertGradesOnBt709(
     name: String,
     tags: Map<Any?, Any?>?,
@@ -138,9 +126,6 @@ class AppleSourceColorSpaceHardwareTest {
     }
   }
 
-  /**
-   * The centre of the frame halfway through [source], exported with [onComposition] grading it.
-   */
   private suspend fun centreOf(
     source: String,
     name: String,
@@ -148,13 +133,13 @@ class AppleSourceColorSpaceHardwareTest {
   ): Triple<Int, Int, Int> {
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, CLIP) }
         effects(onComposition)
       }
     val output = temporaryPath(name)
 
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, SPEC, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, SPEC, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -164,9 +149,6 @@ class AppleSourceColorSpaceHardwareTest {
     return frameOf(output, CLIP / 2).average(CENTRE, CENTRE).also { remove(output) }
   }
 
-  /**
-   * Writes [FRAMES] frames of [COLOR] to [path] as H.264, tagged with [tags] or with no color properties at all.
-   */
   private fun writeFlatClip(
     path: String,
     tags: Map<Any?, Any?>?,
@@ -266,22 +248,19 @@ class AppleSourceColorSpaceHardwareTest {
 
   private companion object {
     val TIMEOUT = 2.seconds * 60
-    val SPEC = ExportSpec(heightPx = 180, bitrate = COLOR_READ_BITRATE)
+    val SPEC = ExportSpec(heightPx = 180, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     val CLIP = 1.seconds
     const val FRAMES = 30
     const val WIDTH = 320
     const val HEIGHT = 180
 
-    // Halfway to grey, the middle of the range rather than an end of it.
     val SATURATION = Saturation(0.5f)
 
-    // A flat color off both ends of every channel, so the saturation moves each and none of them clips.
     val COLOR = Triple(0x66, 0x99, 0xCC)
 
     const val CENTRE = 0.5f
     const val CHANNELS = 3
 
-    // A few code values of a real hardware encode of a flat color.
     const val CHANNEL_DRIFT = 6
 
     const val BYTES_PER_PIXEL = 4

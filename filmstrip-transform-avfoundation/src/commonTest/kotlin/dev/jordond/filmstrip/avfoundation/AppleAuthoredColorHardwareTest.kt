@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.crop
@@ -10,6 +11,7 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
@@ -38,17 +40,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Authored colors in an SDR export, read back off the written file.
- *
- * A solid fill, a text plate and an overlay image's pixels land in the buffer as their own codes, with no color
- * management on the way. The probe reads the frame in device RGB, so each reading is carried back into the buffer's
- * BT.709 codes and every channel is checked against the authored code within [AuthoredColors.TOLERANCE], which a
- * color managed write in either direction falls outside of.
- *
- * Each export draws its overlays in one color over a fill in the other, so an overlay that never drew reads as the
- * wrong color rather than passing on the fill's.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleAuthoredColorHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -69,8 +60,8 @@ class AppleAuthoredColorHardwareTest {
 
   private suspend fun assertLandsAsAuthored(
     portrait: String,
-    fill: Int,
-    overlay: Int,
+    fill: ArgbColor,
+    overlay: ArgbColor,
     name: String,
   ) {
     val pixels = AuthoredColors.channelsOf(overlay).let { Triple(it[0], it[1], it[2]) }
@@ -79,7 +70,7 @@ class AppleAuthoredColorHardwareTest {
     val caption = TextOverlay(CAPTION, plate)
     val composition =
       compositionOf {
-        clip(MediaSource.of(portrait)) { trim(Duration.ZERO, CLIP) }
+        clip(MediaSource.ofPath(portrait)) { trim(Duration.ZERO, CLIP) }
         fill(Fill.Solid(fill))
         effects {
           crop(AspectRatio.Landscape, Fit.Contain)
@@ -102,11 +93,13 @@ class AppleAuthoredColorHardwareTest {
     val drawn = frameOf(output, CLIP / 2)
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
 
-    // The caption's glyphs are drawn in its plate's color, so the whole block reads as the plate. Its bottom edge
-    // sits on the frame's, and it stands at least a cap height tall.
-    assertAuthored(drawn.average(1f - bar / 2f, 0.5f), fill, "the fill in the far bar")
-    assertAuthored(drawn.average((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f), overlay, "the badge")
-    assertAuthored(drawn.average(0.5f, 1f - FONT_SIZE / 2f), overlay, "the caption's plate")
+    assertAuthored(drawn.average(1f - bar / 2f, 0.5f), fill.argb, "the fill in the far bar")
+    assertAuthored(
+      drawn.average((rect.left + rect.right) / 2f, (rect.top + rect.bottom) / 2f),
+      overlay.argb,
+      "the badge",
+    )
+    assertAuthored(drawn.average(0.5f, 1f - FONT_SIZE / 2f), overlay.argb, "the caption's plate")
   }
 
   private fun assertAuthored(
@@ -129,7 +122,7 @@ class AppleAuthoredColorHardwareTest {
     output: String,
   ): ExportStatus.Success =
     withContext(Dispatchers.Default) {
-      val statuses = filmstrip.export(composition, SPEC, MediaSink.of(output)).toList()
+      val statuses = filmstrip.export(composition, SPEC, MediaSink.ofPath(output)).toList()
       when (val finished = statuses.last()) {
         is ExportStatus.Failure -> error(finished.error.message)
         else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -139,7 +132,7 @@ class AppleAuthoredColorHardwareTest {
   private companion object {
     const val PORTRAIT = "apple_export_portrait.mp4"
     val TIMEOUT = 2.seconds * 60
-    val SPEC = ExportSpec(heightPx = 180, bitrate = COLOR_READ_BITRATE)
+    val SPEC = ExportSpec(heightPx = 180, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     val CLIP = 1.seconds
     val RASTER = Size(4, 2)
     const val CAPTION = "Hi"

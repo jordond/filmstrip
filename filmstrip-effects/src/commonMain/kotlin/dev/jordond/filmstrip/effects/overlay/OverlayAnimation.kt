@@ -197,9 +197,6 @@ private class CombinedAnimation(
   }
 }
 
-// How far a linear ramp of length [over] has run at [position], in 0f..1f. A ramp of no length and
-// an infinite position both read as fully run, an infinite length as not yet started, so neither
-// division by zero nor infinity over infinity reaches the caller as a NaN.
 private fun ramp(
   position: Duration,
   over: Duration,

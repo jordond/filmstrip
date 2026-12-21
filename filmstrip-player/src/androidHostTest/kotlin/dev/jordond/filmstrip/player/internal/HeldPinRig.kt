@@ -3,6 +3,8 @@ package dev.jordond.filmstrip.player.internal
 import android.os.Handler
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media3.internal.preview.KeySeekReach
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import io.mockk.every
 import io.mockk.mockk
@@ -11,12 +13,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A seek coordinator and the pin it moves over a mocked player, with the player's thread run inline unless deferred.
- *
- * Slots [HELD_AT] and [LATER_AT] show the sample written on slot [FIRST_AT], so a seek to either is handed to media3 at
- * [FIRST_AT].
- */
 internal class HeldPinRig(
   scope: TestScope,
   var playing: Boolean,
@@ -24,16 +20,29 @@ internal class HeldPinRig(
   private val deferred: Boolean = false,
   restingMs: Long = FIRST_AT.inWholeMilliseconds,
   playbackDeferred: Boolean = false,
+  holdsLater: Boolean = false,
+  restsThroughReplay: Boolean = false,
+  gate: RouteSeekGate? = null,
+  splitsLeads: Boolean = false,
+  real: ResolvedComposition? = null,
+  private val rate: FrameRate = FrameRate.of(RATE),
+  private val heldFirstSlot: (Duration) -> Duration = { firstSlotOf(it) },
 ) {
   val pins = mutableListOf<Duration?>()
+  var references: (Duration) -> List<Duration> = { emptyList() }
+  var hidden: ClosedRange<Duration>? = null
+  var reseek: (() -> Unit)? = null
+  val keyReach = KeySeekReach()
+  val reachAtSeek = mutableListOf<Long>()
+  var showsFrames = true
   var length: Duration = LENGTH
   var resting: Duration? = null
+  var nearest: suspend (
+    Duration,
+  ) -> NearestSeekLanding = { NearestSeekLanding(composition.seekLandingOf(it), onKey = false) }
   var drawn: Duration? = null
   private val playbackQueued = ArrayDeque<Runnable>()
 
-  /**
-   * Runs what was posted to media3's playback thread, [turns] of it or all there is.
-   */
   fun runPlayback(turns: Int = Int.MAX_VALUE) {
     var left = turns
     while (playbackQueued.isNotEmpty() && left-- > 0) playbackQueued.removeFirst().run()
@@ -50,9 +59,6 @@ internal class HeldPinRig(
   var platformMs: Long = FIRST_AT.inWholeMilliseconds
   private val queued = ArrayDeque<Runnable>()
 
-  /**
-   * Runs what was posted to the player's thread, and what that posts, as the thread gets to it.
-   */
   fun runQueued() {
     while (queued.isNotEmpty()) queued.removeFirst().run()
   }
@@ -72,20 +78,24 @@ internal class HeldPinRig(
       every { it.isPlaying } returns false
       every { it.playWhenReady } answers { playing }
       every { it.playWhenReady = any() } answers { playing = firstArg() }
-      every { it.seekTo(any<Long>()) } returns Unit
+      every { it.seekTo(any<Long>()) } answers {
+        reachAtSeek += keyReach.reachUsFor(PRIMARY_TRACK)
+        Unit
+      }
     }
 
   private val composition =
-    mockk<ResolvedComposition>().also {
-      every { it.duration } answers { length }
-      every { it.frameRate } returns RATE
-    }
+    real
+      ?: mockk<ResolvedComposition>().also {
+        every { it.duration } answers { length }
+        every { it.frameRate } returns rate
+      }
 
   val pin =
     Media3HeldPin(
       player = { player },
-      frameRate = { RATE },
-      firstSlotOf = ::firstSlotOf,
+      frameRate = { rate },
+      firstSlotOf = heldFirstSlot,
       pinSlot = { pins += it },
       drawn = { drawn },
     )
@@ -101,27 +111,39 @@ internal class HeldPinRig(
       platformPositionMs = { platformMs },
       loopWrap = { null },
       scrubbing = { this.scrubbing },
-      showsFrames = { true },
+      showsFrames = { showsFrames },
       onIssued = { },
       onRedirected = { },
-      firstSlotOf = ::firstSlotOf,
+      firstSlotOf = heldFirstSlot,
+      shutterReferencesOf = { references(it) },
+      hideFrames = { from, until, reseek ->
+        hidden = from..until
+        this.reseek = reseek.takeIf { splitsLeads }
+        splitsLeads
+      },
+      showFrames = { hidden = null },
+      restsThroughReplay = { restsThroughReplay },
+      holdsLaterSlots = { holdsLater && holdsLaterSlots(it, rate, heldFirstSlot) },
       pin = pin,
       resting = { resting },
       playWanted = { playing },
+      gate = { gate },
       onRepresented = { },
+      nearestLanding = { nearest(it) },
+      keyReach = keyReach,
     )
 
-  private fun firstSlotOf(slot: Duration): Duration = if (slot in FIRST_AT..<AFTER_AT) FIRST_AT else slot
-
   companion object {
+    private fun firstSlotOf(slot: Duration): Duration = if (slot in FIRST_AT..<AFTER_AT) FIRST_AT else slot
+
     const val RATE = 30
     const val CLOCK_BEHIND_MS = 40L
     const val ELSEWHERE_MS = 100L
     val LENGTH = 3.seconds
-    val FIRST_AT = outputSlotTime(20, RATE)
-    val HELD_AT = outputSlotTime(21, RATE)
-    val LATER_AT = outputSlotTime(22, RATE)
-    val AFTER_AT = outputSlotTime(23, RATE)
+    val FIRST_AT = outputSlotTime(20, FrameRate.of(RATE))
+    val HELD_AT = outputSlotTime(21, FrameRate.of(RATE))
+    val LATER_AT = outputSlotTime(22, FrameRate.of(RATE))
+    val AFTER_AT = outputSlotTime(23, FrameRate.of(RATE))
     val INTO_SLOT = 10.milliseconds
   }
 }

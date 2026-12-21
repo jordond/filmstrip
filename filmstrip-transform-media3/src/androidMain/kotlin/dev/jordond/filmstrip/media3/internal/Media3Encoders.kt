@@ -19,13 +19,9 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effect.RenderFeature
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.transform.internal.encode.OPUS_SAMPLE_RATE
 import kotlin.concurrent.thread
 
-/**
- * Reads what this device's encoders publish.
- *
- * `REGULAR_CODECS` rather than `ALL_CODECS`, so what comes back is what an app is allowed to use.
- */
 internal fun encoderCapabilities(): DeviceCapabilities {
   val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
 
@@ -37,14 +33,6 @@ internal fun encoderCapabilities(): DeviceCapabilities {
   )
 }
 
-/**
- * [capabilities] as a grade kept through a re-encode can have them on this device.
- *
- * media3 decodes a source before it re-encodes it, and draws no HDR it cannot decode, so a device that cannot draw one
- * cannot keep its grade through an encoder either. See [hdrDrawLimit].
- *
- * @param yuvTarget Whether this device's OpenGL ES offers `EXT_YUV_target`, or null where that is not known.
- */
 internal fun DeviceCapabilities.keepingGradeOnly(
   sdkInt: Int,
   yuvTarget: () -> Boolean?,
@@ -56,17 +44,6 @@ internal fun DeviceCapabilities.keepingGradeOnly(
     concurrentSessionBudget = concurrentSessionBudget,
   )
 
-/**
- * Why media3 cannot draw an HDR source on [sdkInt], or null when it can or when that is not known.
- *
- * media3's `DefaultDecoderFactory` refuses an HDR decoder below API 29, so there neither a tone map nor a kept grade
- * that re-encodes has frames to work on. Its frame processor also draws HDR input only through the `EXT_YUV_target`
- * extension of OpenGL ES 3, which [yuvTarget] reports. A copy decodes nothing and keeps the grade on any level.
- *
- * @param yuvTarget Whether this device's OpenGL ES offers `EXT_YUV_target`, asked of the device unless given. Null
- * where the device could not be asked, which refuses nothing: a refusal on a guess would stop an HDR edit a device may
- * draw.
- */
 internal fun hdrDrawLimit(
   sdkInt: Int,
   yuvTarget: () -> Boolean? = ::deviceDrawsYuvTarget,
@@ -87,22 +64,8 @@ internal fun hdrDrawLimit(
 
 private val deviceYuvTarget = YuvTargetProbe(probe = ::probeYuvTarget)
 
-/**
- * Whether this device's OpenGL ES 3 offers `EXT_YUV_target`, or null where the device could not be asked.
- *
- * See [YuvTargetProbe] for how long an answer is kept.
- */
 internal fun deviceDrawsYuvTarget(): Boolean? = deviceYuvTarget.ask()
 
-/**
- * Asks a device whether it offers `EXT_YUV_target` and keeps the answer once it is a yes or a no.
- *
- * A [probe] that could not ask answers null, which is not kept, so the next call asks again. After [attempts] asks
- * with no answer the device is not asked any more and every call answers null.
- *
- * @param attempts How many times the device is asked before an unknown stands.
- * @param probe Asks the device, answering null where it could not be asked.
- */
 internal class YuvTargetProbe(
   private val attempts: Int = PROBE_ATTEMPTS,
   private val probe: () -> Boolean?,
@@ -119,44 +82,36 @@ internal class YuvTargetProbe(
   }
 }
 
-// The extension is only readable with a context current, and the context media3 draws HDR on is an OpenGL ES 3 one, so
-// the probe makes one of that kind. media3 keeps a grade on a ten-bit config and tone maps on an eight-bit one, so a
-// device with no ten-bit config is asked on the eight-bit one. It runs on a thread of its own, so it neither reads nor
-// unbinds a context the caller has current.
-// An eight-bit context is opened and closed first, since the emulator's gfxstream aborts the process when a ten-bit
-// context is the first one it makes.
 private fun probeYuvTarget(): Boolean? {
   var answer: Boolean? = null
+  var failure: Throwable? = null
   val probe =
     thread(name = PROBE_THREAD) {
-      openEightBitContextOnce()
-      answer =
-        PROBE_CONFIGS.firstNotNullOfOrNull { config ->
-          try {
-            val display = GlUtil.getDefaultEglDisplay()
-            val context = GlUtil.createEglContext(EGL14.EGL_NO_CONTEXT, display, OPEN_GL_ES_3, config)
-            try {
-              GlUtil.createFocusedPlaceholderEglSurface(context, display)
-              GLES20.glGetString(GLES20.GL_EXTENSIONS)?.contains(YUV_TARGET_EXTENSION)
-            } finally {
-              GlUtil.destroyEglContext(display, context)
-            }
-          } catch (unavailable: Exception) {
-            // Whatever stopped this config, the device was not asked on it, which is unknown and not a refusal.
-            null
-          }
-        }
+      failure = runCatching { answer = yuvTargetOnProbeThread() }.exceptionOrNull()
     }
   probe.join()
+  failure?.let { throw it }
   return answer
 }
 
-/**
- * Opens and closes one eight-bit OpenGL ES 3 context, so a ten-bit one is never the first this process makes.
- *
- * The Android emulator's gfxstream aborts in `eglMakeCurrent` when a process starts on a ten-bit config. Hardware
- * drivers do not, and the context is gone before anything is asked of it.
- */
+private fun yuvTargetOnProbeThread(): Boolean? {
+  openEightBitContextOnce()
+  return PROBE_CONFIGS.firstNotNullOfOrNull { config ->
+    try {
+      val display = GlUtil.getDefaultEglDisplay()
+      val context = GlUtil.createEglContext(EGL14.EGL_NO_CONTEXT, display, OPEN_GL_ES_3, config)
+      try {
+        GlUtil.createFocusedPlaceholderEglSurface(context, display)
+        GLES20.glGetString(GLES20.GL_EXTENSIONS)?.contains(YUV_TARGET_EXTENSION)
+      } finally {
+        GlUtil.destroyEglContext(display, context)
+      }
+    } catch (unavailable: GlUtil.GlException) {
+      null
+    }
+  }
+}
+
 private fun openEightBitContextOnce() {
   try {
     val display = GlUtil.getDefaultEglDisplay()
@@ -172,8 +127,8 @@ private fun openEightBitContextOnce() {
     } finally {
       GlUtil.destroyEglContext(display, context)
     }
-  } catch (unavailable: Exception) {
-    // A device with no eight-bit config is asked on its ten-bit one as before.
+  } catch (unavailable: GlUtil.GlException) {
+    return
   }
 }
 
@@ -184,11 +139,6 @@ private const val PROBE_ATTEMPTS = 3
 private const val OPEN_GL_ES_3 = 3
 private const val YUV_TARGET_EXTENSION = "GL_EXT_YUV_target"
 
-/**
- * What media3's effect pipeline can draw for an offline export.
- *
- * @param maxTextureSide The most pixels a texture holds on a side, [media3MaxTextureSide] by default.
- */
 internal fun media3RenderCapabilities(
   hdr: Boolean,
   maxTextureSide: Int = media3MaxTextureSide(),
@@ -197,7 +147,6 @@ internal fun media3RenderCapabilities(
     api = RenderApi.OpenGlEs,
     supportsFragmentShader = true,
     supportsComputeShader = false,
-    // True only once the grade reaches the encoder, which is what [hdr] answers.
     supportsHdr = hdr,
     colorSpaces = setOf(ColorSpace.Bt709, ColorSpace.Bt601, ColorSpace.Bt2020),
     maxTextureSize = maxTextureSide,
@@ -206,10 +155,8 @@ internal fun media3RenderCapabilities(
         add(RenderFeature.MultipassRender)
         add(RenderFeature.ExternalTexture)
         add(RenderFeature.TextRendering)
-        // Transformer tone-maps through its own OpenGL pipeline, so this does not depend on the
-        // encoder. It is not [hdr], which is true when a grade is being kept and so when nothing
-        // is being tone-mapped at all.
         add(RenderFeature.HdrToneMapping)
+        add(RenderFeature.MotionBlur)
       },
   )
 
@@ -217,18 +164,12 @@ private fun Array<MediaCodecInfo>.videoCapabilities(
   codec: VideoCodec,
   mime: String,
 ): List<VideoEncoderCapability> =
-// MediaCodecList order is the device's, not a preference, and a phone lists a software encoder
-// for a codec it also has silicon for. The hardware one is the faster of the two here, unlike on
-  // a desktop ffmpeg build, so it leads.
   encodersFor(mime).sortedByDescending { it.isHardwareFor(mime) }.mapNotNull { info ->
     val video = info.getCapabilitiesForType(mime).videoCapabilities ?: return@mapNotNull null
-    // Encoders require aligned dimensions. Odd ones fail or produce garbage.
     val alignment = maxOf(video.widthAlignment, video.heightAlignment)
 
     VideoEncoderCapability(
       codec = codec,
-      // MediaCodecInfo has a name, but Transformer picks the encoder from the format rather than
-      // being handed one, so naming it here would name an encoder the export may not run.
       encoderName = null,
       maxSize = Size(video.supportedWidths.upper, video.supportedHeights.upper),
       minSize = encoderFloor(video.supportedWidths.lower, video.supportedHeights.lower, alignment),
@@ -239,11 +180,6 @@ private fun Array<MediaCodecInfo>.videoCapabilities(
     )
   }
 
-/**
- * The smallest frame an encoder takes, from the lower bounds it publishes for each side.
- *
- * A bound off the encoder's [alignment] rounds up to it, since the next aligned size down is under the bound.
- */
 internal fun encoderFloor(
   lowerWidth: Int,
   lowerHeight: Int,
@@ -256,7 +192,6 @@ internal fun encoderFloor(
   )
 }
 
-// MediaCodecInfo.isHardwareAccelerated is API 29. media3 reads it there and judges older devices by the codec name.
 private fun MediaCodecInfo.isHardwareFor(mime: String): Boolean = EncoderUtil.isHardwareAccelerated(this, mime)
 
 private fun Array<MediaCodecInfo>.audioCapability(
@@ -266,9 +201,18 @@ private fun Array<MediaCodecInfo>.audioCapability(
   val info = encoderFor(mime) ?: return null
   val audio = info.getCapabilitiesForType(mime).audioCapabilities ?: return null
 
+  val supported = audio.supportedSampleRates?.toList() ?: emptyList()
+  val rates =
+    if (codec == AudioCodec.Opus) {
+      val holds = OPUS_SAMPLE_RATE in supported || audio.supportedSampleRateRanges.any { OPUS_SAMPLE_RATE in it }
+      if (holds) listOf(OPUS_SAMPLE_RATE) else return null
+    } else {
+      supported
+    }
+
   return AudioEncoderCapability(
     codec = codec,
-    sampleRates = audio.supportedSampleRates?.toList() ?: emptyList(),
+    sampleRates = rates,
     maxChannelCount = audio.maxInputChannelCount,
   )
 }
@@ -297,6 +241,12 @@ private val VIDEO_MIME_TYPES =
   listOf(
     VideoCodec.H264 to MediaFormat.MIMETYPE_VIDEO_AVC,
     VideoCodec.Hevc to MediaFormat.MIMETYPE_VIDEO_HEVC,
+    VideoCodec.Vp9 to MediaFormat.MIMETYPE_VIDEO_VP9,
+    VideoCodec.Vp8 to MediaFormat.MIMETYPE_VIDEO_VP8,
   )
 
-private val AUDIO_MIME_TYPES = listOf(AudioCodec.Aac to MediaFormat.MIMETYPE_AUDIO_AAC)
+private val AUDIO_MIME_TYPES =
+  listOf(
+    AudioCodec.Aac to MediaFormat.MIMETYPE_AUDIO_AAC,
+    AudioCodec.Opus to MediaFormat.MIMETYPE_AUDIO_OPUS,
+  )

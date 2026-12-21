@@ -12,11 +12,14 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.animated.ANIMATED_AVIF_REFUSED
@@ -66,14 +69,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Animated picture overlays exported for real, with the counter on every written frame read back and compared with the
- * frame the file's own timeline puts on that slot.
- *
- * Each frame of the file writes its index as eight black or white squares, so a written frame is read by what its
- * overlay shows and never by a color the encoder moves. The clip is long enough for the file to play more than twice,
- * so the reads cover the middle of the second play as well as the first.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleAnimatedPictureHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -92,8 +87,6 @@ class AppleAnimatedPictureHardwareTest {
   fun `a WebP shows the timeline's frame on every written frame`() =
     runTest(timeout = TIMEOUT) { assertWritten(AnimatedWebps.bytes(canvas, ops), "webp") }
 
-  // The overlay's clock is the composition's, so a clip played at twice the speed still shows the frame its timeline
-  // names on each output slot.
   @Test
   fun `a clip at twice the speed shows the timeline's frame on every written frame`() =
     runTest(timeout = TIMEOUT) { assertWritten(AnimatedApngs.bytes(canvas, ops), "fast", speed = 2.0) }
@@ -121,10 +114,6 @@ class AppleAnimatedPictureHardwareTest {
       verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.map { it.message } shouldContain ANIMATED_AVIF_REFUSED
     }
 
-  /**
-   * Exports a clip with the picture in [bytes] drawn over it, checks every written frame and answers the frame index
-   * each one shows.
-   */
   private suspend fun assertWritten(
     bytes: ByteArray,
     name: String,
@@ -144,7 +133,7 @@ class AppleAnimatedPictureHardwareTest {
         val read = frame.counterIn(rect, if (transfer == null) SDR_WHITE else HDR_WHITE)
         val shown = withClue("the $name frame of slot $slot holds no counter") { read.shouldNotBeNull() }
         withClue("the $name frame of slot $slot") {
-          shown shouldBe timeline.frameOnSlot(Duration.ZERO, slot.toLong(), RATE)
+          shown shouldBe timeline.frameOnSlot(Duration.ZERO, slot.toLong(), FrameRate.of(RATE))
         }
         shown
       }
@@ -164,7 +153,7 @@ class AppleAnimatedPictureHardwareTest {
   ): Composition {
     val source = if (transfer == null) fixture(LANDSCAPE) else hdrFixture(transfer)
     return compositionOf {
-      clip(MediaSource.of(source)) {
+      clip(MediaSource.ofPath(source)) {
         trim(Duration.ZERO, clip)
         speed(speed)
       }
@@ -174,9 +163,14 @@ class AppleAnimatedPictureHardwareTest {
 
   private fun spec(transfer: HdrTransfer?): ExportSpec =
     if (transfer == null) {
-      ExportSpec(heightPx = HEIGHT, frameRate = RATE, bitrate = COLOR_READ_BITRATE)
+      ExportSpec(heightPx = HEIGHT, frameRate = FrameRate.of(RATE), videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
     } else {
-      ExportSpec(heightPx = HDR_HEIGHT, frameRate = RATE, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+      ExportSpec(
+        heightPx = HDR_HEIGHT,
+        frameRate = FrameRate.of(RATE),
+        hdr = HdrMode.KeepHdr,
+        videoRate = VideoRate.Fixed(COLOR_READ_BITRATE),
+      )
     }
 
   private suspend fun exported(
@@ -194,21 +188,14 @@ class AppleAnimatedPictureHardwareTest {
     return finished
       .shouldBeInstanceOf<ExportStatus.Success>()
       .output
-      .shouldBeInstanceOf<MediaSink.Path>()
+      .shouldBeInstanceOf<MediaOutput.File>()
       .path
   }
 
-  /**
-   * One written frame, its luma read as a fraction of the codes the frame holds.
-   */
   private class WrittenFrame(
     val size: Size,
     private val luma: FloatArray,
   ) {
-    /**
-     * The counter written in the top left of the canvas drawn in [rect], or null when a square is neither dark nor
-     * light.
-     */
     fun counterIn(
       rect: NormalizedRect,
       white: Float,
@@ -227,9 +214,6 @@ class AppleAnimatedPictureHardwareTest {
     }
   }
 
-  /**
-   * Every video frame of the file at [path] in presentation order, read as the codes the file holds.
-   */
   private fun writtenFrames(
     path: String,
     hdr: Boolean,
@@ -294,7 +278,6 @@ class AppleAnimatedPictureHardwareTest {
     val TIMEOUT = 3.seconds * 60
     val HDR_TIMEOUT = 5.seconds * 60
 
-    // A play is 20 frames of 40 ms, so a two second clip plays two and a half times.
     const val FRAMES = 20
     val SDR_CLIP = 2.seconds
     val HDR_CLIP = 1.5.seconds
@@ -304,8 +287,6 @@ class AppleAnimatedPictureHardwareTest {
     const val HEIGHT = 360
     const val HDR_HEIGHT = 720
 
-    // Where black ends and white begins, as a fraction of the codes. An SDR white square is 203 nits in an HDR frame,
-    // which both transfers put well below the top of their range.
     const val SDR_WHITE = 0.5f
     const val HDR_WHITE = 0.3f
     const val CODE_SHIFT = 6

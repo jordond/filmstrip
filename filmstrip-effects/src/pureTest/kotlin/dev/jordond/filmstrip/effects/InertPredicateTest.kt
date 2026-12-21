@@ -24,9 +24,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The predicates that say an effect renders nothing, which the planner reads to leave one out.
- */
 class InertPredicateTest {
   @Test
   fun `a brightness of one is an identity color run`() {
@@ -113,7 +110,7 @@ class InertPredicateTest {
     opacity: Float = 1f,
     window: TimeRange? = null,
   ): ImageOverlay =
-    ImageOverlay(ImageSource.of("/logo.png"), Corner.TopStart, opacity = opacity, visibleDuring = window)
+    ImageOverlay(ImageSource.ofPath("/logo.png"), Corner.TopStart, opacity = opacity, visibleDuring = window)
 
   private companion object {
     val HD = Size(1920, 1080)

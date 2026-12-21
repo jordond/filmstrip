@@ -9,20 +9,8 @@ import kotlin.js.JsAny
 import kotlin.js.JsException
 import kotlin.js.thrownValue
 
-/**
- * The most pixels a side of one canvas [textCoverage] draws on holds.
- *
- * Older iOS Safari caps a canvas at 16,777,216 pixels in all, the smallest area any browser allows, which a 4096 by
- * 4096 canvas fills exactly. A tile of 2048 by 2048 stays a quarter of that cap, so no tile reaches any browser's
- * canvas limit.
- */
 internal const val TEXT_TILE_SIDE: Int = 2048
 
-/**
- * The part of a raster one tile of [textCoverage] holds, in raster pixels from the top left.
- *
- * [right] and [bottom] are one past the last column and row the tile holds.
- */
 internal class TextTile(
   val left: Int,
   val top: Int,
@@ -30,35 +18,6 @@ internal class TextTile(
   val bottom: Int,
 )
 
-/**
- * Draws glyph coverage with [draw] over a [width] by [height] raster and reads it back, four bytes a texel row by row
- * from the top left, with the coverage in each texel's alpha.
- *
- * The raster is drawn in tiles at most [tileSide] on a side. Each tile is its own canvas, translated so [draw] places
- * the text in raster coordinates, and is set to nothing once its texels are read or drawing it throws. [draw] is handed
- * the [TextTile] it draws into, so it can leave out what lands wholly outside it. Each canvas starts transparent and
- * [draw] fills in [ink]'s color at full alpha, the fill it is handed. A browser shapes a glyph's coverage by the
- * color it is drawn in, so each texel's alpha is how much of it the glyphs cover in the text's own color, whatever
- * alpha the text is laid at. A canvas reads its texels back straight, so a color font's glyph keeps its own color in
- * them.
- *
- * The raster is counted by [textRasterFits] at [TEXT_TEXEL_BYTES] a texel. The band is the copy wasm makes of the
- * floats an HDR frame uploads, at [FLOAT_TEXEL_BYTES] a texel, which js uploads in place and counts all the same.
- * Drawing peaks below that, at the coverage, one tile and its read, then the samples made from the coverage. A raster
- * past [ceiling] is refused with the reason [textTooLargeToDraw] gives before anything is made, and then one longer
- * than [maxSide] on a side with the reason [textPastTextureSide] gives. The sides narrow to [Int] only once they fit.
- * A tile canvas with no 2D context, or a tile read the browser cannot allocate, is refused with the reason
- * [textAllocationFailed] gives for the whole raster, and so is coverage js cannot allocate, as [allocatedOrNull] says.
- *
- * @param ink The text color, straight ARGB. Its alpha is not drawn.
- * @param maxSide The most pixels a texture holds on a side, WebGL's `MAX_TEXTURE_SIZE`, the limit of `texImage2D` on
- * this backend.
- * @param ceiling The most bytes the raster may hold at its peak, [PICTURE_PEAK_CEILING] by default.
- * @param tileSide The most pixels a tile holds on a side, [TEXT_TILE_SIDE] by default.
- * @param tileCanvas Makes the canvas a tile of the given width and height is drawn on, a new [OffscreenCanvas]
- * by default.
- * @return The coverage read back, or why there is none.
- */
 internal fun textCoverage(
   width: Long,
   height: Long,
@@ -114,23 +73,13 @@ internal fun textCoverage(
   return TextRaster.Drawn(coverage)
 }
 
-/**
- * Runs [make], which allocates an array, and gives null when the browser cannot allocate it.
- *
- * A typed array the browser cannot allocate throws a RangeError, which js hands on as it is and wasm wraps in a
- * JsException. Only a RangeError is caught, and anything else [make] throws is thrown on. On js a Kotlin array is a
- * typed array, so one too large comes back null too. On wasm only an array the browser makes, such as a canvas read,
- * does, since a Kotlin array lives in wasm's own memory.
- */
 internal fun <T : Any> allocatedOrNull(make: () -> T): T? =
   try {
     make()
   } catch (thrown: JsException) {
-    // wasm's limit: a Kotlin array wasm cannot allocate traps rather than throws, and nothing can catch a trap.
     if (thrown.thrownValue is RangeError) null else throw thrown
   }
 
-// What JavaScript throws for a length it cannot allocate, read only to tell an allocation failing from anything else.
 private external class RangeError : JsAny
 
 private fun unallocated(
@@ -138,7 +87,6 @@ private fun unallocated(
   height: Int,
 ): TextRaster.Refused = TextRaster.Refused(textAllocationFailed(width, height))
 
-// The floats are held while their copy is made, and nothing else in the upload is as large.
 private fun uploadCopyBytes(
   width: Long,
   height: Long,

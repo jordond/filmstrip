@@ -11,10 +11,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Cuts, corrupts and bends the rules of PNGs, so a read that throws, or that decodes something a PNG does not allow, is
- * caught.
- */
 class PngSamplesMalformedTest {
   private val palette = byteArrayOf(10, 20, 30, 40, 50, 60)
 
@@ -54,15 +50,12 @@ class PngSamplesMalformedTest {
 
   @Test
   fun `a picture whose rows and samples outgrow the byte cap is refused before it is decoded`() {
-    // Four rows of a filter byte and four samples inflate to 20 bytes, and 16 pixels decode to 128.
     val grey = encodePng(4, 4, 0, 8, IntArray(16))
     pngSamples(grey, maxBytes = 148).shouldNotBeNull()
     pngSamples(grey, maxBytes = 147).shouldBeNull()
-    // Four rows of a filter byte and 32 sample bytes inflate to 132 bytes.
     val deep = encodePng(4, 4, 6, 16, IntArray(64))
     pngSamples(deep, maxBytes = 260).shouldNotBeNull()
     pngSamples(deep, maxBytes = 259).shouldBeNull()
-    // The five Adam7 passes a 4x4 picture fills store 23 bytes of rows.
     val interlaced = encodePng(4, 4, 0, 8, IntArray(16), interlaced = true)
     pngSamples(interlaced, maxBytes = 151).shouldNotBeNull()
     pngSamples(interlaced, maxBytes = 150).shouldBeNull()
@@ -74,16 +67,13 @@ class PngSamplesMalformedTest {
   @Test
   fun `the byte cap holds a 4096 square 16-bit RGBA picture in either layout and nothing larger`() {
     MAX_PNG_OVERLAY_SIDE shouldBe 4096L
-    // Adam7 stores 7680 filter bytes for 4096 lines of 32768 sample bytes, then 8 bytes a pixel of samples.
     MAX_PNG_DECODE_BYTES shouldBe 7680L + 4096L * 32768 + 4096L * 4096 * 8
     header(4096, 4096, 6, 16, interlaced = true).shouldNotBeNull().decodeBytes shouldBe MAX_PNG_DECODE_BYTES
-    // The plain picture stores 4096 rows, so it fits with 3584 bytes to spare.
     header(4096, 4096, 6, 16).shouldNotBeNull().decodeBytes shouldBe MAX_PNG_DECODE_BYTES - 3584
     for (interlaced in listOf(false, true)) {
       header(4096, 4097, 6, 16, interlaced).shouldBeNull()
       header(4097, 4096, 6, 16, interlaced).shouldBeNull()
     }
-    // An 8-bit RGBA pixel holds 4 bytes of rows and 8 of samples, so 5461 rows of 4096 fit the same budget.
     header(4096, 5461, 6, 8).shouldNotBeNull()
     header(4096, 5462, 6, 8).shouldBeNull()
   }
@@ -134,8 +124,6 @@ class PngSamplesMalformedTest {
     pngSamples(pngFile(1, 1, 0, 8, storedZlibBlocks(byteArrayOf(0)))).shouldBeNull()
     pngSamples(pngFile(1, 1, 0, 8, storedZlibBlocks(byteArrayOf(5, 9)))).shouldBeNull()
     pngSamples(pngFile(1, 1, 0, 8, byteArrayOf(0x78, 0x01))).shouldBeNull()
-    // Four rows of a filter byte and 32 sample bytes inflate to 132 bytes. A byte short is refused and a byte over is
-    // dropped.
     for (size in listOf(131, 132, 133)) {
       val picture = pngFile(4, 4, 6, 16, storedZlibBlocks(ByteArray(size)))
       if (size == 131) pngSamples(picture).shouldBeNull() else pngSamples(picture).shouldNotBeNull()
@@ -163,7 +151,6 @@ class PngSamplesMalformedTest {
     pixels(pngFile(1, 1, 2, 8, rgb, palette = ByteArray(771))) shouldBe expected
     val plte = bytes { pngChunk("PLTE", palette) }
     pixels(pngFile(1, 1, 2, 8, rgb, palette = palette, extraChunks = listOf(plte))) shouldBe expected
-    // The signature and IHDR take 33 bytes, so the PLTE CRC starts 14 bytes after that.
     val badCrc = pngFile(1, 1, 2, 8, rgb, palette = palette).also { it[47] = (it[47].toInt() xor 1).toByte() }
     pixels(badCrc) shouldBe expected
     val afterImageData =
@@ -179,7 +166,6 @@ class PngSamplesMalformedTest {
       listOf(listOf(257, 514, 771, 1028))
   }
 
-  // libpng warns about this and reads the picture.
   @Test
   fun `decompressed data past the last row is dropped`() {
     pixels(pngFile(1, 1, 0, 8, storedZlibBlocks(byteArrayOf(0, 9, 9)))) shouldBe listOf(listOf(2313, 2313, 2313, 65535))
@@ -207,8 +193,6 @@ class PngSamplesMalformedTest {
     pixels(afterImage) shouldBe listOf(listOf(257, 257, 257, 65535))
   }
 
-  // libpng's sequential reader refuses a bad checksum zlib reaches in the read that wrote the last row, which for a
-  // picture this small is the one read unless the checksum sits in a chunk of its own.
   @Test
   fun `a bad Adler-32 checksum in the read that ends the image is refused`() {
     val compressed = storedZlibBlocks(byteArrayOf(0, 1, 2, 3, 0, 4, 5, 6))
@@ -221,7 +205,6 @@ class PngSamplesMalformedTest {
 
   @Test
   fun `a header PNG does not allow is refused`() {
-    // Each picture's image data is the size its header asks for, so only the header refuses it.
     for ((colorType, depth) in listOf(0 to 3, 2 to 4, 3 to 16, 4 to 1, 6 to 2, 1 to 8, 5 to 8, 7 to 8)) {
       val bits = (PNG_SAMPLES_PER_PIXEL[colorType] ?: 1) * depth
       pngSamples(pngFile(1, 1, colorType, depth, storedZlibBlocks(ByteArray(1 + (bits + 7) / 8)))).shouldBeNull()
@@ -244,7 +227,6 @@ class PngSamplesMalformedTest {
 
   private fun chunk(type: String): ByteArray = bytes { pngChunk(type, byteArrayOf(1, 2, 3)) }
 
-  // Reads only the header of a picture this size against the real cap, so nothing is inflated or allocated for it.
   private fun header(
     width: Int,
     height: Int,

@@ -19,6 +19,7 @@ import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.ffmpeg.support.writtenFrames
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.test.AuthoredColors
 import kotlinx.coroutines.test.runTest
@@ -29,9 +30,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An image overlay placed at a point lands its centre there in the file ffmpeg writes.
- */
 class FfmpegOverlayPointMediaTest {
   private val fixture = FfmpegExportFixture()
   private val directory: File = Files.createTempDirectory("filmstrip-overlay-point").toFile()
@@ -51,7 +49,7 @@ class FfmpegOverlayPointMediaTest {
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
       val picture = File(directory, "square.png").apply { writeBytes(pngOf(OVERLAY_COLOR, OVERLAY_SIZE)) }
-      val overlay = ImageOverlay(ImageSource.of(picture.path), OverlayPosition.At(POINT), scale = SCALE)
+      val overlay = ImageOverlay(ImageSource.ofPath(picture.path), OverlayPosition.Centered(POINT), scale = SCALE)
       val composition =
         compositionOf {
           solid(AuthoredColors.MID_GREY, 1.seconds)
@@ -60,7 +58,7 @@ class FfmpegOverlayPointMediaTest {
         }
       val output = File(directory, "out.mp4")
 
-      val plan = fixture.plannedRun(composition, ExportSpec(frameRate = RATE))
+      val plan = fixture.plannedRun(composition, ExportSpec(frameRate = FrameRate.of(RATE)))
       fixture.exported(plan, output)
 
       val size = plan.output.size
@@ -92,14 +90,13 @@ class FfmpegOverlayPointMediaTest {
       outside.forEach { (what, point) ->
         assertReads(
           writtenFrames(output.path, probe = blockAt(point)),
-          channelsOf(AuthoredColors.MID_GREY),
+          channelsOf(AuthoredColors.MID_GREY.argb),
           "$what on $frame",
           CHANNEL_DRIFT,
         )
       }
     }
 
-  // The top left of a probe block centred on [point], on the even grid 4:2:0 chroma sits on.
   private fun blockAt(point: Pair<Float, Float>): Pair<Int, Int> =
     (point.first.roundToInt() - PROBE_SIDE / 2) / 2 * 2 to (point.second.roundToInt() - PROBE_SIDE / 2) / 2 * 2
 
@@ -110,7 +107,6 @@ class FfmpegOverlayPointMediaTest {
     val LANDSCAPE = Size(640, 360)
     val PORTRAIT = Size(360, 640)
 
-    // How far from an edge a probe block is centred, clear of the 4:2:0 chroma a sharp edge smears.
     const val EDGE = 10f
   }
 }

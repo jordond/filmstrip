@@ -31,9 +31,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An image overlay placed at a point lands its centre there in the file AVFoundation writes.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleOverlayPointHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -49,7 +46,11 @@ class AppleOverlayPointHardwareTest {
   private suspend fun assertLandsWherePlaced(frame: Size) {
     val output = TestScratch.directory + "filmstrip-apple-overlay-point-${frame.width}x${frame.height}.mp4"
     val overlay =
-      ImageOverlay(ImageSource.ofBytes(OverlayPixels.pngOf(PICTURE, COLOR)), OverlayPosition.At(POINT), scale = SCALE)
+      ImageOverlay(
+        ImageSource.ofBytes(OverlayPixels.pngOf(PICTURE, COLOR)),
+        OverlayPosition.Centered(POINT),
+        scale = SCALE,
+      )
     val edit =
       compositionOf {
         solid(AuthoredColors.MID_GREY, 1.seconds)
@@ -59,7 +60,7 @@ class AppleOverlayPointHardwareTest {
 
     val success =
       withContext(Dispatchers.Default) {
-        filmstrip.export(edit, ExportSpec(), MediaSink.of(output)).toList().last()
+        filmstrip.export(edit, ExportSpec(), MediaSink.ofPath(output)).toList().last()
       }.shouldBeInstanceOf<ExportStatus.Success>()
 
     val size = success.info.video?.displaySize
@@ -86,7 +87,7 @@ class AppleOverlayPointHardwareTest {
         "below the bottom edge" to (middleX to rect.bottom + edgeY),
       )
     inside.forEach { (what, point) -> assertReads(drawn, point, COLOR, "$what on $frame") }
-    outside.forEach { (what, point) -> assertReads(drawn, point, AuthoredColors.MID_GREY, "$what on $frame") }
+    outside.forEach { (what, point) -> assertReads(drawn, point, AuthoredColors.MID_GREY.argb, "$what on $frame") }
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
   }
 
@@ -112,11 +113,8 @@ class AppleOverlayPointHardwareTest {
     val LANDSCAPE = Size(640, 360)
     val PORTRAIT = Size(360, 640)
 
-    // How far a channel may read off its colour after a 4:2:0 encode. The picture and the solid sit about 100 codes
-    // apart on red and blue, so a reading on the wrong side of an edge cannot pass.
     const val DRIFT = 12
 
-    // How far from an edge a reading is centred, clear of the 4:2:0 chroma a sharp edge smears.
     const val EDGE_PX = 10f
   }
 }

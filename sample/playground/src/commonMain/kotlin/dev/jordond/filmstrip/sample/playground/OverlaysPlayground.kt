@@ -49,16 +49,6 @@ private enum class OverlayTab(
   Motion("MOTION"),
 }
 
-/**
- * The overlays sample: real footage on a loop with a caption and a logo over it, controls for each, how both move and
- * when they show, and the Kotlin that gives the same picture.
- *
- * @param filmstrip Opens the player.
- * @param logo The picture the logo overlay draws.
- * @param sheet The sprite sheet the spinner draws, a 4 by 3 grid of frames.
- * @param sticker The animated picture the sticker draws in each format.
- * @param copy Puts the code listing on the clipboard.
- */
 @Composable
 internal fun OverlaysPlayground(
   filmstrip: Filmstrip,

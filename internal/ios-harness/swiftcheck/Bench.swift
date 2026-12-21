@@ -1,11 +1,9 @@
 import Foundation
 import IosHarness
 
-let frameBytes: Int32 = 1920 * 1080 * 4   // one 1080p RGBA_8888 frame
+let frameBytes: Int32 = 1920 * 1080 * 4
 let reps = 5
 
-// Every sum lands here and is printed, so no arm's loop can be optimised away. The 0.000 ms
-// readings this replaces were dead-code elimination, not speed.
 var sink: Int64 = 0
 
 func best(_ body: () -> Int64) -> Double {
@@ -19,7 +17,6 @@ func best(_ body: () -> Int64) -> Double {
     return lowest
 }
 
-// Construction hoisted out of all three read arms, so only the crossing is timed.
 let kotlinArray = BridgeProbe.shared.byteArray(sizeBytes: frameBytes)
 let data = BridgeProbe.shared.nsData(sizeBytes: frameBytes) as Data
 let native = [UInt8](repeating: 7, count: Int(frameBytes))

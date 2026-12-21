@@ -66,7 +66,6 @@ internal fun AdjustPanel(state: SampleAppState) {
     }
   }
 
-  // Blur, the vignette and the looks belong to the whole edit, so they step aside while a clip is being graded.
   if (grade === edit.grade) {
     LensSection(state)
     LooksSections(state)
@@ -154,9 +153,6 @@ private fun LensSection(state: SampleAppState) {
   }
 }
 
-/**
- * The matrix as three rows of four cells, one output channel per row with its bias last.
- */
 @Composable
 private fun MatrixGrid(
   matrix: ColorMatrix,
@@ -199,14 +195,6 @@ private fun MatrixGrid(
   }
 }
 
-/**
- * One editable entry. What is typed stays as typed until it parses, and the field only rewrites it
- * when the value changes from outside, so a half-typed number is not snatched away.
- *
- * Text that never parsed is written back when the field loses focus. Nothing else can restore it: a
- * reset that lands on the value the cell already held changes nothing for the effect below to fire
- * on, and the cell would sit blank over a value it is not showing.
- */
 @Composable
 private fun MatrixCell(
   value: Float,

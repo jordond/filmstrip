@@ -5,6 +5,7 @@ import android.opengl.GLES20
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.InternalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -40,16 +41,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Effects drawn on frames whose alpha sits part way, through a real media3 export at the clip's scope and under the
- * composition's fill.
- *
- * A pass of the test's own takes the clip's alpha to half over part of its frame, which no decoded clip carries on its
- * own. It is no built-in effect, so it runs after every built-in one of its stage, and a filter at the clip's scope
- * comes after it. A square canvas over the landscape clip leaves bars, so the fill is painted under the picture by the
- * alpha each pixel holds, and every read is held against the shared function of the effect on straight color laid
- * over that fill.
- */
 @OptIn(InternalFilmstripApi::class)
 class AndroidEffectAlphaMediaTest {
   private val probe =
@@ -116,8 +107,6 @@ class AndroidEffectAlphaMediaTest {
         }
       val shared = blurPlane(plane, alpha, width, height, SIGMA.toDouble())
       val laid = DoubleArray(plane.size) { shared[it] * alpha[it] + fill * (1.0 - alpha[it]) }
-      // Read as premultiplied, the frame's color goes into the blur unweighted and comes out multiplied by alpha, which
-      // lands well off straight color beside the edge.
       val ones = DoubleArray(plane.size) { 1.0 }
       val unweighted = blurPlane(plane, ones, width, height, SIGMA.toDouble())
       val spread = blurPlane(alpha, ones, width, height, SIGMA.toDouble())
@@ -152,7 +141,6 @@ class AndroidEffectAlphaMediaTest {
 
   private fun contain(): Crop = Crop(SQUARE, fit = Fit.Contain)
 
-  // The shared plane averaged over the patch Written reads at the same point.
   private fun DoubleArray.patchAt(
     fx: Float,
     fy: Float,
@@ -175,7 +163,7 @@ class AndroidEffectAlphaMediaTest {
   private suspend fun flatClip(): MediaSource {
     val file = File(probe.context.cacheDir, "alpha-flat.mp4")
     if (!file.exists()) probe.writeBarsClip(file, SOURCE.width, SOURCE.height, listOf(floatArrayOf(0.7f, 0.5f, 0.3f)))
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private suspend fun halvesClip(): MediaSource {
@@ -190,15 +178,14 @@ class AndroidEffectAlphaMediaTest {
         listOf(floatArrayOf(light, light, light), floatArrayOf(dark, dark, dark)),
       )
     }
-    return MediaSource.of(file.path)
+    return MediaSource.ofPath(file.path)
   }
 
   private companion object {
     val SOURCE = Size(640, 360)
 
-    // A square canvas over a landscape clip leaves a bar above and below the picture.
     val SQUARE = AspectRatio(1, 1)
-    const val SLATE = 0xFF2F4F6F.toInt()
+    val SLATE = ArgbColor(0xFF2F4F6F)
     const val FULL = 255f
     const val HALF = 0.5
     const val QUARTER = 0.25
@@ -206,11 +193,9 @@ class AndroidEffectAlphaMediaTest {
     const val LIGHT = 0.8
     const val DARK = 0.3
 
-    // An encoder on each of the two exports a read compares.
     const val TABLE_CODES = 8.0
     const val SIGNAL_CODES = 8.0
 
-    // Cross-talk in every channel, so a read at mid-range tells trilinear from anything simpler.
     val CURVED =
       CubeLut.parse(
         buildString {
@@ -232,7 +217,6 @@ class AndroidEffectAlphaMediaTest {
   }
 }
 
-// Halves the alpha of every pixel left of edge, as a fraction of the clip's own frame, and leaves its color.
 private class HalfAlpha(
   val edge: Double,
 ) : EffectSpec {

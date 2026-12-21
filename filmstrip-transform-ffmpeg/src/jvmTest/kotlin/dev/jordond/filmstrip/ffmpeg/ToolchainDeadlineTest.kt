@@ -16,10 +16,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Looks up a stand-in ffmpeg that hangs on one of the calls the lookup makes, under a short deadline, so a binary that
- * never answers is refused naming the call rather than hanging the lookup or read as a build that carries nothing.
- */
 class ToolchainDeadlineTest {
   private val directory = Files.createTempDirectory("filmstrip-toolchain-deadline").toFile()
 
@@ -47,7 +43,6 @@ class ToolchainDeadlineTest {
       error.message shouldContain "`ffmpeg -encoders` was still running after $DEADLINE"
     }
 
-  // Answers every call at once except the one naming [hangsOn], which it sleeps through.
   private suspend fun locate(hangsOn: String): ToolchainResult {
     val ffmpeg =
       File(directory, "ffmpeg").apply {
@@ -70,7 +65,6 @@ class ToolchainDeadlineTest {
     val DEADLINE = 300.milliseconds
     val GRACE = 200.milliseconds
 
-    // Past the deadline and the stop's grace, and short of the stand-in's sleep.
     val TEST_TIMEOUT = 20.seconds
   }
 }

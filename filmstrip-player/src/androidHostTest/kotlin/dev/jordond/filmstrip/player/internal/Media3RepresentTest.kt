@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.internal
 import android.os.Handler
 import androidx.media3.common.Player
 import dev.jordond.filmstrip.edit.outputSlotOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import io.kotest.matchers.shouldBe
@@ -19,12 +20,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The seek back to a held slot, with the player's thread run inline and media3's answers raised by hand.
- *
- * The player rests paused on [RESTING_MS], the millisecond the held slot floors to, which is the one seek media3
- * would skip.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3RepresentTest {
   @Test
@@ -41,6 +36,36 @@ class Media3RepresentTest {
         rig.player.seekTo(seekNudgeMs(RESTING_MS))
         rig.player.seekTo(RESTING_MS)
       }
+    }
+
+  @Test
+  fun `a surface handed back after none was drawn onto is seeked back to through the millisecond beside it`() =
+    runTest {
+      val rig = Rig(this, showsFrames = false)
+
+      rig.seeks.represent(surfaceLost = false)
+      runCurrent()
+
+      runCurrent()
+
+      verifyOrder {
+        rig.player.seekTo(seekNudgeMs(RESTING_MS))
+        rig.player.seekTo(RESTING_MS)
+      }
+    }
+
+  @Test
+  fun `a surface lost with none drawn onto is seeked back to the held slot alone`() =
+    runTest {
+      val rig = Rig(this, showsFrames = false)
+
+      rig.seeks.represent(surfaceLost = true)
+      runCurrent()
+
+      runCurrent()
+
+      verify(exactly = 0) { rig.player.seekTo(seekNudgeMs(RESTING_MS)) }
+      verify(exactly = 1) { rig.player.seekTo(RESTING_MS) }
     }
 
   @Test
@@ -61,17 +86,17 @@ class Media3RepresentTest {
   fun `the playhead stays on the held slot while the seek back is in flight and after it lands`() =
     runTest {
       val rig = Rig(this)
-      val held = outputSlotOf(rig.seeks.position(), RATE)
+      val held = outputSlotOf(rig.seeks.position(), FrameRate.of(RATE))
 
       rig.seeks.represent(surfaceLost = false)
       runCurrent()
 
       runCurrent()
-      outputSlotOf(rig.seeks.position(), RATE) shouldBe held
+      outputSlotOf(rig.seeks.position(), FrameRate.of(RATE)) shouldBe held
 
       rig.seeks.frameDrawn()
       runCurrent()
-      outputSlotOf(rig.seeks.position(), RATE) shouldBe held
+      outputSlotOf(rig.seeks.position(), FrameRate.of(RATE)) shouldBe held
       rig.seeks.target shouldBe null
     }
 
@@ -108,8 +133,6 @@ class Media3RepresentTest {
       rig.seeks.target shouldBe null
     }
 
-  // media3 keeps playWhenReady on once it has ended, so a seek back would play the last slot out again. A player that
-  // dropped its late frames at the end rests on an earlier slot, and is still sent to the last one.
   @Test
   fun `a player that ran to its end is stopped before the seek back draws its last slot`() =
     runTest {
@@ -125,8 +148,6 @@ class Media3RepresentTest {
       verify(exactly = 0) { rig.player.seekTo(RESTING_MS) }
     }
 
-  // A play asked for right after the surface went reaches the player before the seek back is issued, which would take
-  // the playing player back to the slot it rested on.
   @Test
   fun `a seek back for a surface that went is dropped once the player was told to play`() =
     runTest {
@@ -188,6 +209,23 @@ class Media3RepresentTest {
     }
 
   @Test
+  fun `a seek in flight as a surface is handed back is handed over again through the millisecond beside it`() =
+    runTest {
+      val rig = Rig(this, showsFrames = false)
+      rig.seeks.seek(ASKED, SeekAccuracy.Exact, wrap = false) {}
+      runCurrent()
+
+      rig.seeks.represent(surfaceLost = false)
+      runCurrent()
+
+      runCurrent()
+      verifyOrder {
+        rig.player.seekTo(seekNudgeMs(ASKED.inWholeMilliseconds))
+        rig.player.seekTo(ASKED.inWholeMilliseconds)
+      }
+    }
+
+  @Test
   fun `a seek asked for takes the place of a seek back in flight`() =
     runTest {
       val rig = Rig(this)
@@ -217,7 +255,6 @@ class Media3RepresentTest {
       rig.seeks.target shouldBe null
     }
 
-  // media3's clock stops a slot or two behind the last frame it drew, and that frame is the one the playhead reports.
   @Test
   fun `a paused player is seeked back to the slot of the frame it shows and not to where its clock stopped`() =
     runTest {
@@ -236,7 +273,6 @@ class Media3RepresentTest {
       verify(exactly = 0) { rig.player.seekTo(RESTING_MS) }
     }
 
-  // The surface took its frame with it, and the clock the engine mirrors still reads from before the seek back.
   @Test
   fun `the playhead stays on the slot a paused player showed once the seek back for a lost surface has landed`() =
     runTest {
@@ -253,7 +289,6 @@ class Media3RepresentTest {
       rig.seeks.position() shouldBe SHOWN
     }
 
-  // A slow decoder leaves the frame on screen behind the clock, and the surface took what named it.
   @Test
   fun `a paused player whose clock reads past the frame it showed is seeked back to that frame`() =
     runTest {
@@ -271,13 +306,11 @@ class Media3RepresentTest {
       rig.seeks.position() shouldBe SHOWN
     }
 
-  /**
-   * A coordinator over a paused player, with every post run inline and frames reaching a surface.
-   */
   private class Rig(
     scope: TestScope,
     loaded: Boolean = true,
     restingMs: Long = RESTING_MS,
+    showsFrames: Boolean = true,
   ) {
     var represented = 0
     var resting: Duration? = null
@@ -303,7 +336,7 @@ class Media3RepresentTest {
     private val composition =
       mockk<ResolvedComposition>().also {
         every { it.duration } returns LENGTH
-        every { it.frameRate } returns RATE
+        every { it.frameRate } returns FrameRate.of(RATE)
       }
 
     val seeks =
@@ -317,7 +350,7 @@ class Media3RepresentTest {
         platformPositionMs = { restingMs },
         loopWrap = { null },
         scrubbing = { false },
-        showsFrames = { true },
+        showsFrames = { showsFrames },
         onIssued = { },
         onRedirected = { },
         resting = { resting },
@@ -330,19 +363,14 @@ class Media3RepresentTest {
     const val RATE = 30
     val LENGTH = 3.seconds
 
-    // Slot 21 of a 30 fps edit starts on a whole millisecond, so the player rests on the slot's own time.
     const val RESTING_MS = 700L
 
-    // Slot 45, a second and a half in, which is also a whole millisecond.
     val ASKED = 1_500.milliseconds
 
-    // Slot 24, three slots on from where the clock stopped.
     val SHOWN = 800.milliseconds
 
-    // Slot 27, three slots past the frame shown.
     const val AHEAD_MS = 900L
 
-    // Slot 89, the last of the three seconds, which media3 is handed floored to its millisecond.
     const val LAST_SLOT_MS = 2_966L
   }
 }

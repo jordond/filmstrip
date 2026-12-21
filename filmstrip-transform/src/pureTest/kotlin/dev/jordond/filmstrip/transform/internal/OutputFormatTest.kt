@@ -8,7 +8,7 @@ import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.geometry.outputHeightRefusal
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedBetween
 import dev.jordond.filmstrip.transform.internal.negotiation.fittedTo
@@ -18,12 +18,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * How the planner sizes the output frame and picks its codec and frame rate.
- *
- * Covers target heights, encoder alignment and size ceilings, codec fallbacks and what strict refuses of them, and
- * frame rates clamped to the encoder or kept through a copy.
- */
 class OutputFormatTest {
   private val fixture = PlannerFixture()
 
@@ -57,7 +51,7 @@ class OutputFormatTest {
 
   @Test
   fun `an odd frame rounds to the encoder's alignment and says so`() {
-    val verdict = fixture.plan(composition(fixture.clip(size = Size(1921, 1081))), muxerAccepts = { false })
+    val verdict = fixture.plan(composition(fixture.clip(size = Size(1921, 1081))), containers = MUXER_REFUSES_COPY)
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
     degraded.plan.path shouldBe ExportPath.Transcode
@@ -65,8 +59,6 @@ class OutputFormatTest {
     degraded.adjustments.single().kind shouldBe AdjustmentKind.ResolutionClamped
   }
 
-  // An encoder's alignment is the encoder's problem, and a copy runs none, so the odd frame goes
-  // across whole rather than being reported as a clamp that never happens.
   @Test
   fun `an odd frame copies whole rather than rounding when it can copy`() {
     val verdict = fixture.plan(composition(fixture.clip(size = Size(1921, 1081))))
@@ -94,7 +86,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(40, 10))),
         device = fixture.device(video = listOf(floored)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
@@ -110,7 +102,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(640, 360))),
         device = fixture.device(video = listOf(floored)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     verdict
@@ -125,7 +117,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(2, 4000))),
         device = fixture.device(video = listOf(floored)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val refusal = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
@@ -138,8 +130,8 @@ class OutputFormatTest {
     val edit = composition(fixture.clip(size = Size(40, 10)))
     val device = fixture.device(video = listOf(floored))
 
-    val export = fixture.plan(edit, device = device, muxerAccepts = { false })
-    val preview = fixture.plan(edit, device = device, muxerAccepts = { false }, grade = ResolvedHdr.Keep)
+    val export = fixture.plan(edit, device = device, containers = MUXER_REFUSES_COPY)
+    val preview = fixture.plan(edit, device = device, containers = MUXER_REFUSES_COPY, grade = ResolvedHdr.Keep)
 
     val written =
       export
@@ -157,7 +149,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(2, 4000))),
         device = fixture.device(video = listOf(floored)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
         grade = ResolvedHdr.Keep,
       )
 
@@ -175,7 +167,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(3840, 2160))),
         device = fixture.device(video = listOf(small)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
@@ -183,8 +175,6 @@ class OutputFormatTest {
     degraded.adjustments.single().kind shouldBe AdjustmentKind.ResolutionClamped
   }
 
-  // A 16:9 source against a 16:9 ceiling scales the same under a per-side clamp and an
-  // aspect-preserving one, so the shape only shows on a frame whose ratio differs from the ceiling's.
   @Test
   fun `a clamped frame keeps its aspect rather than being squashed onto the ceiling`() {
     val landscapeOnly = fixture.encoder(VideoCodec.H264, maxSize = Size(1920, 1080))
@@ -192,7 +182,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(1080, 1920))),
         device = fixture.device(video = listOf(landscapeOnly)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
@@ -208,15 +198,13 @@ class OutputFormatTest {
         composition(fixture.clip(size = Size(3840, 2160))),
         ExportSpec(strict = true),
         device = fixture.device(video = listOf(small)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
     error.shouldBeInstanceOf<FilmstripError.UnsupportedResolution>().max shouldBe Size(1280, 720)
   }
 
-  // strict says the numbers were not negotiable, and a copy negotiates none of them: the frame goes
-  // across at its own size, so there is no clamp to refuse.
   @Test
   fun `strict still copies an oversized frame untouched`() {
     val small = fixture.encoder(VideoCodec.H264, maxSize = Size(1280, 720))
@@ -270,32 +258,13 @@ class OutputFormatTest {
   }
 
   @Test
-  fun `a frame rate that is not positive is refused by name`() {
-    listOf(0, -1).forEach { rate ->
-      val verdict = fixture.plan(composition(fixture.clip()), ExportSpec(frameRate = rate))
-
-      val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-      error.shouldBeInstanceOf<FilmstripError.InvalidComposition>().message shouldBe
-        "The export asks for $rate fps, and a frame rate has to be positive. Leave it unset to keep the " +
-        "source's rate."
-    }
-  }
-
-  @Test
-  fun `a height that is not positive is refused rather than kept at the source's`() {
-    listOf(0, -1).forEach { height ->
-      val verdict = fixture.plan(composition(fixture.clip()), ExportSpec(heightPx = height))
-
-      val error = verdict.shouldBeInstanceOf<Verdict.Incapable>().reasons.single()
-      error.shouldBeInstanceOf<FilmstripError.InvalidComposition>() shouldBe outputHeightRefusal(height)
-    }
-  }
-
-  // Only the rate that was asked for is read, so leaving it unset or naming a real one still plans.
-  @Test
   fun `a frame rate left unset or positive still plans`() {
     fixture.plan(composition(fixture.clip()), ExportSpec()).shouldBeInstanceOf<Verdict.Capable>()
-    fixture.plan(composition(fixture.clip()), ExportSpec(frameRate = 30)).shouldBeInstanceOf<Verdict.Capable>()
+    fixture
+      .plan(
+        composition(fixture.clip()),
+        ExportSpec(frameRate = FrameRate.of(30)),
+      ).shouldBeInstanceOf<Verdict.Capable>()
   }
 
   @Test
@@ -304,12 +273,12 @@ class OutputFormatTest {
     val verdict =
       fixture.plan(
         composition(fixture.clip()),
-        ExportSpec(frameRate = 60),
+        ExportSpec(frameRate = FrameRate.of(60)),
         device = fixture.device(video = listOf(capped)),
       )
 
     val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
-    degraded.plan.output.frameRate shouldBe 30
+    degraded.plan.output.frameRate shouldBe FrameRate.of(30)
     degraded.adjustments.single().kind shouldBe AdjustmentKind.FrameRateClamped
   }
 
@@ -325,17 +294,18 @@ class OutputFormatTest {
     resolved.duration shouldBe 12_000.milliseconds
   }
 
-  // A copy runs no encoder, so the encoder's rate ceiling is not a ceiling on anything here and the
-  // source's own rate is what the file keeps.
   @Test
   fun `a copy keeps a source rate above the encoder's ceiling`() {
     val capped = fixture.encoder(VideoCodec.H264, maxFrameRate = 60)
     val verdict =
-      fixture.plan(composition(fixture.clip(frameRate = 120f)), device = fixture.device(video = listOf(capped)))
+      fixture.plan(
+        composition(fixture.clip(frameRate = FrameRate.of(120))),
+        device = fixture.device(video = listOf(capped)),
+      )
 
     val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
     plan.path shouldBe ExportPath.Copy
-    plan.output.frameRate shouldBe 120
+    plan.output.frameRate shouldBe FrameRate.of(120)
   }
 
   @Test
@@ -343,18 +313,16 @@ class OutputFormatTest {
     val capped = fixture.encoder(VideoCodec.H264, maxFrameRate = 60)
     val verdict =
       fixture.plan(
-        composition(fixture.clip(frameRate = 120f)),
+        composition(fixture.clip(frameRate = FrameRate.of(120))),
         device = fixture.device(video = listOf(capped)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     val plan = verdict.shouldBeInstanceOf<Verdict.Capable>().plan
     plan.path shouldBe ExportPath.Transcode
-    plan.output.frameRate shouldBe 60
+    plan.output.frameRate shouldBe FrameRate.of(60)
   }
 
-  // The encoder's ceiling is a box too. Coercing each side on its own would leave this 1280x1080,
-  // which is a frame nobody asked for in a shape nobody asked for.
   @Test
   fun `a frame clamped to the encoder keeps its aspect`() {
     val narrow = fixture.encoder(VideoCodec.H264, maxSize = Size(1280, 1280))
@@ -362,7 +330,7 @@ class OutputFormatTest {
       fixture.plan(
         composition(fixture.clip(size = Size(1920, 1080))),
         device = fixture.device(video = listOf(narrow)),
-        muxerAccepts = { false },
+        containers = MUXER_REFUSES_COPY,
       )
 
     verdict

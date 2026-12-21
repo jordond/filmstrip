@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportEstimate
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportPlan
@@ -17,6 +18,7 @@ import dev.jordond.filmstrip.media.AudioTrackId
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.TrackCodec
@@ -25,11 +27,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What [drift] reports when the file ffmpeg wrote is read back against the plan it was written for.
- *
- * Each case changes one field of a file that otherwise matches, so the message names the field that moved.
- */
 class OutputDriftTest {
   @Test
   fun `a file that matches the plan has no drift`() {
@@ -58,17 +55,15 @@ class OutputDriftTest {
     drift(plan(), written(video = video(codec = TrackCodec("prores", CodecKind.Other)))) shouldBe null
   }
 
-  // The tolerance is half a frame per second either way, so a rate inside it reads as the planned one.
   @Test
   fun `a frame rate within the tolerance is not drift`() {
-    drift(plan(), written(video = video(frameRate = 30.4f))) shouldBe null
-    drift(plan(), written(video = video(frameRate = 29.6f))) shouldBe null
+    drift(plan(), written(video = video(frameRate = FrameRate.ntsc(30)))) shouldBe null
   }
 
   @Test
   fun `a frame rate past the tolerance drifts`() {
-    drift(plan(), written(video = video(frameRate = 25f))) shouldBe
-      "The written file runs at 25.0 fps, and the plan asked for 30."
+    drift(plan(), written(video = video(frameRate = FrameRate.of(25)))) shouldBe
+      "The written file runs at 25 fps, and the plan asked for 30 fps."
   }
 
   @Test
@@ -129,8 +124,11 @@ class OutputDriftTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = 30,
+          frameRate = FrameRate.of(30),
           audioFormat = audioFormat,
+          keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       effectOrder = emptyList(),
       estimate = ExportEstimate(null, null, null, isCopy = false),
@@ -139,10 +137,12 @@ class OutputDriftTest {
       copyBlockedBy = emptyList(),
       composition =
         compositionOf {
-          clip(MediaSource.of("clip.mp4"))
+          clip(MediaSource.ofPath("clip.mp4"))
           audio(audio)
         },
       spec = ExportSpec(),
+      droppedEffects = emptyList(),
+      inertNotices = emptyList(),
     )
 
   private fun written(
@@ -152,7 +152,7 @@ class OutputDriftTest {
 
   private fun video(
     displaySize: Size = SIZE,
-    frameRate: Float? = 30f,
+    frameRate: FrameRate? = FrameRate.of(30),
     codec: TrackCodec = TrackCodec("avc1", CodecKind.H264),
   ): VideoTrackInfo =
     VideoTrackInfo(

@@ -44,16 +44,13 @@ import dev.jordond.filmstrip.sample.ui.formatPercent
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 
-/**
- * Every knob that belongs to the selected clip alone: its trim and snap, its speed, its fades, its pan, its level
- * and which of the file's audio tracks it plays. A picture or a colour has how long it is held instead of a trim.
- */
 @Composable
 internal fun ClipPanel(state: SampleAppState) {
   val clip = state.sequence.selectedClip ?: return
   if (clip.content !is ClipContent.Video) {
     HoldSection(state, clip)
     FadeSection(state, clip)
+    TransitionSection(state, clip)
     if (clip.content is ClipContent.Image) KenBurnsSection(state, clip)
     return
   }
@@ -61,6 +58,7 @@ internal fun ClipPanel(state: SampleAppState) {
   TrimSection(state, clip)
   SpeedSection(state, clip)
   FadeSection(state, clip)
+  TransitionSection(state, clip)
   KenBurnsSection(state, clip)
   LevelSection(state, clip)
 
@@ -163,30 +161,47 @@ private fun SpeedSection(
   clip: ClipEdit,
 ) {
   ToolSection("Speed") {
-    ChipGroup(
-      options = SPEED_CHIPS.map { speedLabel(it) to it },
-      selected = clip.speed,
-      onSelect = {
-        clip.speed = it
+    SwitchRow(
+      label = "Ease to slow",
+      supporting = "Eases to 0.25x over the middle third and back to 1x",
+      checked = clip.easeToSlow,
+      onCheckedChange = {
+        clip.easeToSlow = it
         state.onEditChanged()
       },
     )
-    SliderRow(
-      label = "Speed",
-      value = sliderOfSpeed(clip.speed),
-      valueLabel = speedLabel(clip.speed),
-      range = 0f..1f,
-      onValueChange = {
-        clip.speed = speedOfSlider(it)
-        state.onEditChanged()
-      },
-      onReset = {
-        clip.speed = 1.0
-        state.onEditChanged()
-      },
-    )
+    if (!clip.easeToSlow) SpeedControls(state, clip)
     Note("The audio keeps its pitch. The clip runs ${(clip.duration ?: Duration.ZERO).asClock()} at this speed")
   }
+}
+
+@Composable
+private fun SpeedControls(
+  state: SampleAppState,
+  clip: ClipEdit,
+) {
+  ChipGroup(
+    options = SPEED_CHIPS.map { speedLabel(it) to it },
+    selected = clip.speed,
+    onSelect = {
+      clip.speed = it
+      state.onEditChanged()
+    },
+  )
+  SliderRow(
+    label = "Speed",
+    value = sliderOfSpeed(clip.speed),
+    valueLabel = speedLabel(clip.speed),
+    range = 0f..1f,
+    onValueChange = {
+      clip.speed = speedOfSlider(it)
+      state.onEditChanged()
+    },
+    onReset = {
+      clip.speed = 1.0
+      state.onEditChanged()
+    },
+  )
 }
 
 @Composable
@@ -273,12 +288,6 @@ private fun LevelSection(
   }
 }
 
-/**
- * The envelope's points, one block each, with the two ready-made shapes above them.
- *
- * A point reads its time from the start of the clip or back from its end, which is what lets a shape hold onto
- * the end of a clip whose length changes.
- */
 @Composable
 private fun EnvelopeEditor(
   state: SampleAppState,
@@ -401,7 +410,7 @@ internal fun Note(text: String) {
 
 private fun speedLabel(speed: Double): String = "${(speed * 100).roundToInt() / 100.0}x"
 
-private fun secondsLabel(seconds: Float): String = "${(seconds * 10).roundToInt() / 10f}s"
+internal fun secondsLabel(seconds: Float): String = "${(seconds * 10).roundToInt() / 10f}s"
 
 private val SPEED_CHIPS = listOf(0.25, 0.5, 1.0, 2.0, 4.0)
 private const val MAX_FADE_SECONDS = 5f

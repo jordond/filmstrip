@@ -10,10 +10,6 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.OffscreenCanvas
 import dev.jordond.filmstrip.webcodecs.internal.interop.toFloat32Array
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * Builds the context, programs and passes a [BrowserCompositor] for a [width] by [height] output draws with, filled
- * with [fill] wherever no clip's pixels land.
- */
 internal fun compositorOf(
   width: Int,
   height: Int,
@@ -36,14 +32,13 @@ internal fun compositorOf(
 
   val program = linkedProgram(gl, COMPOSITE_VERTEX_SHADER, compositeFragmentShader(hdrTransfer))
   gl.useProgram(program)
+  gl.uniform1f(gl.getUniformLocation(program, "uOpacity"), 1f)
 
   val buffer = gl.createBuffer() ?: throw BrowserExportFailure(NO_BUFFER)
   gl.bindBuffer(GL_ARRAY_BUFFER, buffer)
   gl.bufferData(GL_ARRAY_BUFFER, UNIT_QUAD.toFloat32Array(), GL_STATIC_DRAW)
   bindQuad(gl, program)
 
-  // The SDR path uploads a decoded frame straight into this. A grade uploads three planes of
-  // its own instead and has no use for it.
   val texture = if (hdrTransfer == null) createTexture(gl, GL_LINEAR) else null
 
   gl.viewport(0, 0, width, height)
@@ -55,8 +50,6 @@ internal fun compositorOf(
   val hdr = hdrTransfer?.let { buildHdrPass(gl, width, height, it, buffer) }
   val blur =
     if (fill is Fill.Blurred) buildBlurPass(gl, width, height, fill, buffer, hdrTransfer) else null
-  // Both builders leave their own program bound to upload uniforms. Put the main one back so
-  // clip() and draw() find what they expect.
   gl.useProgram(program)
 
   val compositor =
@@ -70,9 +63,11 @@ internal fun compositorOf(
       texture = texture,
       texMatrix = gl.getUniformLocation(program, "uTexMatrix"),
       quadScale = gl.getUniformLocation(program, "uQuadScale"),
+      quadOffset = gl.getUniformLocation(program, "uQuadOffset"),
+      opacity = gl.getUniformLocation(program, "uOpacity"),
       colorMatrix = gl.getUniformLocation(program, "uColorMatrix"),
       compositionColorMatrix = gl.getUniformLocation(program, "uCompositionColorMatrix"),
-      canvasUniforms = ClipCanvasUniforms.of(gl, program),
+      levelUniforms = ClipLevelUniforms.of(gl, program),
       blur = blur,
       hdr = hdr,
       hdrTransfer = hdrTransfer,
@@ -85,25 +80,17 @@ internal fun compositorOf(
   return compositor
 }
 
-/**
- * The clear color [Fill.Solid] paints outright. A blurred fill has no single color of its own, so
- * every pixel it reaches is drawn over before the frame is handed back, and this is only what a
- * stray uncovered one or a slot with no clip at all falls back to.
- *
- * On a kept grade the color is linear light rather than an encoded value, held where
- * [compositorLightOf] puts it, which is the same place an overlay texel of that color lands.
- */
 private fun Fill.clearColor(transfer: HdrTransfer?): FloatArray =
-  when (this) {
+  when (val arm = this) {
     is Fill.Solid -> {
       if (transfer == null) {
         floatArrayOf(
-          ((color shr RED_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
-          ((color shr GREEN_SHIFT) and BYTE_MASK) / MAX_CHANNEL,
-          (color and BYTE_MASK) / MAX_CHANNEL,
+          arm.color.red / MAX_CHANNEL,
+          arm.color.green / MAX_CHANNEL,
+          arm.color.blue / MAX_CHANNEL,
         )
       } else {
-        authoredCompositorLightOf(color)
+        authoredCompositorLightOf(arm.color)
       }
     }
     is Fill.Blurred -> {
@@ -113,9 +100,6 @@ private fun Fill.clearColor(transfer: HdrTransfer?): FloatArray =
 
 private val UNIT_QUAD = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
 
-private const val RED_SHIFT = 16
-private const val GREEN_SHIFT = 8
-private const val BYTE_MASK = 0xFF
 private const val MAX_CHANNEL = 255f
 
 private const val COLOR_BUFFER_FLOAT = "EXT_color_buffer_float"

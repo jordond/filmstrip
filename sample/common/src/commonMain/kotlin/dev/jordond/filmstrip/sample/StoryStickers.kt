@@ -27,17 +27,8 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * The stickers the samples offer, each drawn in Compose as a shape or a small badge.
- *
- * [StoryStickerArt] draws one, live on a stage and inside a capture alike.
- */
 public enum class StorySticker { Heart, Star, Sparkle, Rec, Arrow }
 
-/**
- * Draws [sticker] in Compose. The REC badge is a row of a dot and text, every other sticker is an outlined shape 72 dp
- * across.
- */
 @Composable
 public fun StoryStickerArt(sticker: StorySticker) {
   when (sticker) {

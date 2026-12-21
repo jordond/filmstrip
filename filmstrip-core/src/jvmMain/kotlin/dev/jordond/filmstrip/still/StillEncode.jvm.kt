@@ -14,11 +14,6 @@ import javax.imageio.IIOImage
 import javax.imageio.ImageIO
 import javax.imageio.ImageWriteParam
 
-/**
- * The JDK writes PNG and JPEG and ships no WebP writer, so WebP is refused by name here rather
- * than sniffed for at runtime. JPEG quality needs a writer and an [ImageWriteParam]: the one-line
- * `ImageIO.write` takes the plugin's default and drops the setting silently.
- */
 internal actual suspend fun PlatformImage.encode(
   spec: StillSpec,
   size: Size,
@@ -29,15 +24,20 @@ internal actual suspend fun PlatformImage.encode(
     when (spec.format) {
       StillFormat.Png -> {
         pngBytes(source.prepared(spec.format, size))?.let { StillBytes.Success(it, size, spec.format) }
-          ?: StillBytes.Failure(FilmstripError.Underlying(NO_CODE, NO_PNG_WRITER))
+          ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_PNG_WRITER))
       }
       StillFormat.Jpeg -> {
         jpegBytes(source.prepared(spec.format, size), spec.qualityFraction.toFloat())
           ?.let { StillBytes.Success(it, size, spec.format) }
-          ?: StillBytes.Failure(FilmstripError.Underlying(NO_CODE, NO_JPEG_WRITER))
+          ?: StillBytes.Failure(FilmstripError.Underlying(null, NO_JPEG_WRITER))
       }
       StillFormat.Webp -> {
-        StillBytes.Failure(unsupportedStillFormat(spec.format, TARGET))
+        val encoder = encoderForStills()
+        if (encoder == null) {
+          StillBytes.Failure(unsupportedStillFormat(spec.format, NO_WEBP_ENCODER))
+        } else {
+          webpBytes(encoder, source.prepared(spec.format, size), spec, size)
+        }
       }
     }
   }
@@ -53,12 +53,29 @@ internal actual suspend fun writeStill(
     }
   }
 
-/**
- * The image the writer is handed: at [size], and in a color model the format can hold.
- *
- * JPEG carries no alpha channel, and a writer handed an image that has one produces colors the
- * caller never asked for, so the frame is drawn onto an opaque image first.
- */
+private suspend fun webpBytes(
+  encoder: StillEncoder,
+  image: BufferedImage,
+  spec: StillSpec,
+  size: Size,
+): StillBytes {
+  val argb = image.getRGB(0, 0, size.width, size.height, null, 0, size.width)
+  val rgba = ByteArray(argb.size * BYTES_PER_PIXEL)
+  argb.forEachIndexed { index, pixel ->
+    val offset = index * BYTES_PER_PIXEL
+    rgba[offset] = (pixel shr RED_SHIFT).toByte()
+    rgba[offset + 1] = (pixel shr GREEN_SHIFT).toByte()
+    rgba[offset + 2] = pixel.toByte()
+    rgba[offset + 3] = (pixel shr ALPHA_SHIFT).toByte()
+  }
+
+  return when (val written = encoder.webp(rgba, size, spec.qualityPercent)) {
+    is WebpBytes.Written -> StillBytes.Success(written.bytes, size, spec.format)
+    is WebpBytes.Unavailable -> StillBytes.Failure(unsupportedStillFormat(spec.format, written.reason))
+    is WebpBytes.Failed -> StillBytes.Failure(written.error)
+  }
+}
+
 private fun BufferedImage.prepared(
   format: StillFormat,
   size: Size,
@@ -106,7 +123,15 @@ private fun jpegBytes(
   }
 }
 
-private const val TARGET = "The JDK's ImageIO"
+private const val NO_WEBP_ENCODER = "The JDK's ImageIO, with no ffmpeg that has libwebp behind this frame,"
+
+private const val BYTES_PER_PIXEL = 4
+
+private const val ALPHA_SHIFT = 24
+
+private const val RED_SHIFT = 16
+
+private const val GREEN_SHIFT = 8
 
 private const val NO_PNG_WRITER = "ImageIO found no PNG writer on this JDK."
 

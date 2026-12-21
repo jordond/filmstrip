@@ -6,30 +6,15 @@ import dev.jordond.filmstrip.effects.filters.crt.CrtSignal
 import kotlin.math.abs
 import kotlin.math.max
 
-// Worst measured: 2.75 on luma on an interior read on ffmpeg 9.0.2 arm64, and 2.34 on chroma on 8.0.1 x86_64. Only the
-// reads were measured, what puts them there was not isolated.
 internal const val CRT_LUMA_CODES = 3.0
 internal const val CRT_CHROMA_CODES = 3.0
 
-/**
- * How far a frame of a [Crt] lands from [CrtSignal], in 8 bit limited codes.
- *
- * @property luma The worst luma code, which holds every pattern the signal draws.
- * @property chroma The worst chroma sample against the mean of the pixels it covers, since 4:2:0 holds no less.
- * @property change How far the middle of the frame's luma moved from the plain render, which says the look is there.
- */
 internal class CrtMiss(
   val luma: Double,
   val chroma: Double,
   val change: Double,
 )
 
-/**
- * Reads [frame], a [crt] drawn on the picture [plain] holds as RGBA with no look on it, against [CrtSignal].
- *
- * The reads spread over the frame, cross the curve's edge one pixel either side on each side, and sit around the
- * middle. Chroma reads are the samples those pixels land in.
- */
 internal fun crtMissOf(
   frame: Yuv420Frame,
   plain: ByteArray,
@@ -72,9 +57,6 @@ internal fun crtMissOf(
   return CrtMiss(luma, chroma, change)
 }
 
-/**
- * Whether a pixel holds any of the picture under a curve of [k].
- */
 internal fun crtLit(
   column: Int,
   row: Int,
@@ -97,20 +79,11 @@ private fun readsAcross(
 private fun lumaOf(rgb: DoubleArray): Double =
   BT709_KR * rgb[0] + (1.0 - BT709_KR - BT709_KB) * rgb[1] + BT709_KB * rgb[2]
 
-/**
- * The 8 bit limited luma code of an R'G'B' read.
- */
 internal fun lumaCode(rgb: DoubleArray): Double = LUMA_BLACK + LUMA_CODES * lumaOf(rgb)
 
-/**
- * The 8 bit limited Cb code of an R'G'B' read.
- */
 internal fun cbCode(rgb: DoubleArray): Double =
   MID_CHROMA + CHROMA_CODES * (rgb[2] - lumaOf(rgb)) / (2.0 * (1.0 - BT709_KB))
 
-/**
- * The 8 bit limited Cr code of an R'G'B' read.
- */
 internal fun crCode(rgb: DoubleArray): Double =
   MID_CHROMA + CHROMA_CODES * (rgb[0] - lumaOf(rgb)) / (2.0 * (1.0 - BT709_KR))
 

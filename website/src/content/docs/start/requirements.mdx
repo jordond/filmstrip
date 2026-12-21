@@ -13,6 +13,18 @@ import { MIN_IOS, MIN_MACOS, TESTED_BROWSERS, versions } from '../../../lib/vers
 | Compose Multiplatform, for the Compose modules | {versions.composeMultiplatform} |
 | JDK | {versions.jdk} or later |
 
+## Compatibility
+
+Keep every filmstrip artifact on one version. The BOM does that for you. Declarations marked `@InternalFilmstripApi`
+are for filmstrip's own modules, can change in any release, and only work when every artifact matches.
+
+`@ExperimentalFilmstripApi` marks an API that can change or be removed in a minor release, and you opt in to use it.
+It's on these, each waiting on one change:
+
+| API | Waits on |
+| --- | --- |
+| The two Android `PlatformEffect` constructors | media3 marking `Effect` and `TextureOverlay` stable |
+
 ## Platforms
 
 | Platform | Minimum | Export and preview run on |
@@ -29,7 +41,7 @@ Past the dependency, this is what each target asks of your build or the machine.
 
 | Target | You add |
 | --- | --- |
-| Android | Nothing. Or a context through `Filmstrip(context)` when the app [removes the initializer](/guides/setup/#remove-the-initializer) |
+| Android | Nothing. Or a context through `Filmstrip.installContext(context)` when the app [removes the initializer](/guides/setup/#remove-the-initializer) |
 | iOS and macOS | Nothing |
 | Desktop (JVM) | `ffmpeg` and `ffprobe` {versions.ffmpeg} or later on the machine that runs the app, or the [`filmstrip-transform-ffmpeg-bundled`](/guides/setup/#bundle-ffmpeg) dependency |
 | Browser | Nothing. Gradle installs mediabunny {versions.mediabunny} for `js` and `wasmJs` |
@@ -45,8 +57,8 @@ Firefox for Android has neither video half, per caniuse as checked on 2026-11-06
 
 ## ffmpeg
 
-The JVM backend links no ffmpeg. It runs `ffmpeg` and `ffprobe` as separate programs, found through `ffmpeg { }` in the
-`Filmstrip` block, then the `FILMSTRIP_FFMPEG` and `FILMSTRIP_FFPROBE` environment variables, then
+The JVM backend links no ffmpeg. It runs `ffmpeg` and `ffprobe` as separate programs, found through `ffmpegBackend(config)` in
+the `Filmstrip` block, then the `FILMSTRIP_FFMPEG` and `FILMSTRIP_FFPROBE` environment variables, then
 `filmstrip-transform-ffmpeg-bundled` when it's a dependency, then `PATH`. An older build is reported as
 `FilmstripError.ToolchainMissing` when you plan or export, never as a crash. A snapshot with no release number, like
 `N-121284-g4c9e0eb`, is held to the `libavformat` version it prints instead, 62.3 or later for ffmpeg 8. One that prints

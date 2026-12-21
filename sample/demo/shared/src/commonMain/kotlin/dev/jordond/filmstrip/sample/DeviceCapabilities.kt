@@ -9,9 +9,6 @@ import dev.jordond.filmstrip.Filmstrip
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/**
- * What the device's encoders said they can do, read on request and kept until the next read.
- */
 @Stable
 public class DeviceCapabilities internal constructor(
   private val filmstrip: Filmstrip,
@@ -23,14 +20,8 @@ public class DeviceCapabilities internal constructor(
   var loading: Boolean by mutableStateOf(false)
     private set
 
-  /**
-   * Why this device can't export at all, or null when it can or hasn't answered yet.
-   */
   val exportRefusal: String? get() = exportRefusalOf(result)
 
-  /**
-   * Asks the device again, unless it is already being asked.
-   */
   fun refresh() {
     if (loading) return
     loading = true

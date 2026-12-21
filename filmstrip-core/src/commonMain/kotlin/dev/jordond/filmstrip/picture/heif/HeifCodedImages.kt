@@ -87,7 +87,6 @@ private fun ByteView.codedImages(items: List<Long>): List<HeifCodedImage>? {
   return items.map(read::getValue)
 }
 
-// The first av1C and the first hvcC the ipma boxes associate with each of [wanted], keyed by item and box type.
 private fun ByteView.configurations(
   wanted: Set<Long>,
   parts: MetaParts,
@@ -105,8 +104,7 @@ private fun ByteView.configurations(
   return found
 }
 
-// Every extent of [item]'s data joined in order, or null when it is not in the file or idat.
-private fun ByteView.sampleOf(
+internal fun ByteView.sampleOf(
   locations: ItemLocations,
   idat: Box?,
   item: Long,
@@ -138,4 +136,4 @@ private fun configurationType(codec: HeifCodec): Int = if (codec == HeifCodec.Av
 private val HVC1 = fourcc("hvc1")
 private val HEV1 = fourcc("hev1")
 private val AV01 = fourcc("av01")
-private val JPEG = fourcc("jpeg")
+internal val JPEG = fourcc("jpeg")

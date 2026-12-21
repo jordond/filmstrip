@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Size
@@ -18,10 +19,6 @@ import kotlin.js.JsAny
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The browser text a raster refuses to draw past the picture ceiling or past a texture's side, and how the resolver
- * reports it.
- */
 class WebTextRefusalTest {
   @Test
   fun aRasterPastTheCeilingIsRefusedBeforeItsCanvasIsMade() {
@@ -71,11 +68,11 @@ class WebTextRefusalTest {
   @Test
   fun coverageAsLongAsATextureSideIsDrawnAndOnePastIsRefused() {
     for ((width, height) in listOf(MAX_SIDE to 1, 1 to MAX_SIDE)) {
-      val drawn = textCoverage(width.toLong(), height.toLong(), GREY, MAX_SIDE) { _, _ -> }
+      val drawn = textCoverage(width.toLong(), height.toLong(), GREY.argb, MAX_SIDE) { _, _ -> }
       withClue("$width by $height") { drawn.shouldBeInstanceOf<TextRaster.Drawn<ByteArray>>() }
     }
     for ((width, height) in listOf(MAX_SIDE + 1 to 1, 1 to MAX_SIDE + 1)) {
-      val past = textCoverage(width.toLong(), height.toLong(), GREY, MAX_SIDE) { _, _ -> }
+      val past = textCoverage(width.toLong(), height.toLong(), GREY.argb, MAX_SIDE) { _, _ -> }
       val refused = withClue("$width by $height") { past.shouldBeInstanceOf<TextRaster.Refused>() }
       refused.reason shouldBe textPastTextureSide(width, height, MAX_SIDE, WEBGL)
     }
@@ -101,7 +98,6 @@ class WebTextRefusalTest {
     refused.message shouldBe textPastTextureSide(size.width, size.height, longest - 1, WEBGL)
   }
 
-  // The plate's padding saturates at Int.MAX_VALUE here, so its sides are counted past what an Int holds.
   @Test
   fun aHugeFontOnAPlateIsRefusedRatherThanDrawnOrThrown() {
     val style = TextStyle(fontSize = HUGE_FONT, backgroundColor = GREY)
@@ -122,7 +118,6 @@ class WebTextRefusalTest {
   fun aTileCanvasWithNoContextRefusesTheWholeRaster() {
     val (width, height) = SMALL_TILE * 3 to SMALL_TILE * 2
     val canvases = mutableListOf<OffscreenCanvas>()
-    // A canvas that has handed out another kind of context gives no 2D one, which the second tile's does.
     val refusing = { tileWidth: Int, tileHeight: Int ->
       val canvas = OffscreenCanvas(tileWidth, tileHeight)
       if (canvases.isNotEmpty()) canvas.getContext(BITMAP_RENDERER)
@@ -130,7 +125,7 @@ class WebTextRefusalTest {
       canvas
     }
     val (wide, tall) = width.toLong() to height.toLong()
-    val drawn = textCoverage(wide, tall, GREY, MAX_SIDE, tileSide = SMALL_TILE, tileCanvas = refusing) { _, _ -> }
+    val drawn = textCoverage(wide, tall, GREY.argb, MAX_SIDE, tileSide = SMALL_TILE, tileCanvas = refusing) { _, _ -> }
 
     val refused = drawn.shouldBeInstanceOf<TextRaster.Refused>()
     refused.reason shouldBe textAllocationFailed(width, height)
@@ -152,9 +147,8 @@ class WebTextRefusalTest {
   private companion object {
     val FRAME = Size(1280, 720)
     val MAX_SIDE = TEXT_CAPABILITIES.maxTextureSize
-    const val GREY = 0xFF808080.toInt()
+    val GREY = ArgbColor(0xFF808080)
 
-    // Half the frame tall a capital and wrapped narrow, a hundred words stand one letter to a line many frames tall.
     val TALL_STYLE = TextStyle(fontSize = 0.5f, maxWidth = 0.1f)
     val TALL_TEXT = List(100) { "word" }.joinToString(" ")
 
@@ -166,7 +160,6 @@ class WebTextRefusalTest {
   }
 }
 
-// A JavaScript typed array, which throws a RangeError for a length it cannot allocate.
 private external class Int8Array(
   length: Int,
 ) : JsAny

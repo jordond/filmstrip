@@ -3,8 +3,6 @@ package dev.jordond.filmstrip.media3.internal.bounds
 import android.annotation.TargetApi
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ColorSpace
 import android.graphics.Gainmap
 import android.net.Uri
 import android.os.Build
@@ -16,8 +14,6 @@ import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.VideoFrameProcessor
 import androidx.media3.common.util.BitmapLoader
-import androidx.media3.common.util.GlUtil
-import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.effect.DefaultVideoFrameProcessor
 import androidx.media3.transformer.AssetLoader
 import androidx.media3.transformer.SampleConsumer
@@ -26,6 +22,8 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.media.HdrTransfer
+import dev.jordond.filmstrip.media3.internal.still.StillBitmapLoader
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 import java.util.concurrent.Executor
 
 /**
@@ -60,14 +58,8 @@ public data class PictureGrade(
         ).build()
 }
 
-/**
- * The [PictureGrade] this item was laid with, or null for an item that is not a picture on an HDR grade.
- */
 internal val MediaItem.pictureGrade: PictureGrade? get() = localConfiguration?.tag as? PictureGrade
 
-/**
- * Passes every call on to [listener], with each format the loader reports recoloured to [color].
- */
 internal class RecoloredListener(
   private val listener: AssetLoader.Listener,
   private val color: ColorInfo,
@@ -82,12 +74,6 @@ internal class RecoloredListener(
   private fun Format.recolored(): Format = buildUpon().setColorInfo(color).build()
 }
 
-/**
- * Builds the frame processors an export runs, each one reading every picture as sRGB whatever colour its item reports.
- *
- * media3 reads a picture's pixels as sRGB anyway, and an HDR picture reported to it fails on its way into an HDR
- * output, so a [PictureGrade] has to reach the encoder without reaching the frame processor.
- */
 internal class SrgbPictureProcessors(
   private val factory: VideoFrameProcessor.Factory = DefaultVideoFrameProcessor.Factory.Builder().build(),
 ) : VideoFrameProcessor.Factory {
@@ -130,12 +116,6 @@ private class SrgbPictureProcessor(
   }
 }
 
-/**
- * Why media3 cannot lay a solid on a kept HDR grade on [sdkInt], or null when it can.
- *
- * media3 takes a picture onto an HDR output only when it carries a gainmap, and Android offers gainmaps from API 34.
- * See [gainmappedPictures].
- */
 internal fun gainmapLimit(sdkInt: Int): String? =
   if (sdkInt < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
     "media3 lays a solid on an HDR grade as a picture with a gainmap, which needs API 34, and this device runs " +
@@ -144,25 +124,11 @@ internal fun gainmapLimit(sdkInt: Int): String? =
     null
   }
 
-/**
- * Loads pictures the way media3's own image loader does, each one carrying a gainmap that changes none of its pixels.
- *
- * media3 refuses a picture on an HDR output unless it carries a gainmap, and a solid's pixels are painted over by its
- * first effect, so a neutral one is enough to let it through.
- */
 @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-internal fun gainmappedPictures(context: Context): BitmapLoader =
-  NeutralGainmapLoader(
-    DataSourceBitmapLoader
-      .Builder(context)
-      .setBitmapFactoryOptions(
-        BitmapFactory.Options().apply {
-          inPreferredColorSpace =
-            ColorSpace.get(ColorSpace.Named.SRGB)
-        },
-      ).setMaximumOutputDimension(GlUtil.MAX_BITMAP_DECODING_SIZE)
-      .build(),
-  )
+internal fun gainmappedPictures(
+  context: Context,
+  limits: StillLimits = StillLimits(),
+): BitmapLoader = NeutralGainmapLoader(PremultipliedLoader(StillBitmapLoader(context, limits)))
 
 @TargetApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private class NeutralGainmapLoader(

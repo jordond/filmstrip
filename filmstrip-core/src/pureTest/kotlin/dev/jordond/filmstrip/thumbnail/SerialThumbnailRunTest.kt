@@ -1,9 +1,11 @@
 package dev.jordond.filmstrip.thumbnail
 
 import dev.jordond.filmstrip.Cancellable
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
@@ -29,8 +31,6 @@ class SerialThumbnailRunTest {
     source.log shouldBe listOf("ask 0", "ask 1", "release 0", "ask 2", "release 1", "release 2")
   }
 
-  // The previous handle is released after the next is issued, so a source holding a decoder open across the run is
-  // never left with nothing outstanding.
   @Test
   fun aSourceAnsweringWhereItStandsHasEveryHandleReleasedInTheSameOrder() {
     val source = InlineSource()
@@ -64,7 +64,7 @@ class SerialThumbnailRunTest {
 
     SerialThumbnailRun(source::requestThumbnail, runRequests) { index, result ->
       positions += runRequests[index].position
-      (result as ThumbnailResult.Failure).error.message shouldBe runRequests[index].position.toString()
+      (result as FrameResult.Failure).error.message shouldBe runRequests[index].position.toString()
     }
 
     positions shouldBe runRequests.map { it.position }
@@ -100,16 +100,15 @@ class SerialThumbnailRunTest {
   private companion object {
     const val LONG_RUN = 20_000
 
-    val COMPOSITION: Composition = compositionOf { clip(MediaSource.of("/fixtures/strip.mp4")) }
+    val COMPOSITION: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/strip.mp4")) }
   }
 }
 
-private fun failureFor(request: ThumbnailRequest): ThumbnailResult =
-  ThumbnailResult.Failure(FilmstripError.InvalidComposition(request.position.toString()))
+private fun failureFor(request: ThumbnailRequest): FrameResult =
+  FrameResult.Failure(
+    FilmstripError.InvalidComposition(CompositionProblem.NoTracks, request.position.toString(), null, null),
+  )
 
-/**
- * A source that holds every request until [answer] lands the oldest one, logging each request and release.
- */
 private class LaterSource : ThumbnailSource {
   val log: MutableList<String> = mutableListOf()
 
@@ -131,9 +130,6 @@ private class LaterSource : ThumbnailSource {
   }
 }
 
-/**
- * A source that answers inside [requestThumbnail], before its handle has been returned.
- */
 private class InlineSource(
   private val logging: Boolean = true,
 ) : ThumbnailSource {

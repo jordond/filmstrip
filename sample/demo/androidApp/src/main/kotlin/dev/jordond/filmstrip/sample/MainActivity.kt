@@ -17,7 +17,6 @@ class MainActivity : ComponentActivity() {
   }
 }
 
-// The state outlives the activity, so an export keeps running across a rotation.
 private object SampleGraph {
   private var state: SampleAppState? = null
 

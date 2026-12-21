@@ -1,10 +1,5 @@
 package dev.jordond.filmstrip.color.icc
 
-/**
- * Reads [bytes] as an ICC profile, or returns null when they are not one an RGB or grey picture can carry.
- *
- * Null covers a malformed profile, a device link or abstract profile, and a CMYK or Lab color space.
- */
 internal fun parseIccProfile(bytes: ByteArray): IccProfile? =
   try {
     IccReader(bytes).profile()
@@ -30,8 +25,6 @@ private class IccReader(
     }
   }
 
-  // A2B1 wins over A2B0 and either wins over the matrix and curves, and each one that fails to read falls through to
-  // the next.
   private fun rgbProfile(): IccProfile {
     listOfNotNull(tags["A2B1"], tags["A2B0"]).forEach { lut ->
       readOrNull { lutProfile(lut.first) }?.let { return it }
@@ -145,7 +138,6 @@ private class IccReader(
     return IccSamples(bytes.copyOfRange(at, at + count * width), width)
   }
 
-  // A tag that runs past the profile is skipped rather than failing it, so only a tag the profile needs can fail it.
   private fun readTagTable() {
     val count = u32(HEADER_SIZE)
     ensure(count <= (bytes.size - HEADER_SIZE - 4) / TAG_ENTRY_SIZE)

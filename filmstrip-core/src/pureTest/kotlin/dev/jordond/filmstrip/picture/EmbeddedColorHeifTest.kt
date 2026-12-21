@@ -26,11 +26,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Picks an AVIF or HEIC primary item's color description out of its `prof` and `nclx` properties and those of its
- * tiles, reads its stored channels from `pixi`, `av1C` or `hvcC`, and reads the YCbCr matrix and range its `nclx`
- * records.
- */
 class EmbeddedColorHeifTest {
   private val p3 = TestIccProfiles.displayP3
   private val grey = TestIccProfiles.grey22

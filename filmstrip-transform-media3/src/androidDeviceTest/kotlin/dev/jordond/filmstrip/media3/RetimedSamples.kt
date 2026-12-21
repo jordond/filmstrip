@@ -12,15 +12,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.time.Duration
 
-/**
- * Copies the picture of [source] into [target] with its samples [spacing] apart, in the order they are shown, without
- * decoding it.
- *
- * Each sample is written as it is, so the file is the source's own pictures at another rate. This is how a test gets a
- * source running at a rate no fixture holds.
- *
- * @return [target].
- */
 internal fun retimeSamples(
   source: File,
   target: File,
@@ -59,7 +50,6 @@ internal fun retimeSamples(
   }
 }
 
-// Each sample's place in the order they are shown, keyed by its own time.
 private fun shownTimes(source: File): Map<Long, Int> =
   videoSampleTimes(source).mapIndexed { order, time -> time.inWholeMicroseconds to order }.toMap()
 
@@ -68,5 +58,4 @@ private fun isVideo(
   index: Int,
 ): Boolean = extractor.getTrackFormat(index).getString("mime")?.startsWith("video/") == true
 
-// Comfortably more than one encoded frame of any fixture this suite retimes.
 private const val SAMPLE_BYTES = 4 * 1024 * 1024

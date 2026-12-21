@@ -1,8 +1,10 @@
 package dev.jordond.filmstrip.transform.internal
 
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.clipOffsetsOf
 import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotsOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.test.LoopingCases
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
@@ -12,10 +14,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one derivation of a repeat schedule, which every backend consumes through the laid list the
- * planner builds from it.
- */
 class LaidPassesTest {
   @Test
   fun `passes laid from output lengths at speed tile the output run`() {
@@ -30,8 +28,6 @@ class LaidPassesTest {
 
   @Test
   fun `a run lays a whole pass for every length that fits and cuts the last`() {
-    // Two and a half lengths of room is two whole passes and a cut one, which is what tells this
-    // apart from a schedule that rounds the run up or drops what will not fit whole.
     val passes = passesCovering(listOf(1.seconds), 2_500.milliseconds)
 
     passes.size shouldBe 3
@@ -41,8 +37,6 @@ class LaidPassesTest {
 
   @Test
   fun `the passes fill exactly what they were given`() {
-    // Anything longer would run the track past the composition, which is the overrun this exists to
-    // stop.
     passesCovering(listOf(1.seconds), 2_600.milliseconds)
       .fold(Duration.ZERO) { total, pass -> total + pass.length } shouldBe 2_600.milliseconds
   }
@@ -72,9 +66,6 @@ class LaidPassesTest {
     passes.map { it.length } shouldBe lengths
   }
 
-  // The four backend suites build the looping cases from LoopingCases and assert against whatever
-  // this function derives for them, so a change to a shared figure has to land somewhere that spells
-  // the schedule out. Case one is spelled out on the composition clock in ExportPlannerTest.
   @Test
   fun `case two of the looping suite alternates its two clips until the run is covered`() {
     val passes = passesCovering(LoopingCases.PAIR_LENGTHS, LoopingCases.PRIMARY_RUN - LoopingCases.PAIR_START)
@@ -113,15 +104,12 @@ class LaidPassesTest {
       listOf(1_500.milliseconds, 1_500.milliseconds, 1_500.milliseconds, 800.milliseconds)
   }
 
-  // A 1.7 second pass is forty two and a half slots at 25 frames a second, so every other boundary
-  // falls on a half. Rounding each pass's length rather than its boundaries drifts a slot every two
-  // passes, which this run is long enough to show.
   @Test
   fun `passes laid end to end cover slots that meet and add up to where the run ends`() {
     val fill = 7_300.milliseconds
     val slots =
       passesCovering(listOf(1_700.milliseconds), fill).map { pass ->
-        outputSlotsOf(TimeRange.of(pass.offset, pass.offset + pass.length), frameRate = 25)
+        outputSlotsOf(TimeRange.of(pass.offset, pass.offset + pass.length), frameRate = FrameRate.of(25))
       }
 
     slots shouldBe listOf(0L..42L, 43L..84L, 85L..127L, 128L..169L, 170L..182L)
@@ -138,9 +126,6 @@ class LaidPassesTest {
     passesCovering(listOf(1.seconds), -1.seconds).shouldBeEmpty()
   }
 
-  // The planner refuses against the count before it lays anything, so the two have to agree over a
-  // run that cuts its last pass, one that ends on it, runs holding more than one clip, and a run
-  // carrying an entry of no length, which is laid as a pass that moves the offset nowhere.
   @Test
   fun `the count agrees with what laying the same run gives`() {
     listOf(
@@ -155,8 +140,6 @@ class LaidPassesTest {
     }
   }
 
-  // A count read a pass out either refuses a composition that would have laid or lays one that
-  // should have been refused, so the middle of the range is not enough on its own.
   @Test
   fun `the count is exact either side of the ceiling`() {
     val pass = 50.milliseconds
@@ -177,5 +160,79 @@ class LaidPassesTest {
     passCountCovering(listOf(Duration.ZERO), 3.seconds) shouldBe 0
     passCountCovering(listOf(1.seconds), Duration.ZERO) shouldBe 0
     passCountCovering(listOf(1.seconds), -1.seconds) shouldBe 0
+  }
+
+  @Test
+  fun overlappedPassesOpenAtTheirOffsetsAndKeepTheirLengths() {
+    val lengths = listOf(4.seconds, 6.seconds, 5.seconds)
+    val overlaps = listOf(Duration.ZERO, 1.seconds, 500.milliseconds)
+    val run = runLengthOf(looping = false, start = Duration.ZERO, lengths, overlaps, duration = Duration.ZERO)
+
+    val passes = passesCovering(lengths, overlaps, run)
+
+    run shouldBe 13_500.milliseconds
+    passes.map { it.index } shouldBe listOf(0, 1, 2)
+    passes.map { it.offset } shouldBe listOf(Duration.ZERO, 3.seconds, 8_500.milliseconds)
+    passes.map { it.length } shouldBe lengths
+    passCountCovering(lengths, overlaps, run) shouldBe 3
+  }
+
+  @Test
+  fun theTwoArgumentFormsMatchZeroOverlaps() {
+    val lengths = listOf(1_100.milliseconds, 900.milliseconds)
+    val zeros = listOf(Duration.ZERO, Duration.ZERO)
+
+    passesCovering(lengths, 7.seconds).map { Triple(it.index, it.offset, it.length) } shouldBe
+      passesCovering(lengths, zeros, 7.seconds).map { Triple(it.index, it.offset, it.length) }
+    passCountCovering(lengths, 7.seconds) shouldBe passCountCovering(lengths, zeros, 7.seconds)
+    runLengthOf(false, Duration.ZERO, lengths, 9.seconds) shouldBe
+      runLengthOf(false, Duration.ZERO, lengths, zeros, 9.seconds)
+  }
+
+  @Test
+  fun aLoopRunsFromItsStartToTheEndOfTheComposition() {
+    runLengthOf(true, 2.seconds, listOf(4.seconds), listOf(1.seconds), 10.seconds) shouldBe 8.seconds
+  }
+
+  @Test
+  fun onALoopEachClipOpensItsOffsetPlusWholePeriods() {
+    val lengths = listOf(4.seconds, 6.seconds, 5.seconds)
+    val overlaps = listOf(1.seconds, Duration.ZERO, 500.milliseconds)
+    val offsets = clipOffsetsOf(lengths, overlaps)
+    val period = 13_500.milliseconds
+
+    val passes = passesCovering(lengths, overlaps, 60.seconds)
+
+    passes.filter { it.offset in (period * 2)..<(period * 3) }.map { it.index to it.offset } shouldBe
+      lengths.indices.map { it to offsets[it] + period * 2 }
+  }
+
+  @Test
+  fun aFillThatCutsAPassInsideAWindowIsCountedAsLaid() {
+    val lengths = listOf(4.seconds, 6.seconds, 5.seconds)
+    val overlaps = listOf(1.seconds, Duration.ZERO, 500.milliseconds)
+
+    listOf(20.seconds, 17_500.milliseconds, 17_501.milliseconds, 31.seconds, 41.seconds).forEach { fill ->
+      passCountCovering(lengths, overlaps, fill) shouldBe passesCovering(lengths, overlaps, fill).size
+    }
+    passesCovering(lengths, overlaps, 20.seconds).last().length shouldBe 2_500.milliseconds
+  }
+
+  @Test
+  fun aSingleLoopingClipWithHalfItsLengthOfOverlapLaysEveryHalfLength() {
+    val lengths = listOf(4.seconds)
+    val overlaps = listOf(2.seconds)
+
+    val passes = passesCovering(lengths, overlaps, 7.seconds)
+
+    passes.map { it.offset } shouldBe listOf(Duration.ZERO, 2.seconds, 4.seconds, 6.seconds)
+    passes.map { it.length } shouldBe listOf(4.seconds, 4.seconds, 3.seconds, 1.seconds)
+    passCountCovering(lengths, overlaps, 7.seconds) shouldBe passes.size
+  }
+
+  @Test
+  fun anOverlappedRunThatAddsUpToNothingLaysNothing() {
+    passesCovering(listOf(2.seconds), listOf(2.seconds), 5.seconds).shouldBeEmpty()
+    passCountCovering(listOf(2.seconds), listOf(2.seconds), 5.seconds) shouldBe 0
   }
 }

@@ -12,13 +12,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Reads the bit depth and chroma layout of hand-built AVIFs and HEICs from their sequence header or parameter set, only
- * when their `av1C` or `hvcC` agrees, and whether each names the identity matrix on samples not known to be 4:4:4,
- * through an `nclx` or through its codestream alone.
- */
 class HeifSampleLayoutTest {
-  // An AVIF whose av1C has profile and fields for its depth and layout, and whose item data leads with header.
   private fun avif(
     layout: Av1Layout,
     header: SequenceShape = layout.header,
@@ -34,7 +28,6 @@ class HeifSampleLayoutTest {
       coded = header.obu() + STAND_IN_FRAME,
     ).bytes()
 
-  // A HEIC whose hvcC names chromaFormat and a luma depth of 8 + depthMinus8 around sps.
   private fun heic(
     chromaFormat: Int,
     depthMinus8: Int = 0,
@@ -196,8 +189,6 @@ class HeifSampleLayoutTest {
     }
   }
 
-  // An av1C's profile with level 13 and its byte of depth, monochrome and subsampling bits, with a sequence header of
-  // the same profile, depth and layout.
   internal enum class Av1Layout(
     val profileLevel: Byte,
     val fields: Byte,
@@ -216,13 +207,10 @@ class HeifSampleLayoutTest {
   private companion object {
     const val HVCC_PAYLOAD = 8
 
-    // Where an hvcC payload holds its luma depth, just past the byte holding its chroma layout.
     const val HVCC_DEPTH_AT = 17
 
-    // An av1C naming chroma subsampled vertically alone, which AV1 has no layout for.
     val VERTICAL_AV1C = box("av1C", byteArrayOf(0x81.toByte(), 0x4D, 0x64, 0))
 
-    // An av1C cut off after its marker and profile byte, so its depth and layout do not read.
     val SHORT_AV1C = box("av1C", byteArrayOf(0x81.toByte(), 0x4D))
   }
 }

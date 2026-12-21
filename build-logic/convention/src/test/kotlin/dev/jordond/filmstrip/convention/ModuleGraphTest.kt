@@ -7,10 +7,6 @@ import org.gradle.testkit.runner.GradleRunner
 import java.nio.file.Files
 import kotlin.test.Test
 
-/**
- * Builds a stub with a jvm and js `base` module and a jvm only `app` module that uses `base` and tests with `fixtures`,
- * then reads what `printModuleGraph` prints from the root.
- */
 class ModuleGraphTest {
   private val project = Files.createTempDirectory("module-graph-project").toFile()
 

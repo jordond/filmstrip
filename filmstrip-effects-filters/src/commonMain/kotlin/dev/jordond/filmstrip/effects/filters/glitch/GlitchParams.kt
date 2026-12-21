@@ -62,7 +62,6 @@ public class GlitchParams private constructor(
   }
 }
 
-// Strengths at intensity 1, in fractions of the width.
 private const val SPLIT = 0.002
 private const val BURST_SPLIT = 0.012
 private const val BAND_SHIFT = 0.06

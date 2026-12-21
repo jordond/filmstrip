@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.blurPlane
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -13,6 +14,7 @@ import dev.jordond.filmstrip.effects.spatial.GaussianBlur
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
 import io.kotest.assertions.withClue
@@ -23,14 +25,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Effects drawn on frames whose alpha sits part way, through each real stage of the browser compositor.
- *
- * An [AlphaLeftOf] pass takes the clip's alpha to half over part of its frame, which no decoded clip carries on its
- * own. It is no built-in effect, so it runs after every built-in one of its stage, and a filter at the clip's scope
- * comes after it. Every read is held against the shared function of the effect after it on straight color, laid over
- * what is under the picture by the alpha the pixel holds. A clip filling the frame lies over black.
- */
 class BrowserEffectAlphaMediaTest {
   @Test
   fun aClipLutOnHalfAlphaReadsStraightColor() =
@@ -90,8 +84,6 @@ class BrowserEffectAlphaMediaTest {
       }
     }
 
-  // The frame under a color fill holds premultiplied color, so this is the stage that tells a pass reading it as
-  // straight from one reading it as it is.
   @Test
   fun aCompositionBlurUnderTheFillOnHalfAlphaReadsStraightColor() =
     runTest {
@@ -102,8 +94,6 @@ class BrowserEffectAlphaMediaTest {
       val drawn = frameOf(clip, effects = layout + GaussianBlur(SIGMA))
       val width = drawn.size.width
       val height = drawn.size.height
-      // The clip's picture is the layout's width and its own aspect tall, centred, with no partial coverage at its
-      // edge. Its left quarter holds half alpha.
       val pictureHeight = width.toDouble() * HEIGHT / WIDTH
       val top = (height - pictureHeight) / 2.0
       val alpha =
@@ -138,14 +128,21 @@ class BrowserEffectAlphaMediaTest {
     }
 
   private suspend fun flat(color: Rgb): MediaSource =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, ALPHA_FRAME_RATE) { _, _ -> color })
+    MediaSource.ofBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, _ -> color })
 
   private suspend fun verticalEdge(): MediaSource =
-    MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, ALPHA_FRAME_RATE) { _, x, _ -> if (x < WIDTH / 2) LIGHT else DARK },
+    MediaSource.ofBytes(
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(ALPHA_FRAME_RATE)) { _, x, _ ->
+        if (x <
+          WIDTH / 2
+        ) {
+          LIGHT
+        } else {
+          DARK
+        }
+      },
     )
 
-  // Straight color at alpha source over the fill, in eight bit codes.
   private fun laid(
     straight: Double,
     alpha: Double,
@@ -165,7 +162,7 @@ private val BRIGHT = Rgb(230, 225, 220)
 private val LIGHT = Rgb(220, 220, 220)
 private val DARK = Rgb(40, 40, 40)
 private val FILL = Rgb(0x30, 0x80, 0xC0)
-private const val FILL_ARGB = 0xFF3080C0.toInt()
+private val FILL_ARGB = ArgbColor(0xFF3080C0)
 private const val WIDTH = 320
 private const val HEIGHT = 180
 private const val FRAMES = 12
@@ -179,18 +176,13 @@ private const val QUARTER = 0.25
 private const val MID = 0.5f
 private const val SIGMA = 0.05f
 
-// How far left of the alpha's edge a CRT read has to draw from, past the linear filter's reach.
 private const val EDGE_MARGIN = 0.02
 
-// Each eight bit target between the steps rounds once, the straight color under the fill once more, and the read once.
 private const val DRAWN_CODES = 3.0
 
-// A blur of a 180 code edge at a sigma of 16 pixels moves the columns beside it by far more than this.
 private const val SHARP_SPREAD = 40.0
 
-// Either side of the alpha's edge and off it.
 private val LUT_POINTS = listOf(0.25 to 0.5, 0.4 to 0.3, 0.75 to 0.5)
 private const val CUBE_POINTS = 5
 
-// Inside the left half, clear of the curve's edge where coverage fades the picture.
 private val CRT_POINTS = listOf(0.3 to 0.5, 0.2 to 0.4, 0.4 to 0.6, 0.25 to 0.3)

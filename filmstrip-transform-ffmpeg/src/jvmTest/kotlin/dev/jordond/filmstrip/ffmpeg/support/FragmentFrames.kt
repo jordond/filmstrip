@@ -10,8 +10,10 @@ import dev.jordond.filmstrip.effect.FilterFragment
 import dev.jordond.filmstrip.effect.FilterNode
 import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.ByteArrayOutputStream
@@ -19,19 +21,10 @@ import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where [BEFORE_ZERO] puts a source's first frame, in seconds.
- */
 internal const val BEFORE_ZERO_SECONDS: Double = -0.04
 
-/**
- * Moves a source's frames to start at [BEFORE_ZERO_SECONDS], ahead of any map drawn at zero, as a lavfi chain's tail.
- */
 internal val BEFORE_ZERO: String = ",setpts=PTS$BEFORE_ZERO_SECONDS/TB"
 
-/**
- * The fragment [resolver] lowers [spec] to on a [frame] sized SDR picture.
- */
 internal fun fragmentOf(
   resolver: EffectResolver,
   spec: EffectSpec,
@@ -44,8 +37,11 @@ internal fun fragmentOf(
       layoutSize = frame,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = FILTER_RATE.toFloat(),
+      frameRate = FrameRate.of(FILTER_RATE),
       span = TimeRange(Duration.ZERO, 1.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = frame,
     )
   return resolver
     .resolve(spec, FILTER_GRAPH, attributes)
@@ -53,10 +49,6 @@ internal fun fragmentOf(
     .effect.fragment
 }
 
-/**
- * A gray [frame] sized picture in limited range BT.709 whose luma codes are the `geq` expression [luma], as a lavfi
- * chain for [fragmentFrame] to read.
- */
 internal fun graySource(
   frame: Size,
   luma: String,
@@ -64,12 +56,6 @@ internal fun graySource(
   "color=c=black:s=${frame.width}x${frame.height}:r=$FILTER_RATE:d=0.04,format=yuv420p," +
     "geq=lum='$luma':cb=$NEUTRAL_CHROMA:cr=$NEUTRAL_CHROMA,setparams=range=tv:colorspace=bt709"
 
-/**
- * Runs [fragment]'s branches over the frame [source] draws and hands it back as 4:2:0 planes.
- *
- * Each sidecar is written to a file of its own for the graph's `movie` to open. A null [fragment] hands back the
- * frame as [source] drew it.
- */
 internal fun fragmentFrame(
   source: String,
   frame: Size,
@@ -113,7 +99,12 @@ internal fun fragmentFrame(
   }
 }
 
-// The source on the pad the branches read as their input, and the last branch's pad as the graph's output.
+internal fun fragmentFrame(
+  source: String,
+  frame: Size,
+  chain: String,
+): Yuv420Frame = fragmentFrame("$source,$chain", frame)
+
 private fun graphOf(
   source: String,
   branches: List<FilterBranch>,

@@ -47,17 +47,17 @@ needs.
 val filmstrip = Filmstrip()
 
 val composition = compositionOf {
-  clip(MediaSource.of(path))
+  clip(MediaSource.ofPath(path))
 }
 
 val plan = when (val verdict = filmstrip.plan(composition, ExportSpec.Upload)) {
-  is Verdict.Capable -> verdict.plan
-  is Verdict.Degraded -> verdict.plan
+  is Verdict.Runnable -> verdict.plan
   is Verdict.Incapable -> error("Can't export on this device: ${verdict.reasons}")
 }
 
-filmstrip.export(plan, MediaSink.temporary()).collect { status ->
-  if (status is ExportStatus.Success) println("Wrote ${status.output}")
+when (val finished = filmstrip.export(plan, MediaSink.temporary()).awaitFinished()) {
+  is ExportStatus.Success -> println("Wrote ${finished.output}")
+  is ExportStatus.Failure -> println("Failed: ${finished.error.message}")
 }
 ```
 

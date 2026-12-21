@@ -41,6 +41,15 @@ public actual class PlatformEffect private constructor(
 }
 
 /**
+ * The [WebGlPass.programKey] of the pass the built-in `Rotate` resolves to.
+ *
+ * A pass with this key and a texture matrix whose unit square leaves the source is a turn the compositor draws with
+ * black corners, and a pass with any other key never is.
+ */
+@InternalFilmstripApi
+public const val TURN_PROGRAM: String = "filmstrip.turn"
+
+/**
  * One pass of a browser render chain, described rather than compiled.
  *
  * Uniform values are plain floats, and a pass reads a table through [WebGlStep.textures], which holds its bytes and

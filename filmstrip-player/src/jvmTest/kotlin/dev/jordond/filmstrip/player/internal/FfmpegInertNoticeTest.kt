@@ -13,9 +13,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
-/**
- * The ffmpeg preview says what it left out of an edit in the same words the export plan for that edit does.
- */
 class FfmpegInertNoticeTest {
   @Test
   fun `a preview carries the notices the export plan carries`() =

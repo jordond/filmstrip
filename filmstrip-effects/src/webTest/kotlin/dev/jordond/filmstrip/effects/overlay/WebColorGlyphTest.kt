@@ -2,6 +2,7 @@
 
 package dev.jordond.filmstrip.effects.overlay
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.toByteArray
 import dev.jordond.filmstrip.style.TextAlignment
@@ -14,13 +15,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * How the browser's text raster draws a color font's glyphs, read against the same text drawn on one plain canvas.
- *
- * The glyphs come from `colr-glyphs.ttf`, a COLRv0 font the test server hands out, so no system emoji font is needed.
- * Every texel the plain canvas covers fully is inside a glyph and must keep the font's color, and only texels at a
- * glyph's edge may take the text color.
- */
 class WebColorGlyphTest {
   @Test
   fun aColorGlyphKeepsItsOwnColorsInsideAndTheInkOnlyAtItsEdges() =
@@ -43,12 +37,11 @@ class WebColorGlyphTest {
       }
     }
 
-  // The plain canvas lays its fill's alpha over a color glyph, which the raster does with the text alpha.
   @Test
   fun aTranslucentTextColorModulatesTheColorGlyph() =
     runTest {
       loadColorFont()
-      val drawn = drawnColor(withAlpha(INK, HALF), plate = null)
+      val drawn = drawnColor(ArgbColor(withAlpha(INK.argb, HALF)), plate = null)
 
       val inside = drawn.texels.filter { drawn.canvasAlpha(it) == HALF }
       withClue("no texel drew at the text's half alpha") { inside.isNotEmpty() shouldBe true }
@@ -69,11 +62,11 @@ class WebColorGlyphTest {
   fun aColorGlyphSitsOverItsPlate() =
     runTest {
       loadColorFont()
-      for (text in listOf(INK, withAlpha(INK, HALF))) {
+      for (text in listOf(INK, ArgbColor(withAlpha(INK.argb, HALF)))) {
         val drawn = drawnColor(text, PLATE)
 
-        val glyphs = drawn.texels.count { drawn.canvasColor(it) != PLATE }
-        withClue("the ${text.hex()} glyphs drew $glyphs texels over the plate") {
+        val glyphs = drawn.texels.count { drawn.canvasColor(it) != PLATE.argb }
+        withClue("the $text glyphs drew $glyphs texels over the plate") {
           (glyphs > drawn.texels.size / 4) shouldBe true
         }
         withClue("the plate let light through") {
@@ -121,11 +114,9 @@ class WebColorGlyphTest {
     }
   }
 
-  // Draws the glyphs through rasterizeText, then the same line in the same font at the same baseline on one plain
-  // canvas in the text color, over the plate when there is one.
   private fun drawnColor(
-    text: Int,
-    plate: Int?,
+    text: ArgbColor,
+    plate: ArgbColor?,
   ): DrawnColor {
     val style =
       TextStyle(
@@ -142,13 +133,13 @@ class WebColorGlyphTest {
     val canvas = OffscreenCanvas(size.width, size.height)
     val context = checkNotNull(canvas.getContext(CONTEXT_2D))
     if (plate != null) {
-      context.fillStyle = cssOf(plate)
+      context.fillStyle = cssOf(plate.argb)
       context.fillRect(0.0, 0.0, size.width.toDouble(), size.height.toDouble())
     }
     context.font = raster.font
     context.textBaseline = ALPHABETIC
     val ascent = context.measureText(CAP_PROBE).fontBoundingBoxAscent
-    context.fillStyle = cssOf(text)
+    context.fillStyle = cssOf(text.argb)
     context.fillText(GLYPHS, padding, padding + ascent)
     val read =
       context
@@ -158,10 +149,8 @@ class WebColorGlyphTest {
     return DrawnColor(raster.samples, read)
   }
 
-  private fun inkSample(channel: Int): Int = sampleOfCode((INK ushr SHIFTS[channel]) and BYTE)
+  private fun inkSample(channel: Int): Int = sampleOfCode((INK.argb ushr SHIFTS[channel]) and BYTE)
 
-  // An eight-bit canvas stores a color premultiplied, so it reads back up to 255 over its alpha codes apart, plus the
-  // code it rounds to.
   private fun straightBound(alpha: Int): Int = sampleOfCode(TOP_CODE / alpha + 1)
 
   private fun withAlpha(
@@ -177,9 +166,8 @@ class WebColorGlyphTest {
   private fun Int.hex(): String = toUInt().toString(HEX)
 
   private companion object {
-    // A mid grey the palette sits far from in some channel, so only a texel of almost no coverage reads as ink.
-    const val INK = 0xFF808080.toInt()
-    const val PLATE = 0xFF204060.toInt()
+    val INK = ArgbColor(0xFF808080)
+    val PLATE = ArgbColor(0xFF204060)
     const val HALF = 0x80
 
     const val GLYPHS = "AB"

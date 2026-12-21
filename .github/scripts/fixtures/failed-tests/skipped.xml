@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="io.filmstrip.core.HardwareOnlyTest" tests="1" skipped="1" failures="0" errors="0" timestamp="2026-12-04T10:00:00" hostname="localhost" time="0.0">
+  <testcase name="encodesOnTheGpu" classname="io.filmstrip.core.HardwareOnlyTest" time="0.0">
+    <skipped/>
+  </testcase>
+</testsuite>

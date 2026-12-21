@@ -16,6 +16,7 @@ import dev.jordond.filmstrip.effect.WebGlPass
 import dev.jordond.filmstrip.effects.geometry.CropRect
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.assertions.withClue
@@ -27,12 +28,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A pass whose texture matrix moves with composition time, drawn through a real export and read back.
- *
- * The passes here come from a resolver of the test's own, so what is measured is the compositor evaluating a moving
- * matrix per frame and keeping it in its place in the chain, not any one built-in effect.
- */
 class BrowserTimedPassMediaTest {
   @Test
   fun aTimedPassSamplesADifferentRegionOnEachSideOfItsSwitch() =
@@ -41,7 +36,7 @@ class BrowserTimedPassMediaTest {
       val frames = exported(listOf(switch))
 
       withClue("the last slot is past the switch") {
-        (outputSlotTime(frames.lastIndex.toLong(), FRAME_RATE) >= SWITCH_AT) shouldBe true
+        (outputSlotTime(frames.lastIndex.toLong(), FrameRate.of(FRAME_RATE)) >= SWITCH_AT) shouldBe true
       }
       val first = frames.first().at(PROBE_X, PROBE_Y)
       val last = frames.last().at(PROBE_X, PROBE_Y)
@@ -55,8 +50,6 @@ class BrowserTimedPassMediaTest {
       }
     }
 
-  // A crop, a mirror and a crop do not commute, and every other order of the three lands the probe on another band, so
-  // only the chain's own order reads the band worked out here.
   @Test
   fun aTimedPassBetweenFixedOnesKeepsChainOrder() =
     runTest {
@@ -72,10 +65,16 @@ class BrowserTimedPassMediaTest {
     }
 
   private suspend fun exported(effects: List<EffectSpec>): List<OutputFrame> {
-    val bytes = makePixelClip(frames = FRAMES, frameRate = FRAME_RATE) { _, x, _ -> BANDS[x * BANDS.size / WIDTH] }
+    val bytes =
+      makePixelClip(frames = FRAMES, frameRate = FrameRate.of(FRAME_RATE)) { _, x, _ ->
+        BANDS[
+          x * BANDS.size /
+            WIDTH,
+        ]
+      }
     val composition =
       Composition(
-        tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(bytes), effects = effects)))),
+        tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(bytes), effects = effects)))),
         audio = AudioSpec.Remove,
       )
     val filmstrip =
@@ -146,7 +145,6 @@ private val TimedResolver =
 
 private fun resolved(pass: WebGlPass): EffectResolution = EffectResolution.Resolved(PlatformEffect(pass))
 
-// Only the horizontal axis matters to the banded fixture, so these read u alone.
 private fun regionMatrix(rect: NormalizedRect): FloatArray =
   floatArrayOf(rect.width, 0f, 0f, 0f, rect.height, 0f, rect.left, 1f - rect.bottom, 1f)
 

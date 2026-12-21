@@ -2,32 +2,18 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.CompositionDiff
 import dev.jordond.filmstrip.geometry.Size
-import dev.jordond.filmstrip.player.SeekAccuracy
+import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.longs.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * The decisions the media3 engine makes where media3 says less than filmstrip's contract does, taken apart from the
- * player they are made for.
- *
- * The decision is the whole of the behaviour, so none of it needs a decoder to check.
- */
 class Media3PlayerLimitsTest {
-  @Test
-  fun `a relaxed seek is clamped up to exact, which is all media3 offers`() {
-    clampedAccuracy(SeekAccuracy.Nearest) shouldBe SeekAccuracy.Exact
-    clampedAccuracy(SeekAccuracy.Exact) shouldBe SeekAccuracy.Exact
-  }
-
-  /**
-   * Which half of the resize path a change of shape takes.
-   *
-   * media3 applies the size it reads off the holder itself, and drops it only while it has no graph
-   * to hand it to. Handing the output back tears the graph's surface down and blocks the player's
-   * thread until it is gone, so it is spent on the window that needs it and nowhere else.
-   */
   @Test
   fun `a surface that changed before a graph is up is handed back, playing or not`() {
     for (playing in listOf(false, true)) {
@@ -42,10 +28,6 @@ class Media3PlayerLimitsTest {
     surfaceChangeAction(hasGraph = true, SurfaceChange.Shape, playing = true) shouldBe SurfaceResize.Redraw
   }
 
-  /**
-   * media3 draws the frame queued behind the one on screen onto an output it is handed, so a player that is not
-   * playing is seeked back to the slot it holds.
-   */
   @Test
   fun `an output handed to a player that is not playing is seeked back to the held slot`() {
     surfaceChangeAction(hasGraph = true, SurfaceChange.Handed, playing = false) shouldBe SurfaceResize.Represent
@@ -68,9 +50,14 @@ class Media3PlayerLimitsTest {
     surfaceChangeAction(hasGraph = false, SurfaceChange.Lost, playing = true) shouldBe SurfaceResize.Leave
   }
 
-  /**
-   * media3 skips a seek to the millisecond it rests on, so the way back goes through one two milliseconds off.
-   */
+  @Test
+  fun `a surface attached where one was drawn onto is seeked back only under a paused graph`() {
+    attachSeeksBack(drawnBefore = true, hasGraph = true, playing = false) shouldBe true
+    attachSeeksBack(drawnBefore = true, hasGraph = true, playing = true) shouldBe false
+    attachSeeksBack(drawnBefore = true, hasGraph = false, playing = false) shouldBe false
+    attachSeeksBack(drawnBefore = false, hasGraph = true, playing = false) shouldBe false
+  }
+
   @Test
   fun `the nudge is two milliseconds before, or two after near zero`() {
     seekNudgeMs(0) shouldBe 2
@@ -79,9 +66,6 @@ class Media3PlayerLimitsTest {
     seekNudgeMs(4_171) shouldBe 4_169
   }
 
-  /**
-   * media3 maps a seek into a slowed clip through its speed and back, which moved 1000 us to 999 us on a device.
-   */
   @Test
   fun `a nudge drifting under a millisecond never shares a millisecond with its target`() {
     listOf(0L, 1L, 2L, 33L, 4_171L).forEach { targetMs ->
@@ -98,9 +82,41 @@ class Media3PlayerLimitsTest {
     }
   }
 
-  /**
-   * A paused player can rest on a millisecond other than the one it reports, and media3 skips by the one it rests on.
-   */
+  @Test
+  fun `the seek to a key reaches it and the nudge beside it does not, at any speed`() {
+    for (speed in listOf(1.0 / 32, 0.25, 0.5, 0.7, 1.0, 2.0, 3.3, 32.0)) {
+      val sourceAt = { time: Duration -> time * speed }
+      val span = { from: Duration, to: Duration -> sourceAt(to) - sourceAt(from) }
+      for (positionMs in listOf(2L, 33L, 1_933L, 86_400_000L)) {
+        for (inside in listOf(1L, 332L, 500L, 999L)) {
+          val mediaAt = positionMs.milliseconds
+          val key = mediaAt + inside.microseconds
+          val reach = keySeekReach(mediaAt, key, span).shouldNotBeNull()
+
+          sourceAt(mediaAt) + reach shouldBeGreaterThanOrEqualTo sourceAt(key)
+          sourceAt(seekNudgeMs(positionMs).milliseconds) + reach shouldBeLessThan sourceAt(key)
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `the reach crosses a speed change by the source it plays either side`() {
+    val change = 1_933.milliseconds
+    val sourceAt = { time: Duration -> if (time < change) time * 0.5 else change * 0.5 + (time - change) * 4.0 }
+    val span = { from: Duration, to: Duration -> sourceAt(to) - sourceAt(from) }
+    val key = change + 332.microseconds
+    val reach = keySeekReach(change, key, span).shouldNotBeNull()
+
+    reach shouldBe KEY_REACH_SLACK * 0.5 + 332.microseconds * 4.0
+    sourceAt(seekNudgeMs(change.inWholeMilliseconds).milliseconds) + reach shouldBeLessThan sourceAt(key)
+  }
+
+  @Test
+  fun `a key on the millisecond itself needs no reach`() {
+    keySeekReach(33.milliseconds, 33.milliseconds) { from, to -> to - from } shouldBe null
+  }
+
   @Test
   fun `a paused seek outside a scrub goes through the nudge unless the player reports resting on its target`() {
     seekGoesThroughNudge(fresh = false, skipped = false, playing = false, scrubbing = false, resting = false) shouldBe
@@ -147,12 +163,6 @@ class Media3PlayerLimitsTest {
     }
   }
 
-  /**
-   * The buffer follows the frame the graph renders, and nothing else.
-   *
-   * A buffer that tracked the view would reallocate as the view moved, and the reallocation a swap
-   * causes would land at the moment the swap is revealed, which is the one place it is visible.
-   */
   @Test
   fun `the buffer is fixed to a rendered frame that changed, and left alone otherwise`() {
     previewBufferChange(current = null, rendered = Size(1920, 1080)) shouldBe Size(1920, 1080)

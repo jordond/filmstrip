@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.filters.camcorder.Camcorder
 import dev.jordond.filmstrip.effects.filters.camcorder.CamcorderOsd
@@ -10,6 +11,7 @@ import dev.jordond.filmstrip.ffmpeg.support.CAMCORDER_CLEAR
 import dev.jordond.filmstrip.ffmpeg.support.FILTER_RATE
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.assertOnCamcorderRaster
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import kotlinx.coroutines.runBlocking
@@ -19,10 +21,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A [Camcorder] counting frames on ffmpeg, where the frame count is a looped sidecar of its own, read against
- * [CamcorderOsd.rasterAt] wherever the count sits.
- */
 class FfmpegCamcorderLoopMediaTest {
   private val draw = FilterFrames()
 
@@ -54,7 +52,10 @@ class FfmpegCamcorderLoopMediaTest {
       val camcorder = Camcorder(listOf(counter, label), textSize = 0.1f)
       val time = slotTime(MID_SLOT)
       val alone = { element: OsdElement ->
-        CamcorderOsd(Camcorder(listOf(element), textSize = 0.1f), FILTER_RATE.toFloat()).rasterAt(time, WIDTH, HEIGHT)
+        CamcorderOsd(
+          Camcorder(listOf(element), textSize = 0.1f),
+          FrameRate.of(FILTER_RATE),
+        ).rasterAt(time, WIDTH, HEIGHT)
       }
       val counted = alone(counter)
       val labelled = alone(label)
@@ -76,7 +77,7 @@ class FfmpegCamcorderLoopMediaTest {
     height: Int,
     slot: Int = MID_SLOT,
   ) {
-    val osd = CamcorderOsd(camcorder, FILTER_RATE.toFloat())
+    val osd = CamcorderOsd(camcorder, FrameRate.of(FILTER_RATE))
     assertOnCamcorderRaster(
       draw.planesAt(draw.composition(listOf(clip), listOf(camcorder)), slot),
       draw.planesAt(draw.composition(listOf(clip)), slot),
@@ -86,7 +87,7 @@ class FfmpegCamcorderLoopMediaTest {
 
   private fun rampClip() = draw.clipOf(WIDTH, HEIGHT, RAMP, seconds = CLIP_SECONDS)
 
-  private fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FILTER_RATE)
+  private fun slotTime(slot: Int): Duration = outputSlotTime(slot.toLong(), FrameRate.of(FILTER_RATE))
 
   private companion object {
     const val WIDTH = 320
@@ -96,10 +97,8 @@ class FfmpegCamcorderLoopMediaTest {
     const val CLIP_SECONDS = 3
     val RAMP = { x: Double -> doubleArrayOf(0.25 + x / 2, 0.5, 0.75 - x / 2) }
 
-    // Frame 15 of the first second, as far from a second as a frame gets.
     const val MID_SLOT = 15
 
-    // Mid second either side of the counter reaching 10:00:00, which it does two seconds in.
     const val BEFORE_TEN_SLOT = 45
     const val AFTER_TEN_SLOT = 75
   }

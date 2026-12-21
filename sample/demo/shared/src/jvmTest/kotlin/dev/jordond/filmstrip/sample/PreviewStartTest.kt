@@ -14,13 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the editor's hoisted effect does around a pick, checked here since the effect itself only
- * runs inside a composition.
- *
- * It restarts on the same two values every time: the source and whether a probe is still running.
- * This drives both through a pick the way a real one does and counts how many players that opens.
- */
 @OptIn(InternalFilmstripApi::class)
 class PreviewStartTest {
   private val resolved = CompletableDeferred<ProbeResult>()
@@ -32,7 +25,6 @@ class PreviewStartTest {
       scope = CoroutineScope(Dispatchers.Unconfined),
     )
 
-  // What the effect's body does on every restart.
   private fun onRestart() {
     if (!state.probing) state.preview.start()
   }
@@ -41,7 +33,7 @@ class PreviewStartTest {
 
   @Test
   fun `a probe still in flight never opens a player the next restart immediately replaces`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mp4"), "clip.mp4")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mp4"), "clip.mp4")
     onRestart()
     playersOpened shouldBe 0
 
@@ -54,7 +46,7 @@ class PreviewStartTest {
 
   @Test
   fun `a clip that cannot load says why opens no player and leaves play off`() {
-    state.onPicked(MediaSource.of("/tmp/clip.mkv"), "clip.mkv")
+    state.onPicked(MediaSource.ofPath("/tmp/clip.mkv"), "clip.mkv")
     resolved.complete(ProbeResult.Failure(FilmstripError.SourceUnreadable("/tmp/clip.mkv", "No readable track.")))
     onRestart()
 

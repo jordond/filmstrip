@@ -13,6 +13,8 @@ import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.export.VideoRate
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -35,25 +37,12 @@ import kotlinx.coroutines.await
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.get
 
-// Ten-bit fixtures and read-back, so an HDR test can look at code values rather than at the
-// eight-bit picture a canvas would give it. The fixtures are built here rather than committed, the
-// same way makeClip builds its own, and every expected figure comes off the shared transfer
-// functions, so a fixture and the pipeline that reads it back cannot agree on a number core does
-// not.
-
-/**
- * Muxes [frames] frames of ten-bit BT.2020 [transfer] video into an MP4 and hands the file back.
- *
- * [row] gives one scanline's linear BT.2020 light in cd/m2, which lets a test tell the top of a
- * frame from the bottom. Chroma is averaged over the two rows of its block, which is what a
- * conforming 4:2:0 encoder would have written.
- */
 internal suspend fun makeHdrClip(
   transfer: HdrTransfer,
   width: Int = 64,
   height: Int = 64,
   frames: Int = 12,
-  frameRate: Int = 30,
+  frameRate: FrameRate = FrameRate.of(30),
   row: (y: Int) -> FloatArray,
 ): ByteArray {
   val target = BufferTarget()
@@ -73,7 +62,7 @@ internal suspend fun makeHdrClip(
         .put("keyFrameInterval", 1.0)
         .build(),
     )
-  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate).build())
+  output.addVideoTrack(source, JsOptions().put("frameRate", frameRate.toDouble()).build())
   output.start().await()
 
   val planes = tenBitPlanes(transfer, width, height, row)
@@ -85,8 +74,8 @@ internal suspend fun makeHdrClip(
           .put("format", TEN_BIT)
           .put("codedWidth", width)
           .put("codedHeight", height)
-          .put("timestamp", index.toDouble() / frameRate)
-          .put("duration", 1.0 / frameRate)
+          .put("timestamp", index.toDouble() / frameRate.toDouble())
+          .put("duration", 1.0 / frameRate.toDouble())
           .put("colorSpace", colorSpaceOf(transfer))
           .build(),
       )
@@ -103,10 +92,6 @@ internal suspend fun makeHdrClip(
   return ByteArray(view.length) { view.at(it).toByte() }
 }
 
-/**
- * The tightly packed `I420P10` bytes of one frame, which is the layout a `VideoSample` assumes when
- * it is given none.
- */
 private fun tenBitPlanes(
   transfer: HdrTransfer,
   width: Int,
@@ -134,9 +119,6 @@ private fun tenBitPlanes(
   return bytes
 }
 
-/**
- * One decoded ten-bit frame, with its planes in memory so a test can read a code value at a point.
- */
 internal class TenBitFrame(
   val timestampUs: Double,
   val width: Int,
@@ -146,18 +128,11 @@ internal class TenBitFrame(
   private val cb: IntArray,
   private val cr: IntArray,
 ) {
-  /**
-   * The luma code at a point given as fractions of the frame, measured from the top left the way
-   * filmstrip measures everything else.
-   */
   fun lumaAt(
     x: Double,
     y: Double,
   ): Int = luma[rowOf(y) * width + columnOf(x)]
 
-  /**
-   * The Cb and Cr codes covering that same point.
-   */
   fun chromaAt(
     x: Double,
     y: Double,
@@ -166,10 +141,6 @@ internal class TenBitFrame(
     return cb[index] to cr[index]
   }
 
-  /**
-   * The linear BT.2020 display light at that point, in cd/m2, decoded through the shared transfer
-   * functions rather than through a curve of this file's own.
-   */
   fun nitsAt(
     x: Double,
     y: Double,
@@ -179,9 +150,6 @@ internal class TenBitFrame(
     return FloatArray(3) { transfer.displayNitsFromSignal(signal[it]) }
   }
 
-  /**
-   * The luma, Cb and Cr codes covering that same point.
-   */
   fun codesAt(
     x: Double,
     y: Double,
@@ -195,10 +163,6 @@ internal class TenBitFrame(
   private fun rowOf(y: Double): Int = (y * height).toInt().coerceIn(0, height - 1)
 }
 
-/**
- * Decodes every frame of [source] as ten-bit planes. The reader never saw the encoder, and it opens
- * the same software decoder the export's own compositor reads through.
- */
 internal suspend fun decodeTenBitFrames(
   source: MediaSource,
   transfer: HdrTransfer,
@@ -254,13 +218,6 @@ internal suspend fun decodeTenBitFrames(
   }
 }
 
-/**
- * The signal a picture pixel of [nits] of display light encodes to, per channel.
- *
- * The inverse of [displayNitsFromSignal], and what every backend keeping a grade writes for a
- * picture. It is not what a fill writes on HLG: a fill's opto-optical transfer is driven by the
- * color's luminance, which `signalFromNits` spells and which a saturated color parts from.
- */
 internal fun HdrTransfer.pictureSignalOf(nits: FloatArray): FloatArray =
   FloatArray(3) {
     when (this) {
@@ -269,12 +226,6 @@ internal fun HdrTransfer.pictureSignalOf(nits: FloatArray): FloatArray =
     }
   }
 
-/**
- * The display light one channel of [signal] carries, in cd/m2, per channel.
- *
- * The inverse of what the pack pass writes for a picture pixel: PQ's own transfer, and for HLG core's
- * per-channel display decode, the reading media3 and ffmpeg apply.
- */
 internal fun HdrTransfer.displayNitsFromSignal(signal: Float): Float =
   when (this) {
     HdrTransfer.Pq -> nitsFromPqSignal(signal)
@@ -305,14 +256,11 @@ private const val BYTE_BITS = 8
 private const val BYTE_MASK = 0xFF
 private const val HDR_FIXTURE_BITRATE = 12_000_000
 
-/**
- * Exports [composition] with its grade kept at the measuring bitrate and no audio, failing with the transfer named when
- * it does not succeed.
- */
 internal suspend fun hdrExportOf(
   composition: Composition,
   transfer: HdrTransfer,
 ): ExportStatus.Success {
-  val spec = ExportSpec(bitrate = MEASURING_BITRATE, audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
+  val spec =
+    ExportSpec(videoRate = VideoRate.Fixed(MEASURING_BITRATE), audioCodec = AudioCodec.None, hdr = HdrMode.KeepHdr)
   return withClue("the $transfer export") { exportOf(composition = composition, to = MediaSink.Uri(""), spec = spec) }
 }

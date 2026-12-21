@@ -19,16 +19,15 @@ kotlin {
 
     commonTest.dependencies {
       implementation(projects.filmstripEffectsFilters)
-      implementation(projects.filmstripTest)
+      implementation(projects.filmstripTestFixtures)
       implementation(libs.kotlinx.coroutines.test)
+      implementation(libs.kotlinx.io.core)
     }
 
-    // Tests that hold on hardware VideoToolbox, macOS and an iPhone, and not on the simulator's software encoders.
     val appleHardwareTest = create("appleHardwareTest") { dependsOn(commonTest.get()) }
     macosArm64Test.get().dependsOn(appleHardwareTest)
     iosArm64Test.get().dependsOn(appleHardwareTest)
 
-    // Tests that read Core Image's own output, which has a measured range on macOS and the simulator.
     val appleHostTest = create("appleHostTest") { dependsOn(commonTest.get()) }
     macosArm64Test.get().dependsOn(appleHostTest)
     iosSimulatorArm64Test.get().dependsOn(appleHostTest)
@@ -41,8 +40,6 @@ val appleFixtures =
     specs =
       listOf(
         FixtureSpec("apple_export_a", 640, 360, 30, 2.0, 48000, 2, bitrateKbps = 1_500),
-        // A bed to mix under the others. Its tone is the one frequency no other fixture carries,
-        // so a test measuring the mix can say which source a level belongs to.
         FixtureSpec(
           "tone_bed_880",
           320,
@@ -54,10 +51,23 @@ val appleFixtures =
           bitrateKbps = 500,
           audioTracks = listOf(AudioTrackSpec(toneHz = 880)),
         ),
+        SharedFixtures.Ntsc,
         SharedFixtures.ThreeAudio,
         SharedFixtures.ThreeAudioGapped,
         SharedFixtures.ThreeAudioMatroska,
         SharedFixtures.ThreeAudioTs,
+        SharedFixtures.HevcOpusMatroska,
+        SharedFixtures.H264FlacMatroska,
+        SharedFixtures.Vp9OpusWebm,
+        SharedFixtures.Vp9Aac,
+        SharedFixtures.NtscBframesTs,
+        SharedFixtures.VorbisAacMatroska,
+        SharedFixtures.AudioCodecsMatroska,
+        SharedFixtures.Pcm96kMatroska,
+        SharedFixtures.Mpeg4AacMatroska,
+        SharedFixtures.Av1OpusMatroska,
+        SharedFixtures.RotatedMatroska,
+        SharedFixtures.RotatedMp4,
         SharedFixtures.JoinWide,
         SharedFixtures.JoinTall,
         SharedFixtures.JoinSquare,
@@ -91,9 +101,6 @@ val appleFixtures =
       ),
   )
 
-// Both Apple test targets read the fixtures off the host filesystem, which a simulator process can
-// see. simctl hands a spawned process only the variables prefixed for it and strips the prefix on
-// the way in, so the simulator task sets the same name behind SIMCTL_CHILD_.
 tasks.withType<KotlinNativeTest>().configureEach {
   when (name) {
     "macosArm64Test" -> {

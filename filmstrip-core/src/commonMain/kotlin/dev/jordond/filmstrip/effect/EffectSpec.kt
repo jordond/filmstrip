@@ -1,5 +1,9 @@
 package dev.jordond.filmstrip.effect
 
+import androidx.compose.runtime.Immutable
+import dev.jordond.filmstrip.InternalFilmstripApi
+import kotlin.time.Duration
+
 /**
  * A declaration of an effect: pure data describing intent rather than realization.
  *
@@ -14,7 +18,11 @@ package dev.jordond.filmstrip.effect
  * by comparing specs. An implementation left on identity equality reports every rebuilt edit as
  * different, so setting an equal composition rebuilds the graph and every thumbnail cache key
  * changes.
+ *
+ * An implementation must also be a value, holding nothing that changes after it is built, since Compose skips a
+ * composable whose spec equals the last one it was given.
  */
+@Immutable
 public interface EffectSpec {
   /**
    * Stable identifier, used for pipeline ordering and diagnostics.
@@ -81,6 +89,15 @@ public interface EffectSpec {
    */
   public val redrawsWhileHeld: Boolean
     get() = false
+
+  /**
+   * How long the shutter stays open on the footage this effect covers, or null when it blurs no motion.
+   *
+   * Every video clip under the effect is blurred along its own motion before any effect draws on it, by as much as the
+   * picture moves in this time.
+   */
+  @InternalFilmstripApi
+  public fun motionShutter(): Duration? = null
 }
 
 /**
@@ -188,12 +205,6 @@ public fun canonicalOrder(effects: List<EffectSpec>): List<EffectSpec> =
       ),
     ).map { it.value }
 
-// Rank within a stage. Ids with no entry sort after every ranked one. Rotate runs before crop so the
-// corners rotation adds can be cropped away, a pan runs after crop so it travels inside the framing
-// the crop chose, and scale is last because it sets the output size. Color matrices do not commute,
-// so the color stage runs exposure first, contrast on the exposed frame, the hue and tone changes
-// on that, and a caller's own matrix last as the look the rest was graded for. A vignette runs after a blur so its
-// falloff stays the shape it was given.
 private val CANONICAL_RANK: Map<EffectId, Int> =
   mapOf(
     EffectIds.ROTATE to 0,

@@ -13,11 +13,14 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.FrameTimeline
@@ -62,15 +65,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Sprite sheet overlays exported for real, with the cell on every written frame read back and compared with the frame
- * the shared timeline puts on that slot.
- *
- * Each cell paints its index as eight black or white squares, so a frame is read by what its overlay shows and never by
- * a color the encoder moves. The expected cell comes from the timeline the sheet counts its frames on, and the cases
- * that read a run of frames cover the middle of a cycle as well as its ends. The HDR case exports a kept grade, where
- * every cell is drawn from the floats made for it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSpriteSheetHardwareTest {
   private val filmstrip = Filmstrip { avFoundationBackend() }
@@ -83,8 +77,6 @@ class AppleSpriteSheetHardwareTest {
       assertWritten(sheet, "uniform")
     }
 
-  // The durations are 100, 30, 250, 40 and 70 ms over and over. A cycle runs a little over a second, so the written
-  // frames reach the middle of the second one.
   @Test
   fun `a sheet of uneven durations shows the timeline's cell on every written frame`() =
     runTest(timeout = TIMEOUT) {
@@ -111,9 +103,6 @@ class AppleSpriteSheetHardwareTest {
       }
     }
 
-  /**
-   * Exports a clip with [sheet] drawn over it and checks every written frame, and answers the cell each one shows.
-   */
   private suspend fun assertWritten(
     sheet: SpriteSheet,
     name: String,
@@ -125,14 +114,19 @@ class AppleSpriteSheetHardwareTest {
     val clip = if (transfer == null) SDR_CLIP else HDR_CLIP
     val composition =
       compositionOf {
-        clip(MediaSource.of(source)) { trim(Duration.ZERO, clip) }
+        clip(MediaSource.ofPath(source)) { trim(Duration.ZERO, clip) }
         effects { add(overlay) }
       }
     val spec =
       if (transfer == null) {
-        ExportSpec(heightPx = 180, frameRate = RATE, bitrate = COLOR_READ_BITRATE)
+        ExportSpec(heightPx = 180, frameRate = FrameRate.of(RATE), videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
       } else {
-        ExportSpec(heightPx = 720, frameRate = RATE, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+        ExportSpec(
+          heightPx = 720,
+          frameRate = FrameRate.of(RATE),
+          hdr = HdrMode.KeepHdr,
+          videoRate = VideoRate.Fixed(COLOR_READ_BITRATE),
+        )
       }
 
     val path = exported(composition, spec)
@@ -147,7 +141,7 @@ class AppleSpriteSheetHardwareTest {
         val read = frame.cellIn(rect, if (transfer == null) SDR_WHITE else HDR_WHITE)
         val shown = withClue("the $name frame of slot $slot holds no cell") { read.shouldNotBeNull() }
         withClue("the $name frame of slot $slot") {
-          shown shouldBe timeline.frameOnSlot(Duration.ZERO, slot.toLong(), RATE)
+          shown shouldBe timeline.frameOnSlot(Duration.ZERO, slot.toLong(), FrameRate.of(RATE))
         }
         shown
       }
@@ -171,11 +165,10 @@ class AppleSpriteSheetHardwareTest {
     return finished
       .shouldBeInstanceOf<ExportStatus.Success>()
       .output
-      .shouldBeInstanceOf<MediaSink.Path>()
+      .shouldBeInstanceOf<MediaOutput.File>()
       .path
   }
 
-  // The timeline [sheet] counts its frames on, built the way the sheet builds its own.
   private fun timelineOf(sheet: SpriteSheet): FrameTimeline {
     val first = sheet.frameDurations.first()
     return if (sheet.frameDurations.all { it == first }) {
@@ -185,16 +178,10 @@ class AppleSpriteSheetHardwareTest {
     }
   }
 
-  /**
-   * One written frame, its luma read as a fraction of the codes the frame holds.
-   */
   private class WrittenFrame(
     val size: Size,
     private val luma: FloatArray,
   ) {
-    /**
-     * The cell shown in [rect], or null when a texel of it is neither dark nor light.
-     */
     fun cellIn(
       rect: NormalizedRect,
       white: Float,
@@ -212,9 +199,6 @@ class AppleSpriteSheetHardwareTest {
     }
   }
 
-  /**
-   * Every video frame of the file at [path] in presentation order, read as the codes the file holds.
-   */
   private fun writtenFrames(
     path: String,
     hdr: Boolean,
@@ -285,8 +269,6 @@ class AppleSpriteSheetHardwareTest {
     const val MILLIS = 1_000
     const val SCALE = 0.35f
 
-    // Where black ends and white begins, as a fraction of the codes. An SDR white square is 203 nits in an HDR frame,
-    // which both transfers put well below the top of their range.
     const val SDR_WHITE = 0.5f
     const val HDR_WHITE = 0.3f
     const val CODE_SHIFT = 6

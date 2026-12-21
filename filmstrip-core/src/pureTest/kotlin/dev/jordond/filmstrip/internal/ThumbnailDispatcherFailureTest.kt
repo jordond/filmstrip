@@ -10,7 +10,6 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import dev.jordond.filmstrip.thumbnail.ThumbnailSourceFactory
 import io.kotest.assertions.withClue
@@ -25,9 +24,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What [ThumbnailDispatcher] answers when no source claims a request, or the one that does produces no frame.
- */
 class ThumbnailDispatcherFailureTest {
   @Test
   fun aFrameNoSourceClaimsNamesThePlayerArtifactAndTheFactoriesAsked() =
@@ -82,7 +78,6 @@ class ThumbnailDispatcherFailureTest {
       asked shouldBe 0
     }
 
-  // The factory is asked once for the whole run, with the run's first request, so one source serves every position.
   @Test
   fun aStripAsksItsFactoryOnceWithTheFirstPositionAndTheCompositionsRevision() =
     runTest {
@@ -130,12 +125,12 @@ class ThumbnailDispatcherFailureTest {
   private fun failingSource(asked: MutableList<ThumbnailRequest>): ThumbnailSource =
     ThumbnailSource { request, callback ->
       asked += request
-      callback.onThumbnail(ThumbnailResult.Failure(SOURCE_FAILURE))
+      callback.onThumbnail(FrameResult.Failure(SOURCE_FAILURE))
       Cancellable { }
     }
 
   private companion object {
-    val COMPOSITION: Composition = compositionOf { clip(MediaSource.of("/fixtures/strip.mp4")) }
+    val COMPOSITION: Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/strip.mp4")) }
 
     val POSITIONS = listOf(0.milliseconds, 400.milliseconds, 800.milliseconds)
 

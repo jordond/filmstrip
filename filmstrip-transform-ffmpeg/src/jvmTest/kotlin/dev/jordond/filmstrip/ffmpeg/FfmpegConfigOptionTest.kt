@@ -9,20 +9,17 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Which config the ffmpeg backend runs when the block sets one through `ffmpeg { }` or `ffmpegBackend(config)`.
- */
 class FfmpegConfigOptionTest {
   @Test
   fun `a discovered backend runs the config the block set`() {
-    val components = Filmstrip { ffmpeg { executablePath = PATH } }.components
+    val components = Filmstrip { ffmpegBackend(FfmpegConfig(executablePath = PATH)) }.components()
 
     components.configs() shouldBe listOf(FfmpegConfig(executablePath = PATH))
   }
 
   @Test
   fun `a discovered backend runs the default config when the block sets none`() {
-    Filmstrip().components.configs() shouldBe listOf(FfmpegConfig())
+    Filmstrip().components().configs() shouldBe listOf(FfmpegConfig())
   }
 
   @Test
@@ -30,8 +27,8 @@ class FfmpegConfigOptionTest {
     val components =
       Filmstrip {
         ffmpegBackend()
-        ffmpeg { executablePath = PATH }
-      }.components
+        ffmpegBackend(FfmpegConfig(executablePath = PATH))
+      }.components()
 
     components.configs() shouldBe listOf(FfmpegConfig(executablePath = PATH))
   }
@@ -42,9 +39,9 @@ class FfmpegConfigOptionTest {
 
     val components =
       Filmstrip {
-        ffmpeg { executablePath = PATH }
+        ffmpegBackend(FfmpegConfig(executablePath = PATH))
         ffmpegBackend(other)
-      }.components
+      }.components()
 
     components.exportEngineFactories shouldHaveSize 1
     components.configs() shouldBe listOf(other)
@@ -52,11 +49,11 @@ class FfmpegConfigOptionTest {
 
   @Test
   fun `an instance keeps the config it was built with when the builder sets another`() {
-    val builder = FilmstripBuilder().ffmpegBackend().ffmpeg { executablePath = PATH }
-    val first = builder.build().components
-    builder.ffmpeg { executablePath = OTHER_PATH }
+    val builder = FilmstripBuilder().ffmpegBackend(FfmpegConfig(executablePath = PATH))
+    val first = builder.build().components()
+    builder.ffmpegBackend(FfmpegConfig(executablePath = OTHER_PATH))
 
-    val second = builder.build().components
+    val second = builder.build().components()
 
     first.configs() shouldBe listOf(FfmpegConfig(executablePath = PATH))
     second.configs() shouldBe listOf(FfmpegConfig(executablePath = OTHER_PATH))

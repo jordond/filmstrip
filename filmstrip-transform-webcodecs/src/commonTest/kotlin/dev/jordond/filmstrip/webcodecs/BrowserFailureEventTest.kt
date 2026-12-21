@@ -33,10 +33,6 @@ import kotlin.js.Promise
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * What the browser threw reaches the failure event: the `DOMException` name, the JavaScript `cause` chain, and which
- * decoder or encoder was running with the codec string it was opened with.
- */
 class BrowserFailureEventTest {
   @Test
   fun aRejectedDomExceptionIsNamed() =
@@ -108,7 +104,7 @@ class BrowserFailureEventTest {
         }
       val clip = garbleSecondHalfOfMdat(makeClip(frames = 60, keyFrameSeconds = 4.0) { _, _ -> Rgb(200, 40, 40) })
       val composition =
-        Composition(tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))))), audio = AudioSpec.Remove)
+        Composition(tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))))), audio = AudioSpec.Remove)
 
       val last = filmstrip.export(composition, ExportSpec(), MediaSink.Uri("")).toList().last()
 
@@ -122,10 +118,6 @@ class BrowserFailureEventTest {
     }
 }
 
-/**
- * Overwrites the second half of the `mdat` payload with noise, so the probe and the first frame read and a decoder
- * fails partway through the clip.
- */
 private fun garbleSecondHalfOfMdat(mp4: ByteArray): ByteArray {
   var offset = 0
   while (offset + 8 <= mp4.size) {

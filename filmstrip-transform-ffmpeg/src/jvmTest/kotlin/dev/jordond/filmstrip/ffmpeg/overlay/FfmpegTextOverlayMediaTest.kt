@@ -1,12 +1,14 @@
 package dev.jordond.filmstrip.ffmpeg.overlay
 
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.color.tenBitCodesFromSignal
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.geometry.crop
 import dev.jordond.filmstrip.effects.overlay.OverlayAnimation
@@ -18,6 +20,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegExportEngine
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
@@ -55,12 +58,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Text burned in by the ffmpeg backend, read back out of the file and the preview where its plate lands.
- *
- * The plate is translucent grey over a flat letterbox bar, so every texel of its padding is the plate drawn source over
- * the bar and nothing else. Each expected value comes from the shared blend and the shared sampler.
- */
 class FfmpegTextOverlayMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -70,9 +67,10 @@ class FfmpegTextOverlayMediaTest {
       if (!fixture.available()) return@runTest
       val exported = exported(composition(TextOverlay(TEXT, STYLE, Anchor.TopStart, visibleDuring = WINDOW)))
       val rate = exported.second.output.frameRate
+      val second = outputSlotOf(1.seconds, rate).toInt()
 
-      withClue("inside the window") { assertPlate(exported.first, frameTime(rate, rate), 1f) }
-      for (outside in listOf(frameTime(rate / QUARTERS, rate), frameTime(rate * LATE_QUARTERS / QUARTERS, rate))) {
+      withClue("inside the window") { assertPlate(exported.first, frameTime(second, rate), 1f) }
+      for (outside in listOf(frameTime(second / QUARTERS, rate), frameTime(second * LATE_QUARTERS / QUARTERS, rate))) {
         withClue("outside the window at $outside") { assertPlate(exported.first, outside, 0f) }
       }
       exported.first.delete()
@@ -86,15 +84,16 @@ class FfmpegTextOverlayMediaTest {
       val composition = composition(spec)
       val (file, plan) = exported(composition)
       val rate = plan.output.frameRate
+      val second = outputSlotOf(1.seconds, rate).toInt()
       val span = TimeRange.of(Duration.ZERO, plan.duration)
 
-      for (index in listOf(rate / QUARTERS, rate * (QUARTERS - 1) / QUARTERS)) {
+      for (index in listOf(second / QUARTERS, second * (QUARTERS - 1) / QUARTERS)) {
         val at = frameTime(index, rate)
         val opacity = spec.frameAt(at, span).shouldNotBeNull().opacity
         withClue("frame $index") { assertPlate(file, at, opacity) }
       }
 
-      val late = frameTime(rate * (QUARTERS - 1) / QUARTERS, rate)
+      val late = frameTime(second * (QUARTERS - 1) / QUARTERS, rate)
       val previewed = previewTexel(composition, late)
       val opacity = spec.frameAt(late, span).shouldNotBeNull().opacity
       withClue("the preview at $late") { assertCodes(previewed, expectedCodes(opacity)) }
@@ -116,9 +115,8 @@ class FfmpegTextOverlayMediaTest {
       file.delete()
     }
 
-  // Where the plate's grey lands over the bar at [opacity] of its own alpha, as eight-bit codes.
   private fun expectedCodes(opacity: Float): List<Int> {
-    val fill = FILL and BYTE_MASK
+    val fill = FILL.blue
     return List(RGB) { OverlayPixels.sourceOver(fill, PLATE_GREY, opacity * PLATE_ALPHA / CODE_MAX) }
   }
 
@@ -142,7 +140,6 @@ class FfmpegTextOverlayMediaTest {
     }
   }
 
-  // The plate's texel the preview frame at [at] carries, read off the RGBA frame the stream hands over.
   private suspend fun previewTexel(
     composition: Composition,
     at: Duration,
@@ -172,7 +169,7 @@ class FfmpegTextOverlayMediaTest {
     source: File = fixture.landscape,
   ): Composition =
     compositionOf {
-      track { clip(MediaSource.of(source.absolutePath)) { trim(TimeRange.of(Duration.ZERO, LENGTH)) } }
+      track { clip(MediaSource.ofPath(source.absolutePath)) { trim(TimeRange.of(Duration.ZERO, LENGTH)) } }
       effects {
         crop(AspectRatio.Portrait, fit = Fit.Contain)
         add(text)
@@ -193,7 +190,7 @@ class FfmpegTextOverlayMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -204,28 +201,30 @@ class FfmpegTextOverlayMediaTest {
   private companion object {
     const val TEXT = "Caption"
 
-    // A tenth of the frame's height, so the plate's padding is wide enough to read a probe inside it.
     const val FONT_SIZE = 0.1f
     const val PLATE_GREY = 0xC8
     const val PLATE_ALPHA = 0x40
-    val PLATE_COLOR = (0xFF shl 24) or (PLATE_GREY * 0x010101)
-    val STYLE = TextStyle(fontSize = FONT_SIZE, backgroundColor = (PLATE_ALPHA shl 24) or (PLATE_GREY * 0x010101))
-    val FILL = 0xFF303030.toInt()
+    val PLATE_COLOR = ArgbColor((0xFF shl 24) or (PLATE_GREY * 0x010101))
+    val STYLE =
+      TextStyle(
+        fontSize = FONT_SIZE,
+        backgroundColor =
+          ArgbColor((PLATE_ALPHA shl 24) or (PLATE_GREY * 0x010101)),
+      )
+    val FILL = ArgbColor(0xFF303030)
 
     val LENGTH = 2.seconds
     val WINDOW = TimeRange.of(500.milliseconds, 1_500.milliseconds)
     val FADE: OverlayAnimation = fade(inDuration = 1.seconds)
     val SDR_SPEC = ExportSpec(heightPx = 480)
-    val HDR_SPEC = ExportSpec(heightPx = 480, hdr = HdrMode.KeepHdr, bitrate = COLOR_READ_BITRATE)
+    val HDR_SPEC = ExportSpec(heightPx = 480, hdr = HdrMode.KeepHdr, videoRate = VideoRate.Fixed(COLOR_READ_BITRATE))
 
-    // A square inside the plate's padding, clear of every glyph.
     const val PROBE_AT = 4
     const val PROBE_SIDE = 4
     const val PROBE_CENTRE = 8
 
     const val QUARTERS = 4
 
-    // Seven quarters of a second, past the window's close.
     const val LATE_QUARTERS = 7
     const val CODE_MAX = 255f
     const val BYTE_MASK = 0xFF

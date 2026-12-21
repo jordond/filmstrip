@@ -9,31 +9,16 @@ import dev.jordond.filmstrip.webcodecs.internal.interop.toUint8Array
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
-/**
- * The textures of every [WebGlTable] the passes read, each uploaded once however many frames and steps read it.
- *
- * A table is found by instance first, so a table read before costs no walk of its bytes, and an equal table of another
- * instance joins the texture the first one uploaded. [evictPastBound] holds the textures to [maxResidentBytes].
- *
- * A table wider or taller than [maxTextureSide] is refused by name, which is this GL context's limit.
- */
 internal class StepTables(
   private val gl: WebGl2,
   private val maxTextureSide: Int = gl.getParameter(GL_MAX_TEXTURE_SIZE),
   private val maxResidentBytes: Long = MAX_RESIDENT_TABLE_BYTES,
 ) {
-  // Least recently read first.
   private val residents = mutableListOf<Resident>()
   private var residentBytes = 0L
 
-  /**
-   * The texture of every table held right now.
-   */
   val textures: List<JsAny> get() = residents.map { it.texture }
 
-  /**
-   * The texture holding [table], uploading it when no equal table has been, for the step named [reader].
-   */
   fun textureOf(
     reader: String,
     table: WebGlTable,
@@ -46,12 +31,6 @@ internal class StepTables(
     return resident.texture
   }
 
-  /**
-   * Deletes the least recently read textures until the rest fit [maxResidentBytes], and always keeps the latest.
-   *
-   * A step's draw is the only thing reading a texture, so this runs between draws. A table evicted here uploads again
-   * the next time it is read.
-   */
   fun evictPastBound() {
     while (residentBytes > maxResidentBytes && residents.size > 1) {
       val oldest = residents.removeAt(0)
@@ -60,9 +39,6 @@ internal class StepTables(
     }
   }
 
-  /**
-   * Deletes every texture, so the tables of a plan that replaced this one upload afresh.
-   */
   fun forget() {
     residents.forEach { gl.deleteTexture(it.texture) }
     residents.clear()
@@ -109,6 +85,4 @@ internal class StepTables(
   )
 }
 
-// The bound on resident tables: seven of the largest LUT atlas, 3096x1419, or over fifty of a 65 point one. It reaches
-// a plan with dozens of clips each on its own table, and the clips ahead upload again when they come round.
 private const val MAX_RESIDENT_TABLE_BYTES = 128L * 1024 * 1024

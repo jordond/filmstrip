@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.avfoundation.internal.composition.AvComposition
 import dev.jordond.filmstrip.avfoundation.internal.composition.compositorClass
 import dev.jordond.filmstrip.avfoundation.internal.composition.toAvComposition
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.SMPTE_C_PRIMARIES
 import dev.jordond.filmstrip.color.sdSourceDisplayed
 import dev.jordond.filmstrip.edit.Clip
@@ -68,13 +69,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Where a [Vhs] lands in a real export: what it reaches at each scope, and what stays clean.
- *
- * How close each pixel lands to the signal is read off the kernel's own output in the filters module. The figures here
- * are what survives the encoder. Reads take the mean of the channels, since chroma noise moves any one channel by more
- * than the lift a read looks for.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleVhsHardwareTest {
   private val components =
@@ -92,10 +86,9 @@ class AppleVhsHardwareTest {
   @Test
   fun `a tone mapped export lands on the signal from its first frame`() =
     runTest(timeout = TIMEOUT) {
-      // At full intensity the signal departs from the plain picture by more than the written luma budget on every read.
       HdrTransfer.entries.forEach { transfer ->
         val vhs = Vhs()
-        val clip = Clip(MediaSource.of(hdrFixture(transfer)))
+        val clip = Clip(MediaSource.ofPath(hdrFixture(transfer)))
         val plainPath = exported(Composition(listOf(Track(listOf(clip)))), HDR_SPEC, "plain-$transfer")
         val vhsPath = exported(Composition(listOf(Track(listOf(clip))), listOf(vhs)), HDR_SPEC, "signal-$transfer")
         val plain = codeFramesOf(plainPath, 1).single().at(CENTRE, CENTRE)
@@ -120,8 +113,6 @@ class AppleVhsHardwareTest {
       }
     }
 
-  // The correction shows in one channel where a mean of the three hardly moves, so each channel is held to the signal
-  // ahead of the encoder, which moves one channel by more than the tolerance on its own. The file reads its luma.
   @Test
   fun `a vhs on an sd clip reads the signal over the clip's corrected colour at both scopes`() =
     runTest(timeout = TIMEOUT) {
@@ -138,8 +129,8 @@ class AppleVhsHardwareTest {
       val vhs = Vhs(intensity = 0.5f)
       mapOf(
         "clip" to
-          Composition(listOf(Track(listOf(Clip(MediaSource.of(source), effects = listOf(vhs)))))),
-        "composition" to Composition(listOf(Track(listOf(Clip(MediaSource.of(source))))), listOf(vhs)),
+          Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source), effects = listOf(vhs)))))),
+        "composition" to Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source))))), listOf(vhs)),
       ).forEach { (scope, edit) ->
         val graph = graphOf(edit)
         withClue("$scope scope draws through the compositor") { graph.drawsThroughCompositor() shouldBe true }
@@ -170,7 +161,7 @@ class AppleVhsHardwareTest {
   @Test
   fun `an hdr source is tone mapped and reported under a vhs`() =
     runTest(timeout = TIMEOUT) {
-      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(hdrFixture(HdrTransfer.Pq)))))), listOf(Vhs()))
+      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq)))))), listOf(Vhs()))
 
       val verdict = filmstrip.plan(edit, ExportSpec(heightPx = HDR_HEIGHT)).shouldBeInstanceOf<Verdict.Degraded>()
 
@@ -180,7 +171,7 @@ class AppleVhsHardwareTest {
   @Test
   fun `keep hdr is refused by name`() =
     runTest(timeout = TIMEOUT) {
-      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(hdrFixture(HdrTransfer.Pq)))))), listOf(Vhs()))
+      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq)))))), listOf(Vhs()))
 
       val refused =
         filmstrip
@@ -193,7 +184,7 @@ class AppleVhsHardwareTest {
   @Test
   fun `no filters on the builder refuses by name`() =
     runTest(timeout = TIMEOUT) {
-      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)))))), listOf(Vhs()))
+      val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)))))), listOf(Vhs()))
 
       val refused =
         Filmstrip {
@@ -210,8 +201,8 @@ class AppleVhsHardwareTest {
     runTest(timeout = TIMEOUT) {
       val vhs = Vhs()
       val crop = Crop(AspectRatio.Square, fit = Fit.Contain)
-      val taped = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop, vhs)), "composition-bars")
-      val plain = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop)), "plain-bars")
+      val taped = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop, vhs)), "composition-bars")
+      val plain = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop)), "plain-bars")
 
       taped - plain shouldBeGreaterThan halfLift(vhs)
     }
@@ -220,11 +211,11 @@ class AppleVhsHardwareTest {
   fun `a composition betamax and hi8 reach the bars`() =
     runTest(timeout = TIMEOUT) {
       val crop = Crop(AspectRatio.Square, fit = Fit.Contain)
-      val plain = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop)), "plain-bars")
+      val plain = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop)), "plain-bars")
 
       listOf(Betamax(), Hi8()).forEach { look ->
         val name = "${look.id.value}-bars"
-        val taped = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop, look)), name)
+        val taped = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop, look)), name)
 
         withClue(look.id) { taped - plain shouldBeGreaterThan halfLift(look) }
       }
@@ -236,8 +227,8 @@ class AppleVhsHardwareTest {
       val vhs = Vhs()
       val crop = Crop(AspectRatio.Square, fit = Fit.Contain)
       val taped =
-        meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP)), effects = listOf(vhs)), listOf(crop)), "clip-bars")
-      val plain = meanOfBar(barsEdit(Clip(MediaSource.of(fixture(CLIP))), listOf(crop)), "plain-bars")
+        meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP)), effects = listOf(vhs)), listOf(crop)), "clip-bars")
+      val plain = meanOfBar(barsEdit(Clip(MediaSource.ofPath(fixture(CLIP))), listOf(crop)), "plain-bars")
 
       abs(taped - plain) shouldBeLessThan halfLift(vhs)
     }
@@ -248,7 +239,6 @@ class AppleVhsHardwareTest {
       assertCanvasRead(Fill.Solid(BAR_FILL), Fill.Solid(BAR_FILL))
     }
 
-  // A blurred fill turns a canvas's bars black, so the same crop over a black fill is what they should read.
   @Test
   fun `a clip vhs leaves a blurred fill's canvas bars black and moves the picture over them`() =
     runTest(timeout = TIMEOUT) {
@@ -260,7 +250,7 @@ class AppleVhsHardwareTest {
     runTest(timeout = TIMEOUT) {
       val vhs = Vhs()
       val edit =
-        Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)))))), listOf(swatch(), vhs))
+        Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)))))), listOf(swatch(), vhs))
 
       abs(meanOfSwatch(edit, "overlay-clean") - cleanSwatch()) shouldBeLessThan halfLift(vhs)
     }
@@ -271,7 +261,7 @@ class AppleVhsHardwareTest {
       val vhs = Vhs()
       val edit =
         Composition(
-          listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)), effects = listOf(swatch()))))),
+          listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)), effects = listOf(swatch()))))),
           listOf(vhs),
         )
 
@@ -283,8 +273,6 @@ class AppleVhsHardwareTest {
     effects: List<EffectSpec>,
   ) = Composition(listOf(Track(listOf(clip))), effects, fill = Fill.Solid(BLACK))
 
-  // Reads the canvas [fill] leaves under a clip Vhs against the same crop over [plainFill] with no Vhs. Both are read
-  // ahead of the encoder, whose chroma rings by more than the lift this tells apart beside a picture's edge.
   private suspend fun assertCanvasRead(
     fill: Fill,
     plainFill: Fill,
@@ -292,14 +280,12 @@ class AppleVhsHardwareTest {
     val vhs = Vhs(intensity = 0.5f)
     val crop = Crop(WIDE_CANVAS, fit = Fit.Contain)
     val edit = { effects: List<EffectSpec>, over: Fill ->
-      Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)), effects = effects)))), fill = over)
+      Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)), effects = effects)))), fill = over)
     }
     val taped = drawnFrameOf(edit(listOf(crop, vhs), fill))
     val plain = drawnFrameOf(edit(listOf(crop), plainFill))
     val content = placementOf(SOURCE, listOf(listOf(crop)), Size(taped.width, taped.height)).drawnRect
     val height = taped.height
-    // A read averages a small patch at the foot of the frame, and the head band's shift grows down it, so a column is
-    // picked to hold for every row in it.
     val y = 1f - (FrameProbe.PATCH / 2).toFloat() / height
     val shiftAt = { fromBottom: Int ->
       val row = TapePictureSignal.virtualRow(height - fromBottom, height)
@@ -322,7 +308,6 @@ class AppleVhsHardwareTest {
       )
     clear.forEach { (what, at) ->
       val read = taped.average(at.first, at.second)
-      // The same bar's read with no Vhs, on the same row, since the plain frame still holds its picture at the rect.
       val wanted = plain.average(content.right + least / 2, at.second)
       withClue("$what read $read against $wanted") {
         abs(read.mean() - wanted.mean()) shouldBeLessThan halfLift(vhs)
@@ -330,7 +315,6 @@ class AppleVhsHardwareTest {
     }
   }
 
-  // The signal over a read's patch, on a flat picture, a grid of pixels at a time.
   private fun signalOverPatch(
     vhs: Vhs,
     index: Int,
@@ -373,7 +357,7 @@ class AppleVhsHardwareTest {
 
   private suspend fun cleanSwatch(): Double =
     meanOfSwatch(
-      Composition(listOf(Track(listOf(Clip(MediaSource.of(fixture(CLIP)))))), listOf(swatch())),
+      Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(fixture(CLIP)))))), listOf(swatch())),
       "overlay",
     )
 
@@ -406,7 +390,8 @@ class AppleVhsHardwareTest {
     name: String,
   ): String {
     val path = TestScratch.directory + "filmstrip-vhs-$name.mp4"
-    val status = withContext(Dispatchers.Default) { filmstrip.export(edit, spec, MediaSink.of(path)).toList().last() }
+    val status =
+      withContext(Dispatchers.Default) { filmstrip.export(edit, spec, MediaSink.ofPath(path)).toList().last() }
     status
       .shouldBeInstanceOf<ExportStatus.Success>()
       .info.video
@@ -422,7 +407,6 @@ class AppleVhsHardwareTest {
 
   private fun Rgb.mean(): Double = (r + g + b) / 3.0
 
-  // Luma on the weights the tape signal grades in, which a loss of chroma leaves alone where a mean of the three moves.
   private fun Rgb.luma(): Double = KR * r + (1.0 - KR - KB) * g + KB * b
 
   private fun Triple<Int, Int, Int>.mean(): Double = (first + second + third) / 3.0
@@ -430,7 +414,6 @@ class AppleVhsHardwareTest {
   private fun Triple<Int, Int, Int>.widestGapTo(other: Triple<Int, Int, Int>): Int =
     maxOf(abs(first - other.first), abs(second - other.second), abs(third - other.third))
 
-  // A read tells lifted from clean when it lands closer to its own side of this.
   private fun halfLift(look: TapeLook): Double = TapePictureParams.of(look).lift * MAX_CODE / 2
 
   private companion object {
@@ -438,7 +421,6 @@ class AppleVhsHardwareTest {
     const val CLIP = "apple_export_a.mp4"
     const val SD_FRAMES = 15
 
-    // Mid-range, with green holding the frame up, which is where SMPTE C and BT.709 are furthest apart.
     val SD_FLAT = listOf(Triple(51, 166, 64))
     val SOURCE = Size(640, 360)
     const val HDR_HEIGHT = 720
@@ -451,12 +433,11 @@ class AppleVhsHardwareTest {
     const val KB = 0.0722
     const val PATCH_HALF = 8
     const val PATCH_STEP = 4
-    const val BLACK = 0xFF000000.toInt()
+    val BLACK = ArgbColor(0xFF000000)
     const val BAR_MIDDLE = 0.1f
     val WIDE_CANVAS = AspectRatio(3, 1)
-    const val BAR_FILL = 0xFF2F4F6F.toInt()
+    val BAR_FILL = ArgbColor(0xFF2F4F6F)
 
-    // Picture moved over a flat bar, which is far past what the encoder does to the bar on its own.
     const val PICTURE_APART = 16
     const val MIN_SHIFT = 0.01f
 

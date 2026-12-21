@@ -9,10 +9,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * The fold that decides what a run of color effects means, run once in shared code so a backend
- * that clamps around every effect lands on the same frame as one that clamps at the encoder.
- */
 class ColorFuseTest {
   @Test
   fun stackedBrightnessFactorsMultiply() {
@@ -39,7 +35,6 @@ class ColorFuseTest {
 
   @Test
   fun theFactorIsNormalisedBeforeItIsMultiplied() {
-    // Multiplying the authored factors would turn the negative into a darkening. It is read as black first.
     val fromNegative = listOf(Brightness(-2f), Brightness(0.5f)).fusedColorMatrices()
 
     fromNegative
@@ -49,8 +44,6 @@ class ColorFuseTest {
       .factor shouldBe 0f
   }
 
-  // Every factor is valid, and their product leaves what a float holds. The fold has to keep the planner from building
-  // a brightness that refuses its own factor.
   @Test
   fun aLongRunOfLargeBrightnessFactorsFoldsToTheLargestFloat() {
     val fused = List(LONG_RUN) { Brightness(LARGE_FACTOR) }.fusedColorMatrices()
@@ -62,8 +55,6 @@ class ColorFuseTest {
       .factor shouldBe Float.MAX_VALUE
   }
 
-  // Brightness then saturation is the run where clamping in between shows: a channel pushed past
-  // white by the multiply still feeds the luma the desaturation mixes back in.
   @Test
   fun aMixedRunFoldsToOneMatrixInChainOrder() {
     val brightness = Brightness(2f)
@@ -90,8 +81,6 @@ class ColorFuseTest {
     fused.single().spec.shouldBeInstanceOf<ColorMatrix>() shouldBe expected
   }
 
-  // A refusal or a degradation is reported against the names the caller wrote, so the fold keeps
-  // them beside the effect it made.
   @Test
   fun aFoldedRunNamesTheEffectsItStandsFor() {
     val chain = listOf(Brightness(2f), Contrast(0.5f), Brightness(0.5f))
@@ -115,8 +104,6 @@ class ColorFuseTest {
     assertEachLeftAsItself(chain, chain.fusedColorMatrices())
   }
 
-  // A run of one beside a run that folds goes through the same flush as the fold, and comes out as
-  // the authored effect rather than as a matrix of one.
   @Test
   fun aLoneEffectBesideAFoldedRunIsLeftAsItself() {
     val trailing = Brightness(0.5f)

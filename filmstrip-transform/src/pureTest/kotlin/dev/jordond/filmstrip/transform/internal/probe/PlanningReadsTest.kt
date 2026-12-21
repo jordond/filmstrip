@@ -26,9 +26,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What an engine reads from outside an edit to negotiate it, and how each answer is held for the engine's life.
- */
 class PlanningReadsTest {
   private val fixture = PlannerFixture()
   private val trimmed = fixture.clip(trim = TimeRange.of(1_500.milliseconds, 4_000.milliseconds))
@@ -72,7 +69,6 @@ class PlanningReadsTest {
       openingReads shouldBe listOf(trimmed.source to 1_500.milliseconds, trimmed.source to 2_000.milliseconds)
     }
 
-  // A cut with no sync sample this engine can name is an answer too, and asking again would get the same one.
   @Test
   fun `a cut with no opening is held and not asked again`() =
     runTest {
@@ -146,22 +142,21 @@ class PlanningReadsTest {
           .shouldBeInstanceOf<PlanningReadResult.Read>()
 
       read.infos shouldBe infos
+      read.undecodable.size shouldBe 1
     }
 
   @Test
-  fun `a source with no video decoder fails an edit that keeps its video`() =
+  fun `a source with no video decoder is held with its refusal`() =
     runTest {
       val reads =
         PlanningReads(noDecoder(), { CapabilitiesResult.Success(device) }, { _, _ -> OpeningRead.At(OPENING) })
 
-      reads
-        .read(composition(trimmed))
-        .shouldBeInstanceOf<PlanningReadResult.Failed>()
-        .error shouldBe missingVideoDecoder(NO_DECODER_CODEC)
+      val read = reads.read(composition(trimmed)).shouldBeInstanceOf<PlanningReadResult.Read>()
+
+      read.infos shouldBe infos
+      read.undecodable shouldBe mapOf(trimmed.source to missingVideoDecoder(NO_DECODER_CODEC))
     }
 
-  // An opening read that could not finish has no answer to plan a copy on, so the export is refused rather than
-  // transcoded, and the next negotiation asks again.
   @Test
   fun `an opening read that fails fails the read and is not held`() =
     runTest {
@@ -181,7 +176,7 @@ class PlanningReadsTest {
   @Test
   fun `a device read that fails fails the read and is not held`() =
     runTest {
-      val error = FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, "the ladder was stopped")
+      val error = FilmstripError.Underlying(null, "the ladder was stopped")
       var failing = true
       val reads =
         PlanningReads(prober(), {

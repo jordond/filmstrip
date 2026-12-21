@@ -16,11 +16,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Drops the `irot` and `imir` of hand-built HEIFs read through [heifListing], checking that the drop calls a file
- * tagged when its primary item lists an `imir` or an `irot` of anything but 0, even one [pictureOrientationOf] reads
- * as not turned, and refuses one whose primary item's listing is refused.
- */
 class HeifDropListingTest {
   private val agreeing = SpsShape(vui = minimalVui(CodestreamSignal(1, 13, 1, true))).nal()
 
@@ -127,7 +122,6 @@ class HeifDropListingTest {
     heifWithoutOrientation(input).untagged shouldBeSameInstanceAs input
   }
 
-  // A HEIF whose meta holds a pitm for item 1 and then each of iprps in order.
   private fun iprps(vararg iprps: ByteArray): ByteArray =
     ftyp("avif", "mif1") +
       fullBox("meta", 0, 0, fullBox("hdlr", 0, 0, ByteArray(21)), fullBox("pitm", 0, 0, bytes { u16(1) }), *iprps)

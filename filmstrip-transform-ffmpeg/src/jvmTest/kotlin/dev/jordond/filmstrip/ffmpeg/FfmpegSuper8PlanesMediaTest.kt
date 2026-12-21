@@ -1,16 +1,12 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.effects.filters.film.Film
 import dev.jordond.filmstrip.ffmpeg.support.FilterFrames
 import dev.jordond.filmstrip.ffmpeg.support.assertFormsAgree
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 
-/**
- * Super 8, a Film with every control set, drawn from live planes reads no differing sample against its `geq` graph.
- * The drawn graph takes most of a minute for one 1080p frame, so the long run of ticks is read on a small raster and
- * the large raster for three frames.
- */
 class FfmpegSuper8PlanesMediaTest {
   private val draw = FilterFrames()
 

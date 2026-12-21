@@ -16,10 +16,6 @@ import org.w3c.dom.url.URL
 import org.w3c.dom.url.URLSearchParams
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * The docs playground. The page picks a sample with `?sample=`, and an unknown or missing name says so in place of a
- * sample.
- */
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
   val filmstrip = Filmstrip()
@@ -35,6 +31,8 @@ fun main() {
         "filters" -> FiltersPlayground(filmstrip, copy)
         "overlays" -> OverlaysPlayground(filmstrip, logo, sheet, stickers::getValue, copy)
         "composed" -> ComposedPlayground(filmstrip, copy)
+        "transitions" -> TransitionsPlayground(filmstrip, copy)
+        "layers" -> LayersPlayground(filmstrip, copy)
         else -> Text("No sample called $sample", style = MaterialTheme.typography.bodyMedium, color = Tokens.red)
       }
     }

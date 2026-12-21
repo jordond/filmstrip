@@ -18,18 +18,11 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Reads the bit depth and chroma layout of hand-built AVIFs and HEICs carrying several sequence parameter sets or
- * sequence headers, in their `hvcC` or `av1C` and at the start of their item data, and checks that an identity `nclx`
- * is refused and left unrewritten exactly when those units disagree.
- */
 class HeifCodestreamUnitsTest {
   private val identity = Cicp(9, 16, 0, true)
   private val stated = CodestreamSignal(9, 16, 0, true)
   private val sps444 = SpsShape(chromaFormat = 3).nal()
 
-  // An hvcC naming 4:4:4 or chromaFormat and 8 + depthMinus8 bits around configured, its lengths as wide as
-  // lengthSizeMinusOne gives.
   private fun hvcc(
     configured: List<ByteArray>,
     depthMinus8: Int = 0,
@@ -42,12 +35,9 @@ class HeifCodestreamUnitsTest {
     return hvcc
   }
 
-  // The inBand units and then a slice, each behind a four byte length.
   private fun hevcData(inBand: List<ByteArray>): ByteArray =
     bytes { for (unit in inBand + TestHeic.SLICE) u32(unit.size.toLong()).raw(unit) }
 
-  // A HEIC whose hvcC names 4:4:4 and 8 + depthMinus8 bits around configured, and whose coded items hold the inBand
-  // units and then a slice.
   private fun heic(
     configured: List<ByteArray>,
     inBand: List<ByteArray> = emptyList(),
@@ -74,7 +64,6 @@ class HeifCodestreamUnitsTest {
     configured: ByteArray,
   ): ByteArray = box("av1C", byteArrayOf(0x81.toByte(), layout.profileLevel, layout.fields, 0), configured)
 
-  // An AVIF whose av1C states layout around configured, and whose coded items hold inBand and then a frame.
   private fun avif(
     layout: Av1Layout,
     configured: ByteArray,
@@ -115,7 +104,6 @@ class HeifCodestreamUnitsTest {
     coding?.identityNot444 shouldBe (chromaFormat != ChromaFormat.YUV444)
   }
 
-  // Whether every unit the rewrite walks in the rewritten file states the identity nclx.
   private fun assertRewritten(file: ByteArray) {
     val rewritten = heifWithExplicitCodestreamColor(file).handed
     rewritten shouldNotBeSameInstanceAs file

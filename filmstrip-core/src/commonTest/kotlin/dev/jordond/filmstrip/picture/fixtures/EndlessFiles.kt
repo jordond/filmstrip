@@ -2,16 +2,6 @@ package dev.jordond.filmstrip.picture.fixtures
 
 import dev.jordond.filmstrip.picture.bytes.ascii
 
-// Files far larger than a walk's budget, laid out as an opening and then one small step over and over, read through
-// ranged reads without ever being held whole.
-
-/**
- * A file of [opening] and then [step] over and over, handing back the [count] bytes at any start a ranged read asks
- * for.
- *
- * The steps are copied out of one run of them at least 4 KiB long, so each read costs a few array copies rather than
- * a lookup per byte.
- */
 internal fun repeating(
   opening: ByteArray,
   step: ByteArray,
@@ -37,9 +27,6 @@ internal fun repeating(
   }
 }
 
-/**
- * The header of a little endian BigTIFF whose first directory, straight after it, says it holds [count] entries.
- */
 internal fun bigTiffHeader(count: Long): ByteArray =
   bytes {
     ascii("II").u16(43, little = true).u16(8, little = true).u16(0, little = true)

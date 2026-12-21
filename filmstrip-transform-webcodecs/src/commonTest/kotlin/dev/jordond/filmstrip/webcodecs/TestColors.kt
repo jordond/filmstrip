@@ -5,18 +5,11 @@ import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * A color, as the eight-bit channels a test asserts on.
- */
 internal class Rgb(
   val red: Int,
   val green: Int,
   val blue: Int,
 ) {
-  /**
-   * True when every channel is within [tolerance] of [other]. Color survives a 4:2:0 round trip approximately, never
-   * exactly.
-   */
   fun isNear(
     other: Rgb,
     tolerance: Int = DEFAULT_TOLERANCE,
@@ -38,9 +31,6 @@ internal class Rgb(
   }
 }
 
-/**
- * The mean color of the three by three block around a point, so one pixel's rounding does not decide a reading.
- */
 internal fun OutputFrame.around(
   x: Double,
   y: Double,
@@ -58,10 +48,6 @@ internal fun OutputFrame.around(
   )
 }
 
-/**
- * Fails when any channel of [read] sits further than [tolerance] from [expected], naming [where] the reading was
- * taken.
- */
 internal fun assertReads(
   expected: Rgb,
   read: Rgb,

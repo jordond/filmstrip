@@ -32,10 +32,6 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How the planner hands audio effects to a backend: which run of audio each lands on and in what order, which are
- * left out as inert, what they cost a copy, and how one a resolver refuses, degrades or fails is reported.
- */
 class AudioEffectPlanTest {
   private val fixture = PlannerFixture()
 
@@ -317,7 +313,7 @@ class AudioEffectPlanTest {
   ): ResolvedComposition =
     fixture
       .planner(audioResolvers = listOf(resolver))
-      .negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit)), dropped)
+      .negotiate(edit, Ask(ExportSpec(), fixture.device(), fixture.infos(edit), undecodable = emptyMap()), dropped)
       .composition
       .shouldNotBeNull()
 

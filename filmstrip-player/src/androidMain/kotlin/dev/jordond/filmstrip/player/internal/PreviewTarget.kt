@@ -9,97 +9,71 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.TextureView
-import android.view.View
 import androidx.core.graphics.createBitmap
 import androidx.media3.common.util.ExperimentalApi
-import androidx.media3.transformer.CompositionPlayer
 import dev.jordond.filmstrip.geometry.Size
-import androidx.media3.common.util.Size as Media3Size
+import dev.jordond.filmstrip.media3.internal.route.PreviewTargetKind
 
-/**
- * The view a preview draws into, as the surface manager, the player host and the shutter see it.
- *
- * Each kind of view reaches the player, its buffer and its pixels a different way, and this is the one place that
- * knows which.
- */
 @ExperimentalApi
 internal interface PreviewTarget {
-  /**
-   * The view itself, which is what an attachment is known by.
-   */
-  val view: View
+  val key: Any
 
-  /**
-   * Whether the view can show SDR only, so a preview drawing into it tone maps a grade it would have kept.
-   */
   val showsSdrOnly: Boolean
 
-  /**
-   * Points [player] at this view. Player thread only.
-   */
-  fun applyTo(player: CompositionPlayer)
+  val kind: PreviewTargetKind
 
-  /**
-   * Takes [player] off this view. Player thread only.
-   */
-  fun clearFrom(player: CompositionPlayer)
+  fun routeHolder(): SurfaceHolder?
 
-  /**
-   * Fixes the buffer the view shows to [size], whatever size the view is laid out at.
-   */
+  fun applyTo(player: PreviewOutput)
+
+  fun clearFrom(player: PreviewOutput)
+
+  fun replacedBy(
+    next: PreviewTarget,
+    player: PreviewOutput,
+  ): Unit = Unit
+
   fun fixBuffer(size: Size)
 
-  /**
-   * Starts following the view's surface, and calls [onChanged] each time it changes, until [stopListening].
-   *
-   * [onChanged] is told what the change did to the player's output.
-   */
-  fun listen(onChanged: (SurfaceChange) -> Unit)
+  fun listen(onChanged: (change: SurfaceChange, buffer: Size?) -> Unit)
 
-  /**
-   * Stops following the view's surface, and lets go of anything made to draw into it.
-   */
   fun stopListening()
 
-  /**
-   * Lets go of whatever is held for the view as the player goes away. Player thread only.
-   *
-   * @param player The player standing as it goes, or null when there is none.
-   */
-  fun release(player: CompositionPlayer?)
+  fun release(player: PreviewOutput?)
 
-  /**
-   * Copies what the view is showing, calling [onFrame] with the copy or with null where there was nothing to read.
-   *
-   * The frame is handed back on whatever thread the platform answers on.
-   */
   fun capture(onFrame: (Bitmap?) -> Unit)
 }
 
-/**
- * A [SurfaceView] as a [PreviewTarget]. media3 takes the view itself and reads its size off the holder.
- */
 @ExperimentalApi
 internal class SurfaceViewTarget(
-  override val view: SurfaceView,
+  val view: SurfaceView,
+  private val output: RouteOutput = RouteOutput(),
 ) : PreviewTarget {
+  override val key: Any get() = view
+
   override val showsSdrOnly: Boolean get() = false
+
+  override val kind: PreviewTargetKind get() = PreviewTargetKind.SurfaceView
 
   private var resizes: SurfaceHolder.Callback? = null
 
-  override fun applyTo(player: CompositionPlayer) {
-    player.setVideoSurfaceView(view)
+  private val route by lazy { SurfaceViewRouteHolder(view, MAIN_HANDLER, output) }
+
+  override fun routeHolder(): SurfaceHolder = route
+
+  override fun applyTo(player: PreviewOutput) {
+    player.setHolder(route)
   }
 
-  override fun clearFrom(player: CompositionPlayer) {
-    player.clearVideoSurfaceView(view)
+  override fun clearFrom(player: PreviewOutput) {
+    player.clearHolder(route)
   }
 
   override fun fixBuffer(size: Size) {
     view.holder.setFixedSize(size.width, size.height)
   }
 
-  override fun listen(onChanged: (SurfaceChange) -> Unit) {
+  override fun listen(onChanged: (change: SurfaceChange, buffer: Size?) -> Unit) {
     stopListening()
     val callback =
       object : SurfaceHolder.Callback {
@@ -111,13 +85,11 @@ internal class SurfaceViewTarget(
           width: Int,
           height: Int,
         ) {
-          // media3 follows the holder too, and takes every surface and size it reports. One follows each surface
-          // that is made, so a surface that came back is heard here as well.
-          onChanged(SurfaceChange.Handed)
+          onChanged(SurfaceChange.Handed, Size(width, height))
         }
 
         override fun surfaceDestroyed(holder: SurfaceHolder) {
-          onChanged(SurfaceChange.Lost)
+          onChanged(SurfaceChange.Lost, null)
         }
       }
     resizes = callback
@@ -129,12 +101,10 @@ internal class SurfaceViewTarget(
     resizes = null
   }
 
-  override fun release(player: CompositionPlayer?) {
+  override fun release(player: PreviewOutput?) {
     stopListening()
   }
 
-  // Through PixelCopy, which reads the buffer the compositor is showing. A SurfaceView draws nothing into the view
-  // hierarchy, so asking it to draw itself onto a canvas produces the hole it punches rather than the video in it.
   override fun capture(onFrame: (Bitmap?) -> Unit) {
     val width = view.width
     val height = view.height
@@ -152,42 +122,27 @@ internal class SurfaceViewTarget(
         MAIN_HANDLER,
       )
     } catch (_: IllegalArgumentException) {
-      // The surface can go away between the validity check and the request, which the request
-      // itself reports by throwing rather than by failing its listener.
       onFrame(null)
     }
   }
 }
 
-/**
- * A [TextureView] as a [PreviewTarget].
- *
- * media3's composition player takes a `SurfaceView` or a `SurfaceHolder` and refuses a `TextureView`, which is its
- * limit and not the view's. So this owns a [Surface] over the view's `SurfaceTexture` and hands the player that
- * with a size. The surface is made when the texture arrives, handed to the player standing then, and taken off the
- * player before the texture is released.
- *
- * The size the player is told is the buffer [fixBuffer] set, or the view's own before one is fixed. A `TextureView`
- * sets its texture's buffer back to its own size each time it is laid out, so a fixed buffer is fixed again then.
- *
- * @param view The view drawn into.
- * @param handler Posts onto the player's thread.
- * @param main Posts onto the main thread, where a `TextureView` reports its texture and gives up its pixels.
- * @param newSurface Makes the surface over a texture.
- */
 @ExperimentalApi
 internal class TextureViewTarget(
-  override val view: TextureView,
+  val view: TextureView,
   private val handler: Handler,
   private val main: Handler = MAIN_HANDLER,
   private val newSurface: (SurfaceTexture) -> Surface = ::Surface,
 ) : PreviewTarget {
-  // A TextureView is drawn by the app's own layer, which is SDR. That is the view's limit.
+  override val key: Any get() = view
+
   override val showsSdrOnly: Boolean get() = true
 
-  // The player this is pointed at, the surface over the view's texture, the size the player is told and whether it
-  // holds the surface now. Player thread only.
-  private var standing: CompositionPlayer? = null
+  override val kind: PreviewTargetKind get() = PreviewTargetKind.TextureView
+
+  override fun routeHolder(): SurfaceHolder? = null
+
+  private var standing: PreviewOutput? = null
   private var surface: Surface? = null
   private var outputSize: Size? = null
   private var handed = false
@@ -196,7 +151,7 @@ internal class TextureViewTarget(
   private var buffer: Size? = null
 
   @Volatile
-  private var onChanged: ((SurfaceChange) -> Unit)? = null
+  private var onChanged: ((SurfaceChange, Size?) -> Unit)? = null
 
   @Volatile
   private var following = false
@@ -209,8 +164,7 @@ internal class TextureViewTarget(
         height: Int,
       ) {
         take(texture, width, height)
-        // A texture that arrives under a player is a new surface handed to it.
-        onChanged?.invoke(SurfaceChange.Handed)
+        onChanged?.invoke(SurfaceChange.Handed, null)
       }
 
       override fun onSurfaceTextureSizeChanged(
@@ -224,33 +178,30 @@ internal class TextureViewTarget(
         } else {
           handler.post { outputSize = Size(width, height) }
         }
-        // The player keeps the surface it has and is told nothing, so only the buffer under it moved.
-        onChanged?.invoke(SurfaceChange.Shape)
+        onChanged?.invoke(SurfaceChange.Shape, null)
       }
 
-      // Answers false so the texture outlives this call and is released once the player has let go of the surface
-      // over it. A player thread that has gone leaves the release to the view.
       override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean {
         val posted =
           handler.post {
             drop()
             texture.release()
           }
-        if (posted) onChanged?.invoke(SurfaceChange.Lost)
+        if (posted) onChanged?.invoke(SurfaceChange.Lost, null)
         return !posted
       }
 
       override fun onSurfaceTextureUpdated(texture: SurfaceTexture): Unit = Unit
     }
 
-  override fun applyTo(player: CompositionPlayer) {
+  override fun applyTo(player: PreviewOutput) {
     standing = player
     hand()
   }
 
-  override fun clearFrom(player: CompositionPlayer) {
+  override fun clearFrom(player: PreviewOutput) {
     val held = surface
-    if (handed && held != null) player.clearVideoSurface(held)
+    if (handed && held != null) player.clear(held)
     handed = false
     standing = null
   }
@@ -264,7 +215,7 @@ internal class TextureViewTarget(
     }
   }
 
-  override fun listen(onChanged: (SurfaceChange) -> Unit) {
+  override fun listen(onChanged: (change: SurfaceChange, buffer: Size?) -> Unit) {
     this.onChanged = onChanged
     following = true
     main.post {
@@ -279,13 +230,12 @@ internal class TextureViewTarget(
     handler.post { drop() }
   }
 
-  override fun release(player: CompositionPlayer?) {
+  override fun release(player: PreviewOutput?) {
     unfollow()
     player?.let(::clearFrom)
     drop()
   }
 
-  // Off the view's own layer. PixelCopy has no way into a TextureView.
   override fun capture(onFrame: (Bitmap?) -> Unit) {
     main.post { onFrame(if (view.isAvailable) view.bitmap else null) }
   }
@@ -296,7 +246,6 @@ internal class TextureViewTarget(
     main.post { if (view.surfaceTextureListener === textures) view.surfaceTextureListener = null }
   }
 
-  // Main thread. The surface is made on the player's thread, where everything that reads it runs.
   private fun take(
     texture: SurfaceTexture,
     width: Int,
@@ -318,17 +267,76 @@ internal class TextureViewTarget(
     val player = standing ?: return
     val to = surface ?: return
     val size = outputSize?.takeIf { it.width > 0 && it.height > 0 } ?: return
-    player.setVideoSurface(to, Media3Size(size.width, size.height))
+    player.set(to, size)
     handed = true
   }
 
-  // Clearing blocks until media3 has stopped drawing, so the surface is free to release right after.
   private fun drop() {
     val held = surface ?: return
-    if (handed) standing?.clearVideoSurface(held)
+    if (handed) standing?.clear(held)
     handed = false
     held.release()
     surface = null
+  }
+}
+
+@ExperimentalApi
+internal class SurfaceTarget(
+  val surface: Surface,
+  val size: Size,
+) : PreviewTarget {
+  override val key: Any get() = this
+
+  override val showsSdrOnly: Boolean get() = true
+
+  override val kind: PreviewTargetKind get() = PreviewTargetKind.Surface
+
+  override fun routeHolder(): SurfaceHolder? = null
+
+  override fun applyTo(player: PreviewOutput) {
+    player.set(surface, size)
+  }
+
+  override fun clearFrom(player: PreviewOutput) {
+    player.clear(surface)
+  }
+
+  override fun replacedBy(
+    next: PreviewTarget,
+    player: PreviewOutput,
+  ) {
+    if ((next as? SurfaceTarget)?.surface !== surface) clearFrom(player)
+  }
+
+  override fun fixBuffer(size: Size): Unit = Unit
+
+  override fun listen(onChanged: (change: SurfaceChange, buffer: Size?) -> Unit): Unit = Unit
+
+  override fun stopListening(): Unit = Unit
+
+  override fun release(player: PreviewOutput?) {
+    player?.let(::clearFrom)
+  }
+
+  override fun capture(onFrame: (Bitmap?) -> Unit) {
+    if (!surface.isValid) {
+      onFrame(null)
+      return
+    }
+
+    try {
+      val frame = createBitmap(size.width, size.height)
+      PixelCopy.request(
+        surface,
+        frame,
+        { result -> onFrame(frame.takeIf { result == PixelCopy.SUCCESS }) },
+        MAIN_HANDLER,
+      )
+    } catch (_: IllegalArgumentException) {
+      onFrame(null)
+    } catch (_: OutOfMemoryError) {
+      onFrame(null)
+    }
   }
 }
 

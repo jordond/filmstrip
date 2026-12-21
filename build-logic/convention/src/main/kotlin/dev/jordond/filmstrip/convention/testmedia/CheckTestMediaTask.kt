@@ -9,13 +9,6 @@ import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.TaskAction
 import java.io.File
 
-/**
- * Fails when any declared fixture has no file in the fixture directory.
- *
- * The publish task depends on this one and runs the same check itself, so nothing is uploaded and the manifest is not
- * rewritten while a clip is missing. The task has no outputs, so it runs every time and can be run on its own without
- * touching the bucket.
- */
 abstract class CheckTestMediaTask : DefaultTask() {
   @get:Input
   abstract val specs: ListProperty<FixtureSpec>
@@ -30,9 +23,6 @@ abstract class CheckTestMediaTask : DefaultTask() {
   }
 }
 
-/**
- * Throws naming every fixture in [specs] whose file is not in [directory].
- */
 internal fun requireEveryFixture(
   specs: List<FixtureSpec>,
   directory: File,
@@ -46,13 +36,6 @@ internal fun requireEveryFixture(
   )
 }
 
-/**
- * Throws naming every fixture in [specs] whose file in [directory] holds bytes nothing has verified.
- *
- * A file passes when its SHA-256 matches its row in [pinned], the manifest from the last publish, or its row in
- * [generated], the list a generate task writes with the digest of each file it verified. Anything else, such as a
- * truncated download or a copy edited by hand, fails here before the manifest is rewritten or anything is uploaded.
- */
 internal fun requireVerifiedFixtures(
   specs: List<FixtureSpec>,
   directory: File,

@@ -32,10 +32,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * A labelled slider that shows the value it is about to send in coral. Pressing the value resets it to the effect's
- * own default when [onReset] is set. The thumb is square, like a trim handle.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun SliderRow(
@@ -140,9 +136,6 @@ private fun SliderTrack(
   )
 }
 
-/**
- * A two ended slider with the same square thumbs and track as [SliderRow], for a range of the source or the frame.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun SampleRangeSlider(

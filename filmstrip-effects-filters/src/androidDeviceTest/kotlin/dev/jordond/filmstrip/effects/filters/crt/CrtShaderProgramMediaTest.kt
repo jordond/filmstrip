@@ -21,12 +21,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * Reads the shader's own output, with no encoder in the way, against [CrtSignal].
- *
- * The input is a ramp whose codes half floats hold exactly, drawn into a 32 bit float target, so a read resolves the
- * signal to well under one 8 bit code. A device with no float color target skips, since 8 bits cannot read 1e-4.
- */
 class CrtShaderProgramMediaTest {
   private var display = EGL14.EGL_NO_DISPLAY
   private var context = EGL14.EGL_NO_CONTEXT
@@ -123,7 +117,6 @@ class CrtShaderProgramMediaTest {
     val params = CrtParams.of(crt)
     val frame =
       draw(crt, WIDTH, HEIGHT) { column, _ -> if (column < CANVAS_LEFT) FloatArray(CHANNELS) else PICTURE.copyOf() }
-    // The bar ends between texels CANVAS_LEFT - 1 and CANVAS_LEFT, so a read landing between them mixes the two.
     val (x, y, share) =
       (HEIGHT / 4 until HEIGHT * 3 / 4)
         .flatMap { row -> (0 until WIDTH / 2).map { column -> column to row } }
@@ -146,7 +139,6 @@ class CrtShaderProgramMediaTest {
     for (channel in 0 until RGB) {
       val expected = wanted[channel] * wanted[ALPHA] + FILL[channel] * (1.0 - wanted[ALPHA])
       val laid = read[channel] * read[ALPHA] + FILL[channel] * (1.0 - read[ALPHA])
-      // A straight bilinear read takes the bar's black in by the same share again.
       val darkened = straight[channel] * share * share + FILL[channel] * (1.0 - share)
       withClue("a straight bilinear read lands at $darkened, too close to $expected to tell") {
         abs(expected - darkened) shouldBeGreaterThan TELLS
@@ -187,7 +179,6 @@ class CrtShaderProgramMediaTest {
     read[3].toDouble() shouldBe (HALF.toDouble() plusOrMinus TOLERANCE)
   }
 
-  // What the look multiplies red by at a 1080p pixel, before anything stops it.
   private fun unclamped(
     x: Int,
     y: Int,
@@ -238,7 +229,6 @@ class CrtShaderProgramMediaTest {
     params: CrtParams,
   ): Double = CrtSignal.coverageAt((x + 0.5) / width, (y + 0.5) / height, width, height, params.barrelK)
 
-  // A spread, the middle, and one pixel either side of the curve's edge.
   private fun readRows(
     height: Int,
     width: Int,
@@ -341,8 +331,6 @@ class CrtShaderProgramMediaTest {
     return texture[0]
   }
 
-  // A ramp whose step a half float holds exactly at any of these widths, red and blue running opposite ways. Under 1.0
-  // a half float has a step of 1/2048 or finer, so every code here is one it stores as written.
   private fun ramp(column: Int): FloatArray {
     val code = RAMP_START + column / RAMP_STEPS
     return floatArrayOf(code, 0.5f, 1f - code, 1f)
@@ -377,12 +365,8 @@ class CrtShaderProgramMediaTest {
     val PICTURE = floatArrayOf(0.875f, 0.625f, 0.375f, 1f)
     val FILL = doubleArrayOf(0.125, 0.25, 0.75)
 
-    // A box and a small frame differ by the footprint's stretch, and by a pattern weighed unevenly where the edge
-    // crosses.
     const val PARITY = 0.012
 
-    // A source position in a 32 bit float is good to about 1e-7, which over a pixel's reach moves the coverage by a few
-    // 1e-4. That is the GPU's float, and only a pixel the edge crosses reads it.
     const val EDGE_TOLERANCE = 5e-4
     val EDGE_RANGE = 1e-6..(1.0 - 1e-6)
     val CONFIG =

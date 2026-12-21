@@ -26,7 +26,9 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.FrameTimeline
@@ -57,13 +59,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Animated pictures drawn into a real browser export and preview, and the stills whose alpha the straight read keeps.
- *
- * Every expected frame is the one the file's own [FrameTimeline] puts on the slot, read off the squares each counter
- * frame writes its index in. Bleed is read off the preview, which composites through the export's own compositor before
- * any encode, so flat frames need no tolerance for it.
- */
 class BrowserAnimatedPictureMediaTest {
   @Test
   fun everyExportedFrameOfAGifShowsTheFrameTheTimelineNames() =
@@ -77,8 +72,6 @@ class BrowserAnimatedPictureMediaTest {
   fun everyExportedFrameOfAWebpShowsTheFrameTheTimelineNames() =
     runTest { everyExportedFrameShowsItsFrame(AnimatedWebps.bytes(CANVAS, counters())) }
 
-  // The default image is a flat magenta no frame holds. Outside the counter tile frame 0 is transparent, so the clip
-  // shows through there unless the default image is drawn.
   @Test
   fun anApngShowsItsFirstFrameAndNotItsDefaultImage() =
     runTest {
@@ -86,7 +79,10 @@ class BrowserAnimatedPictureMediaTest {
       val overlay = overlayOf(bytes)
       val preview = previewOf(overlay)
       try {
-        val frame = withClue("no preview frame") { preview.frameAt(outputSlotTime(0, FRAME_RATE)).shouldNotBeNull() }
+        val frame =
+          withClue(
+            "no preview frame",
+          ) { preview.frameAt(outputSlotTime(0, FrameRate.of(FRAME_RATE))).shouldNotBeNull() }
         val rect = placedRect(overlay, frame.size)
         indexIn(frame, rect) shouldBe 0
         val canvas = AnimatedPictures.COUNTER_CANVAS
@@ -103,8 +99,6 @@ class BrowserAnimatedPictureMediaTest {
       }
     }
 
-  // The preview is seeked forward and then back to slots it showed before, which are drawn from the composition time
-  // alone, so each shows the frame the timeline names for that slot and not the one shown last.
   @Test
   fun aPreviewSeekedBackShowsTheFrameTheTimelineNamesForThatSlot() =
     runTest {
@@ -118,9 +112,9 @@ class BrowserAnimatedPictureMediaTest {
         for (slot in listOf(40L, 3L, 29L, 12L, 0L, 33L, 7L)) {
           val frame =
             withClue("no preview frame at slot $slot") {
-              preview.frameAt(outputSlotTime(slot, FRAME_RATE)).shouldNotBeNull()
+              preview.frameAt(outputSlotTime(slot, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
             }
-          val expected = timeline.frameOnSlot(drawnStart, slot, FRAME_RATE)
+          val expected = timeline.frameOnSlot(drawnStart, slot, FrameRate.of(FRAME_RATE))
           withClue("slot $slot") { indexIn(frame, placedRect(overlay, frame.size)) shouldBe expected }
           seen += expected
         }
@@ -130,9 +124,6 @@ class BrowserAnimatedPictureMediaTest {
       }
     }
 
-  // The frames are flat colors out to their edges, so a texel drawn from the frame beside one is a color it does not
-  // hold. The atlas is drawn between whole pixels, which spreads a bilinear read of the next cell over the pixels in
-  // from the edge, and once on whole pixels, which a read a quarter texel in blends too if it is not clamped.
   @Test
   fun aFrameDrawnBetweenWholePixelsHoldsNoColorFromTheFrameBesideIt() =
     runTest { assertNoForeignTexels(BETWEEN_SCALE, BETWEEN_MARGIN) }
@@ -141,8 +132,6 @@ class BrowserAnimatedPictureMediaTest {
   fun aFrameDrawnOnWholePixelsHoldsNoColorFromTheFrameBesideIt() =
     runTest { assertNoForeignTexels(WHOLE_SCALE, WHOLE_MARGIN) }
 
-  // A lossless WebP is read through a bitmap decoded with no premultiplying, so its codes come back as stored at an
-  // alpha of 1 as at 254. The same bitmap is then drawn, which must blend the stored color and not a premultiplied one.
   @Test
   fun aLosslessWebpStillKeepsItsColorAtEveryAlpha() =
     runTest {
@@ -178,7 +167,7 @@ class BrowserAnimatedPictureMediaTest {
     val seen = mutableSetOf<Int>()
     withClue("the file holds frames") { frames.isNotEmpty() shouldBe true }
     for ((slot, frame) in frames.withIndex()) {
-      val expected = timeline.frameOnSlot(drawnStart, slot.toLong(), FRAME_RATE)
+      val expected = timeline.frameOnSlot(drawnStart, slot.toLong(), FrameRate.of(FRAME_RATE))
       val rect = placedRect(overlay, Size(frame.width, frame.height))
       val read =
         Pixels(frame.width, frame.height) { x, y ->
@@ -211,7 +200,7 @@ class BrowserAnimatedPictureMediaTest {
       for ((slot, colour) in listOf(0L to first, LATE_SLOT to second)) {
         val frame =
           withClue("no preview frame at slot $slot") {
-            preview.frameAt(outputSlotTime(slot, FRAME_RATE)).shouldNotBeNull()
+            preview.frameAt(outputSlotTime(slot, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
           }
         val rect = placedRect(overlay, frame.size, FLAT_CANVAS)
         val region = frame.regionIn(rect)
@@ -232,8 +221,6 @@ class BrowserAnimatedPictureMediaTest {
     }
   }
 
-  // The still is laid over the blue clip, and every pixel it covers is the color a source over of the stored color at
-  // that alpha gives, read off a preview before any encode.
   private suspend fun assertBlend(
     bytes: ByteArray,
     argb: Int,
@@ -242,7 +229,7 @@ class BrowserAnimatedPictureMediaTest {
     val overlay = ImageOverlay(ImageSource.ofBytes(bytes), Corner.TopStart, margin = 0f, scale = STILL_SCALE)
     val preview = previewOf(overlay)
     try {
-      val frame = preview.frameAt(outputSlotTime(0, FRAME_RATE)).shouldNotBeNull()
+      val frame = preview.frameAt(outputSlotTime(0, FrameRate.of(FRAME_RATE))).shouldNotBeNull()
       val rect = placedRect(overlay, frame.size, STILL)
       val drawn = frame.at(rect.middleX.toFloat(), rect.middleY.toFloat())
       val under = frame.at(FAR, FAR)
@@ -294,7 +281,7 @@ class BrowserAnimatedPictureMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = (statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()).shouldNotBeNull()
-    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri))
+    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url))
   }
 
   private suspend fun previewOf(overlay: ImageOverlay): BrowserPreview {
@@ -304,9 +291,16 @@ class BrowserAnimatedPictureMediaTest {
   }
 
   private suspend fun compositionOf(overlay: ImageOverlay): Composition {
-    val clip = makeClip(width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES, frameRate = FRAME_RATE, color = Rgb.Blue)
+    val clip =
+      makeClip(
+        width = WIDTH,
+        height = HEIGHT,
+        frames = CLIP_FRAMES,
+        frameRate = FrameRate.of(FRAME_RATE),
+        color = Rgb.Blue,
+      )
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))))),
       effects = listOf(overlay),
       audio = AudioSpec.Remove,
     )
@@ -326,7 +320,6 @@ class BrowserAnimatedPictureMediaTest {
       AnimatedPictures.Op(0, 0, op.tile, delayMillis = DELAYS[index % DELAYS.size])
     }
 
-  // The file's own timeline, which is the one the browser lays its flipbook on.
   private fun timelineOf(bytes: ByteArray): FrameTimeline =
     (animatedPictureOf(bytes) as AnimatedRead.Animated).picture.timeline
 
@@ -339,8 +332,6 @@ class BrowserAnimatedPictureMediaTest {
     picture: Size = AnimatedPictures.COUNTER_CANVAS,
   ): NormalizedRect = overlay.placedOn(frame, picture).rectOn(frame)
 
-  // The index the squares of the counter drawn in [rect] write, read at the middle of each square and told apart by
-  // brightness, which a 4:2:0 encode keeps where it moves the color around them.
   private fun indexIn(
     frame: Pixels,
     rect: NormalizedRect,
@@ -363,7 +354,6 @@ class BrowserAnimatedPictureMediaTest {
     rect: NormalizedRect,
   ): Int = indexIn(frame.pixelsRead(), rect)
 
-  // The pixels the rect covers, [EDGE] in from every side. A pixel is covered when its centre is inside the rect.
   private fun PreviewFrame.regionIn(rect: NormalizedRect): IntArray {
     val read = pixelsRead()
     val left = ceil(rect.left * size.width - HALF).toInt() + EDGE
@@ -411,11 +401,9 @@ class BrowserAnimatedPictureMediaTest {
     val DELAYS = listOf(40, 80, 120, 200)
     val CANVAS = AnimatedPictures.COUNTER_CANVAS
 
-    // A texel of the canvas the first frame's tile does not cover.
     const val OUTSIDE_X = 60f
     const val OUTSIDE_Y = 12f
 
-    // A point past every overlay here, which shows the clip alone however a browser decodes its blue.
     const val FAR = 0.97f
 
     const val BETWEEN_SCALE = 0.4625f
@@ -448,7 +436,7 @@ class BrowserAnimatedPictureMediaTest {
     const val RED_SHIFT = 16
     const val GREEN_SHIFT = 8
 
-    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FRAME_RATE)
+    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(FRAME_RATE))
 
     val WEBGL =
       RenderCapabilities(
@@ -467,8 +455,11 @@ class BrowserAnimatedPictureMediaTest {
         layoutSize = Size(WIDTH, HEIGHT),
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
-        frameRate = FRAME_RATE.toFloat(),
+        frameRate = FrameRate.of(FRAME_RATE),
         span = TimeRange(Duration.ZERO, CLIP_LENGTH),
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = Size(WIDTH, HEIGHT),
       )
   }
 }

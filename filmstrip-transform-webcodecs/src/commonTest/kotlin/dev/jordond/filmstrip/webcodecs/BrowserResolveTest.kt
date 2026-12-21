@@ -15,6 +15,7 @@ import dev.jordond.filmstrip.effects.color.Brightness
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSource
@@ -29,14 +30,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the browser engine hands a preview, and what it costs to ask twice.
- *
- * The cap is taken in the middle of the range rather than at either end, since a frame that lands
- * on the natural size or on zero agrees with a lowering that ignored the cap entirely.
- */
 class BrowserResolveTest {
-  private val source = MediaSource.Bytes("clip".encodeToByteArray())
+  private val source = MediaSource.ofBytes("clip".encodeToByteArray())
   private val composition =
     Composition(
       tracks = listOf(Track(listOf(Clip(source)))),
@@ -68,8 +63,6 @@ class BrowserResolveTest {
       withClue("the capped frame is $cappedSize") { (cappedSize.width < naturalSize.width) shouldBe true }
       capped.composition.layoutSize shouldBe naturalSize
 
-      // The natural frame is settled before the cap is applied to it, so the cap's own lowering is
-      // the second of the two.
       recorded.seen.size shouldBe 2
       val uncapped = recorded.seen.first()
       uncapped.inputSize shouldBe naturalSize
@@ -116,7 +109,7 @@ class BrowserResolveTest {
           displaySize = NATURAL,
           rotationDegrees = 0,
           pixelAspectRatio = 1f,
-          frameRate = 30f,
+          frameRate = FrameRate.of(30),
           codec = trackCodecOf("avc1"),
           bitDepth = 8,
           colorSpace = ColorSpace.Bt709,
@@ -137,9 +130,6 @@ class BrowserResolveTest {
   }
 }
 
-/**
- * Records the attributes every effect is lowered against, then declines so the real resolver runs.
- */
 private class RecordingResolver : EffectResolver {
   val seen: MutableList<Attributes> = mutableListOf()
 
@@ -153,9 +143,6 @@ private class RecordingResolver : EffectResolver {
   }
 }
 
-/**
- * Answers every probe with the same info, counting how often it was asked.
- */
 private class CountingProber(
   private val info: MediaInfo,
 ) : MediaProber {

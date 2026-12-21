@@ -31,20 +31,10 @@ import platform.CoreMedia.CMSampleBufferRef
 import platform.Foundation.NSURL
 import kotlin.time.Duration
 
-/**
- * One file's decoded audio, downmixed to mono.
- *
- * A mix is read a window at a time rather than as one number over the whole file, so the decode
- * happens once and every measurement comes out of the same array. Samples are asked for as floats,
- * which is already the `-1f..1f` scale [ToneAnalysis] measures on.
- */
 internal class AudioProbe(
   val samples: FloatArray,
   val sampleRate: Int,
 ) {
-  /**
-   * How much of [frequencyHz] the [window] starting at [from] carries.
-   */
   fun toneOver(
     from: Duration,
     window: Duration,
@@ -65,13 +55,6 @@ internal class AudioProbe(
   }
 }
 
-/**
- * Decodes the audio track of the file at [path] to mono float samples.
- *
- * The reader is asked for interleaved 32-bit float linear PCM at [PROBE_SAMPLE_RATE], so the decode
- * lands on one known layout whatever the file's own format is. Resampling moves no tone off its own
- * frequency, so a measurement taken here reads the same as one taken at the file's rate.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun audioOf(path: String): AudioProbe {
   val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
@@ -82,9 +65,6 @@ internal fun audioOf(path: String): AudioProbe {
   return decoded(asset, AVAssetReaderTrackOutput(track = track, outputSettings = PROBE_SETTINGS), path)
 }
 
-/**
- * Decodes what [mix] makes of every audio track of [asset] to mono float samples, the way an export reads its mix.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun mixedAudioOf(
   asset: AVAsset,
@@ -141,9 +121,6 @@ private fun decoded(
   return AudioProbe(mono, PROBE_SAMPLE_RATE)
 }
 
-/**
- * The rate every probe decodes at, which is the rate the fixtures were written at.
- */
 internal const val PROBE_SAMPLE_RATE: Int = 48_000
 
 private val PROBE_SETTINGS: Map<Any?, *> =

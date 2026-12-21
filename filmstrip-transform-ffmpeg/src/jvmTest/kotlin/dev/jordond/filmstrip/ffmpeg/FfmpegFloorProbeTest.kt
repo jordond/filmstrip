@@ -2,12 +2,14 @@ package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.ffmpeg.internal.FLOOR_PROBE_FRAMES
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegExportEngine
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.process.PACKET_DROP_FILTER
 import dev.jordond.filmstrip.transform.internal.FLOOR_LADDER
 import io.kotest.matchers.collections.shouldContainInOrder
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -15,10 +17,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Reads the capabilities of a stand-in ffmpeg whose only encoder refuses every frame under one rung of
- * [FLOOR_LADDER], the way libx265 refuses a frame under 16 pixels a side.
- */
 class FfmpegFloorProbeTest {
   private val directory = Files.createTempDirectory("filmstrip-floor").toFile()
   private val encodes = File(directory, "encodes")
@@ -52,7 +50,17 @@ class FfmpegFloorProbeTest {
       asked.count { it == "${floor.width}x${floor.height}" } shouldBe 1
     }
 
-  // Answers the toolchain lookup, lists only libx264, writes down every encode and fails the ones under the floor.
+  @Test
+  fun `every rung of the walk encodes a run of frames`() =
+    runTest {
+      engine.capabilities().shouldBeInstanceOf<CapabilitiesResult.Success>()
+
+      val walk = (refused + floor).map { "color=s=${it.width}x${it.height}:" }
+      val rungs = encodes.readLines().filter { line -> walk.any { line.contains(it) } }
+      rungs.size shouldBe walk.size
+      rungs.forEach { it shouldContain "-frames:v $FLOOR_PROBE_FRAMES " }
+    }
+
   private fun ffmpeg(): File =
     script(
       "ffmpeg",

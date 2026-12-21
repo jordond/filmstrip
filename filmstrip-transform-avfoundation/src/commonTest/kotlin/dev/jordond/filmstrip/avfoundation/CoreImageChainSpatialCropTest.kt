@@ -12,11 +12,13 @@ import dev.jordond.filmstrip.effect.CoreImageEffect
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effect.PlatformEffect
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.EXIF_ORIENTATION_NORMAL
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.imageMediaInfoOf
@@ -52,13 +54,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A clip's spatial step that hands back a frame larger than the one it was given, drawn through a real chain.
- *
- * A blur reads past the edge of a frame clamped to its extent, which grows it. The step here grows the frame to twice
- * its size with green around it, and the chain cuts a spatial step back to the frame it was handed, so the clip is laid
- * into the output at its own size.
- */
 @OptIn(ExperimentalForeignApi::class)
 class CoreImageChainSpatialCropTest {
   @OptIn(BetaInteropApi::class)
@@ -74,7 +69,6 @@ class CoreImageChainSpatialCropTest {
         withClue("the step failed the chain") { chain.failure.shouldBeNull() }
         drawn.rect() shouldBe listOf(0.0, 0.0, OUTPUT.width.toDouble(), OUTPUT.height.toDouble())
         val pixels = drawn.linearPixels(OUTPUT.width, OUTPUT.height)
-        // A tenth of the way in, where the clip laid in at twice its size would show the green it grew by.
         val read = pixels.at(OUTPUT.width / 10, OUTPUT.height / 2)
         withClue("the clip near its edge read $read") {
           read[0] shouldBe (1f plusOrMinus RED_DRIFT)
@@ -107,6 +101,7 @@ class CoreImageChainSpatialCropTest {
             looping = false,
             start = Duration.ZERO,
             clips = listOf(still()),
+            layer = null,
           ),
         ),
       compositionEffects = emptyList(),
@@ -116,8 +111,11 @@ class CoreImageChainSpatialCropTest {
           videoCodec = VideoCodec.H264,
           audioCodec = AudioCodec.Aac,
           bitrate = null,
-          frameRate = FRAME_RATE,
+          frameRate = FrameRate.of(FRAME_RATE),
           audioFormat = null,
+          keyFrameSpacing = null,
+          audioBitrate = null,
+          container = Container.Mp4,
         ),
       layoutSize = OUTPUT,
       fill = Fill.Black,
@@ -131,7 +129,7 @@ class CoreImageChainSpatialCropTest {
 
   private fun still(): ResolvedClip =
     ResolvedClip(
-      source = MediaSource.Image(ImageSource.of(PATH), CLIP),
+      source = MediaSource.Image(ImageSource.ofPath(PATH), CLIP),
       info = imageMediaInfoOf(PHOTO_SIZE, EXIF_ORIENTATION_NORMAL, "png", CLIP),
       start = Duration.ZERO,
       end = CLIP,
@@ -140,6 +138,7 @@ class CoreImageChainSpatialCropTest {
       startsAtKeyFrame = false,
       span = TimeRange.of(Duration.ZERO, CLIP),
       sourceIndex = 0,
+      lane = 0,
     )
 
   private companion object {

@@ -1,14 +1,5 @@
 package dev.jordond.filmstrip.color
 
-// Three by three color matrices, stored row by row, and the chromaticity maths that builds them.
-
-/**
- * The matrix taking linear RGB to XYZ for [chromaticities], with the white's Y at one, or null when they span no
- * color space.
- *
- * [chromaticities] holds red, green, blue and then the white, each as x then y. A primary may sit on y of zero, the
- * way SMPTE ST 428's XYZ primaries do, but the white may not.
- */
 internal fun rgbToXyz(chromaticities: DoubleArray): DoubleArray? {
   if (chromaticities.any { !it.isFinite() } || chromaticities[7] <= 0.0) return null
   val columns = DoubleArray(9)
@@ -24,10 +15,6 @@ internal fun rgbToXyz(chromaticities: DoubleArray): DoubleArray? {
   return DoubleArray(9) { columns[it] * scale[it % 3] }.takeIf { matrix -> matrix.all { it.isFinite() } }
 }
 
-/**
- * The matrix adapting XYZ under the white [from] to the white [to] with Bradford, the adaptation the ICC spec and
- * every platform color management module use.
- */
 internal fun bradford(
   from: DoubleArray,
   to: DoubleArray,
@@ -53,9 +40,6 @@ internal fun multiply(
   right: DoubleArray,
 ): DoubleArray = DoubleArray(9) { (0 until 3).sumOf { k -> left[it / 3 * 3 + k] * right[k * 3 + it % 3] } }
 
-/**
- * The inverse of [m], or null when [m] is singular.
- */
 internal fun invert(m: DoubleArray): DoubleArray? {
   val cofactors =
     doubleArrayOf(

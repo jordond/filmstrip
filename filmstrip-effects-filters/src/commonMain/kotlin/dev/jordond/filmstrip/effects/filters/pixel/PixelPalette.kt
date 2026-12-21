@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.effects.filters.pixel
 
+import androidx.compose.runtime.Immutable
+
 /**
  * The colours a [Pixel] look snaps every cell to.
  *
@@ -10,6 +12,7 @@ package dev.jordond.filmstrip.effects.filters.pixel
  * `0xRRGGBB` reads the same.
  * @throws IllegalArgumentException when [colors] holds fewer than [MIN_COLORS] or more than [MAX_COLORS].
  */
+@Immutable
 public class PixelPalette(
   colors: List<Int>,
 ) {
@@ -34,12 +37,12 @@ public class PixelPalette(
     /**
      * The fewest colours a palette holds.
      */
-    public const val MIN_COLORS: Int = 2
+    public val MIN_COLORS: Int = 2
 
     /**
      * The most colours a palette holds, which every backend searches one entry after another.
      */
-    public const val MAX_COLORS: Int = 16
+    public val MAX_COLORS: Int = 16
 
     /**
      * The four greens of the original handheld's screen, darkest first.

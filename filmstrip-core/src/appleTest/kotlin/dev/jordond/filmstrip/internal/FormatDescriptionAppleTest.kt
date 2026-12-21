@@ -11,12 +11,6 @@ import platform.AVFoundation.addMutableTrackWithMediaType
 import platform.CoreMedia.kCMPersistentTrackID_Invalid
 import kotlin.test.Test
 
-/**
- * The format description read off a track that carries none, which crosses the toll-free bridge as no object at all.
- *
- * A track that carries one needs real media, so that half is read off a fixture clip by the AVFoundation backend's
- * tests.
- */
 @OptIn(ExperimentalForeignApi::class)
 class FormatDescriptionAppleTest {
   @Test

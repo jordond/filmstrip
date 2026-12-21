@@ -16,6 +16,8 @@ import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.pictureColor
 import dev.jordond.filmstrip.player.contract.contractTest
@@ -29,7 +31,6 @@ import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.test.compareFrames
 import dev.jordond.filmstrip.test.writeAtomically
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.comparables.shouldBeGreaterThanOrEqualTo
@@ -46,13 +47,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A strip frame asked for inside a gap in the timeline, which has to be the frame the export writes there.
- *
- * The export paints the composition's fill across a gap and draws the composition's overlays over it, so a tile there
- * reads the fill and the overlay rather than whichever clip sits nearest. Every color is read off the fill or the
- * badge the case painted, and every position off the overlay's own placement.
- */
 class AndroidThumbnailGapMediaTest {
   @Test
   fun aThumbnailInsideALeadingGapReadsTheFill() =
@@ -74,7 +68,7 @@ class AndroidThumbnailGapMediaTest {
   @Test
   fun aThumbnailInsideALeadingGapDrawsTheCompositionOverlayOverTheFill() =
     contractTest { scope ->
-      val mark = ImageOverlay(ImageSource.of(badgeFile().path), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
+      val mark = ImageOverlay(ImageSource.ofPath(badgeFile().path), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
       val thumbnail = source(scope).awaitThumbnail(request(lateComposition(listOf(mark)), IN_GAP, REVISION + 1))
 
       try {
@@ -91,8 +85,6 @@ class AndroidThumbnailGapMediaTest {
       }
     }
 
-  // A lookup table profile is one Android's decoder converts when it is left in, so the tile has to read the color
-  // the profile gives the picture rather than the platform's own conversion of it.
   @Test
   fun aThumbnailInsideALeadingGapDrawsATaggedOverlayInItsProfileColor() =
     contractTest { scope ->
@@ -113,7 +105,7 @@ class AndroidThumbnailGapMediaTest {
     texel: Int,
     revision: Long,
   ) {
-    val mark = ImageOverlay(ImageSource.Bytes(png), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
+    val mark = ImageOverlay(ImageSource.ofBytes(png), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
     val thumbnail = source(scope).awaitThumbnail(request(lateComposition(listOf(mark)), IN_GAP, revision))
 
     try {
@@ -148,10 +140,6 @@ class AndroidThumbnailGapMediaTest {
       }
     }
 
-  /**
-   * The bar that holds a thumbnail to the export has to turn away the frames either side of it, or a thumbnail one
-   * frame out would pass. Nothing here dims the picture, since the grain is what tells two frames of the fixture apart.
-   */
   @Test
   fun aThumbnailInsideTheClipFailsTheEncodedBarAgainstTheFramesEitherSideOfIt() =
     contractTest { scope ->
@@ -160,7 +148,7 @@ class AndroidThumbnailGapMediaTest {
       val thumbnail = source(scope).awaitThumbnail(request(composition, position, REVISION + 5))
 
       try {
-        val slot = outputSlotOf(thumbnail.presentationTime, FIXTURE_FRAME_RATE)
+        val slot = outputSlotOf(thumbnail.presentationTime, FrameRate.of(FIXTURE_FRAME_RATE))
         assertFramesSimilar(
           expected = androidExportFrame(composition, thumbnail.presentationTime),
           actual = thumbnail.frame(),
@@ -168,7 +156,8 @@ class AndroidThumbnailGapMediaTest {
           message = "the thumbnail and the export disagree inside the clip at ${thumbnail.presentationTime}",
         )
         for (neighbour in listOf(slot - 1, slot + 1)) {
-          val neighbourFrame = androidExportFrame(composition, outputSlotTime(neighbour, FIXTURE_FRAME_RATE))
+          val neighbourFrame =
+            androidExportFrame(composition, outputSlotTime(neighbour, FrameRate.of(FIXTURE_FRAME_RATE)))
           val read = compareFrames(neighbourFrame, thumbnail.frame())
           withClue("the export's slot $neighbour against the thumbnail of slot $slot read $read") {
             read.ssim shouldBeLessThan ENCODED_MIN_SSIM
@@ -183,7 +172,7 @@ class AndroidThumbnailGapMediaTest {
     Media3ThumbnailSource(
       scope = scope,
       context = contractContext(),
-      planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS),
+      planner = Media3ThumbnailPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
     )
 
   private fun request(
@@ -192,7 +181,6 @@ class AndroidThumbnailGapMediaTest {
     revision: Long,
   ) = ThumbnailRequest(composition, position, FIXTURE_FRAME.height, revision, precise = true)
 
-  // The fixture clip waits GAP_LENGTH on its track, so the video opens on a gap the fill covers.
   private fun lateComposition(effects: List<EffectSpec> = emptyList()): Composition =
     Composition(
       tracks =
@@ -205,7 +193,7 @@ class AndroidThumbnailGapMediaTest {
     val file = File(contractContext().cacheDir, BADGE_NAME)
     if (file.exists()) return file
     val bitmap = Bitmap.createBitmap(BADGE.width, BADGE.height, Bitmap.Config.ARGB_8888)
-    bitmap.eraseColor(BADGE_ARGB)
+    bitmap.eraseColor(BADGE_ARGB.argb)
     file.writeAtomically { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
     bitmap.recycle()
     return file
@@ -217,10 +205,9 @@ class AndroidThumbnailGapMediaTest {
     val GAP_LENGTH = 1.seconds
     val IN_GAP = 400.milliseconds
 
-    // Two authored colors, far apart on red and blue.
-    const val FILL_ARGB = AuthoredColors.MID_GREY
+    val FILL_ARGB = AuthoredColors.MID_GREY
     val FILL_RGB = AuthoredColors.channelsOf(FILL_ARGB)
-    const val BADGE_ARGB = AuthoredColors.MID_GREEN
+    val BADGE_ARGB = AuthoredColors.MID_GREEN
     val BADGE_RGB = AuthoredColors.channelsOf(BADGE_ARGB)
 
     const val BADGE_NAME = "filmstrip-player-badge.png"
@@ -229,15 +216,11 @@ class AndroidThumbnailGapMediaTest {
     const val BADGE_SCALE = 0.25f
     const val PNG_QUALITY = 100
 
-    // Close to the top start corner, clear of the edge row a resize can blend.
     const val CORNER_FRACTION = 0.05f
     const val HALF = 0.5f
   }
 }
 
-/**
- * The red, green and blue codes at a point given as a fraction of this frame's width and height.
- */
 private fun TestFrame.colorAt(
   fx: Float,
   fy: Float,
@@ -248,30 +231,25 @@ private fun TestFrame.colorAt(
   return List(RGB) { pixels[offset + it].toInt() and BYTE_MASK }
 }
 
-/**
- * Holds every channel within [AuthoredColors.TOLERANCE] of [expected], so a reading of the nearest clip, or a color
- * managed move of the authored codes, fails.
- */
 private infix fun List<Int>.shouldBeCloseTo(expected: List<Int>) {
   val within = zip(expected).all { (read, want) -> abs(read - want) <= AuthoredColors.TOLERANCE }
   if (!within) fail("read $this, expected $expected within ${AuthoredColors.TOLERANCE}")
 }
 
-private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   suspendCancellableCoroutine { continuation ->
     val handle: Cancellable =
       requestThumbnail(request) { result ->
         if (!continuation.isActive) return@requestThumbnail
         when (result) {
-          is ThumbnailResult.Success -> continuation.resume(result)
-          is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+          is FrameResult.Success -> continuation.resume(result)
+          is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
         }
       }
     continuation.invokeOnCancellation { handle.cancel() }
   }
 
-private fun ThumbnailResult.Success.frame(): TestFrame =
-  TestFrame(image.toRgba8888(), Size(image.widthPx, image.heightPx))
+private fun FrameResult.Success.frame(): TestFrame = TestFrame(image.toRgba8888(), Size(image.widthPx, image.heightPx))
 
 private const val CHANNELS = 4
 private const val RGB = 3

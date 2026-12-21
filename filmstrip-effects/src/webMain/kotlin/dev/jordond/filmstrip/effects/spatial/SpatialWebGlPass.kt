@@ -9,8 +9,6 @@ import dev.jordond.filmstrip.effects.color.IDENTITY_GRADE_LIGHT_GLSL
 import dev.jordond.filmstrip.effects.color.displayLightGradeGlsl
 import dev.jordond.filmstrip.effects.color.displayLightGradeUniforms
 
-// A blur or a vignette as one browser pass running SpatialShader's steps. On a kept grade the compositor's frames hold
-// linear display light with reference white at one, which the steps carry into the light the compositor grades in.
 internal fun GaussianBlur.toPass(attributes: Attributes): EffectResolution =
   pass(
     id.value,

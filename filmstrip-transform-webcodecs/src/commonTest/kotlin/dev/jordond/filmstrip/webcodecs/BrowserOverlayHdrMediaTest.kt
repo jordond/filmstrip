@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.webcodecs
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.HDR_REFERENCE_WHITE_NITS
 import dev.jordond.filmstrip.color.sdrSignalFromNits
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -22,13 +23,16 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.style.TextStyle
@@ -57,20 +61,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Overlays drawn on a kept grade, exported or previewed, and read back.
- *
- * Every overlay sits over the gap in front of a late primary, so what is under it is the fill's own light and never a
- * picture. Each case draws every cell of [HdrOverlayCells.CELLS], one frame per fill color. An export is read as
- * ten-bit codes and each cell has to land on [HdrOverlayCells.Cell.codes]. Every channel, chroma included, is held to
- * the luma tolerance [BrowserHdrMediaTest] holds a fill to, so a colored texel that blends anywhere but linear display
- * light misses.
- *
- * A preview is read as eight-bit codes, and each cell has to land on [HdrOverlayCells.Cell.nits] shown through the SDR
- * display curve, clamped at reference white. A guard shows the signal blend and the sRGB blend of every
- * [HdrOverlayCells.BLENDS] cell the same way and checks twice the preview bound sits below the nearest of them, so a
- * preview that blends the wrong way cannot pass.
- */
 class BrowserOverlayHdrMediaTest {
   @Test
   fun anImageOverlayLandsWhereItsColorDoesOnBothTransfers() =
@@ -103,9 +93,6 @@ class BrowserOverlayHdrMediaTest {
     }
   }
 
-  // The preview composites through the export's own compositor and shows its float buffer through the SDR display
-  // curve, clamped at reference white. So the light the rule puts under each overlay, which the export lands on, is
-  // what the preview draws once it is shown the same way.
   @Test
   fun aPreviewFrameShowsTheExportsImageOverlaysOnBothTransfers() =
     runTest {
@@ -122,9 +109,6 @@ class BrowserOverlayHdrMediaTest {
       assertPreviewsTheRule(grids(::textAt))
     }
 
-  // A preview that blends the encoded signals, or the eight-bit sRGB codes before mapping them, shows each blend cell
-  // off what the rule shows. Twice the preview bound has to sit below the smallest of those misses, or one reading
-  // could land within the bound of both the rule and a wrong blend.
   @Test
   fun thePreviewBoundIsBelowTheSmallestMissOfAWrongBlend() {
     val misses =
@@ -144,17 +128,13 @@ class BrowserOverlayHdrMediaTest {
     }
   }
 
-  private suspend fun assertPreviewsTheRule(grids: Map<Int, List<Placed>>) {
+  private suspend fun assertPreviewsTheRule(grids: Map<ArgbColor, List<Placed>>) {
     HdrTransfer.entries.forEach { transfer ->
       grids.forEach { (background, overlays) -> assertPreviewed(transfer, background, overlays) }
     }
   }
 
-  /**
-   * Exports each fill's overlays over the gap on each transfer's grade and reads every one's centre against the rule,
-   * so a failure names every overlay that missed on either transfer.
-   */
-  private suspend fun assertLandsOnTheRule(grids: Map<Int, List<Placed>>) {
+  private suspend fun assertLandsOnTheRule(grids: Map<ArgbColor, List<Placed>>) {
     val misses =
       HdrTransfer.entries.flatMap { transfer ->
         grids.flatMap { (background, overlays) -> missesOf(transfer, background, overlays).map { "$transfer $it" } }
@@ -165,7 +145,7 @@ class BrowserOverlayHdrMediaTest {
 
   private suspend fun missesOf(
     transfer: HdrTransfer,
-    background: Int,
+    background: ArgbColor,
     overlays: List<Placed>,
   ): List<String> {
     val composition = compositionOf(transfer, background, overlays.map { it.spec })
@@ -184,13 +164,9 @@ class BrowserOverlayHdrMediaTest {
     }
   }
 
-  /**
-   * Previews [overlays] over a [background] fill on a [transfer] grade and reads every one's centre against what the
-   * rule shows.
-   */
   private suspend fun assertPreviewed(
     transfer: HdrTransfer,
-    background: Int,
+    background: ArgbColor,
     overlays: List<Placed>,
   ) {
     val composition = compositionOf(transfer, background, overlays.map { it.spec })
@@ -218,9 +194,6 @@ class BrowserOverlayHdrMediaTest {
     }
   }
 
-  /**
-   * The gap frame of [composition] exported on a [transfer] grade.
-   */
   private suspend fun gapFrameOf(
     transfer: HdrTransfer,
     composition: Composition,
@@ -234,10 +207,6 @@ class BrowserOverlayHdrMediaTest {
     return gap
   }
 
-  /**
-   * Where the compositor draws each of the composition's overlays in the gap, read off the same lowering an export
-   * runs, in the order the composition lists them.
-   */
   private suspend fun rectsOf(
     transfer: HdrTransfer,
     composition: Composition,
@@ -254,13 +223,21 @@ class BrowserOverlayHdrMediaTest {
 
   private suspend fun compositionOf(
     transfer: HdrTransfer,
-    background: Int,
+    background: ArgbColor,
     overlays: List<EffectSpec>,
   ): Composition {
     val clip =
-      makeHdrClip(transfer, width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES, frameRate = FRAME_RATE) { PICTURE }
+      makeHdrClip(
+        transfer,
+        width = WIDTH,
+        height = HEIGHT,
+        frames = CLIP_FRAMES,
+        frameRate = FrameRate.of(FRAME_RATE),
+      ) {
+        PICTURE
+      }
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))), start = LATE_START)),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))), start = LATE_START)),
       effects = overlays,
       audio = AudioSpec.Remove,
       fill = Fill.Solid(background),
@@ -289,7 +266,7 @@ class BrowserOverlayHdrMediaTest {
       throw AssertionError("the $transfer export failed: ${it.error.message}")
     }
     val success = (statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()).shouldNotBeNull()
-    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri)
+    return MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url)
   }
 
   private fun engine(): BrowserExportEngine =
@@ -298,10 +275,6 @@ class BrowserOverlayHdrMediaTest {
       prober = BrowserProber(),
     )
 
-  /**
-   * Eight-bit codes the preview shows for [nits] of display light: held where the compositor's buffer holds it, then
-   * clamped at reference white and put through the SDR display curve.
-   */
   private fun presented(nits: FloatArray): IntArray {
     val light = compositorLightOf(nits)
     return IntArray(3) {
@@ -311,22 +284,16 @@ class BrowserOverlayHdrMediaTest {
 
   private fun IntArray.missFrom(other: IntArray): Int = indices.maxOf { abs(this[it] - other[it]) }
 
-  private fun nameOf(cell: HdrOverlayCells.Cell): String =
-    "${cell.overlay.toUInt().toString(HEX)} at ${cell.opacity} over ${cell.background.toUInt().toString(HEX)}"
+  private fun nameOf(cell: HdrOverlayCells.Cell): String = "${cell.overlay} at ${cell.opacity} over ${cell.background}"
 
-  /**
-   * One overlay of a grid and the cell it draws.
-   */
   private class Placed(
     val spec: EffectSpec,
     val cell: HdrOverlayCells.Cell,
   )
 
-  /**
-   * One grid per fill color of [HdrOverlayCells.CELLS], keyed by that color, with a column per overlay color and a
-   * row per opacity, built by [at].
-   */
-  private fun grids(at: (color: Int, opacity: Float, column: Int, row: Int) -> EffectSpec): Map<Int, List<Placed>> =
+  private fun grids(
+    at: (color: ArgbColor, opacity: Float, column: Int, row: Int) -> EffectSpec,
+  ): Map<ArgbColor, List<Placed>> =
     HdrOverlayCells.CELLS.groupBy { it.background }.mapValues { (_, cells) ->
       val colors = cells.map { it.overlay }.distinct()
       val opacities = cells.map { it.opacity }.distinct()
@@ -340,14 +307,14 @@ class BrowserOverlayHdrMediaTest {
     }
 
   private fun imageAt(
-    color: Int,
+    color: ArgbColor,
     opacity: Float,
     column: Int,
     row: Int,
   ): EffectSpec {
     val offset = OverlayFrame(offset = OverlayOffset(column * CELL_WIDTH, row * CELL_HEIGHT))
     return ImageOverlay(
-      ImageSource.ofBytes(OverlayPixels.pngOf(PNG, color)),
+      ImageSource.ofBytes(OverlayPixels.pngOf(PNG, color.argb)),
       Corner.TopStart,
       margin = CELL_MARGIN,
       scale = IMAGE_SCALE,
@@ -356,14 +323,13 @@ class BrowserOverlayHdrMediaTest {
     )
   }
 
-  // The badge of [imageAt] as an APNG of two frames of the one color, so it takes the animated route and nothing else.
   private fun animatedAt(
-    color: Int,
+    color: ArgbColor,
     opacity: Float,
     column: Int,
     row: Int,
   ): EffectSpec {
-    val tile = AnimatedPictures.Tiles.solid(PNG.width, PNG.height, color)
+    val tile = AnimatedPictures.Tiles.solid(PNG.width, PNG.height, color.argb)
     val bytes = AnimatedApngs.bytes(PNG, listOf(Op(0, 0, tile), Op(0, 0, tile)))
     val offset = OverlayFrame(offset = OverlayOffset(column * CELL_WIDTH, row * CELL_HEIGHT))
     return ImageOverlay(
@@ -376,10 +342,8 @@ class BrowserOverlayHdrMediaTest {
     )
   }
 
-  // The plate is the text's own color, so the whole rect is that color and the centre reads it whether or not a glyph
-  // crosses it.
   private fun textAt(
-    color: Int,
+    color: ArgbColor,
     opacity: Float,
     column: Int,
     row: Int,
@@ -394,7 +358,6 @@ class BrowserOverlayHdrMediaTest {
   }
 
   private companion object {
-    // The columns and the rows a frame lays its cells out on.
     const val SLOTS = 3
 
     const val WIDTH = 256
@@ -403,13 +366,11 @@ class BrowserOverlayHdrMediaTest {
     const val CLIP_FRAMES = 6
     val LATE_START = 200.milliseconds
 
-    // The middle of the gap, on the output's own frame grid.
-    val GAP_TIME: Duration = outputSlotTime(outputSlotOf(LATE_START / 2, FRAME_RATE), FRAME_RATE)
+    val GAP_TIME: Duration =
+      outputSlotTime(outputSlotOf(LATE_START / 2, FrameRate.of(FRAME_RATE)), FrameRate.of(FRAME_RATE))
 
-    // The clip after the gap. The overlays never sit over it, so its light only has to be a legal grade.
     val PICTURE = floatArrayOf(120f, 180f, 75f)
 
-    // A square badge a fifth of the frame wide, stepped across a third of the frame at a time.
     val PNG = Size(8, 8)
     const val IMAGE_SCALE = 0.2f
     const val CELL_MARGIN = 0.02f
@@ -422,18 +383,14 @@ class BrowserOverlayHdrMediaTest {
 
     val SPEC =
       ExportSpec(
-        bitrate = MEASURING_BITRATE,
+        videoRate = VideoRate.Fixed(MEASURING_BITRATE),
         audioCodec = AudioCodec.None,
-        frameRate = FRAME_RATE,
+        frameRate = FrameRate.of(FRAME_RATE),
         hdr = HdrMode.KeepHdr,
       )
 
-    // How far a preview reading may sit from what the rule shows, in eight-bit codes per channel. The preview runs no
-    // codec and composites in RGBA16F buffers, so its reading is the rule's own. Measured at 0 on SwiftShader, the
-    // renderer CI runs, and on Metal, checked by hand on a Mac.
     const val PREVIEW_TOLERANCE = 0
 
-    const val HEX = 16
     const val MAX_CODE = 255f
     const val RGBA_CHANNELS = 4
     const val BYTE_MASK = 0xFF

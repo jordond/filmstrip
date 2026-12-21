@@ -11,7 +11,6 @@ import kotlin.test.Test
 class ReadbackFrameTest {
   @Test
   fun `the packed bytes are read row by row in rgba order`() {
-    // Three wide, so a row stride that was off by one pixel would shift the middle column.
     val frame =
       readbackFrame(
         Size(3, 2),

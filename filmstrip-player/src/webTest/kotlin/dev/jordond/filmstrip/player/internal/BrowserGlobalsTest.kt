@@ -5,9 +5,6 @@ import dev.jordond.filmstrip.player.contract.contractTest
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The page globals the browser engine binds, called the way the engine calls them on both js and wasm.
- */
 class BrowserGlobalsTest {
   @Test
   fun `a frame callback runs once the page paints`() =

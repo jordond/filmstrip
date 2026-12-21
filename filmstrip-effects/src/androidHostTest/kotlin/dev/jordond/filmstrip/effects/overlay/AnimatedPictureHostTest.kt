@@ -9,8 +9,10 @@ import dev.jordond.filmstrip.effect.RenderApi
 import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.animated.ANIMATED_AVIF_REFUSED
 import dev.jordond.filmstrip.picture.animated.AnimatedCopies
@@ -32,12 +34,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What media3 refuses of an animated picture and what it counts for one, before any frame is decoded.
- *
- * media3 holds a bitmap for every frame, so the count is made with the row [AnimatedCopies.Media3] names, and each
- * frame is uploaded whole, so the texture side is measured on the canvas.
- */
 class AnimatedPictureHostTest {
   private val overlay = ImageOverlay(ImageSource.Path("/fixtures/a.gif"), Corner.TopStart)
   private val bytes = AnimatedGifs.bytes(AnimatedPictures.CANVAS, AnimatedPictures.SHARED)
@@ -117,8 +113,6 @@ class AnimatedPictureHostTest {
     drawn.grid.cell shouldBe picture.canvas
   }
 
-  // The canvas is wider than it is tall, so the width is the longest side, and a side between the two ends is checked
-  // as well as the ends.
   @Test
   fun theTextureSideIsMeasuredOnTheCanvas() {
     val canvas = picture.canvas
@@ -177,7 +171,7 @@ class AnimatedPictureHostTest {
     a.cells.shouldBeInstanceOf<AnimatedCellsRead.Refused>().message shouldBe ANIMATED_NO_GRID
   }
 
-  private fun attributes(frameRate: Float?): Attributes =
+  private fun attributes(frameRate: FrameRate?): Attributes =
     Attributes(
       inputSize = Size(1280, 720),
       outputSize = Size(1280, 720),
@@ -186,6 +180,9 @@ class AnimatedPictureHostTest {
       hdrTransfer = null,
       frameRate = frameRate,
       span = TimeRange.of(Duration.ZERO, 3.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = Size(1280, 720),
     )
 
   private companion object {

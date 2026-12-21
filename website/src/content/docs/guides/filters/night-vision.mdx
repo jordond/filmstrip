@@ -1,0 +1,18 @@
+---
+title: Night vision
+description: Show a clip through an image intensifier, in grainy phosphor green.
+---
+
+import Snippet from '../../../../components/Snippet.astro'
+
+`nightVision` makes a frame look like it came through an image intensifier. It brightens the picture, adds heavy grain
+and draws the result in phosphor green, darker toward the corners.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Filters.kt" region="night-vision" />
+
+## Settings
+
+| Argument    | What it does                                                |
+| ----------- | ----------------------------------------------------------- |
+| `intensity` | How strong the look is. `0f` turns it off. Defaults to `1f` |
+| `seed`      | Picks the pattern of grain. Equal seeds draw the same grain |

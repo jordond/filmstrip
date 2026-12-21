@@ -12,13 +12,6 @@ import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.effects.filters.internal.FULL_FRAME_VERTEX_SHADER
 import dev.jordond.filmstrip.effects.filters.internal.requireGles3
 
-/**
- * Draws a [Pixel] as one media3 pass running [PixelShader].
- *
- * The planner tone maps an HDR source for a [Pixel], so a frame processor in HDR here is a bug and is refused by name.
- * [PixelShader] is GLSL ES 3.00, which media3 can only link on an OpenGL ES 3 context. That is the device's limit, and
- * a context below it is refused by name too.
- */
 internal class PixelEffect(
   private val pixel: Pixel,
 ) : GlEffect {
@@ -35,19 +28,11 @@ internal class PixelEffect(
     return PixelShaderProgram(pixel)
   }
 
-  // Compared by value so a preview can tell a re-lowering that changed this pass from one that produced it again.
   override fun equals(other: Any?): Boolean = this === other || (other is PixelEffect && pixel == other.pixel)
 
   override fun hashCode(): Int = pixel.hashCode()
 }
 
-/**
- * Runs [PixelShader] over a frame the same size as the input.
- *
- * Nothing it draws reads the clock, so a frame's uniforms come from its size alone and only change on [configure].
- * [PixelShader.uniforms] holds only the names this fragment declares, since [GlProgram] refuses any other. Every
- * texture media3 hands it runs up the picture, so [PixelShader.FLIP_V] is always 1.
- */
 internal class PixelShaderProgram(
   private val pixel: Pixel,
 ) : BaseGlShaderProgram(false, TEXTURE_POOL_CAPACITY) {

@@ -8,5 +8,6 @@ public final class dev/jordond/filmstrip/okio/OkioKt {
 	public static final fun toMediaSource (Lokio/ByteString;Ldev/jordond/filmstrip/media/FormatHint;)Ldev/jordond/filmstrip/media/MediaSource;
 	public static final fun toMediaSource (Lokio/Path;)Ldev/jordond/filmstrip/media/MediaSource;
 	public static synthetic fun toMediaSource$default (Lokio/ByteString;Ldev/jordond/filmstrip/media/FormatHint;ILjava/lang/Object;)Ldev/jordond/filmstrip/media/MediaSource;
+	public static final fun toPathOrNull (Ldev/jordond/filmstrip/media/MediaOutput;)Lokio/Path;
 }
 

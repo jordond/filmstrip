@@ -17,8 +17,10 @@ import dev.jordond.filmstrip.ffmpeg.support.HdrRender.CAPABILITIES
 import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.pngOf
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -32,12 +34,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * How an overlay picture the SDR graph opens as it is gets sized on the ffmpeg backend.
- *
- * The JDK reads the size out of the picture's header and this ffmpeg is asked only for a format the JDK has no reader
- * for. Every expected size is the one this ffmpeg's decoder measures, so a header read that lands anywhere else fails.
- */
 class FfmpegOverlaySizeMediaTest {
   private val fixture = FfmpegExportFixture()
   private val directory: File = Files.createTempDirectory("filmstrip-overlay-size").toFile()
@@ -56,7 +52,7 @@ class FfmpegOverlaySizeMediaTest {
         "still.jpg" to jpegOf(MID),
       )
     for ((name, bytes) in pictures) {
-      val image = ImageSource.of(File(directory, name).apply { writeBytes(bytes) }.path)
+      val image = ImageSource.ofPath(File(directory, name).apply { writeBytes(bytes) }.path)
       val measured = decoder.measure(image).shouldBeInstanceOf<OverlayPictureRead.Read<Size>>().value
       val counting = CountingDecoder(decoder)
       val spec = ImageOverlay(image, Corner.TopStart)
@@ -67,11 +63,10 @@ class FfmpegOverlaySizeMediaTest {
     }
   }
 
-  // ffmpeg decodes a GIF to its logical screen, so a first frame smaller than the screen does not size it.
   @Test
   fun `a GIF is sized by its logical screen from one decode`() {
     if (!fixture.available()) return
-    val image = ImageSource.of(File(directory, "small-frame.gif").apply { writeBytes(SMALL_FRAME_GIF) }.path)
+    val image = ImageSource.ofPath(File(directory, "small-frame.gif").apply { writeBytes(SMALL_FRAME_GIF) }.path)
     val counting = CountingDecoder(decoder)
     val spec = ImageOverlay(image, Corner.TopStart)
 
@@ -84,7 +79,7 @@ class FfmpegOverlaySizeMediaTest {
   fun `a WebP the JDK has no reader for is measured by this ffmpeg`() {
     if (!fixture.available()) return
     val webp = encoded(pngOf(OPAQUE, MID), "webp", listOf("-c:v", "libwebp", "-lossless", "1")) ?: return
-    val image = ImageSource.of(webp.absolutePath)
+    val image = ImageSource.ofPath(webp.absolutePath)
     val counting = CountingDecoder(decoder)
     val spec = ImageOverlay(image, Corner.TopStart)
 
@@ -119,8 +114,11 @@ class FfmpegOverlaySizeMediaTest {
       layoutSize = FRAME,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = RATE,
+      frameRate = FrameRate.of(RATE.toInt()),
       span = TimeRange.of(Duration.ZERO, 2.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   private fun jpegOf(size: Size): ByteArray {
@@ -130,7 +128,6 @@ class FfmpegOverlaySizeMediaTest {
     return file.readBytes()
   }
 
-  // Counts what the catalogue asked [inner] for, each of which is an ffmpeg spawned.
   private class CountingDecoder(
     private val inner: OverlayPictureDecoder,
   ) : OverlayPictureDecoder {
@@ -155,11 +152,8 @@ class FfmpegOverlaySizeMediaTest {
     const val OPAQUE = 0xFF4080C0.toInt()
     val GIF_SCREEN = Size(5, 3)
 
-    // Off every power of two and unequal sides, so a size read off the wrong field or turned would show.
     val MID = Size(333, 187)
 
-    // A GIF89a whose 5 by 3 screen holds one 2 by 1 frame at its top left, two LZW codes of colour 0 between a clear
-    // and an end of information code.
     val SMALL_FRAME_GIF: ByteArray =
       "GIF89a".encodeToByteArray() +
         byteArrayOf(5, 0, 3, 0, 0x80.toByte(), 0, 0) +

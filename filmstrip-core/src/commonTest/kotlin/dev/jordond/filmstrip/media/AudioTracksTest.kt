@@ -7,9 +7,6 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The one rule every backend plays a source's audio by, when a clip names a track and when it names none.
- */
 class AudioTracksTest {
   private val first = track(id = 2, isDefault = false)
   private val middle = track(id = 3, isDefault = true)
@@ -78,14 +75,12 @@ class AudioTracksTest {
     audioTrackIdOf(isMovie = true, trackId = 7, ordinal = 1) shouldBe AudioTrackId(7)
   }
 
-  // A transport stream's packet id is a number no other backend reads, so it never names a track.
   @Test
   fun aTrackOfAnyOtherContainerIsNamedByItsPlaceFromOne() {
     audioTrackIdOf(isMovie = false, trackId = 257, ordinal = 1) shouldBe AudioTrackId(2)
     audioTrackIdOf(isMovie = false, trackId = null, ordinal = 1) shouldBe AudioTrackId(2)
   }
 
-  // A track id of zero is reserved in an MP4, so a file that writes one has numbered nothing.
   @Test
   fun aMovieTrackWithNoUsableIdIsNamedByItsPlaceFromOne() {
     audioTrackIdOf(isMovie = true, trackId = null, ordinal = 1) shouldBe AudioTrackId(2)

@@ -37,12 +37,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The sample cursor [sampleTimesAround] steps against every sample an asset reader hands back for the same track.
- *
- * The reader walks the track in decode order, so it is the reference for a track whose frames are reordered, and for
- * one whose frames fall between two ticks.
- */
 @OptIn(ExperimentalForeignApi::class)
 class SampleCursorTest {
   @Test
@@ -74,8 +68,6 @@ class SampleCursorTest {
       NSFileManager.defaultManager.removeItemAtPath(path, error = null)
     }
 
-  // The whole track reads every sample the reader does, and a window in the middle reads an unbroken run of them that
-  // holds the window.
   private suspend fun AVAssetTrack.shouldAgreeWith(reference: ReaderSamples) {
     val end = CMTimeRangeGetEnd(timeRange).toDuration()
     val whole = sampleTimesAround(Duration.ZERO, end).shouldNotBeNull()
@@ -96,7 +88,6 @@ class SampleCursorTest {
       .tracksWithMediaType(AVMediaTypeVideo)
       .first() as AVAssetTrack
 
-  // Each sample's time as the reader hands them back, and every distinct one in presentation order with its tick.
   private class ReaderSamples(
     val decodeOrder: List<Long>,
     val nanos: List<Long>,

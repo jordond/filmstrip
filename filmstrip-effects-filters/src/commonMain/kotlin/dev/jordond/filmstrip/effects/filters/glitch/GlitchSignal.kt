@@ -9,12 +9,10 @@ import dev.jordond.filmstrip.effects.filters.internal.straightReadAcross
 import kotlin.math.floor
 import kotlin.math.min
 
-// The clock and the raster.
 internal const val GLITCH_TICK_RATE = 12.0
 internal const val GLITCH_TICK_MARGIN = 1e-4
 internal const val GLITCH_ROWS = 1080
 
-// One random stream per thing that gets drawn, clear of the VHS streams.
 internal const val PASS_BURST = 32
 internal const val PASS_SLICE_HEIGHT = 33
 internal const val PASS_SLICE_ROLL = 34
@@ -22,12 +20,10 @@ internal const val PASS_SLICE_SHIFT = 35
 internal const val PASS_TEAR_ROLL = 36
 internal const val PASS_TEAR_SHIFT = 37
 
-// The cells PASS_BURST rolls in each window.
 internal const val BURST_CELL_FIRES = 0
 internal const val BURST_CELL_LENGTH = 1
 internal const val BURST_CELL_START = 2
 
-// Shapes that stay fixed at every intensity, in ticks or virtual rows.
 internal const val BURST_WINDOW_TICKS = 24
 internal const val BURST_MIN_TICKS = 4
 internal const val BURST_MAX_TICKS = 10
@@ -37,15 +33,12 @@ internal const val SLICE_MIN_ROWS = 24
 internal const val SLICE_MAX_ROWS = 128
 internal const val TEAR_ROWS = 3
 
-// How many lengths a burst and how many heights a slice can take.
 internal const val BURST_LENGTHS = BURST_MAX_TICKS - BURST_MIN_TICKS + 1
 internal const val SLICE_SPREAD = SLICE_MAX_ROWS - SLICE_MIN_ROWS + 1
 
-// A roll lands under its chance when its 24 bit hash is under these.
 internal const val SLICE_SHIFT_BELOW = 1 shl 23
 internal const val TEAR_BELOW = 335_544
 
-// A draw of n whole steps is the 24 bit hash times n, shifted down 24 bits, which stays exact in 32 bit integers.
 internal const val HASH_BITS = 24
 
 /**
@@ -228,7 +221,6 @@ public object GlitchSignal {
     return params.bandShift * burst.strength * snorm(hash24(seed, PASS_SLICE_SHIFT, tick, index))
   }
 
-  // A hash as one of [count] whole steps from 0.
   private fun steps(
     hash: Int,
     count: Int,

@@ -19,7 +19,6 @@ class FilmstripFramesTest {
       val source = FakeThumbnailSource()
       val strip = strip(source, maxBytes = WINDOW * FakeThumbnailSource.FRAME_BYTES - 1)
 
-      // Mid-strip, so the window has items either side of it and the eviction has a choice to make.
       strip.frames.onVisibleRange(MIDDLE, MIDDLE)
       strip.runtime.settle()
 
@@ -27,13 +26,9 @@ class FilmstripFramesTest {
       strip.frames.heldBytes shouldBe (WINDOW - 1) * FakeThumbnailSource.FRAME_BYTES
       strip.loaded() shouldBe WINDOW - 1
 
-      // Both edges of the window sit the same distance from what is on screen, and the one further
-      // along the strip goes first.
       strip.frames.holds(MIDDLE + OVERSCAN) shouldBe false
       strip.frames.holds(MIDDLE - OVERSCAN) shouldBe true
 
-      // Read through the public accessor too, so a decode that holds but fails to draw still fails
-      // the test.
       val drawable = strip.frames[MIDDLE - OVERSCAN].shouldNotBeNull()
       drawable.width shouldBe FakeThumbnailSource.FRAME_WIDTH
       drawable.height shouldBe FakeThumbnailSource.FRAME_HEIGHT
@@ -132,7 +127,6 @@ class FilmstripFramesTest {
       runtime.settle()
       val held = source.images.single()
 
-      // One step in: every position survives, at twice the index it had.
       positions = POSITIONS.flatMap { listOf(it, it + HALF_STEP) }
       runtime.settle()
 
@@ -196,9 +190,6 @@ class FilmstripFramesTest {
     return StripUnderTest(runtime, frames)
   }
 
-  /**
-   * One strip, and the runtime driving it.
-   */
   private class StripUnderTest(
     val runtime: ComposeRuntime,
     val frames: FilmstripFrames,
@@ -211,16 +202,10 @@ class FilmstripFramesTest {
     const val OVERSCAN = 2
     const val WINDOW = OVERSCAN * 2 + 1
 
-    /**
-     * Far enough into the strip that the window sits inside it at both edges.
-     */
     const val MIDDLE = 8
 
     val POSITIONS: List<Duration> = List(20) { (it * 250).milliseconds }
 
-    /**
-     * Half the gap between two positions, which is where a zoom step puts the ones it adds.
-     */
     val HALF_STEP: Duration = 125.milliseconds
   }
 }

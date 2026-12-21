@@ -6,9 +6,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 
-/**
- * Runs [body] on this real page with the globals in [names] taken off it, and puts back the ones it had.
- */
 internal inline fun withoutGlobals(
   vararg names: String,
   body: () -> Unit,
@@ -22,14 +19,8 @@ internal inline fun withoutGlobals(
   }
 }
 
-/**
- * The page's global scope, which is where the WebCodecs interfaces are read from.
- */
 internal external val globalThis: JsAny
 
-/**
- * As much of `Reflect` as taking a global off the page and putting it back takes.
- */
 internal external object Reflect {
   fun has(
     target: JsAny,

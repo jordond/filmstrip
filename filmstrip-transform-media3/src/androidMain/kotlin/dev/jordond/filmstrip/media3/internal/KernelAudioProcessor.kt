@@ -14,28 +14,12 @@ import java.nio.ByteBuffer
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-/**
- * Runs a list of audio effects over one stream through a [KernelChain], in 16-bit or float PCM.
- *
- * The stream keeps its format and its length. The frames the kernels' latency holds back come out once the stream
- * ends.
- *
- * media3 flushes a processor with how far into its stream the next frame sits. For a clip that is the time since the
- * clip's first frame at the speed it plays at, and for a composition it is the composition's own time, so [start] is
- * where the stream opens on the timeline and every flush lands the kernels on [timelineFrameOf] of the two together.
- *
- * @param effects The effects to run, first to last.
- * @param start The composition time the stream's first frame plays at.
- */
 internal class KernelAudioProcessor(
   effects: List<ResolvedAudioEffect>,
   val start: Duration,
 ) : BaseAudioProcessor() {
   private val lock = Any()
 
-  /**
-   * The effects the stream runs from its next block on.
-   */
   var effects: List<ResolvedAudioEffect> = effects
     private set
 
@@ -46,12 +30,6 @@ internal class KernelAudioProcessor(
   private var ended = false
   private var drained = false
 
-  /**
-   * Runs [effects] from the next block on, in place of the ones the stream has run so far.
-   *
-   * May be called from any thread. A stream that is already running keeps its place on the timeline, and keeps its
-   * kernels and what they have built up when [effects] are the ones it already runs.
-   */
   fun swap(effects: List<ResolvedAudioEffect>) {
     synchronized(lock) {
       val unchanged = effects.runsAs(this.effects)
@@ -111,7 +89,6 @@ internal class KernelAudioProcessor(
     ended = false
     drained = false
     val format = inputAudioFormat
-    // media3 flushes a composition's processors once before it knows the format of the mix.
     if (format == AudioProcessor.AudioFormat.NOT_SET) return
     val opens = timelineFrameOf(start + streamMetadata.positionOffsetUs.microseconds, format.sampleRate)
     synchronized(lock) {
@@ -169,29 +146,16 @@ internal class KernelAudioProcessor(
   }
 }
 
-/**
- * The processor that runs [effects] over a stream opening at [start], or none when there is nothing to run.
- */
 internal fun kernelProcessors(
   effects: List<ResolvedAudioEffect>,
   start: Duration,
 ): List<AudioProcessor> = if (effects.isEmpty()) emptyList() else listOf(KernelAudioProcessor(effects, start))
 
-/**
- * Which stream of a composition a processor runs audio effects on: an item of a sequence, or the mix when [sequence]
- * is null.
- */
 internal data class KernelStream(
   val sequence: Int?,
   val item: Int = 0,
 )
 
-/**
- * Every processor running audio effects in this composition, by the stream it sits on.
- *
- * A plan lowered again puts a stream's processor at the same key, so a standing graph can tell the one to hand a
- * change to from one on another track that happens to open at the same time.
- */
 internal fun Composition.kernelProcessors(): Map<KernelStream, KernelAudioProcessor> =
   buildMap {
     sequences.forEachIndexed { sequence, items ->

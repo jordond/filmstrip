@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.avfoundation.avFoundationBackend
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
@@ -21,27 +22,20 @@ import platform.Foundation.NSUUID
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * The clip speed contract on AVFoundation, where the preview and the export lower through one `toAvComposition`. Frames
- * are read where the encoder takes them, and a written file comes from the whole export, audio pre-stretch included.
- */
 class AppleClipSpeedParityHardwareTest : ClipSpeedParityContractTest(AppleClipParity) {
   init {
     pumpMainRunLoopDuringContracts()
   }
 }
 
-/**
- * AVFoundation's side of the suites that hold a clip's preview to its export.
- */
 internal object AppleClipParity : ClipParityBackend {
   private val written = mutableMapOf<Composition, String>()
 
   override val filmstrip: Filmstrip = Filmstrip { avFoundationBackend() }
 
-  override val fixtureClip: MediaSource = MediaSource.of(appleFixtureClip())
+  override val fixtureClip: MediaSource = MediaSource.ofPath(appleFixtureClip())
 
-  override val frameRate: Int = FIXTURE_FRAME_RATE
+  override val frameRate: FrameRate = FrameRate.of(FIXTURE_FRAME_RATE)
 
   override fun createEngine(scope: CoroutineScope): PlayerEngine =
     AvPlayerEngine(
@@ -49,13 +43,12 @@ internal object AppleClipParity : ClipParityBackend {
       planner = AvPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
       muted = true,
+      keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
     )
 
-  override suspend fun exportedSource(composition: Composition): MediaSource = MediaSource.of(writtenPath(composition))
+  override suspend fun exportedSource(composition: Composition): MediaSource =
+    MediaSource.ofPath(writtenPath(composition))
 
-  /**
-   * The path [composition] exports to at the rate its sources resolve, written once per composition.
-   */
   suspend fun writtenPath(composition: Composition): String =
     written.getOrPut(composition) { export(composition, ExportSpec()) }
 
@@ -64,16 +57,13 @@ internal object AppleClipParity : ClipParityBackend {
     position: Duration,
   ): TestFrame = appleFixtureExportFrame(composition, position)
 
-  /**
-   * Writes [composition] through a real export at [spec] and hands back its path.
-   */
   suspend fun export(
     composition: Composition,
     spec: ExportSpec,
   ): String =
     withContext(Dispatchers.Default) {
       val path = TestScratch.directory + "filmstrip-apple-speed-parity-" + NSUUID().UUIDString + ".mp4"
-      val statuses = filmstrip.export(composition, spec, MediaSink.of(path)).toList()
+      val statuses = filmstrip.export(composition, spec, MediaSink.ofPath(path)).toList()
       val finished = statuses.last()
       if (finished is ExportStatus.Failure) fail("the export failed: ${finished.error.message}")
       path

@@ -3,10 +3,6 @@ package dev.jordond.filmstrip.convention
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Pins which source sets the test-only import ban reaches. Every source set whose directory names a test is checked
- * against it, and no main source set is.
- */
 class ForbiddenImportsTest {
   @Test
   fun `a source set named for a test is a test source`() {

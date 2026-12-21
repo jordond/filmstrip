@@ -14,13 +14,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * The end of the audio in a media3 export, read off the file.
- *
- * The fixture carries a steady tone, so a clip cut inside it is loud up to its last frame. The file's audio has to run
- * to the end of the plan and still carry the tone there, on an encoder that flushes its stream and on one that needs
- * the export's pad to.
- */
 class AndroidAudioTailMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -64,17 +57,14 @@ class AndroidAudioTailMediaTest {
   private companion object {
     val TIMEOUT = 3.minutes
 
-    // 30 whole access units of 1024 frames at the fixture's 48 kHz, then 480 and 896 frames into the next one.
     val ON_A_UNIT = 640.milliseconds
     val MID_UNIT = 650.milliseconds
     val LATE_IN_A_UNIT = 1_000.milliseconds
 
-    // The AAC encoder's limit: it rounds the stream up to a whole access unit and flushes some of another.
     const val AAC_TAIL_FRAMES = 1_536L
     val TONE_WINDOW = 20.milliseconds
     const val TONE_HZ = 440
 
-    // A dropped tail reads as nothing, and the encoder's own ringing at the end of a stream stays well above half.
     const val TONE_KEPT = 0.5f
   }
 }

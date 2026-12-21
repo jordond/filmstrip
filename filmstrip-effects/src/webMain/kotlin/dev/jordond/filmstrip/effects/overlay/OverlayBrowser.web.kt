@@ -7,20 +7,8 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.js.Promise
 
-// The browser globals an overlay is rasterised and decoded through. They are the same globals with
-// the same shapes on js and wasmJs, so every one is declared once here.
-
-/**
- * The id a canvas hands out its two-dimensional context under.
- */
 internal const val CONTEXT_2D: String = "2d"
 
-/**
- * A canvas no document ever sees, which text is drawn into and a decoded picture is read back through.
- *
- * Setting [width] or [height] clears the canvas and resizes its backing store, so a canvas set to nothing holds no
- * pixels.
- */
 internal external class OffscreenCanvas(
   width: Int,
   height: Int,
@@ -32,10 +20,6 @@ internal external class OffscreenCanvas(
   fun getContext(contextId: String): OverlayContext2D?
 }
 
-/**
- * The part of a two-dimensional context that measures and draws text, fills a rectangle, moves its origin and reads a
- * picture's codes back, along with the canvas it draws on.
- */
 internal external interface OverlayContext2D : JsAny {
   val canvas: OffscreenCanvas
 
@@ -79,23 +63,14 @@ internal external interface OverlayContext2D : JsAny {
   ): OverlayImageData
 }
 
-/**
- * The codes a canvas reads back, four bytes a texel, red, green, blue then alpha, row by row from the top left.
- */
 internal external interface OverlayImageData : JsAny {
   val data: OverlayImageBytes
 }
 
-/**
- * The typed array behind [OverlayImageData], read whole through its buffer.
- */
 internal external interface OverlayImageBytes : JsAny {
   val buffer: ArrayBuffer
 }
 
-/**
- * What `measureText` answers for one run of text in the context's current font.
- */
 internal external interface TextMetrics : JsAny {
   val width: Double
 
@@ -112,41 +87,24 @@ internal external interface TextMetrics : JsAny {
   val fontBoundingBoxDescent: Double
 }
 
-/**
- * Parses an options object, which is the one way to build an object literal that reads the same on
- * both targets.
- */
 internal external object JSON {
   fun <T : JsAny> parse(text: String): T
 }
 
-/**
- * The options of a fetch that can be aborted, which a [JSON] literal cannot carry since a signal has no text form.
- */
 internal external interface FetchOptions : JsAny {
   var signal: JsAny
 }
 
-/**
- * Aborts a fetch that was handed its [signal].
- */
 internal external class AbortController : JsAny {
   val signal: JsAny
 
   fun abort()
 }
 
-/**
- * The fonts a page or a worker has registered, which `load` waits on before a face is drawn.
- */
 internal external interface FontFaceSet : JsAny {
   fun load(font: String): Promise<JsAny?>
 }
 
-/**
- * A global that may carry a [FontFaceSet]. A worker carries one itself and a window through its
- * document.
- */
 internal external interface FontScope : JsAny {
   val fonts: FontFaceSet?
 

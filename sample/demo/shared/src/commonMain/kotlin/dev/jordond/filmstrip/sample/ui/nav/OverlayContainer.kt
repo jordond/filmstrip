@@ -13,17 +13,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * Gives an overlay destination the container its scene does not.
- *
- * A bottom sheet arrives with a surface and a width already around it. A dialog window is bare, so the same content
- * needs a square frame drawn here, sized to something readable rather than to the whole desktop window.
- *
- * @param compact Whether the scene is a sheet, which needs nothing from here.
- * @param maxWidth How wide the frame may grow.
- * @param maxHeight How tall the frame may grow.
- * @param frame The colour and weight of the frame's edge.
- */
 @Composable
 public fun OverlayContainer(
   compact: Boolean,

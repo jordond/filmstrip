@@ -12,15 +12,7 @@ import org.jetbrains.dokka.plugability.DokkaPluginApiPreview
 import org.jetbrains.dokka.plugability.Extension
 import org.jetbrains.dokka.plugability.PluginApiPreviewAcknowledgement
 
-/**
- * Leaves every declaration annotated with `@InternalFilmstripApi` out of the API reference, along with the
- * annotation class itself.
- */
 class SuppressInternalApiPlugin : DokkaPlugin() {
-  /**
-   * Runs [SuppressInternalApiTransformer] before Dokka merges source sets, so a suppressed declaration
-   * is gone from every platform's page.
-   */
   val suppressInternalApi: Extension<*, *, *> by extending {
     plugin<DokkaBase>().preMergeDocumentableTransformer providing ::SuppressInternalApiTransformer
   }
@@ -29,9 +21,6 @@ class SuppressInternalApiPlugin : DokkaPlugin() {
   override fun pluginApiPreviewAcknowledgement(): PluginApiPreviewAcknowledgement = PluginApiPreviewAcknowledgement
 }
 
-/**
- * Drops a documentable that carries the `@InternalFilmstripApi` annotation, or that is the annotation class.
- */
 class SuppressInternalApiTransformer(
   context: DokkaContext,
 ) : SuppressedByConditionDocumentableFilterTransformer(context) {

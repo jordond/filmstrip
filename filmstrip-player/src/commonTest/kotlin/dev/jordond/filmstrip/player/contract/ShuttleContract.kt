@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.player.contract
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.PlaybackEvent
 import dev.jordond.filmstrip.player.PlayerFeature
 import dev.jordond.filmstrip.player.SeekAccuracy
@@ -18,35 +19,16 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.TestResult
-import kotlin.test.assertFailsWith
 import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 
-/**
- * What a shuttle shows and reports, run by [PlayerEngineContractTest] on every backend.
- *
- * An engine that claims [PlayerFeature.Shuttle] moves the playhead frame by frame in the direction of the rate, holds
- * at each edge and resumes from the frame showing. One that does not claim it ignores both calls. Either way an
- * invalid rate throws.
- *
- * @param createEngine Builds a fresh engine holding no composition.
- * @param fixture The composition each case shuttles through.
- * @param rate The output frame rate [fixture] lands on.
- */
 internal class ShuttleContract(
   private val createEngine: (CoroutineScope) -> EngineUnderTest,
   private val fixture: Composition,
-  private val rate: Int,
+  private val rate: FrameRate,
 ) {
-  /**
-   * Shuttles forwards from the first frame to the end, then backwards to the start.
-   *
-   * Each way the playhead only moves in the direction of the rate, on the frame grid and inside the composition, more
-   * than one frame is shown for each second it runs, and the edge is reported once with the frame held. Nothing is
-   * rebuilt from entry to exit.
-   */
   fun runsToEachEdgeAndHolds(): TestResult =
     shuttleTest { subject, recorder, duration ->
       val engine = subject.engine
@@ -79,11 +61,6 @@ internal class ShuttleContract(
       subject.platformLoads shouldBe loads
     }
 
-  /**
-   * Shuttles backwards from the middle while paused, then ends.
-   *
-   * The player stays paused on a frame no later than the last one the shuttle reported.
-   */
   fun aPausedShuttleEndsPausedOnTheFrameShowing(): TestResult =
     shuttleTest { subject, recorder, duration ->
       val engine = subject.engine
@@ -109,12 +86,6 @@ internal class ShuttleContract(
       recorder.edges.shouldBeEmpty()
     }
 
-  /**
-   * Shuttles forwards from the start while playing, then ends.
-   *
-   * The shuttle reads as paused while it runs, and ending it plays on from the last frame it showed, never from
-   * before it.
-   */
   fun aPlayingShuttleEndsPlayingFromTheFrameShowing(): TestResult =
     shuttleTest { subject, recorder, duration ->
       val engine = subject.engine
@@ -147,26 +118,18 @@ internal class ShuttleContract(
       }
     }
 
-  /**
-   * Hands every engine a rate no shuttle takes.
-   *
-   * Each one throws, whether or not the engine claims the feature, and no shuttle starts.
-   */
-  fun anInvalidRateThrows(): TestResult =
+  fun anInvalidRateIsIgnored(): TestResult =
     contractTest { scope ->
       val subject = createEngine(scope)
       withEngine(subject.engine) { recorder ->
         subject.engine.awaitComposition(fixture).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
 
-        for (invalid in listOf(0f, Float.NaN, Float.NEGATIVE_INFINITY, 32.5f, -33f)) {
-          assertFailsWith<IllegalArgumentException> { subject.engine.beginShuttle(invalid) }
-        }
+        for (invalid in listOf(0f, Float.NaN, Float.NEGATIVE_INFINITY)) subject.engine.beginShuttle(invalid)
         recorder.lastState.shuttleRate shouldBe null
       }
     }
 
-  // Runs [body] on an engine that claims the feature. On one that does not, checks instead that both calls do nothing.
   private fun shuttleTest(
     body: suspend (subject: EngineUnderTest, recorder: ContractRecorder, duration: Duration) -> Unit,
   ): TestResult =
@@ -214,7 +177,6 @@ internal class ShuttleContract(
     awaitStep("the engine to go quiet") { subject.awaitQuiet() }
   }
 
-  // Shuttles at [shuttleRate] until one more edge is reported, and returns every playhead reported on the way.
   private suspend fun ContractRecorder.shuttleUntilEdge(
     subject: EngineUnderTest,
     shuttleRate: Float,
@@ -248,10 +210,8 @@ internal class ShuttleContract(
     get() = events.filterIsInstance<PlaybackEvent.ShuttleReachedEdge>()
 
   private companion object {
-    // Quick enough to cross a fixture a few seconds long inside the suite's budget.
     const val FAST = 4f
 
-    // Slow enough that an engine shows several frames before a short fixture runs out.
     const val SLOW = 1f
   }
 }

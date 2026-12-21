@@ -4,24 +4,10 @@ import dev.jordond.filmstrip.effects.filters.internal.KB
 import dev.jordond.filmstrip.effects.filters.internal.KR
 import dev.jordond.filmstrip.effects.spatial.BOX_DOWN_MSL
 
-/**
- * The name of the kernel in [bloomMetal] that boxes the frame down with [BOX_DOWN_MSL] and draws the bloom's
- * response.
- */
 internal const val BLOOM_RESPONSE_KERNEL: String = "filmstripBloomResponse"
 
-/**
- * The name of the kernel in [bloomMetal] that screens the blurred light over the frame.
- */
 internal const val BLOOM_SCREEN_KERNEL: String = "filmstripBloomScreen"
 
-/**
- * Metal source for the Core Image kernels of a [Bloom], the same steps [BloomShader] takes.
- *
- * Every figure a control or a frame changes is a kernel argument. The kernels read the frame's own codes, premultiplied
- * the way Core Image holds them, so a clear bar gives the response no light, and the screen returns them premultiplied
- * with the alpha it read.
- */
 internal fun bloomMetal(): String =
   """
   #include <metal_stdlib>

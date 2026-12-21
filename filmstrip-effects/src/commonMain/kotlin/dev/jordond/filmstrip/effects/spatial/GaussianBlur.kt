@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.spatial
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.effect.EffectId
@@ -21,6 +22,7 @@ import dev.jordond.filmstrip.effect.EffectStage
  * frame is left as it was.
  * @throws IllegalArgumentException when [sigma] is outside `0f..0.1f`.
  */
+@Immutable
 @Poko
 public class GaussianBlur(
   public val sigma: Float,
@@ -43,4 +45,4 @@ public class GaussianBlur(
 /**
  * Blur the frame by [sigma], a fraction of the frame width from `0f` to `0.1f`.
  */
-public fun EffectsBuilder.blur(sigma: Float): EffectsBuilder = add(GaussianBlur(sigma))
+public fun EffectsBuilder.gaussianBlur(sigma: Float): EffectsBuilder = add(GaussianBlur(sigma))

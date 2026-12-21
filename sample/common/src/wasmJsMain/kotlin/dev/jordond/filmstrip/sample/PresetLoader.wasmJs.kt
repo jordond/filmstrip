@@ -8,14 +8,10 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.js.Promise
 
-// There is no filesystem to cache into, so the clip is fetched into a blob and published as an
-// object url, which is the shape a picked file already arrives in. It works because the bucket
-// serving the corpus answers with a cross-origin header, which `sample/media/cors.json` sets.
 public actual val presetsAvailable: Boolean = true
 
 public actual suspend fun loadPreset(preset: SamplePreset): MediaSource = MediaSource.ofUri(fetchObjectUrl(preset.url))
 
-// Cancelling aborts the download, and an object url nobody is left to take is revoked.
 private suspend fun fetchObjectUrl(url: String): String =
   suspendCancellableCoroutine { continuation ->
     val controller = AbortController()

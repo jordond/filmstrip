@@ -19,13 +19,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * Twelve-bit AVIF and HEIC overlays decoded by this ffmpeg, which decodes them to sixteen-bit samples and lands them
- * through the matrix and range their `nclx` records.
- *
- * Each still is decoded and its centre texel held against [ycbcrToRgb] of its twelve-bit codes, through the matrix
- * and range core reads for it. The matrices checked are BT.709 at both ranges, BT.601, BT.2020, FCC and SMPTE 240M.
- */
 class FfmpegPictureTwelveBitMediaTest {
   @Test
   fun `a twelve bit AVIF keeps its depth and lands through its nclx matrix and range`() {
@@ -73,10 +66,8 @@ class FfmpegPictureTwelveBitMediaTest {
     const val TWELVE_BITS = 12
     const val SIXTEEN_BIT_MAX = 0xFFFF
 
-    // An eight-bit code at sixteen bits.
     const val WIDE_PER_CODE = 257.0
 
-    // BT.709 at both ranges, then BT.601, BT.2020, FCC and SMPTE 240M, each a matrix swscale names.
     val NCLXS =
       listOf(
         CicpTag(1, 13, 1, true),

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.media
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.CompositionDiff
@@ -38,14 +39,14 @@ class SolidClipTest {
   @Test
   fun onlyAPictureHeldForASpanReportsHowLong() {
     MediaSource.Solid(BLACK, 3.seconds).heldFor shouldBe 3.seconds
-    MediaSource.Image(ImageSource.of("/photos/beach.jpg"), 4.seconds).heldFor shouldBe 4.seconds
-    MediaSource.of("/clips/beach.mp4").heldFor.shouldBeNull()
+    MediaSource.Image(ImageSource.ofPath("/photos/beach.jpg"), 4.seconds).heldFor shouldBe 4.seconds
+    MediaSource.ofPath("/clips/beach.mp4").heldFor.shouldBeNull()
   }
 
   @Test
   fun aSolidDescribesItsColourAndLength() {
     MediaSource.Solid(RED, 2.seconds).describe() shouldBe "solid #ffff0000 for 2s"
-    MediaSource.Solid(0x0000FF, 2.seconds).describe() shouldBe "solid #000000ff for 2s"
+    MediaSource.Solid(ArgbColor(0x0000FF), 2.seconds).describe() shouldBe "solid #000000ff for 2s"
   }
 
   @Test
@@ -61,8 +62,8 @@ class SolidClipTest {
 
   @Test
   fun aSolidCarriesAlphaOnlyWhenItsColourDoes() {
-    solidMediaInfoOf(MediaSource.Solid(0x80FF0000.toInt(), 2.seconds)).video?.hasAlpha shouldBe true
-    solidMediaInfoOf(MediaSource.Solid(0xFEFFFFFF.toInt(), 2.seconds)).video?.hasAlpha shouldBe true
+    solidMediaInfoOf(MediaSource.Solid(ArgbColor(0x80FF0000), 2.seconds)).video?.hasAlpha shouldBe true
+    solidMediaInfoOf(MediaSource.Solid(ArgbColor(0xFEFFFFFF), 2.seconds)).video?.hasAlpha shouldBe true
   }
 
   @Test
@@ -84,5 +85,5 @@ class SolidClipTest {
   }
 }
 
-private const val BLACK = 0xFF000000.toInt()
-private const val RED = 0xFFFF0000.toInt()
+private val BLACK = ArgbColor(0xFF000000)
+private val RED = ArgbColor(0xFFFF0000)

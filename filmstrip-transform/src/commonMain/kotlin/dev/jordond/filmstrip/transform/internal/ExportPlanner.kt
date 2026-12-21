@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.audio.AudioEffectResolver
@@ -32,25 +33,34 @@ import dev.jordond.filmstrip.transform.internal.copy.CopySupport
 import dev.jordond.filmstrip.transform.internal.copy.copyPrefixPhaseOf
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.negotiation.AudioEffectLowering
+import dev.jordond.filmstrip.transform.internal.negotiation.ContainerSupport
 import dev.jordond.filmstrip.transform.internal.negotiation.Framing
 import dev.jordond.filmstrip.transform.internal.negotiation.Grade
+import dev.jordond.filmstrip.transform.internal.negotiation.LayerAsk
 import dev.jordond.filmstrip.transform.internal.negotiation.NO_AUDIO_TO_WRITE
 import dev.jordond.filmstrip.transform.internal.negotiation.Phase
 import dev.jordond.filmstrip.transform.internal.negotiation.StageLowering
 import dev.jordond.filmstrip.transform.internal.negotiation.Streams
+import dev.jordond.filmstrip.transform.internal.negotiation.TransitionAsk
+import dev.jordond.filmstrip.transform.internal.negotiation.carriesAudio
 import dev.jordond.filmstrip.transform.internal.negotiation.concessionsOf
+import dev.jordond.filmstrip.transform.internal.negotiation.containerLabel
+import dev.jordond.filmstrip.transform.internal.negotiation.containerRefusal
 import dev.jordond.filmstrip.transform.internal.negotiation.encodingOf
 import dev.jordond.filmstrip.transform.internal.negotiation.framingOf
 import dev.jordond.filmstrip.transform.internal.negotiation.gradeOf
 import dev.jordond.filmstrip.transform.internal.negotiation.hasAudibleAudio
 import dev.jordond.filmstrip.transform.internal.negotiation.invalid
 import dev.jordond.filmstrip.transform.internal.negotiation.laidWindowOf
+import dev.jordond.filmstrip.transform.internal.negotiation.layerAsksOf
 import dev.jordond.filmstrip.transform.internal.negotiation.orElse
 import dev.jordond.filmstrip.transform.internal.negotiation.outputFormatOf
 import dev.jordond.filmstrip.transform.internal.negotiation.resolveAudioCodec
+import dev.jordond.filmstrip.transform.internal.negotiation.resolveContainer
 import dev.jordond.filmstrip.transform.internal.negotiation.streamsOf
 import dev.jordond.filmstrip.transform.internal.negotiation.structuralRefusal
 import dev.jordond.filmstrip.transform.internal.negotiation.timelineOf
+import dev.jordond.filmstrip.transform.internal.negotiation.transitionAsksOf
 import dev.jordond.filmstrip.transform.internal.negotiation.withoutInert
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import kotlin.time.Duration
@@ -78,12 +88,10 @@ public val DEFAULT_HDR_LADDER: List<VideoCodec> = listOf(VideoCodec.Hevc)
  * the order this engine tries video codecs in, most preferred first, [hdrLadder] is the same but for
  * an export that keeps HDR, [noteOf] is what to tell a caller about an effect this engine only
  * approximates, `supportsCopy` says whether it can copy a stream across without an encoder at
- * all, `muxerAccepts` says whether the muxer will take a source's streams without re-encoding them,
- * `copyLimit` names the blocker a limit of the engine's own puts on copying a source, [canToneMap]
- * says whether it can bring an HDR grade down to SDR, [containerCarries] says whether the file an encode writes
- * carries an audio codec, given the video codec it writes, or null when it writes none, the audio codec, and whether
- * that video keeps HDR, and [containerName] names that file's container from the same video codec and HDR, or null
- * when the engine has no name for it.
+ * all, `transitionLimit` answers why it cannot draw a transition, `layerLimit` why it cannot draw a layer, `copyLimit`
+ * names the blocker a limit of the engine's own puts on copying a source, [canToneMap]
+ * says whether it can bring an HDR grade down to SDR, and [containers] says which files it writes and copies into
+ * and the gaps its muxers have. A stream copy is written in the container `copyContainer` names.
  */
 @InternalFilmstripApi
 public class ExportPlanner(
@@ -94,7 +102,8 @@ public class ExportPlanner(
   unclaimedMessage: (EffectId) -> String,
   private val ladder: List<VideoCodec>,
   supportsCopy: Boolean,
-  muxerAccepts: (MediaInfo) -> Boolean,
+  private val transitionLimit: (TransitionAsk) -> String?,
+  private val layerLimit: (LayerAsk) -> String?,
   private val noteOf: (EffectId) -> String? = { null },
   private val canToneMap: Boolean = true,
   private val toneMapLimit: (List<MediaSource>) -> String? = { null },
@@ -102,12 +111,11 @@ public class ExportPlanner(
   private val fillLimit: (Fill) -> String? = { null },
   private val hdrLadder: List<VideoCodec> = DEFAULT_HDR_LADDER,
   copyLimit: (MediaInfo) -> CopyBlocker? = { null },
-  private val containerCarries: (VideoCodec?, AudioCodec, Boolean) -> Boolean = { _, _, _ -> true },
-  private val containerName: (VideoCodec?, Boolean) -> String? = { _, _ -> null },
+  private val containers: ContainerSupport = ContainerSupport.Mp4Only,
 ) {
   private val lowering = StageLowering(resolvers, unclaimedMessage)
   private val audioLowering = AudioEffectLowering(audioResolvers)
-  private val copySupport = CopySupport(supportsCopy, muxerAccepts, copyLimit)
+  private val copySupport = CopySupport(supportsCopy, containers, copyLimit)
 
   /**
    * Negotiates [composition] against what [ask] read into a verdict and the graph an export would run.
@@ -132,8 +140,6 @@ public class ExportPlanner(
         is Settlement.Unsupported -> first.effects
       }
 
-    // Only a negotiation that dropped nothing retries, so a retry that still finds an effect it
-    // cannot run is refused without a fallback of its own.
     if (dropped.isNotEmpty()) return NegotiatedExport(Verdict.Incapable(unsupported.values.toList(), null), null)
     val window = if (ask.copyPackets == null) windowOf(composition.withoutEffectIds(unsupported.keys), ask) else null
     if (window != null) {
@@ -161,7 +167,6 @@ public class ExportPlanner(
     unsupported: Map<EffectId, FilmstripError>,
   ): NegotiatedExport {
     val retry = settle(composition.withoutEffectIds(unsupported.keys), unsupported.keys, ask)
-    // The retry drops at least one effect and reports each as an adjustment, so it is never Capable.
     val fallback = (retry as? Settlement.Settled)?.export?.verdict as? Verdict.Degraded
     return NegotiatedExport(Verdict.Incapable(unsupported.values.toList(), fallback), null, unsupported = unsupported)
   }
@@ -245,34 +250,49 @@ public class ExportPlanner(
     return if (window.to < info.duration) CopyPacketWindow(clip.source, window.from, window.to) else null
   }
 
-  // The phases up to the grade, which an export goes on from and a preview reads its grade off.
   private fun graded(
     authored: Composition,
     ask: Ask,
   ): Phase<Graded> {
     val streams = streamsOf(authored, ask.spec, ask.infos)
     structuralRefusal(authored, ask.spec, ask.infos, streams)?.let { return Phase.Refused(it) }
+    containerRefusal(ask.spec, containers)?.let { return Phase.Refused(it) }
+    if (streams.keepVideo) videolessUndecodable(authored, ask)?.let { return Phase.Refused(it) }
     val inert = withoutInert(authored, ask, framingOf(authored, ask).orElse { return Phase.Refused(it) }, streams)
     val framing = framingOf(inert.edit, ask).orElse { return Phase.Refused(it) }
     val grade =
       gradeOf(inert.edit, ask, framing, copySupport, canToneMap, toneMapLimit, solidGradeLimit)
         .orElse { return Phase.Refused(it) }
+    if (streams.keepVideo && (ask.writesNoFile || grade.path == ExportPath.Transcode)) {
+      undecodableIn(inert.edit, ask)?.let { return Phase.Refused(it) }
+    }
     (inert.edit.fill as? Fill.Blurred)
       ?.let {
         fillLimit(
           it,
         )
-      }?.let { return Phase.Refused(invalid("Fill.Blurred: $it")) }
+      }?.let { return Phase.Refused(invalid(CompositionProblem.FillBlur, "Fill.Blurred: $it")) }
     return Phase.Next(Graded(streams, inert.edit, inert.notices, framing, grade))
   }
 
-  /**
-   * Runs every phase over [authored] in order, stopping at the first that refuses.
-   *
-   * The shape of the edit is checked as written. Every part that renders nothing is then taken out, and the rest of
-   * the phases negotiate what is left, so no backend is handed one and a clip whose only effects did nothing can
-   * still copy.
-   */
+  private fun videolessUndecodable(
+    edit: Composition,
+    ask: Ask,
+  ): FilmstripError? =
+    edit.tracks
+      .flatMap { it.clips }
+      .firstOrNull { it.source in ask.undecodable && ask.infos[it.source]?.video == null }
+      ?.let { ask.undecodable.getValue(it.source) }
+
+  private fun undecodableIn(
+    edit: Composition,
+    ask: Ask,
+  ): FilmstripError? =
+    edit.tracks
+      .flatMap { it.clips }
+      .firstOrNull { it.source in ask.undecodable }
+      ?.let { ask.undecodable.getValue(it.source) }
+
   private fun settle(
     authored: Composition,
     dropped: Set<EffectId>,
@@ -297,6 +317,14 @@ public class ExportPlanner(
         framing.naturalSize,
         framing.compositionInputSize,
       ).orElse { return refused(it) }
+    transitionAsksOf(timeline.tracks, edit, streams, ask, grade.hdrTransfer).forEach { placed ->
+      transitionLimit(placed.ask)?.let {
+        return refused(invalid(CompositionProblem.TransitionUnsupported, it, placed.trackIndex, placed.clipIndex))
+      }
+    }
+    layerAsksOf(edit, ask.infos, streams.keepVideo, grade.hdrTransfer).forEach { placed ->
+      layerLimit(placed.ask)?.let { return refused(invalid(CompositionProblem.BackendLimit, it, placed.trackIndex)) }
+    }
 
     val rest =
       lowering.lowerStages(
@@ -331,8 +359,6 @@ public class ExportPlanner(
         }
       }
     }
-    // A refused run is reported against every effect the caller wrote into it, so the retry that
-    // drops the refused ids drops the run rather than a name the fold made up.
     lowered.forEach { effect -> report(effect.sources.map { it.id }, effect.unsupported, effect.failed) }
     loweredAudio.forEach { effect -> report(listOf(effect.spec.id), effect.unsupported, effect.failed) }
     if (failed) return Settlement.Failed(reasons)
@@ -340,21 +366,35 @@ public class ExportPlanner(
 
     val video = encoding.video.codec.takeUnless { edit.audio == AudioSpec.AudioOnly }
     val hdr = grade.hdrTransfer != null
+    val copied = grade.path == ExportPath.Copy
+    val copyContainer = grade.copyContainer.takeIf { copied }
     val audio =
       resolveAudioCodec(
         spec = ask.spec,
         device = ask.device,
         silent = !streams.keepAudio,
         graded = ask.writesNoFile,
-        copied = grade.path == ExportPath.Copy,
-        // A mix effect can put sound into a mix nothing else is heard in.
+        copied = copied,
         audible = hasAudibleAudio(edit, streams, ask) || edit.audioEffects.isNotEmpty(),
-        container = containerLabel(video, hdr),
-      ) { codec -> containerCarries(video, codec, hdr) }
-    val output = outputFormatOf(ask, framing, grade, encoding, audio, timeline.tracks)
-    if (!streams.keepVideo && output.audioCodec == AudioCodec.None) return refused(invalid(NO_AUDIO_TO_WRITE))
-    val degraded = lowered.flatMap { it.degraded } + loweredAudio.flatMap { it.degraded }
-    val concessions = concessionsOf(ask.spec, framing, grade, encoding, audio, degraded, dropped)
+        container = containerLabel(ask.spec, video, hdr, containers),
+      ) { codec -> carriesAudio(ask.spec, video, codec, hdr, containers) }
+    val container =
+      resolveContainer(
+        ask.spec,
+        video,
+        audio.codec,
+        hdr,
+        copyContainer,
+        containers,
+      ).orElse { return refused(it) }
+    val output = outputFormatOf(ask, framing, grade, encoding, audio, timeline.tracks, container)
+    if (!streams.keepVideo &&
+      output.audioCodec == AudioCodec.None
+    ) {
+      return refused(invalid(CompositionProblem.NothingToEncode, NO_AUDIO_TO_WRITE))
+    }
+    val degraded = lowered.flatMap { it.degraded } + loweredAudio.flatMap { it.degraded } + timeline.degraded
+    val concessions = concessionsOf(ask.spec, framing, grade, encoding, audio, output, degraded, dropped)
     if (ask.spec.strict && concessions.isNotEmpty()) {
       val refusal = Verdict.Incapable(concessions.map { it.strictRefusal }, withoutUnsupported = null)
       return Settlement.Settled(NegotiatedExport(refusal, null))
@@ -434,16 +474,6 @@ public class ExportPlanner(
     )
   }
 
-  // How the audio messages name the file an encode writes, with the video codec that chose its container.
-  private fun containerLabel(
-    video: VideoCodec?,
-    hdr: Boolean,
-  ): String {
-    val name = containerName(video, hdr) ?: return "This export's container"
-    val export = if (video == null) "this audio-only export" else "this ${if (hdr) "HDR " else ""}$video export"
-    return "The $name file $export writes"
-  }
-
   private fun refused(error: FilmstripError): Settlement =
     Settlement.Settled(NegotiatedExport(Verdict.Incapable(listOf(error), null), null))
 
@@ -455,9 +485,6 @@ public class ExportPlanner(
     val grade: Grade,
   )
 
-  // How one pass over the edit ended: settled on a verdict, stopped on an effect whose resolution failed, with every
-  // reason in chain order, or stopped on effects this device cannot run, each id paired with the error it is refused
-  // with, which the caller may retry without.
   private sealed interface Settlement {
     class Settled(
       val export: NegotiatedExport,

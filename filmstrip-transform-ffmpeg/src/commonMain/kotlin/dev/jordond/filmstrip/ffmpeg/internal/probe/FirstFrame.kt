@@ -2,12 +2,6 @@ package dev.jordond.filmstrip.ffmpeg.internal.probe
 
 import dev.jordond.filmstrip.ffmpeg.internal.process.Toolchain
 
-/**
- * The ffprobe call that decodes the first packets of [path]'s first video stream and prints how many frames came out.
- *
- * A few packets are read rather than one, so a decoder that holds its first frame back until it sees more input still
- * hands one over.
- */
 internal fun firstFrameArguments(
   toolchain: Toolchain,
   path: String,
@@ -28,12 +22,6 @@ internal fun firstFrameArguments(
     path,
   )
 
-/**
- * What the [stdout] and [stderr] of [firstFrameArguments] say about the first frame.
- *
- * A stream ffprobe could not decode prints zero frames or nothing at all. A stream this build has no decoder for prints
- * zero too, but its warning names the missing decoder.
- */
 internal fun parseFirstFrame(
   stdout: String,
   stderr: String,
@@ -44,11 +32,43 @@ internal fun parseFirstFrame(
     else -> FirstFrame.Damaged
   }
 
-/**
- * What decoding the first frame of a source's video stream found: a frame, a stream that gave none, or a codec this
- * ffmpeg build has no decoder for, which says nothing about the bytes.
- */
-internal enum class FirstFrame { Decodes, Damaged, NoDecoder }
+internal fun layeredFirstFrameArguments(
+  toolchain: Toolchain,
+  path: String,
+): List<String> =
+  listOf(
+    toolchain.ffmpeg,
+    "-v",
+    "info",
+    "-i",
+    path,
+    "-map",
+    "0:v:0",
+    "-frames:v",
+    "1",
+    "-vf",
+    "showinfo",
+    "-f",
+    "null",
+    "-",
+  )
 
+internal fun parseLayeredFirstFrame(
+  stdout: String,
+  stderr: String,
+): FirstFrame {
+  val format = SHOWINFO_FORMAT.find(stderr)?.groupValues?.get(1)
+  return when {
+    HEVC_DECODER_MISSING in stderr -> FirstFrame.NoDecoder
+    format == null -> FirstFrame.Damaged
+    ALPHA_FORMATS.containsMatchIn(format) -> FirstFrame.DecodesWithAlpha
+    else -> FirstFrame.Decodes
+  }
+}
+
+internal enum class FirstFrame { Decodes, DecodesWithAlpha, Damaged, NoDecoder }
+
+private const val HEVC_DECODER_MISSING = "Decoder (codec hevc) not found"
+private val SHOWINFO_FORMAT = Regex("""Parsed_showinfo\S* @ \S+\] n:.*? fmt:(\S+)""")
 private const val NO_DECODER = "Unsupported codec with id"
 private const val FIRST_FRAME_PACKETS = 4

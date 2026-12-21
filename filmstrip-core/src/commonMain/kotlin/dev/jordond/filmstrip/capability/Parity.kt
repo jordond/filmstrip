@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.capability
 
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.effect.EffectId
 
 /**
@@ -37,16 +38,20 @@ public enum class EffectParity {
 /**
  * Why an effect is not [EffectParity.Exact].
  *
+ * Only filmstrip builds one. A test makes its own with `testParityNote` from `filmstrip-testing`.
+ *
  * @property specId The id of the effect this note is about.
  * @property parity The effect's parity.
  * @property message What the divergence is, in human-readable form.
  */
 @Poko
-public class ParityNote(
-  public val specId: EffectId,
-  public val parity: EffectParity,
-  public val message: String,
-)
+public class ParityNote
+  @InternalFilmstripApi
+  constructor(
+    public val specId: EffectId,
+    public val parity: EffectParity,
+    public val message: String,
+  )
 
 /**
  * How much information the preview carries about one observable property of the output.
@@ -137,13 +142,17 @@ public enum class OutputProperty {
 /**
  * How much to trust the preview for one [OutputProperty], and why.
  *
+ * Only filmstrip builds one. A test makes its own with `testFidelityNote` from `filmstrip-testing`.
+ *
  * @property property The characteristic of the output this note is about.
  * @property fidelity How much the preview says about that characteristic.
  * @property message Why, in human-readable form.
  */
 @Poko
-public class FidelityNote(
-  public val property: OutputProperty,
-  public val fidelity: PreviewFidelity,
-  public val message: String,
-)
+public class FidelityNote
+  @InternalFilmstripApi
+  constructor(
+    public val property: OutputProperty,
+    public val fidelity: PreviewFidelity,
+    public val message: String,
+  )

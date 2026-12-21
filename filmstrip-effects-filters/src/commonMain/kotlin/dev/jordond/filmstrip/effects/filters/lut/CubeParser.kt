@@ -1,19 +1,10 @@
 package dev.jordond.filmstrip.effects.filters.lut
 
-/**
- * The size and entries a [CubeParser] reads, with a domain of `0` to `1` and every entry within it.
- */
 internal class ParsedCube(
   val size: Int,
   val entries: FloatArray,
 )
 
-/**
- * Reads the text of a `.cube` file line by line, holding no more than the table its rows have earned.
- *
- * [LUT_3D_SIZE] is a length field in caller text, so it only sizes the table once the text is long enough to hold that
- * many rows. The whole read is bound by [maxChars].
- */
 internal class CubeParser(
   private val text: String,
   private val maxChars: Int,
@@ -117,7 +108,6 @@ internal class CubeParser(
     val table = entries ?: FloatArray(rowsFor(size) * CHANNELS).also { entries = it }
     val row = numbersOn(from, until, CHANNELS)
     val at = rows * CHANNELS
-    // An SDR code stops at 0 and 1, so an entry past either is held there.
     table[at] = row[0].coerceIn(0.0, 1.0).toFloat()
     table[at + 1] = row[1].coerceIn(0.0, 1.0).toFloat()
     table[at + 2] = row[2].coerceIn(0.0, 1.0).toFloat()
@@ -185,11 +175,8 @@ private fun rowsFor(size: Int): Int = size * size * size
 private const val LUT_3D_SIZE = "LUT_3D_SIZE"
 private const val TITLE = "TITLE"
 
-// "0 0 0" and its line break, the shortest a row can be.
 private const val MIN_ROW_CHARS = 6
 
-// A domain's edge can land between grid points, so a domain is read onto a grid fine enough to keep a coarse file's
-// edge sharp, and 65 points is what the atlas holds on every GL version.
 private const val MIN_DOMAIN_GRID = 65
 private const val MAX_NAME_SHOWN = 32
 private const val BYTE_ORDER_MARK = "\uFEFF"

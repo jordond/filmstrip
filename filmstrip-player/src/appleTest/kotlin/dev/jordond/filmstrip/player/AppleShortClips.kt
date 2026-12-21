@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
 import dev.jordond.filmstrip.player.contract.MOVING_PAN
@@ -26,10 +27,6 @@ import platform.CoreMedia.CMSampleBufferGetNumSamples
 import platform.Foundation.NSURL
 import kotlin.test.fail
 
-/**
- * The short clip contract on AVFoundation. Frames are read where the encoder takes them, and the file comes from the
- * whole export, audio pre-stretch included.
- */
 internal object AppleShortClips : ShortClipBackend, ClipParityBackend by AppleClipParity {
   init {
     pumpMainRunLoopDuringContracts()
@@ -61,34 +58,19 @@ internal object AppleShortClips : ShortClipBackend, ClipParityBackend by AppleCl
     }
   }
 
-  override suspend fun sourceAt(rate: Int): MediaSource {
+  override suspend fun sourceAt(rate: FrameRate): MediaSource {
     val moving = Clip(fixtureClip, MOVING_RUN, effects = listOf(MOVING_PAN))
     val path = AppleClipParity.export(Composition(listOf(Track(listOf(moving)))), ExportSpec(frameRate = rate))
-    return MediaSource.of(path)
+    return MediaSource.ofPath(path)
   }
 }
 
-/**
- * The single slot short clip cells on AVFoundation.
- */
 class AppleShortClipSlotHardwareTest : ShortClipSlotContractTest(AppleShortClips)
 
-/**
- * The every slot short clip cells on AVFoundation.
- */
 class AppleShortClipEverySlotHardwareTest : ShortClipEverySlotContractTest(AppleShortClips)
 
-/**
- * The half frame tie short clip cells on AVFoundation.
- */
 class AppleShortClipTieHardwareTest : ShortClipTieContractTest(AppleShortClips)
 
-/**
- * The off grid span short clip cells on AVFoundation.
- */
 class AppleShortClipOffGridHardwareTest : ShortClipOffGridContractTest(AppleShortClips)
 
-/**
- * The seam short clip cells on AVFoundation.
- */
 class AppleShortClipSeamHardwareTest : ShortClipSeamContractTest(AppleShortClips)

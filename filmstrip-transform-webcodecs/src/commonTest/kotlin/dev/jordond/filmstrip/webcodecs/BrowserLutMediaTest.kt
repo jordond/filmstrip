@@ -4,6 +4,7 @@ package dev.jordond.filmstrip.webcodecs
 
 import dev.jordond.filmstrip.ComponentRegistry
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -31,6 +32,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -59,14 +61,7 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration
 
-/**
- * A [Lut] and the table seam under it, in the real browser compositor.
- *
- * Reads come off a preview, which is the export's own lowering and pass with no encoder in the way, and each is held
- * against [CubeLut.at] of the same clip drawn plain, so the fixture's encoder and decoder are in the expected value.
- */
 class BrowserLutMediaTest {
-  // Cross-talk in every channel, so a read at mid-range tells trilinear from anything simpler.
   private val table =
     CubeLut.parse(
       cubeText(CUBE_POINTS) { red, green, blue ->
@@ -111,7 +106,6 @@ class BrowserLutMediaTest {
     val equal = WebGlTable(2, 2, bytes.copyOf())
     tables.textureOf("test/step", equal)
 
-    // An equality check would now tell these apart, and an instance found by identity never runs one.
     equal.bytes[0] = 1
 
     (tables.textureOf("test/step", equal) === first) shouldBe true
@@ -272,7 +266,7 @@ class BrowserLutMediaTest {
   @Test
   fun aClipLutLeavesACanvasBarClearOverTheFill() =
     runTest {
-      val square = MediaSource.Bytes(makeClip(SQUARE, SQUARE, FRAMES, FRAME_RATE) { _, _ -> GREY })
+      val square = MediaSource.ofOwnedBytes(makeClip(SQUARE, SQUARE, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> GREY })
       val wide = Crop(AspectRatio(16, 9), Fit.Contain)
       val fill = Fill.Solid(SLATE_ARGB)
 
@@ -306,16 +300,15 @@ class BrowserLutMediaTest {
   fun aClipLutReadsAToneMappedFrame() =
     runTest {
       if (!webCodecsFilmstrip().encodesHdr()) return@runTest
-      val clip = makeHdrClip(HdrTransfer.Pq, WIDTH, HEIGHT, FRAMES, FRAME_RATE) { HDR_NITS }
+      val clip = makeHdrClip(HdrTransfer.Pq, WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { HDR_NITS }
       val spec = ExportSpec(videoCodec = VideoCodec.H264, hdr = HdrMode.ToneMapToSdr)
 
-      val plain = frameOf(edit(Clip(MediaSource.Bytes(clip))), spec = spec)
-      val frame = frameOf(edit(Clip(MediaSource.Bytes(clip), effects = listOf(Lut(table)))), spec = spec)
+      val plain = frameOf(edit(Clip(MediaSource.ofOwnedBytes(clip))), spec = spec)
+      val frame = frameOf(edit(Clip(MediaSource.ofOwnedBytes(clip), effects = listOf(Lut(table)))), spec = spec)
 
       worstCodes(frame, plain, table) shouldBeLessThan DRAWN_CODES
     }
 
-  // The largest gap between the frame and the table of the plain picture, in eight bit codes.
   private fun worstCodes(
     frame: PreviewFrame,
     plain: PreviewFrame,
@@ -339,14 +332,14 @@ class BrowserLutMediaTest {
   }
 
   private suspend fun ramp(): MediaSource.Bytes =
-    MediaSource.Bytes(
-      makePixelClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, x, y ->
+    MediaSource.ofOwnedBytes(
+      makePixelClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, x, y ->
         Rgb(60 + 120 * x / WIDTH, 170 - 80 * y / HEIGHT, 90 + 50 * x / WIDTH)
       },
     )
 
   private suspend fun flat(colour: Rgb): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> colour })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> colour })
 
   private fun swatch(): ImageOverlay =
     ImageOverlay(
@@ -429,7 +422,6 @@ private val TableResolver =
     }
   }
 
-// Writes the table's far corner, which shows row order and that nothing filtered or flipped it.
 private val TABLE_FRAGMENT =
   """
   #version 300 es
@@ -474,16 +466,15 @@ private const val HEIGHT = 720
 private const val SQUARE = 480
 private const val FRAMES = 12
 private const val FRAME_RATE = 30
-private val READ_TIME: Duration = outputSlotTime(6L, FRAME_RATE)
+private val READ_TIME: Duration = outputSlotTime(6L, FrameRate.of(FRAME_RATE))
 private val READ_FRACTIONS = listOf(0.2, 0.35, 0.5, 0.65, 0.8)
 
-// The table moves a read well past the codec noise this guards, and the draw's own error sits under it.
 private const val EFFECT_CODES = 12.0
 private const val DRAWN_CODES = 4.0
 private const val SEAM_CODES = 8
 private const val BAR_READ_OF_WIDTH = 16
-private const val SLATE_ARGB = 0xFF405060.toInt()
-private const val BLACK_ARGB = 0xFF000000.toInt()
+private val SLATE_ARGB = ArgbColor(0xFF405060)
+private val BLACK_ARGB = ArgbColor(0xFF000000)
 private const val SWATCH_ARGB = 0xFF202020.toInt()
 private const val SWATCH_PX = 64
 private const val SWATCH_SCALE = 0.3f

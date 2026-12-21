@@ -16,8 +16,6 @@ public actual fun deviceInfo(): DeviceInfo =
       },
   )
 
-// The fingerprint of every image built from AOSP without a vendor signature starts this way, which
-// is what an emulator boots.
 private fun isEmulator(): Boolean =
   Build.FINGERPRINT.startsWith("generic") ||
     Build.FINGERPRINT.startsWith("unknown") ||

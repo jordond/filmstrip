@@ -18,14 +18,6 @@ import androidx.navigation3.scene.SceneStrategyScope
 import dev.jordond.filmstrip.sample.ui.Tokens
 import dev.jordond.filmstrip.sample.ui.nav.BottomSheetSceneStrategy.Companion.sheet
 
-/**
- * Shows an entry marked with [sheet] in a modal bottom sheet over the entry behind it.
- *
- * Navigation 3 ships a dialog scene and nothing else, so this is the other half of the pair: on a
- * narrow window the same destination that would be a centred dialog arrives at the bottom edge,
- * within reach of a thumb. Pair it with `DialogSceneStrategy` and pick between the two metadata
- * builders by window width.
- */
 public class BottomSheetSceneStrategy<T : Any> : SceneStrategy<T> {
   override fun SceneStrategyScope<T>.calculateScene(entries: List<NavEntry<T>>): Scene<T>? {
     val entry = entries.lastOrNull() ?: return null
@@ -43,26 +35,11 @@ public class BottomSheetSceneStrategy<T : Any> : SceneStrategy<T> {
   public companion object {
     private object SheetKey : NavMetadataKey<SheetProperties>
 
-    /**
-     * Marks an entry to be shown as a bottom sheet.
-     *
-     * @param properties How the sheet behaves once it is up.
-     */
     public fun sheet(properties: SheetProperties = SheetProperties()): Map<String, Any> =
       metadata { put(SheetKey, properties) }
   }
 }
 
-/**
- * How a sheet scene behaves.
- *
- * @property skipPartiallyExpanded Whether the sheet opens straight to full height instead of
- *   stopping half way.
- * @property dismissOnBack Whether a back gesture or a tap outside closes the sheet. An export that
- *   is already running sets this false, so the run cannot be dismissed out from under itself.
- * @property container The sheet's own colour, null for the theme's surface. It also shows under the content in the
- *   system bar's inset, so a pane with its own ground names the colour its foot ends on.
- */
 public class SheetProperties(
   public val skipPartiallyExpanded: Boolean = true,
   public val dismissOnBack: Boolean = true,

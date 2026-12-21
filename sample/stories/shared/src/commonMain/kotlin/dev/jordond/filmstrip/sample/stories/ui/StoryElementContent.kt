@@ -25,10 +25,6 @@ import dev.jordond.filmstrip.sample.stories.resources.dm_serif_display_regular
 import dev.jordond.filmstrip.sample.stories.resources.pacifico_regular
 import org.jetbrains.compose.resources.Font
 
-/**
- * Draws [element]. The stage and the export's capture both call this and nothing else, so an element looks the same
- * live and in the file.
- */
 @Composable
 internal fun StoryElementContent(element: StoryElement) {
   when (val content = element.content) {
@@ -42,10 +38,6 @@ private fun CaptionContent(caption: StoryContent.Caption) {
   Text(text = caption.text, style = captionStyle(caption), modifier = Modifier.captionPlate(caption))
 }
 
-/**
- * The plate behind [caption] and the room around its text. The caption and the field it is written in both wear
- * it, so the text sits in the same place in each.
- */
 internal fun Modifier.captionPlate(caption: StoryContent.Caption): Modifier =
   when (caption.plate) {
     StoryPlate.None -> padding(horizontal = PLATE_INSET)
@@ -53,10 +45,6 @@ internal fun Modifier.captionPlate(caption: StoryContent.Caption): Modifier =
     StoryPlate.Translucent -> background(TranslucentPlate, PlateShape).padding(PLATE_INSET, PLATE_INSET / 2)
   }
 
-/**
- * The text style [caption] is drawn and edited in. On a solid plate the text takes whichever of black and white
- * reads against the plate's colour.
- */
 @Composable
 internal fun captionStyle(caption: StoryContent.Caption): TextStyle {
   val color = Color(caption.color)
@@ -79,9 +67,6 @@ internal fun captionStyle(caption: StoryContent.Caption): TextStyle {
   )
 }
 
-/**
- * The theme's family for this face, so it resolves the same way on the stage and inside the capture host.
- */
 @Composable
 internal fun StoryFace.family(): FontFamily? =
   when (this) {

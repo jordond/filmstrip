@@ -12,10 +12,6 @@ import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * The check every prober runs to refuse a file cut short after its `moov` was written, against files built box by box
- * so where each last sample ends is known.
- */
 class SampleTableOverrunTest {
   @Test
   fun aWholeFileIsMissingNothing() =
@@ -150,7 +146,6 @@ class SampleTableOverrunTest {
   private fun ByteArray.reader(): suspend (Long, Int) -> ByteArray =
     { start, count -> copyOfRange(start.toInt(), minOf(size, start.toInt() + count)) }
 
-  // Where the moov PrimedAudio writes last starts, read off its size field.
   private fun moovLength(file: ByteArray): Int {
     val moov = ascii("moov")
     val type = (0..file.size - 4).last { at -> moov.indices.all { file[at + it] == moov[it] } }
@@ -190,7 +185,6 @@ class SampleTableOverrunTest {
 
   private fun offsets(vararg chunks: Int): ByteArray = offsets(*chunks.map { it.toLong() }.toLongArray())
 
-  // An stz2 of fieldSize bits per sample over the packed entries, holding five samples.
   private fun compactSizes(
     fieldSize: Int,
     packed: ByteArray,

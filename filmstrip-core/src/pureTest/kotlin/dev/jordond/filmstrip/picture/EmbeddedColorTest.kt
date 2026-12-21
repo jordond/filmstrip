@@ -32,10 +32,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Picks a picture's color description out of synthetic PNG, JPEG, TIFF and WebP containers carrying several at once,
- * and drops one that is for a different number of channels than the picture stores.
- */
 class EmbeddedColorTest {
   private val p3 = TestIccProfiles.displayP3
   private val grey = TestIccProfiles.grey22

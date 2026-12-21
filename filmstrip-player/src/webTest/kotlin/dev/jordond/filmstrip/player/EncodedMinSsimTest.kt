@@ -3,12 +3,6 @@ package dev.jordond.filmstrip.player
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Which floor the web pixel suites hold an exported frame to, read off the user agent.
- *
- * The suites only ever run in one browser, so versions either side of Chrome 152 and a user agent
- * with no version in it are checked here instead.
- */
 class EncodedMinSsimTest {
   @Test
   fun chrome152AndOlderGetTheLowerFloor() {

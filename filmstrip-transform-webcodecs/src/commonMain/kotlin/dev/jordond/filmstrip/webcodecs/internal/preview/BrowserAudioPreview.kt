@@ -6,6 +6,7 @@ import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.audioFramesOf
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.SpeedSteps
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedAudioEffect
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedGain
@@ -50,6 +51,7 @@ import kotlin.time.DurationUnit
  *
  * @param mixEffects The composition's audio effects, read again for every window.
  * @param channelCount How many channels a window of a composition with audio effects is mixed to.
+ * @param onGain Told the clip, the position and the gain curve each slice of a clip is scheduled with.
  * @param onScheduled Told about each stretch of audio a clip at a speed other than 1 schedules, and each window of a
  * composition with audio effects.
  */
@@ -59,6 +61,7 @@ public class BrowserAudioPreview internal constructor(
   private val sources: SourceCache,
   private val mixEffects: () -> List<ResolvedAudioEffect> = { emptyList() },
   private val channelCount: Int = 2,
+  private val onGain: (ResolvedClip, Duration, ResolvedGain) -> Unit = { _, _, _ -> },
   private val onScheduled: (StretchedAudio) -> Unit = {},
 ) {
   private val context = AudioContext()
@@ -161,11 +164,6 @@ public class BrowserAudioPreview internal constructor(
     context.close()
   }
 
-  /**
-   * Schedules every clip that sounds in `[from, to)`, decoding only the slice each one contributes, or
-   * pulling it out of the [ClipStretch] a sped clip keeps in [current]. A run a [stop] or a new [start]
-   * replaced while this was waiting on a decode schedules nothing more.
-   */
   private suspend fun scheduleBetween(
     from: Duration,
     to: Duration,
@@ -190,7 +188,7 @@ public class BrowserAudioPreview internal constructor(
 
       val audioTrack = sources.open(clip.source)?.audioTrack(clip.audioTrack) ?: return@forEach
       val slice =
-        if (clip.speed == 1.0) {
+        if (clip.speed.constantFactor == 1.0) {
           val into = clip.start + (start - placed.offset)
           val until = clip.start + (end - placed.offset)
           BrowserAudioMix
@@ -202,23 +200,20 @@ public class BrowserAudioPreview internal constructor(
       if (current !== run) return
       if (slice == null) return@forEach
 
-      // The preview does not follow a ramp yet, so a clip's curve is sampled where the slice opens
-      // and held flat across it. Auditioning a fade is a later change.
-      val level = ResolvedGain.constant(clip.gain.gainAt(start - placed.offset), Duration.ZERO, end - start)
+      val curve = BrowserAudioMix.curveFor(clip.gain, start - placed.offset, end - start)
+      onGain(clip, start, curve)
 
       sounding +=
         BrowserAudioMix.schedule(
           context = context,
           buffer = slice.buffer,
-          gain = level,
+          gain = curve,
           offsetSeconds = contextTimeFor(slice.opensAtSeconds),
           into = master,
         )
     }
   }
 
-  // One window of the finished mix, rendered the way an export renders it and scheduled where the frames it came to
-  // sit on the timeline. Effects with latency hand a window back short, and the frames they hold open the next one.
   private suspend fun scheduleMixed(
     from: Duration,
     to: Duration,
@@ -258,7 +253,6 @@ public class BrowserAudioPreview internal constructor(
     return StretchedAudio(channels, length, sampleRate.toInt(), opensAtSeconds)
   }
 
-  // The clip's stretcher carries on from the last slice, and goes once the clip has played to where it closes.
   private suspend fun stretchedSlice(
     clip: ResolvedClip,
     start: Duration,
@@ -281,9 +275,6 @@ public class BrowserAudioPreview internal constructor(
     return ScheduledSlice(audio.toBuffer(context), audio.opensAtSeconds)
   }
 
-  /**
-   * Where [positionSeconds] sits on the context's own clock, which is what a scheduled node is started at.
-   */
   private fun contextTimeFor(positionSeconds: Double): Double =
     anchorContextTime + positionSeconds - anchorPosition.asSeconds()
 
@@ -297,18 +288,11 @@ public class BrowserAudioPreview internal constructor(
 
   private fun Duration.asSeconds(): Double = toDouble(DurationUnit.SECONDS)
 
-  /**
-   * The stretchers one uninterrupted stretch of playback holds open, which go when it is stopped or started over.
-   */
   private class PlaybackRun {
     val stretches = mutableMapOf<PlayedPass, ClipStretch>()
     var pumping = false
     private var mix: MixedRun? = null
 
-    /**
-     * The run of mixed windows that carries on at frame [start], opened with [open] when none does. The clips'
-     * own stretchers go, since the mixer reads every clip for itself.
-     */
     fun mixFrom(
       start: Int,
       open: () -> MixWindows,
@@ -336,12 +320,6 @@ public class BrowserAudioPreview internal constructor(
     }
   }
 
-  /**
-   * The export mixer rendering one stretch of playback a window at a time.
-   *
-   * @property rendered The frame the next window opens at.
-   * @property scheduled The frame of the timeline the next frames the mixer hands back belong at.
-   */
   private class MixedRun(
     val windows: MixWindows,
     start: Int,
@@ -350,23 +328,17 @@ public class BrowserAudioPreview internal constructor(
     var scheduled = start.toLong()
   }
 
-  /**
-   * The audio one clip contributes to a window, and where on the composition timeline it opens.
-   */
   private class ScheduledSlice(
     val buffer: AudioBuffer,
     val opensAtSeconds: Double,
   )
 
-  /**
-   * What says two resolved clips are the same pass, which holds across a parameter swap that resolves them all again.
-   */
   private data class PlayedPass(
     val source: MediaSource,
     val start: Duration,
     val end: Duration,
     val opensAt: Duration,
-    val speed: Double,
+    val speed: SpeedSteps,
   ) {
     companion object {
       fun of(clip: ResolvedClip): PlayedPass =
@@ -378,15 +350,8 @@ public class BrowserAudioPreview internal constructor(
     const val RUNNING = "running"
     const val STATE_CHANGE = "statechange"
 
-    /**
-     * How far past the playhead audio is scheduled. Long enough that a wake-up that is late by a
-     * frame or two never leaves a gap, short enough that a seek throws away little work.
-     */
     val SCHEDULE_AHEAD = 500.milliseconds
 
-    /**
-     * How much of the timeline one scheduling pass covers.
-     */
     val SCHEDULE_WINDOW = 250.milliseconds
   }
 }

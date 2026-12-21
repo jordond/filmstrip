@@ -3,7 +3,9 @@ package dev.jordond.filmstrip.avfoundation.internal.chain
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.photoFixture
 import dev.jordond.filmstrip.avfoundation.readBytes
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
@@ -16,18 +18,15 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The stills a chain holds open for as long as it runs, and what it says when one cannot be opened.
- */
 class CoreImageStillsTest {
   @Test
   fun `a path is opened once and handed back on every later frame`() {
     val stills = CoreImageStills()
     val path = photo()
 
-    val first = stills.of(held(ImageSource.of(path)), PHOTO, null)
+    val first = stills.of(held(ImageSource.ofPath(path)), PHOTO, null, ColorSpace.Bt709)
 
-    stills.of(held(ImageSource.of(path)), PHOTO, null) shouldBeSameInstanceAs first
+    stills.of(held(ImageSource.ofPath(path)), PHOTO, null, ColorSpace.Bt709) shouldBeSameInstanceAs first
     assertNear(first.rect(), listOf(0.0, 0.0, PHOTO.width.toDouble(), PHOTO.height.toDouble()))
   }
 
@@ -36,23 +35,23 @@ class CoreImageStillsTest {
     val stills = CoreImageStills()
     val uri = NSURL.fileURLWithPath(photo()).absoluteString.shouldNotBeNull()
 
-    val image = stills.of(held(ImageSource.ofUri(uri)), PHOTO, null)
+    val image = stills.of(held(ImageSource.ofUri(uri)), PHOTO, null, ColorSpace.Bt709)
 
-    stills.of(held(ImageSource.ofUri(uri)), PHOTO, null) shouldBeSameInstanceAs image
+    stills.of(held(ImageSource.ofUri(uri)), PHOTO, null, ColorSpace.Bt709) shouldBeSameInstanceAs image
     assertNear(image.rect(), listOf(0.0, 0.0, PHOTO.width.toDouble(), PHOTO.height.toDouble()))
   }
 
   @Test
   fun `a solid opens once per grade it is drawn on`() {
     val stills = CoreImageStills()
-    val solid = MediaSource.Solid(0xFF336699.toInt(), 1.seconds)
+    val solid = MediaSource.Solid(ArgbColor(0xFF336699), 1.seconds)
 
-    val sdr = stills.of(solid, PHOTO, null)
-    val pq = stills.of(solid, PHOTO, HdrTransfer.Pq)
+    val sdr = stills.of(solid, PHOTO, null, ColorSpace.Bt709)
+    val pq = stills.of(solid, PHOTO, HdrTransfer.Pq, ColorSpace.Bt709)
 
     pq shouldNotBeSameInstanceAs sdr
-    stills.of(solid, PHOTO, HdrTransfer.Hlg) shouldNotBeSameInstanceAs pq
-    stills.of(solid, PHOTO, HdrTransfer.Pq) shouldBeSameInstanceAs pq
+    stills.of(solid, PHOTO, HdrTransfer.Hlg, ColorSpace.Bt709) shouldNotBeSameInstanceAs pq
+    stills.of(solid, PHOTO, HdrTransfer.Pq, ColorSpace.Bt709) shouldBeSameInstanceAs pq
   }
 
   @Test
@@ -60,45 +59,59 @@ class CoreImageStillsTest {
     val stills = CoreImageStills()
     val bytes = readBytes(photo())
 
-    val first = stills.of(held(ImageSource.ofBytes(bytes)), PHOTO, null)
+    val source = ImageSource.ofBytes(bytes)
+    val first = stills.of(held(source), PHOTO, null, ColorSpace.Bt709)
 
-    stills.of(held(ImageSource.ofBytes(bytes)), PHOTO, null) shouldBeSameInstanceAs first
-    stills.of(held(ImageSource.ofBytes(bytes.copyOf())), PHOTO, null) shouldNotBeSameInstanceAs first
+    stills.of(held(source), PHOTO, null, ColorSpace.Bt709) shouldBeSameInstanceAs first
+    stills.of(held(ImageSource.ofBytes(bytes)), PHOTO, null, ColorSpace.Bt709) shouldNotBeSameInstanceAs first
     assertNear(first.rect(), listOf(0.0, 0.0, PHOTO.width.toDouble(), PHOTO.height.toDouble()))
+  }
+
+  @Test
+  fun `one still under two colour spaces is two images`() {
+    val stills = CoreImageStills()
+    val source = held(ImageSource.ofPath(photo()))
+
+    val bt709 = stills.of(source, PHOTO, null, ColorSpace.Bt709)
+
+    stills.of(source, PHOTO, null, ColorSpace.Bt2020) shouldNotBeSameInstanceAs bt709
+    stills.of(source, PHOTO, null, ColorSpace.Bt709) shouldBeSameInstanceAs bt709
   }
 
   @Test
   fun `a solid is its colour over the size it was laid at`() {
     val stills = CoreImageStills()
-    val solid = MediaSource.Solid(0xFF336699.toInt(), 1.seconds)
+    val solid = MediaSource.Solid(ArgbColor(0xFF336699), 1.seconds)
 
-    val image = stills.of(solid, PHOTO, null)
+    val image = stills.of(solid, PHOTO, null, ColorSpace.Bt709)
 
-    stills.of(solid, PHOTO, null) shouldBeSameInstanceAs image
-    stills.of(solid, Size(8, 8), null) shouldNotBeSameInstanceAs image
+    stills.of(solid, PHOTO, null, ColorSpace.Bt709) shouldBeSameInstanceAs image
+    stills.of(solid, Size(8, 8), null, ColorSpace.Bt709) shouldNotBeSameInstanceAs image
     assertNear(image.rect(), listOf(0.0, 0.0, PHOTO.width.toDouble(), PHOTO.height.toDouble()))
   }
 
   @Test
   fun `a missing file fails the lowering and names the path`() {
     val failure =
-      assertFailsWith<AvLoweringFailure> { CoreImageStills().of(held(ImageSource.of(MISSING)), PHOTO, null) }
+      assertFailsWith<AvLoweringFailure> {
+        CoreImageStills().of(held(ImageSource.ofPath(MISSING)), PHOTO, null, ColorSpace.Bt709)
+      }
 
-    failure.reason shouldContain MISSING
+    failure.error.message shouldContain MISSING
   }
 
   @Test
   fun `empty bytes fail the lowering rather than drawing nothing`() {
     val empty = held(ImageSource.ofBytes(ByteArray(0)))
-    val failure = assertFailsWith<AvLoweringFailure> { CoreImageStills().of(empty, PHOTO, null) }
+    val failure = assertFailsWith<AvLoweringFailure> { CoreImageStills().of(empty, PHOTO, null, ColorSpace.Bt709) }
 
-    failure.reason shouldContain "bytes[0]"
+    failure.error.message shouldContain "bytes[0]"
   }
 
   @Test
   fun `bytes no decoder reads fail the lowering`() {
     val noise = held(ImageSource.ofBytes(ByteArray(64) { it.toByte() }))
-    assertFailsWith<AvLoweringFailure> { CoreImageStills().of(noise, PHOTO, null) }
+    assertFailsWith<AvLoweringFailure> { CoreImageStills().of(noise, PHOTO, null, ColorSpace.Bt709) }
   }
 
   private fun photo(): String = photoFixture("core-image-stills", PHOTO, Triple(200, 120, 40))

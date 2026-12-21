@@ -5,8 +5,6 @@ import androidx.compose.ui.Modifier
 import java.awt.Desktop
 import java.io.File
 
-// Compose for desktop has no video surface of its own, so the file is handed to whatever the OS
-// plays videos with instead of embedding a player here.
 @Composable
 actual fun ResultVideoPlayer(
   path: String,

@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg.hdr
 
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.OutputFrame
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportStatus
@@ -30,13 +31,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Translucent solids ahead of an HDR clip on a kept grade, read back as ten-bit codes against where a blend in display
- * light puts them.
- *
- * Each blend cell of [HdrOverlayCells] is laid as a solid of the cell's color with its opacity as the alpha, over a
- * fill of the cell's background, and read against [HdrOverlayCells.Cell.codes].
- */
 class FfmpegHdrSourceAlphaMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -51,7 +45,6 @@ class FfmpegHdrSourceAlphaMediaTest {
   @Test
   fun `translucent solids on a PQ grade blend over a blurred cover in light`() =
     runTest(timeout = TIMEOUT) {
-      // Dimmed all the way, the cover is black, so each solid lands where it does over a black fill.
       val cells = HdrOverlayCells.BLENDS.filter { it.background == HdrOverlayCells.BLACK }
       val misses = missesOf(HdrTransfer.Pq, cells, Fill.Blurred(dim = 1f))
       withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
@@ -65,7 +58,6 @@ class FfmpegHdrSourceAlphaMediaTest {
     withClue(misses.joinToString("\n")) { misses.isEmpty().shouldBeTrue() }
   }
 
-  // The solids play one slot each in the order given, ahead of a slot of the HDR fixture that keeps the grade.
   private suspend fun missesOf(
     transfer: HdrTransfer,
     cells: List<HdrOverlayCells.Cell>,
@@ -97,8 +89,8 @@ class FfmpegHdrSourceAlphaMediaTest {
     val output = File.createTempFile("filmstrip-hdr-source-alpha", ".mp4").also { it.delete() }
     val composition =
       compositionOf {
-        solids.forEach { solid(it, SLOT) }
-        clip(MediaSource.of(source.absolutePath)) { trim(Duration.ZERO, SLOT) }
+        solids.forEach { solid(ArgbColor(it), SLOT) }
+        clip(MediaSource.ofPath(source.absolutePath)) { trim(Duration.ZERO, SLOT) }
         fill(fill)
         frame(OutputFrame.Fixed(FRAME))
       }
@@ -110,7 +102,7 @@ class FfmpegHdrSourceAlphaMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -119,7 +111,7 @@ class FfmpegHdrSourceAlphaMediaTest {
   }
 
   private val HdrOverlayCells.Cell.rgb: Int
-    get() = overlay and RGB
+    get() = overlay.argb and RGB
 
   private companion object {
     val SLOT = 200.milliseconds

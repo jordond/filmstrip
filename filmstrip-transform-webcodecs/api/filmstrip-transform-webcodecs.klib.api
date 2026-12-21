@@ -5,5 +5,5 @@
 // - Show manifest properties: true
 // - Show declarations: true
 
-// Library unique name: <filmstrip-root:filmstrip-transform-webcodecs>
+// Library unique name: <dev.jordond.filmstrip:filmstrip-transform-webcodecs>
 final fun (dev.jordond.filmstrip/FilmstripBuilder).dev.jordond.filmstrip.webcodecs/webCodecsBackend(): dev.jordond.filmstrip/FilmstripBuilder // dev.jordond.filmstrip.webcodecs/webCodecsBackend|webCodecsBackend@dev.jordond.filmstrip.FilmstripBuilder(){}[0]

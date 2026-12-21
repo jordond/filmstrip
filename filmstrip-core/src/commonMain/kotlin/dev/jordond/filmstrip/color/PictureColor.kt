@@ -16,25 +16,12 @@ import dev.jordond.filmstrip.color.icc.parseIccProfile
 @InternalFilmstripApi
 public sealed interface PictureColor
 
-/**
- * An ICC profile, kept as the bytes the picture or its decoder carried.
- */
 internal class Icc(
   val profile: ByteArray,
 ) : PictureColor {
-  /**
-   * The parsed profile, or null when [profile] does not parse as an RGB or grey profile.
-   */
   val parsed: IccProfile? by lazy { parseIccProfile(profile) }
 }
 
-/**
- * ITU-T H.273 code points, as an ISOBMFF `colr` box of type `nclx` or a PNG `cICP` chunk carries them.
- *
- * Read whether or not [isSupported] holds, so a picture whose code points are understood but not supported lands as
- * untagged instead of falling through to a later description. Code points that are [isUnspecified] say nothing, so
- * they do fall through.
- */
 internal data class Cicp(
   val primaries: Int,
   val transfer: Int,
@@ -42,12 +29,6 @@ internal data class Cicp(
   val fullRange: Boolean,
 ) : PictureColor
 
-/**
- * A PNG `gAMA` value and `cHRM` chromaticities, either one missing when the picture carries only the other.
- *
- * [gamma] is the encoding exponent times 100000, as `gAMA` stores it. A missing [gamma] stands for the sRGB curve
- * and missing [chromaticities] for sRGB's primaries and white.
- */
 internal data class PngGamma(
   val gamma: Int?,
   val chromaticities: PngChromaticities?,
@@ -76,9 +57,6 @@ public const val IDENTITY_NOT_444_REASON: String =
 @InternalFilmstripApi
 public const val UNSPECIFIED_MATRIX_DECODES_AS: Int = 6
 
-/**
- * A PNG `cHRM` chunk's white, red, green and blue chromaticities, x then y, each times 100000 as the chunk stores it.
- */
 internal data class PngChromaticities(
   val whiteX: Int,
   val whiteY: Int,
@@ -89,9 +67,6 @@ internal data class PngChromaticities(
   val blueX: Int,
   val blueY: Int,
 ) {
-  /**
-   * Red, green, blue and then the white, x then y, in the order [rgbToXyz] reads them.
-   */
   val values: DoubleArray =
     doubleArrayOf(
       redX / PNG_UNIT,
@@ -105,10 +80,6 @@ internal data class PngChromaticities(
     )
 }
 
-/**
- * The color channels an ICC profile's header names, three for RGB and one for grey, or null for any other color
- * space or a profile too short to name one.
- */
 internal fun iccChannels(profile: ByteArray): Int? {
   if (profile.size < COLOR_SPACE_END) return null
   val space = profile.copyOfRange(COLOR_SPACE_OFFSET, COLOR_SPACE_END).decodeToString()

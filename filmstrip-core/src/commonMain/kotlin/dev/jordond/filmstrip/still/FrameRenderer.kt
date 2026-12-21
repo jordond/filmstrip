@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.still
 
 import androidx.compose.runtime.Stable
+import dev.jordond.filmstrip.FilmstripImplementation
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.FrameResult
@@ -14,6 +15,7 @@ import kotlin.time.Duration
  * strip takes one of these, and a [dev.jordond.filmstrip.Filmstrip] is one.
  */
 @Stable
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface FrameRenderer {
   /**
    * Renders one frame of a composition, with its effects applied.

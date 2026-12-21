@@ -5,6 +5,7 @@ import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 
 /**
@@ -51,11 +52,11 @@ public class Attributes
     public val layoutSize: Size,
     public val colorSpace: ColorSpace,
     public val hdrTransfer: HdrTransfer?,
-    public val frameRate: Float?,
+    public val frameRate: FrameRate?,
     public val span: TimeRange,
-    public val storedSize: Size = inputSize,
-    @property:InternalFilmstripApi public val opaque: NormalizedRect? = NormalizedRect.Full,
-    public val previewClock: PreviewClock? = null,
+    public val storedSize: Size,
+    @property:InternalFilmstripApi public val opaque: NormalizedRect?,
+    public val previewClock: PreviewClock?,
   ) {
     override fun toString(): String = "Attributes($inputSize -> $outputSize)"
   }

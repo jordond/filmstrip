@@ -60,16 +60,30 @@ the two limits holds its shape is refused with `UnsupportedResolution`.
 
 ### Quality
 
-Leave `bitrate` unset and filmstrip picks one from a quality tier, the same number on every platform. The tiers are
-`VeryLow`, `Low`, `Medium`, `High` and `VeryHigh`. The rate scales with the frame's size and with the codec, so HEVC
-gets less than H.264 for the same look, and with the frame rate above 30 fps. A transcode that names neither runs at
-`High`.
+`videoRate` picks the video bitrate one of three ways. `VideoRate.Quality` takes a tier and filmstrip works out the
+rate, the same number on every platform. The tiers are `VeryLow`, `Low`, `Medium`, `High` and `VeryHigh`. The rate
+scales with the frame's size and with the codec, so HEVC gets less than H.264 for the same look, and with the frame
+rate above 30 fps. `VideoRate.Fixed` takes a bitrate as it is. `VideoRate.Auto`, the default, transcodes at `High`.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="quality" />
 
-Set `bitrate` or `quality`, not both, since a spec that names both is refused. Either one rules out a stream copy.
+`Quality` and `Fixed` rule out a stream copy, and `Auto` leaves one open.
 When an encoder publishes a ceiling, a rate above it is held there and reported as a `BitrateClamped` adjustment.
 The plan's `output.bitrate` is the rate the encoder is handed.
+
+`audioBitrate` sets the audio rate. Left null, filmstrip picks one from the channel count and the `Quality` tier, the
+`High` tier when there is none, so a stereo AAC track at `High` gets 192 kbps on every backend. An asked rate outside
+what the codec takes is held to its range and reported as `BitrateClamped`. Setting one rules out a stream copy. The
+plan's `output.audioBitrate` is the rate the encoder is handed, and null when no audio is encoded.
+
+### Container
+
+`container` asks for `Container.Mp4`, `Mov` or `WebM`. Left null, filmstrip picks one and the plan's
+`output.container` says which. The file is written in that container whatever the sink is named. A container the
+backend doesn't write, or one that can't carry a codec the spec names, is refused when the export is planned, and a
+codec left on `Auto` is picked among the ones the container carries. With no container asked, one rule picks for an
+encode and a stream copy alike. It takes the first of MP4, WebM and MOV the backend writes that carries both the video
+and the audio. See [Codecs](/reference/codecs/#containers).
 
 ### Key frames
 
@@ -92,8 +106,8 @@ result. See [Limits](/reference/limits/#key-frames) for the encoders that add or
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="plan" />
 
-- `Capable` runs the edit exactly as written. On Apple a source the device has no decoder for still plans `Capable`
-  and its export then fails, see [Limits](/reference/limits/#sources-apple-cannot-decode).
+- `Capable` runs the edit exactly as written. A source the device has no decoder for plans `Capable` only where
+  nothing decodes it, see [Limits](/reference/limits/#sources-with-no-decoder).
 - `Degraded` runs it with changes, each listed as an `Adjustment`. Show the ones that change how the output looks,
   like a tone map or a dropped effect, before the user commits.
 - `Incapable` can't run it and lists why. When the only problem is effects this device can't render,
@@ -113,13 +127,21 @@ them out of the export and lists each on the plan, so you can tell the user why 
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="run" />
 
+When only the outcome matters, `awaitFinished` runs the export and returns the `Success` or `Failure` it ended on,
+handing each `Progress` to a callback on the way. Cancelling the caller cancels the export.
+
+<Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="await" />
+
+The flow takes `sample` or `conflate` like any other when progress arrives faster than a UI wants it.
+
 - `Started` arrives when the work actually begins. Exports run one at a time across the process, so a second one
   waits for the first. On Apple an export with a [clip at a speed](/guides/edits/#speed) begins by rendering that clip's
   audio, so `Started` comes before the render and the first `Progress` only once frames are being written.
 - `Adjusted` only comes from the `export(composition, spec, sink)` overload, which plans for you. Running a plan you
   already have doesn't repeat it.
 - `Progress.fraction` only ever goes up.
-- `Success` carries where the file went, what it turned out to be, and every adjustment again.
+- `Success` carries where the file went as a `MediaOutput`, what it turned out to be, and every adjustment again. See
+  [Sources and sinks](/guides/sources-and-sinks/#where-an-export-went).
 
 There's no cancelled status. Cancel the collecting scope and the export stops.
 
@@ -197,6 +219,11 @@ A diagnostic listener gets one `failure` event for every export that ends in `Ex
 that reaches `PlaybackStatus.Error`. A player that stays on the same error doesn't send it again. The event's `source`
 is the backend that failed, or `filmstrip` when no backend was reached, and its `detail` carries what the platform said
 about the failure, ready to attach to a bug report.
+
+On Android a player that media3 gives up on because its GL thread answered too slowly, which happens on low-end
+phones as a surface changes or a seek lands, prepares again where it was instead of failing. It does that once in 30
+seconds and sends a `recovery` event with the same `detail` in place of the `failure`. A second timeout inside that
+window fails the player as usual.
 
 <Snippet file="commonMain/kotlin/dev/jordond/filmstrip/docs/guides/Export.kt" region="failure-report" />
 

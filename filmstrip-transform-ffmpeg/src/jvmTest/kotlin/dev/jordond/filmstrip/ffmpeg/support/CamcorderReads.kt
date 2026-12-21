@@ -7,10 +7,6 @@ import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-// Reads a frame ffmpeg draws for a Camcorder against the display CamcorderOsd.rasterAt draws. Luma lands pixel for
-// pixel, and chroma is read only where all four pixels of a sample share one colour, since 4:2:0 holds their mean.
-
-// Every lit pixel of [raster] on its own luma and every clear one on [picture]'s, with at least one pixel lit.
 internal fun assertOnCamcorderRaster(
   frame: Yuv420Frame,
   picture: Yuv420Frame,
@@ -31,13 +27,11 @@ internal fun assertOnCamcorderRaster(
   withClue("the raster has to light a pixel for this to tell") { lit shouldBeGreaterThan 0 }
 }
 
-// The limited range BT.709 luma code of an 8 bit full range colour.
 internal fun lumaCodeOf(argb: Int): Int {
   val (red, green, blue) = rgbChannelsOf(argb)
   return (LUMA_FLOOR + (KR * red + (1 - KR - KB) * green + KB * blue) * LUMA_SPAN / FULL).roundToInt()
 }
 
-// The limited range BT.709 Cb and Cr codes of an 8 bit full range colour.
 internal fun chromaCodesOf(argb: Int): IntArray {
   val (red, green, blue) = rgbChannelsOf(argb)
   val luma = KR * red + (1 - KR - KB) * green + KB * blue
@@ -49,8 +43,6 @@ internal fun chromaCodesOf(argb: Int): IntArray {
   )
 }
 
-// The chroma samples of [raster] whose pixels, out to the reach of the scaler's taps round them, all hold [colour], as
-// column and row of the sample.
 internal fun samplesWhollyOf(
   raster: OsdRaster,
   colour: Int,
@@ -69,7 +61,6 @@ private fun rgbChannelsOf(argb: Int): Triple<Double, Double, Double> =
 
 internal const val CAMCORDER_CLEAR = 0
 
-// Each way through swscale rounds to the nearest code.
 internal const val CAMCORDER_LUMA_CODES = 1
 
 private const val KR = 0.2126
@@ -80,5 +71,4 @@ private const val CHROMA_ZERO = 128.0
 private const val CHROMA_SPAN = 224.0
 private const val HEX = 16
 
-// swscale halves chroma with its bicubic filter, which reads about four pixels each side of a sample.
 private const val SCALER_REACH = 5

@@ -21,12 +21,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Plays [composition] through from its start on a fresh player and returns the first channel of what its audio sink
- * was handed.
- *
- * @param builder The player to build on the looper it is handed, before its audio sink is swapped for the tap.
- */
 internal fun playedThrough(
   composition: Composition,
   builder: (Looper) -> CompositionPlayer.Builder = { CompositionPlayer.Builder(contractContext()).setLooper(it) },
@@ -75,20 +69,11 @@ internal fun playedThrough(
   return sink.heard()
 }
 
-/**
- * The first channel of what a player's audio sink was handed.
- *
- * @property samples Each frame's first channel, on the -1 to 1 scale.
- * @property sampleRate The rate the sink was configured at.
- */
 internal class HeardAudio(
   val samples: FloatArray,
   val sampleRate: Int,
 )
 
-/**
- * Keeps every byte of PCM the player's audio sink is handed, along with the format it was last configured at.
- */
 private class PcmSink : TeeAudioProcessor.AudioBufferSink {
   private val bytes = ByteArrayOutputStream()
   private var sampleRate = 0

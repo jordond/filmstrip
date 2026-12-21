@@ -12,24 +12,9 @@ import dev.jordond.filmstrip.geometry.Size
 import kotlin.math.PI
 import kotlin.math.min
 
-/**
- * How many pixels of [frame] one sample of its leak map covers a side.
- *
- * It is 8 from a frame 360 pixels on its shorter side and up, and falls with a smaller frame down to 1, so the shorter
- * side always holds at least 45 samples or every pixel of it. The leak's width goes with the frame, so a small frame
- * read at 8 would land further from the light than a large one.
- */
 internal fun leakStep(frame: Size): Int =
   (min(frame.width, frame.height) / LEAK_RASTER_SAMPLES).coerceIn(1, LEAK_RASTER_STEP)
 
-/**
- * The size a frame's leak map is made at, the frame over [leakStep] a side and rounded up, with one more sample past
- * each edge.
- *
- * The light is [FilmLeak.leakAt]'s at each sample's centre. Only the raster is smaller, since the leak is far wider
- * than a sample and a `geq` over the whole frame costs more than the rest of the film. The samples past the edges
- * give the frame's outer pixels a sample either side to be read between.
- */
 internal fun leakRaster(frame: Size): Size {
   val step = leakStep(frame)
   return Size(
@@ -38,21 +23,12 @@ internal fun leakRaster(frame: Size): Size {
   )
 }
 
-/**
- * Where the centre of sample [index] of a [leakRaster] at [step] sits along a frame side of [pixels], as a fraction of
- * it.
- */
 internal fun leakSampleAt(
   index: Int,
   pixels: Int,
   step: Int,
 ): Double = (index - LEAK_RASTER_MARGIN + 0.5) * step / pixels
 
-/**
- * Draws [FilmLeak.leakAt] over [frame]'s [leakRaster] per tick, as the codes [FilmLeakGraph.leakPlane] writes.
- *
- * A plane is three rasters tall, the red light over the green over the blue, so it travels as luma alone.
- */
 internal class LeakPlanes(
   frame: Size,
   private val seed: Int,
@@ -80,18 +56,7 @@ internal class LeakPlanes(
   }
 }
 
-/**
- * The branches that screen a [Film]'s light leaks over a sixteen bit `gbrap16le` frame on ffmpeg.
- *
- * The map is eight bit `gbrp` at [leakRaster]. It comes two ways with the same samples: [drawnMap] draws it with a
- * `geq`, and [liveMap] reads [LeakPlanes] off a live input. [screened] widens it to the frame between its samples,
- * drops the samples past its edges, and screens it over the frame through [GlowGraph.screened], which is
- * [FilmLeak.leaked]. Alpha comes through from the frame.
- */
 internal object FilmLeakGraph {
-  /**
-   * The branches that draw the map onto [MAP] with a `geq`, timed by the `gbrap` frame on [clock].
-   */
   fun drawnMap(
     params: FilmParams,
     frame: Size,
@@ -108,13 +73,6 @@ internal object FilmLeakGraph {
     return listOf(FilterBranch(listOf(clock), draw, listOf(MAP)))
   }
 
-  /**
-   * The input [LeakPlanes] feeds and the branches that join its bands onto [MAP], on the frames of the `gbrap` frame
-   * on [clock].
-   *
-   * A live plane keeps its own ticks and runs on past the frame, and `maskedmerge` draws a frame for every input's
-   * and never stops with the shortest. A `lut2` that hands on only the map lands it on the frame's own frames first.
-   */
   fun liveMap(
     params: FilmParams,
     frame: Size,
@@ -154,17 +112,12 @@ internal object FilmLeakGraph {
         band(RED),
         band(GREEN),
         band(BLUE),
-        // gbrp holds green, then blue, then red.
         FilterBranch(listOf(bands[GREEN], bands[BLUE], bands[RED]), listOf(joined), listOf("leakJoined")),
         FilterBranch(listOf(clock), timed, listOf("leakClock")),
         FilterBranch(listOf("leakClock", "leakJoined"), listOf(held), listOf(MAP)),
       )
   }
 
-  /**
-   * The branches that screen the map on [MAP] over the `gbrap16le` frame on [reads] and write it to [writes], with
-   * [after] run on the result.
-   */
   fun screened(
     frame: Size,
     reads: String,
@@ -183,13 +136,6 @@ internal object FilmLeakGraph {
     return GlowGraph.screened(reads, MAP, mask, after, writes)
   }
 
-  /**
-   * The expression that draws [FilmLeak.leakAt]'s light in one [channel] of red, green and blue as a code, at the
-   * centre of each sample of [frame]'s raster.
-   *
-   * Each spot's centre, radius and strength in this channel are worked out on a row's first sample into registers 2
-   * to 9, four a spot, and the rest of the row reads only how far it sits from each centre.
-   */
   fun leakPlane(
     params: FilmParams,
     frame: Size,
@@ -210,7 +156,6 @@ internal object FilmLeakGraph {
         LEAK_TINTS.indices.joinToString("+") { "eq(ld(0),$it)*${LEAK_TINTS[it][channel]}" }
       val wave = "sin($PI*($clock-ld($gain)*$LEAK_RUN_TICKS)/$LEAK_RUN_TICKS)"
       listOf(
-        // The gain's register holds the run until the gain itself is worked out.
         "st($gain,floor($clock/$LEAK_RUN_TICKS))",
         "st($x,floor(${draw(PASS_LEAK_EDGE)}*$LEAK_EDGES))",
         "st($y,${draw(PASS_LEAK_PLACE)})",
@@ -233,9 +178,6 @@ internal object FilmLeakGraph {
     return "$row;$light;floor(0.5+$LEAK_FULL_SCALE*min(1,ld(1)))"
   }
 
-  // Takes the frame to the raster's size for its timing alone, with a crop where the raster fits inside it. A small
-  // frame's raster has a sample for every pixel and one past each edge, so it is wider than the frame, which is
-  // stretched to it.
   private fun sizedTo(
     raster: Size,
     frame: Size,
@@ -246,14 +188,12 @@ internal object FilmLeakGraph {
       FilterNode("scale", "w" to "${raster.width}", "h" to "${raster.height}", "flags" to "neighbor")
     }
 
-  // leakSampleAt as an expression.
   private fun sampleAt(
     index: String,
     pixels: Int,
     step: Int,
   ): String = "($index-$LEAK_RASTER_MARGIN+0.5)*$step/$pixels"
 
-  // The pad the map lands on.
   const val MAP = "leakMap"
   private const val PLANE = "leakPlane"
   private const val MAP_FORMAT = "gbrp"
@@ -264,8 +204,6 @@ internal object FilmLeakGraph {
   private const val SPOT_REGISTERS = 4
 }
 
-// The most pixels a sample covers a side, and the fewest samples the frame's shorter side holds before a sample
-// covers fewer.
 private const val LEAK_RASTER_STEP = 8
 private const val LEAK_RASTER_SAMPLES = 45
 private const val LEAK_RASTER_MARGIN = 1

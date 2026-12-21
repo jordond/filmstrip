@@ -83,8 +83,6 @@ public fun tapeDelayAt(
   return params.delayFrames + wow + flutter
 }
 
-// How much louder or quieter white noise leaves sections than it went in, as a ratio of RMS. It is the root of the
-// energy in their impulse response, summed until what is left stops counting.
 internal fun noiseGainOf(sections: List<Biquad>): Double {
   val state = DoubleArray(sections.size * 2)
   var energy = 0.0
@@ -102,7 +100,6 @@ internal fun noiseGainOf(sections: List<Biquad>): Double {
   return sqrt(energy)
 }
 
-// One sample through a section, whose two values of memory sit in state from at.
 internal fun Biquad.step(
   input: Double,
   state: DoubleArray,
@@ -114,21 +111,17 @@ internal fun Biquad.step(
   return output
 }
 
-// The sine of a count of whole turns, which keeps its precision however large the count is.
 private fun turnSine(turns: Double): Double = sin(2.0 * PI * (turns - floor(turns)))
 
-// Where in its turn a wobble starts, from 0 up to 1.
 private fun startOf(
   seed: Int,
   pass: Int,
 ): Double = FilterNoise.unorm(FilterNoise.hash24(seed, pass, 0, 0))
 
-// Streams of the seed's draw, clear of the ones the picture takes.
 private const val PASS_WOW = 64
 private const val PASS_FLUTTER = 65
 internal const val PASS_HISS = 66
 
-// A frame is drawn from its low 24 bits and the 24 above them.
 internal const val FRAME_BITS = 24
 
 private const val QUIET_RUN = 256

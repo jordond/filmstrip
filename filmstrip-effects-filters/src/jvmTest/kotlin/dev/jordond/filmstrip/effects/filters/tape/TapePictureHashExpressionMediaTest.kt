@@ -8,12 +8,6 @@ import io.kotest.matchers.shouldBe
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
 
-/**
- * Runs [TapePictureExpressions.hash] through ffmpeg's own `geq` and reads it back a byte at a time, against
- * [FilterNoise.hash24].
- *
- * The ffmpeg is [hostFfmpeg], the one the build declares as this suite's input.
- */
 class TapePictureHashExpressionMediaTest {
   @Test
   fun `the geq hash equals hash24 on a mid-range grid`() {

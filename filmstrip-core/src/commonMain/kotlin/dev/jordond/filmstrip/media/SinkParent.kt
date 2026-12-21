@@ -39,10 +39,6 @@ public fun sinkParentRefusal(path: String): FilmstripError.SinkUnwritable? {
 @InternalFilmstripApi
 public const val SINK_PARENT_MISSING: String = "The destination's parent directory does not exist."
 
-/**
- * The message a bare file name is refused with on this platform, or null when one is read against the working
- * directory like any other relative path.
- */
 internal expect val BARE_NAME_REFUSAL: String?
 
 private const val WORKING_DIRECTORY = "."

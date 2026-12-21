@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.transform.internal.negotiation
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TrackContent
@@ -15,10 +16,6 @@ import dev.jordond.filmstrip.transform.internal.copy.copyOpening
 import dev.jordond.filmstrip.transform.internal.copy.exportPath
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 
-/**
- * Whether the streams copy across and what happens to an HDR grade, settled before the codec,
- * because a grade that survives to the encoder decides which codecs are eligible at all.
- */
 internal fun gradeOf(
   edit: Composition,
   ask: Ask,
@@ -30,27 +27,20 @@ internal fun gradeOf(
 ): Phase<Grade> {
   val sourceTransfers =
     edit.tracks
+      .filter { it.content != TrackContent.Audio }
       .flatMap { it.clips }
-      // A solid is painted on whatever grade the output takes, so it has no transfer to agree on.
       .filterNot { it.source is MediaSource.Solid }
       .mapNotNull { ask.infos[it.source]?.video }
       .mapTo(mutableSetOf()) { it.hdrTransfer }
   val sourceIsHdr = sourceTransfers.any { it != null }
-  // Sources that disagree, an HDR clip sat beside an SDR one included, have no one transfer that
-  // describes the output, so there is no grade to keep and the export tone-maps or refuses.
   val gradesAgree = sourceTransfers.size == 1
-  // The one clip a copy could ever cover, since a copy needs a single track carrying a single
-  // clip. Where that copy would open is settled here and nowhere else, so a backend lays the
-  // window this resolves to.
   val onlyClip =
     edit.tracks
       .singleOrNull()
       ?.clips
       ?.singleOrNull()
   val copyOpening = onlyClip?.let { copyOpening(it, ask.openings[it.source]) }
-  // Measured against the requested frame, since a copy runs no encoder and so has no ceiling to
-  // clamp to.
-  val blockers =
+  val copy =
     copyBlockers(
       support = copySupport,
       edit = edit,
@@ -62,10 +52,9 @@ internal fun gradeOf(
       info = ask.infos.getValue(framing.firstClip.source),
       copyPackets = ask.copyPackets,
     )
+  val blockers = copy.blockers
   val copyKeepsHdr = blockers.isEmpty()
   val sdrForcedBy = if (sourceIsHdr) edit.effectsThatRequireSdr() else emptyList()
-  // A solid on a grade the backend cannot lay it on takes the grade down to SDR, the way an effect that needs SDR
-  // does. Only asked where a grade could still be kept.
   val solidLimit =
     if (sourceIsHdr && ask.grade == null && ask.spec.hdr != HdrMode.ToneMapToSdr && edit.laysSolid()) {
       solidGradeLimit()
@@ -85,6 +74,7 @@ internal fun gradeOf(
       )
       ?: return Phase.Refused(
         invalid(
+          CompositionProblem.HdrGradeConflict,
           when {
             ask.spec.hdr == HdrMode.KeepHdr && sdrForcedBy.isNotEmpty() -> keepRefusedBy(sdrForcedBy)
             ask.spec.hdr == HdrMode.KeepHdr && solidLimit != null -> "$solidLimit $KEEP_REFUSED_BY_SOLID"
@@ -95,7 +85,9 @@ internal fun gradeOf(
         ),
       )
   if (hdr == ResolvedHdr.ToneMap) {
-    toneMapLimit(drawnSdrSources(edit, ask))?.let { return Phase.Refused(invalid(it)) }
+    toneMapLimit(
+      drawnSdrSources(edit, ask),
+    )?.let { return Phase.Refused(invalid(CompositionProblem.HdrGradeConflict, it)) }
   }
   val path = exportPath(copyKeepsHdr, hdr)
 
@@ -104,19 +96,13 @@ internal fun gradeOf(
       sourceIsHdr = sourceIsHdr,
       gradesAgree = gradesAgree,
       hdr = hdr,
-      // A source that is HLG must not be written as PQ, so the transfer travels with the grade.
-      // Keeping a grade already means the sources agree on one, so there is exactly one to take.
       hdrTransfer = if (hdr == ResolvedHdr.Keep) sourceTransfers.singleOrNull() else null,
-      // A copy that already keeps the grade needs nothing from the ladder, so it does not pin the
-      // codec to HEVC for a stream nobody is going to encode.
       encodesHdr = sourceIsHdr && hdr == ResolvedHdr.Keep && !copyKeepsHdr,
       path = path,
-      // A copy the grade alone ruled out has nothing else wrong with it, so that is the only term
-      // left to report.
       copyBlockedBy =
         if (copyKeepsHdr && path != ExportPath.Copy) listOf(CopyBlocker.GradeMustToneMap) else blockers,
-      // Non-null only on a copy, and then it is the window every backend lays.
       copyOpensAt = copyOpening.takeIf { path == ExportPath.Copy },
+      copyContainer = copy.container,
       sdrForcedBy = sdrForcedBy,
       solidLimit = solidLimit,
     ),

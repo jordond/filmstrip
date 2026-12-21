@@ -25,15 +25,7 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.js.JsAny
 import kotlin.test.Test
 
-/**
- * The pass a kept grade decodes, packs and presents through, built on a bare WebGL2 context.
- *
- * The layout and the packed buffer are what the encoder is handed, so a frame built from them is read back as the
- * browser reads it. Skips only where the page has no WebGL2.
- */
 class HdrPassTest {
-  // The browser refuses a frame whose planes overlap or run past its buffer, and sizes one from the layout
-  // it is given, so a pack that fills the buffer exactly is the layout landing where the bytes do.
   @Test
   fun aPackedFrameFillsItsBufferWithTheLayoutItIsHandedOn() {
     HdrTransfer.entries.forEach { transfer ->
@@ -68,8 +60,6 @@ class HdrPassTest {
     }
   }
 
-  // The linear source follows the decoded frame rather than the output, so a clip of another size
-  // reallocates it and the output stays where it was.
   @Test
   fun unpackingAFrameOfAnotherSizeFollowsTheFrame() =
     runTest {
@@ -106,8 +96,6 @@ class HdrPassTest {
     }
   }
 
-  // The float framebuffers the pass composites through need EXT_color_buffer_float, which the compositor
-  // asks for before it builds one, so a page without it skips here the way an export refuses there.
   private fun context(): WebGl2? {
     val gl = OffscreenCanvas(WIDTH, HEIGHT).getContext("webgl2", JsOptions().build()) ?: return null
     if (gl.getExtension("EXT_color_buffer_float") != null) return gl
@@ -132,7 +120,6 @@ class HdrPassTest {
         .build(),
     )
 
-  // A tightly packed ten-bit frame of zero codes, which is all a resize needs to read.
   private fun blackTenBitFrame(
     width: Int,
     height: Int,

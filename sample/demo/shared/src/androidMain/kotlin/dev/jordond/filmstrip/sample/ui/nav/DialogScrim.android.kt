@@ -13,9 +13,6 @@ internal actual fun overlayDialogProperties(dismissible: Boolean): DialogPropert
     usePlatformDefaultWidth = false,
   )
 
-/**
- * Sets how far the dialog window dims what is behind it, by [dialogDimAmount].
- */
 @Composable
 internal actual fun DialogScrim() {
   val window = (LocalView.current.parent as? DialogWindowProvider)?.window

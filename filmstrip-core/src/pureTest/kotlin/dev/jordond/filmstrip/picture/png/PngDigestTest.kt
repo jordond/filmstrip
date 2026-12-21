@@ -5,13 +5,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Pins the exact output of [pngSamples] and [inflateZlib] as digests, so a change to how either is computed shows up
- * as a moved digest and not only as a failed comparison.
- *
- * The noisy pictures carry Huffman coded image data through every row filter. The hand built pictures cover every
- * color type, bit depth, filter and Adam7 layout.
- */
 class PngDigestTest {
   @Test
   fun `noisy pictures decode to the pinned samples`() {
@@ -83,7 +76,6 @@ class PngDigestTest {
 
   private fun bytesDigest(bytes: ByteArray): String = Digest().also { it.add(bytes) }.hex()
 
-  // Two FNV-1a style hashes with different multipliers, over Int arithmetic so every target computes the same.
   private class Digest {
     private var first = -2128831035
     private var second = 5381

@@ -1,9 +1,11 @@
 package dev.jordond.filmstrip.media3.internal
 
 import android.os.SystemClock
+import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.transformer.ExportException
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.VideoCodec
+import dev.jordond.filmstrip.media3.internal.failure.Media3LoweringFailure
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.every
@@ -15,15 +17,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-/**
- * The message an [ExportException] leaves on the [FilmstripError] it is classified as.
- *
- * media3 gives most failures a fixed message naming the stage, like "Muxer error", and puts what happened in the
- * cause. These build the exceptions with media3's own factories and check that the cause reaches the caller.
- *
- * An [ExportException] stamps itself with `SystemClock.elapsedRealtime()`, which the host's android.jar does not
- * implement, so the clock is stubbed out.
- */
 class Media3ErrorsTest {
   @BeforeTest
   fun stubClock() {
@@ -49,6 +42,18 @@ class Media3ErrorsTest {
     val underlying = error.shouldBeInstanceOf<FilmstripError.Underlying>()
     underlying.platformCode shouldBe ExportException.ERROR_CODE_MUXING_TIMEOUT
     underlying.message shouldBe "Muxer error: $ABORT DebugTrace: VideoEncoder: no frames"
+  }
+
+  @Test
+  fun `a lowering failure raised while drawing keeps the error that names its source`() {
+    val named = FilmstripError.SourceUnreadable("clip.webm", "clip.webm has no alpha key frame")
+    val raised = VideoFrameProcessingException(Media3LoweringFailure(named))
+
+    val error =
+      muxerException(raised, ExportException.ERROR_CODE_FAILED_RUNTIME_CHECK)
+        .toFilmstripError(VideoCodec.H264, SOURCES, SINK)
+
+    error shouldBe named
   }
 
   @Test
@@ -96,7 +101,6 @@ class Media3ErrorsTest {
       "Asset loader error: read failed: codec released"
   }
 
-  // IOException(Throwable) takes the cause's toString() as its own message.
   @Test
   fun `a cause the wrapper above it already quotes is named once`() {
     val missing = FileNotFoundException("/sdcard/clip.mp4: open failed: ENOENT")
@@ -150,7 +154,6 @@ class Media3ErrorsTest {
     underlying.message shouldBe "media3 reported error code ${ExportException.ERROR_CODE_MUXING_TIMEOUT}."
   }
 
-  // The watchdog's abort goes through a factory media3 keeps to its own package.
   private fun muxerException(
     cause: Throwable,
     errorCode: Int,
@@ -160,7 +163,6 @@ class Media3ErrorsTest {
       .apply { isAccessible = true }
       .invoke(null, cause, errorCode) as ExportException
 
-  // Every factory media3 exposes sets a message, so only the private constructor can leave it out.
   private fun exportException(
     message: String?,
     cause: Throwable?,

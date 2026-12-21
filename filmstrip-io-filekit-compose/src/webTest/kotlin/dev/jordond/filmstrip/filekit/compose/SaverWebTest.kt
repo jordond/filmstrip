@@ -12,9 +12,6 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * The browser saver, which opens nothing and reports the download name straight back on launch.
- */
 class SaverWebTest {
   @Test
   fun `a launch reports the download name at once`() =

@@ -17,9 +17,10 @@ import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.HdrMode
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.HdrTransfer
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -105,23 +106,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Pins what AVFoundation does with a Kotlin class handed to it as a custom `AVVideoCompositing`.
- *
- * The class object goes over through `interpretObjCPointer` on its companion's `objcPtr`. AVFoundation calls alloc and
- * init on it, which raises unless the constructor is marked `@OverrideInit`, and the Kotlin initialisers then run. An
- * instruction reaches each request as the same Kotlin object, so a compositor reads its plan from there.
- *
- * Measured through the real writer on macOS 26 and the iOS 27 simulator, with the source's codes read raw:
- * - A file's first frames carry the same codes, on PQ and HLG alike.
- * - A timeline gap asks for a frame whose source is nil, and the reader carries on past it.
- * - `sourceTrackIDForFrameTiming` still asks for a frame every slot of a held tail, each with a source.
- * - The writer colour matches a frame unless the frame says otherwise, so a frame written to a BT.709 file carries
- * BT.709 attachments. Without them an HLG patch wrote luma 62, not its own 102.
- * - A compositor that takes HDR frames and conforms colour itself, on a composition naming no colour, gets each clip's
- * frames with the codes and tags its own file carries. Take either property away and frames arrive converted, and frame
- * 0 can differ from frame 1 on macOS.
- */
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class)
 class AvCompositorRouteMediaTest {
   @Test
@@ -156,8 +140,8 @@ class AvCompositorRouteMediaTest {
       val gapped =
         compositionOf {
           track {
-            clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
-            startAt(GAP)
+            clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+            start(GAP)
           }
         }
 
@@ -178,9 +162,9 @@ class AvCompositorRouteMediaTest {
     runTest(timeout = TIMEOUT) {
       val held =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
           track(TrackContent.Audio) {
-            clip(MediaSource.of(fixture("tone_bed_880.mp4"))) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
+            clip(MediaSource.ofPath(fixture("tone_bed_880.mp4"))) { trim(TimeRange.of(Duration.ZERO, 1.seconds)) }
           }
         }
 
@@ -198,9 +182,9 @@ class AvCompositorRouteMediaTest {
     runTest(timeout = TIMEOUT) {
       val mixed =
         compositionOf {
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Hlg))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
-          clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
-          clip(MediaSource.of(fixture("apple_export_long.mp4"))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Hlg))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+          clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
+          clip(MediaSource.ofPath(fixture("apple_export_long.mp4"))) { trim(TimeRange.of(Duration.ZERO, HALF_SECOND)) }
         }
 
       withContext(Dispatchers.Default) { written(mixed, "own-tags") }
@@ -216,15 +200,12 @@ class AvCompositorRouteMediaTest {
       transfers.drop(HALF_SECOND_SLOTS * 2).toSet() shouldBe setOf(AVVideoTransferFunction_ITU_R_709_2)
     }
 
-  private fun wholeClip() = compositionOf { clip(MediaSource.of(hdrFixture(HdrTransfer.Pq))) }
+  private fun wholeClip() = compositionOf { clip(MediaSource.ofPath(hdrFixture(HdrTransfer.Pq))) }
 
   private fun remove(path: String) {
     NSFileManager.defaultManager.removeItemAtPath(path, error = null)
   }
 
-  /**
-   * Exports [composition] through the real writer on the custom route, and answers the path of the file it wrote.
-   */
   private suspend fun written(
     composition: Composition,
     name: String,
@@ -249,9 +230,10 @@ class AvCompositorRouteMediaTest {
         drawnByCompositor = false,
         timedByGrid = false,
         audio = laid.audio,
+        leases = SourceLeases(),
       )
     val path = TestScratch.directory + "filmstrip-route-$name.mp4"
-    val destination = AvDestination(NSURL.fileURLWithPath(path), path, MediaSink.Path(path))
+    val destination = AvDestination(NSURL.fileURLWithPath(path), path, MediaOutput.File(path))
     WriterRun(chainedProber(components), components, resolved, graph, destination)
       .run()
       .toList()
@@ -281,15 +263,19 @@ class AvCompositorRouteMediaTest {
           .toDouble(),
       ),
     )
-    composition.setFrameDuration(CMTimeMake(value = 1, timescale = resolved.output.frameRate))
+    composition.setFrameDuration(
+      CMTimeMake(
+        value =
+          resolved.output.frameRate.denominator
+            .toLong(),
+        timescale = resolved.output.frameRate.numerator,
+      ),
+    )
     composition.setInstructions(listOf(instruction))
     if (holdsTail) composition.setSourceTrackIDForFrameTiming(kCMPersistentTrackID_Invalid)
     return composition
   }
 
-  /**
-   * The luma of the centre of the first [frames] frames of the file at [path], no colour conversion on the way.
-   */
   private fun lumaOf(
     path: String,
     frames: Int,
@@ -328,9 +314,6 @@ class AvCompositorRouteMediaTest {
   }
 }
 
-/**
- * One request as the compositor saw it.
- */
 private class RouteRequest(
   val at: Duration,
   val hadSource: Boolean,
@@ -374,9 +357,6 @@ private class RouteInstruction(
   override fun passthroughTrackID(): Int = kCMPersistentTrackID_Invalid
 }
 
-/**
- * Writes each source frame's codes out as they came, black where a request has no source.
- */
 @OptIn(ExperimentalForeignApi::class, ExperimentalAtomicApi::class, BetaInteropApi::class)
 private class RouteCompositor
   @OverrideInit

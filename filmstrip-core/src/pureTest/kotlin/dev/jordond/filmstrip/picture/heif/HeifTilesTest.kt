@@ -17,10 +17,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * Rewrites and reads hand-built grids whose third tile carries units of its own, so a walk that stops at the first
- * tile fails, and walks a grid of thousands of tiles visiting each item location once.
- */
 class HeifTilesTest {
   private val bt709Full = Cicp(1, 13, 1, true)
   private val target = CodestreamSignal(1, 13, 1, true)
@@ -29,7 +25,6 @@ class HeifTilesTest {
 
   private fun stating(nal: ByteArray): ByteArray = spsStating(nal, target)!!
 
-  // The signal of each unit the walk finds in the data of item.
   private fun signalsIn(
     file: ByteArray,
     item: Long,
@@ -119,9 +114,6 @@ class HeifTilesTest {
     refused?.identityNot444 shouldBe true
   }
 
-  // A HEIC under an identity nclx whose grid, item 1, is derived from count tiles, items 2 onwards, sharing one 4:4:4
-  // hvcC. Each tile's iloc entry points at the same slice in mdat, the first tile's behind firstInBand when that is
-  // set. With repeatedInBand the first tile is listed again after the rest, pointing at a slice behind that.
   private fun manyTiles(
     count: Int,
     firstInBand: ByteArray? = null,
@@ -172,14 +164,11 @@ class HeifTilesTest {
     return fileType + meta(mdatAt) + box("mdat", sliceData, firstData, repeatedData)
   }
 
-  // A slice behind a video, inBand sequence and picture parameter set when inBand is set, each behind a four byte
-  // length.
   private fun slice(inBand: ByteArray?): ByteArray {
     val units = (if (inBand != null) listOf(VPS_NAL, inBand, PPS_NAL) else emptyList()) + TestHeic.SLICE
     return bytes { for (unit in units) u32(unit.size.toLong()).raw(unit) }
   }
 
-  // The list it wraps, counting every entry read from it.
   private class Counted<T>(
     private val inner: List<T>,
   ) : AbstractList<T>() {
@@ -194,10 +183,8 @@ class HeifTilesTest {
   }
 
   private companion object {
-    // Enough tiles that looking each one up by walking every iloc entry reads millions of entries.
     const val MANY_TILES = 2_000
 
-    // Where an hvcC box holds its chroma layout, 16 bytes into its payload.
     const val HVCC_CHROMA_AT = 24
   }
 }

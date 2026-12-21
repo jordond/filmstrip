@@ -44,12 +44,6 @@ import dev.jordond.filmstrip.sample.stories.StoryTool
 import dev.jordond.filmstrip.sample.stories.stickersMatching
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The sticker tray, a sheet rising from the bottom with a filter field over a grid of every sticker.
- *
- * A press on a sticker drops it at the centre of the picture, selected, and closes the tray. A press outside the
- * sheet closes it with nothing added.
- */
 @Composable
 internal fun StickerTray(
   editor: StoryEditor,
@@ -92,9 +86,6 @@ internal fun StickerTray(
   }
 }
 
-/**
- * What a screen reader calls the tray's cell for [kind].
- */
 internal fun stickerLabel(kind: StoryStickerKind): String = "Sticker ${kind.label}"
 
 @Composable

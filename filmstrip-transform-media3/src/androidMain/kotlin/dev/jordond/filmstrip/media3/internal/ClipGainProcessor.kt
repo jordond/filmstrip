@@ -11,38 +11,15 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Brings a clip to its level frame by frame off its resolved curve, which can be swapped while the stream plays.
- *
- * The stream keeps its format and its length, in 16-bit or float PCM. An export and a preview both scale through this
- * processor, so a level sounds the same in each. A preview keeps it in the graph at any level, a held one included, so
- * a standing preview can be handed a new curve without being rebuilt.
- *
- * media3 flushes a processor with how far into its stream the next frame sits, which for a clip is the time since its
- * first frame at the speed it plays at. A resolved curve is in the same time, so a swapped curve is read from the place
- * the stream has reached.
- *
- * A sample a factor above one carries past full scale is held at full scale, in both formats.
- *
- * @param gain The curve the stream opens with.
- */
 internal class ClipGainProcessor(
   gain: ResolvedGain,
 ) : BaseAudioProcessor() {
-  /**
-   * The curve the stream is scaled by from its next block on.
-   */
   @Volatile
   var gain: ResolvedGain = gain
     private set
 
   private var position = 0L
 
-  /**
-   * Scales the stream by [gain] from its next block on, in place of the curve it has run so far.
-   *
-   * May be called from any thread. A stream that is already running keeps its place in the clip.
-   */
   fun swap(gain: ResolvedGain) {
     this.gain = gain
   }
@@ -99,12 +76,6 @@ internal class ClipGainProcessor(
   }
 }
 
-/**
- * Every processor a preview brings a clip to its level with, by the stream it sits on.
- *
- * A plan lowered again puts a clip's processor at the same key, which is how a standing graph finds the one to hand
- * a changed level to.
- */
 internal fun Composition.liveGainProcessors(): Map<KernelStream, ClipGainProcessor> =
   buildMap {
     sequences.forEachIndexed { sequence, items ->
@@ -116,8 +87,6 @@ internal fun Composition.liveGainProcessors(): Map<KernelStream, ClipGainProcess
     }
   }
 
-// The clip time a frame position sits at, split at the second so a long stream cannot overflow the
-// nanosecond conversion.
 internal fun clipTimeOf(
   frames: Long,
   sampleRate: Int,

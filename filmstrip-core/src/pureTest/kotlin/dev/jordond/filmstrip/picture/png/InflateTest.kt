@@ -8,13 +8,6 @@ import io.kotest.matchers.shouldBe
 import kotlin.random.Random
 import kotlin.test.Test
 
-/**
- * Inflates zlib streams written by zlib itself and streams built bit by bit around a known output.
- *
- * The hex streams are what zlib writes at level 9 for [lettersProfile] and [periodicProfile]. The built streams are
- * one fixed Huffman block of literals followed by a run of zeros copied 258 bytes at a time, so a few kilobytes of
- * stream can inflate past any limit.
- */
 class InflateTest {
   @Test
   fun `a dynamic huffman stream inflates`() {
@@ -96,8 +89,6 @@ class InflateTest {
     inflatePngImage(stream, intArrayOf(stream.size), 299) shouldBe header + ByteArray(296)
   }
 
-  // libpng refuses a fault zlib meets in the read that wrote the image's last byte, and only warns about one it meets
-  // in a later read or after zlib has more to write than the image.
   @Test
   fun `png image data refuses a bad checksum only in the read that ends the image`() {
     val stream = hex(FIXED_ZLIB).also { it[it.lastIndex] = (it.last() + 1).toByte() }
@@ -134,7 +125,6 @@ class InflateTest {
     sizePrefixed: Boolean = false,
   ): ByteArray? = inflateZlib(stream, 0, stream.size, limit, sizePrefixed)
 
-  // One fixed Huffman block that inflates to the literals followed by that many zero bytes.
   private fun zeroRunZlib(
     literals: ByteArray,
     zeros: Int,
@@ -200,18 +190,15 @@ class InflateTest {
   }
 }
 
-// Level 9 zlib of lettersProfile, one dynamic Huffman block.
 internal const val DYNAMIC_ZLIB =
   "78da158cc71104410c0227558489e342bf5e3d8429e0bdf773733745e26b4b221750567bf0f5f09c9c332b582af1e3d4506a6baca2a7fb10" +
     "e24547c5c77a3eed6237a41b33f807024530aa"
 
-// Level 9 zlib of periodicProfile, one fixed Huffman block of mostly back references.
 internal const val FIXED_ZLIB =
   "78da6360608a6050f5ca9fb2f31e09949a77c1d45df71949a07c0aa7ed7ec0a44e0255347dcf43660d5f12a8197b1fb168fa159340ed7bcc" +
     "aae55f329304ea099b7640e9acfd2450ec3a8165b30f3c2581d20d2a9f73f01907095470c5dc43cf39f548a02ae71d7ec1a51f420235ffc8" +
     "4b6e83d02a2229005ac10f1f"
 
-// A 128 byte profile whose header declares its size, then letters from a small generator.
 internal fun lettersProfile(): ByteArray {
   var state = 1L
   return byteArrayOf(0, 0, 0, 128.toByte()) +
@@ -221,7 +208,6 @@ internal fun lettersProfile(): ByteArray {
     }
 }
 
-// A 600 byte profile whose header declares its size, then a pattern that repeats every 7 bytes.
 internal fun periodicProfile(): ByteArray =
   byteArrayOf(0, 0, 0x02, 0x58) + ByteArray(596) { ((it % 7) * 37 + it / 50).toByte() }
 

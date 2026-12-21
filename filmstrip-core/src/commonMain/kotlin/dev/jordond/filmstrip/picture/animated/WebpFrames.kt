@@ -15,14 +15,6 @@ import dev.jordond.filmstrip.picture.bytes.malformed
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Reads an animated WebP into its frames, each rebuilt as a still WebP for a backend to decode.
- *
- * A file with no animation flag in its `VP8X`, or with one frame, is a still. A frame's chunks are its `ALPH` and
- * `VP8 ` or its `VP8L`, and a frame with an `ALPH` gets a `VP8X` header ahead of them that sets the alpha flag and the
- * frame's size, which a decoder needs to read the alpha. Frames dispose to nothing or to the background, and blend over
- * the canvas or replace it. The file's `ANIM` chunk must be there, and the file must hold every chunk it declares.
- */
 internal fun ByteView.readWebp(): AnimatedRead {
   var animated = false
   try {
@@ -67,7 +59,6 @@ internal fun ByteView.readWebp(): AnimatedRead {
 
 private fun ByteView.u24(at: Int): Int = u16(at, little = true) or (u8(at + 2) shl 16)
 
-// Where the chunk at [at] ends once its pad byte is counted, or the end of the file when that is nearer.
 private fun ByteView.chunkEnd(at: Int): Int {
   val size = u32(at + CHUNK_SIZE_AT, little = true)
   val stop = span(at + RIFF_CHUNK_HEADER.toInt(), size)
@@ -116,10 +107,8 @@ private fun ByteView.anmf(
   return StoredFrame(region, blend, disposal, FramePixels.WebpStill(still)) to delay
 }
 
-// A still WebP holding just [chunks].
 private fun wrapped(chunks: ByteArray): ByteArray = riff(ByteArray(0), chunks)
 
-// A still WebP holding [chunks] behind a `VP8X` chunk that sets the alpha flag and [size].
 private fun withHeader(
   chunks: ByteArray,
   size: Size,

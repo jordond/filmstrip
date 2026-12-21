@@ -23,6 +23,7 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.geometry.AspectRatio
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.ResolveResult
@@ -40,12 +41,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * A pass made of more than one step, drawn through the real compositor.
- *
- * The passes here come from a resolver of the test's own, so what is measured is the chain and its pooled targets, and
- * nothing about any one effect.
- */
 class BrowserPassStepsMediaTest {
   @Test
   fun aStepReadsTheOutputOfAnEarlierOneAndTheInput() =
@@ -107,7 +102,7 @@ class BrowserPassStepsMediaTest {
       try {
         val expected = plain(source).scaled((HALF + HALF * HALF) * (HALF + HALF * HALF))
         for (slot in listOf(MIDDLE_SLOT, MIDDLE_SLOT + 1, MIDDLE_SLOT - 1)) {
-          val read = checkNotNull(preview.frameAt(outputSlotTime(slot, FRAME_RATE))).at(MIDDLE, MIDDLE)
+          val read = checkNotNull(preview.frameAt(outputSlotTime(slot, FrameRate.of(FRAME_RATE)))).at(MIDDLE, MIDDLE)
           withClue("slot $slot read $read") { read.isNear(expected, DRAWN_CODES) shouldBe true }
         }
       } finally {
@@ -162,7 +157,7 @@ class BrowserPassStepsMediaTest {
   }
 
   private suspend fun source(): MediaSource.Bytes =
-    MediaSource.Bytes(makeClip(WIDTH, HEIGHT, FRAMES, FRAME_RATE) { _, _ -> FLAT })
+    MediaSource.ofOwnedBytes(makeClip(WIDTH, HEIGHT, FRAMES, FrameRate.of(FRAME_RATE)) { _, _ -> FLAT })
 
   private suspend fun plain(source: MediaSource): Rgb = drawn(source, emptyList()).at(MIDDLE, MIDDLE)
 
@@ -174,7 +169,7 @@ class BrowserPassStepsMediaTest {
       Composition(tracks = listOf(Track(listOf(Clip(source)))), effects = effects, audio = AudioSpec.Remove)
     val preview = previewOf(composition)
     try {
-      return checkNotNull(preview.frameAt(outputSlotTime(MIDDLE_SLOT, FRAME_RATE)))
+      return checkNotNull(preview.frameAt(outputSlotTime(MIDDLE_SLOT, FrameRate.of(FRAME_RATE))))
     } finally {
       preview.release()
     }
@@ -269,8 +264,6 @@ private const val FRAME_RATE = 30
 private const val MIDDLE_SLOT = 6L
 private const val COORD_RANGE = 256
 
-// A read and the picture it is worked out from each round to one eight bit code.
 private const val DRAWN_CODES = 1
 
-// A coordinate lands on a pixel's centre, half a pixel from the quarter point, across a range of 256.
 private const val COORD_CODES = 2

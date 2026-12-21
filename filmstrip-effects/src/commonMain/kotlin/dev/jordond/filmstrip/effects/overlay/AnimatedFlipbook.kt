@@ -12,23 +12,9 @@ import dev.jordond.filmstrip.picture.animated.animatedPictureOf
 import dev.jordond.filmstrip.picture.animated.atlasGrid
 import dev.jordond.filmstrip.picture.pictureColor
 
-/**
- * What an overlay's picture draws once it is read as a GIF, an APNG or a WebP.
- */
 internal sealed interface AnimatedFlipbookRead {
-  /**
-   * The picture is not animated, so it is drawn the way a still is.
-   */
   data object Still : AnimatedFlipbookRead
 
-  /**
-   * The picture is animated, and [flipbook] says which frame each output frame draws.
-   *
-   * @property picture The frames and the timeline as the file stores them.
-   * @property grid Where each frame sits in the atlas a backend writes them into.
-   * @property flipbook The cell of [grid] each output frame shows, which is [picture]'s timeline over the atlas.
-   * @property color How the file describes the color of its frames, or null when it is untagged and read as sRGB.
-   */
   class Drawn(
     val picture: AnimatedPicture,
     val grid: AtlasGrid,
@@ -36,27 +22,11 @@ internal sealed interface AnimatedFlipbookRead {
     val color: PictureColor?,
   ) : AnimatedFlipbookRead
 
-  /**
-   * The picture cannot be drawn, and [message] says why in one sentence.
-   */
   class Refused(
     val message: String,
   ) : AnimatedFlipbookRead
 }
 
-/**
- * Reads [bytes] as the file of an overlay's picture and lays its frames out as the cells of one atlas.
- *
- * A file with one frame reads as [AnimatedFlipbookRead.Still]. A file whose peak, counted for what [held] says the
- * backend keeps, passes [ceiling] bytes is refused, and so is one whose frames do not fit an atlas whose longest side
- * is [maxSide]. A null [maxSide] puts no limit on the atlas, for a caller that reads before it knows the side and asks
- * [AnimatedFlipbookRead.Drawn.refusalFor] once it does. An animated file on an overlay with a [sheet] is refused too,
- * since a sheet and an animation are two readings of one picture.
- *
- * A backend that draws no atlas reads a frame by its index, which [Flipbook.frameOnSlot] and [Flipbook.frameAt] give.
- *
- * @param sheet Whether the overlay the picture is drawn for has a sprite sheet.
- */
 internal fun animatedRead(
   bytes: ByteArray,
   held: AnimatedCopies,
@@ -78,10 +48,6 @@ internal fun animatedRead(
   return drawn.refusalFor(sheet, maxSide)?.let { AnimatedFlipbookRead.Refused(it) } ?: drawn
 }
 
-/**
- * Why this animated picture cannot be drawn for an overlay that has a sprite sheet when [sheet] is true, or whose
- * backend draws atlases no longer than [maxSide] on a side, or null when it can.
- */
 internal fun AnimatedFlipbookRead.Drawn.refusalFor(
   sheet: Boolean,
   maxSide: Int?,

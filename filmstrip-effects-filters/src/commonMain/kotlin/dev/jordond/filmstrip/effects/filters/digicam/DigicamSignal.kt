@@ -15,27 +15,20 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
-// The halo's blur as a fraction of the frame width, a pixel and a half at 1920, and the gain at a sharpness of 1.
 internal const val HALO_SIGMA_FRACTION = 1.5 / 1920.0
 internal const val HALO_GAIN_MAX = 2.0
 
-// What a clip of 1 adds to the gain every code is multiplied by.
 internal const val CLIP_GAIN_MAX = 0.6
 
-// The largest chroma offset at a noise of 1, the side of a noise cell in rows of the 1080 row virtual raster, and how
-// many times a second the noise changes.
 internal const val NOISE_MAX = 0.3
 internal const val NOISE_ROWS = 3
 internal const val NOISE_RATE = 30.0
 
-// One random stream per chroma axis, clear of every other filter's streams.
 internal const val PASS_NOISE_CB = 50
 internal const val PASS_NOISE_CR = 51
 
-// How many noise cells a row holds before the cell index wraps onto the next row.
 internal const val NOISE_CELLS_ACROSS = 8192
 
-// What a chroma offset moves blue and red by under BT.709.
 internal const val CB_TO_BLUE = 2.0 * (1.0 - KB)
 internal const val CR_TO_RED = 2.0 * (1.0 - KR)
 

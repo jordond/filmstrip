@@ -8,9 +8,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import kotlin.test.Test
 
-/**
- * When [keyFrameReport] says an export's key frames sit further apart than its plan placed them.
- */
 class KeyFrameLimitTest {
   @Test
   fun `an export on the omx encoder reports the spacing it asked for and the one written`() {

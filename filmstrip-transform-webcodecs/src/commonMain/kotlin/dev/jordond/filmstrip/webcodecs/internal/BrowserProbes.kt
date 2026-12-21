@@ -15,20 +15,8 @@ import dev.jordond.filmstrip.webcodecs.internal.render.GL_RGBA16F
 import dev.jordond.filmstrip.webcodecs.internal.render.GL_TEXTURE_2D
 import kotlin.js.ExperimentalWasmJsInterop
 
-/**
- * The least `MAX_TEXTURE_SIZE` WebGL2 promises any context, 2048 pixels on a side.
- *
- * This is WebGL2's own floor. A page that gives no context, or reads less than this, is held to it.
- */
 internal const val WEBGL2_MIN_TEXTURE_SIDE: Int = 2048
 
-/**
- * Whether this page can render into the float framebuffer a kept grade composites in.
- *
- * Asked by building the smallest one there is and handing the context straight back, because a
- * browser can carry the extension and still refuse the attachment on a driver it has blocklisted.
- * Together with [browserEncodesHdrVp9] it decides whether an HDR encode is claimable.
- */
 internal fun browserCanRenderFloat(): Boolean =
   runCatching {
     val gl =
@@ -47,19 +35,8 @@ internal fun browserCanRenderFloat(): Boolean =
     }
   }.getOrDefault(false)
 
-/**
- * The longest side a texture may have on this page, WebGL's `MAX_TEXTURE_SIZE`, which `texImage2D` refuses past.
- *
- * Read from a throwaway context that is handed straight back, since a page holds only a few contexts, through
- * [webGlTextureSideProbe], so it is never below [WEBGL2_MIN_TEXTURE_SIDE] and is read again until a read succeeds.
- */
 internal fun browserMaxTextureSide(): Int = pageTextureSide.side()
 
-/**
- * A [TextureSideProbe] floored at [WEBGL2_MIN_TEXTURE_SIDE], reading the page's own side by default.
- *
- * @param read The page's `MAX_TEXTURE_SIZE`, or null when it could not be read.
- */
 internal fun webGlTextureSideProbe(read: () -> Int? = ::readPageTextureSide): TextureSideProbe =
   TextureSideProbe(WEBGL2_MIN_TEXTURE_SIDE, read)
 

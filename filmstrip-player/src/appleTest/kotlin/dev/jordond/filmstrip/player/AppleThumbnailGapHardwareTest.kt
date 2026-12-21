@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.Filmstrip
+import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.avfoundation.avFoundationBackend
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
@@ -13,9 +14,11 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
@@ -37,7 +40,6 @@ import dev.jordond.filmstrip.test.TestFrame
 import dev.jordond.filmstrip.test.TestScratch
 import dev.jordond.filmstrip.test.assertFramesSimilar
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
-import dev.jordond.filmstrip.thumbnail.ThumbnailResult
 import dev.jordond.filmstrip.thumbnail.ThumbnailSource
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -59,16 +61,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A strip frame and a preview frame read asked for inside a gap in the timeline, each of which has to be the frame the
- * export writes there.
- *
- * The export paints the composition's fill across a gap and draws the composition's overlays over it, so a frame there
- * reads the fill and the overlay rather than whichever clip sits nearest. Each frame is held to the export at the time
- * it came back, and read on its own against the colors the case authored, at positions taken off the overlay's own
- * placement. The authored fill and overlay are also read off the written file and the export's own readout, over a
- * still's frame as well as inside the gap.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleThumbnailGapHardwareTest {
   init {
@@ -98,7 +90,14 @@ class AppleThumbnailGapHardwareTest {
   fun `a frame read inside a leading gap matches the export`() =
     contractTest { scope ->
       val composition = lateComposition(listOf(badge()))
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -124,8 +123,8 @@ class AppleThumbnailGapHardwareTest {
         frame.size shouldBe FIXTURE_FRAME
         thumbnail.presentationTime shouldBe IN_GAP
 
-        frame.assertAuthored(HALF, HALF, MID_GREY, "the fill at the centre")
-        frame.assertAuthored(CORNER_FRACTION, CORNER_FRACTION, MID_GREY, "the fill by the top start corner")
+        frame.assertAuthored(HALF, HALF, MID_GREY.argb, "the fill at the centre")
+        frame.assertAuthored(CORNER_FRACTION, CORNER_FRACTION, MID_GREY.argb, "the fill by the top start corner")
       } finally {
         thumbnail.image.close()
       }
@@ -148,7 +147,14 @@ class AppleThumbnailGapHardwareTest {
   @Test
   fun `a frame read inside a leading gap reads the fill`() =
     contractTest { scope ->
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.awaitComposition(lateComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -158,8 +164,8 @@ class AppleThumbnailGapHardwareTest {
         frame.size shouldBe FIXTURE_FRAME
         read.presentationTime shouldBe IN_GAP
 
-        frame.assertAuthored(HALF, HALF, MID_GREY, "the fill at the centre")
-        frame.assertAuthored(CORNER_FRACTION, CORNER_FRACTION, MID_GREY, "the fill by the top start corner")
+        frame.assertAuthored(HALF, HALF, MID_GREY.argb, "the fill at the centre")
+        frame.assertAuthored(CORNER_FRACTION, CORNER_FRACTION, MID_GREY.argb, "the fill by the top start corner")
       }
     }
 
@@ -167,7 +173,14 @@ class AppleThumbnailGapHardwareTest {
   fun `a frame read inside a leading gap draws the composition overlay over the fill`() =
     contractTest { scope ->
       val mark = badge()
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.awaitComposition(lateComposition(listOf(mark))).shouldBeInstanceOf<SetCompositionResult.Success>()
         awaitContract("the preview to be presentable") { recorder.lastState.hasComposition }
@@ -179,10 +192,6 @@ class AppleThumbnailGapHardwareTest {
       }
     }
 
-  // The fill, the badge and a portrait still of the badge's own image, read over the still's frame and inside the gap
-  // off the written file's Y'CbCr codes, off the file the way the avfoundation authored color tests read it, off the
-  // export's BGRA readout, off a thumbnail and off a frame read. Every reading is printed as a table, and the fill and
-  // the badge land as their own codes on each.
   @Test
   fun `lands the fill and an overlay as their own codes on every read`() =
     contractTest(timeout = MEASURE_TIMEOUT) { scope ->
@@ -197,11 +206,11 @@ class AppleThumbnailGapHardwareTest {
       val bar = (1f - stillWidth) / 2f
       val readings =
         listOf(
-          Reading("fill", MID_GREY, "still's frame", IN_STILL, bar / 2f to HALF),
-          Reading("fill", MID_GREY, "gap", IN_GAP, HALF to HALF),
-          Reading("overlay", MID_GREEN, "still's frame", IN_STILL, badgeAt),
-          Reading("overlay", MID_GREEN, "gap", IN_GAP, badgeAt),
-          Reading(STILL_SUBJECT, MID_GREEN, "still's frame", IN_STILL, HALF to HALF),
+          Reading("fill", MID_GREY.argb, "still's frame", IN_STILL, bar / 2f to HALF),
+          Reading("fill", MID_GREY.argb, "gap", IN_GAP, HALF to HALF),
+          Reading("overlay", MID_GREEN.argb, "still's frame", IN_STILL, badgeAt),
+          Reading("overlay", MID_GREEN.argb, "gap", IN_GAP, badgeAt),
+          Reading(STILL_SUBJECT, MID_GREEN.argb, "still's frame", IN_STILL, HALF to HALF),
         )
 
       val times = listOf(IN_GAP, IN_STILL)
@@ -228,7 +237,6 @@ class AppleThumbnailGapHardwareTest {
         }
       println("Authored colors on Apple, the badge at $badgeRect and the bars out to $bar\n$table")
 
-      // A still is media and stays color managed, so only the fill and the overlay are held to their own codes.
       read.filterKeys { it.subject != STILL_SUBJECT }.forEach { (reading, surfaces) ->
         surfaces.forEach { (surface, codes) ->
           val label = "the ${reading.subject} over the ${reading.region} off the $surface"
@@ -250,7 +258,8 @@ class AppleThumbnailGapHardwareTest {
   }
 
   private fun thumbnailSource(request: ThumbnailRequest): ThumbnailSource =
-    createThumbnailSource(request, CONTRACT_COMPONENTS) ?: fail("no thumbnail source claimed the fixture")
+    platformPlayback(FilmstripBuilder()).createThumbnailSource(request, CONTRACT_COMPONENTS)
+      ?: fail("no thumbnail source claimed the fixture")
 
   private fun request(
     composition: Composition,
@@ -262,8 +271,8 @@ class AppleThumbnailGapHardwareTest {
     output: String,
   ) {
     NSFileManager.defaultManager.removeItemAtPath(output, error = null)
-    val spec = ExportSpec(bitrate = PREVIEW_PARITY_EXPORT_BITRATE)
-    val statuses = Filmstrip { avFoundationBackend() }.export(composition, spec, MediaSink.of(output)).toList()
+    val spec = ExportSpec(videoRate = VideoRate.Fixed(PREVIEW_PARITY_EXPORT_BITRATE))
+    val statuses = Filmstrip { avFoundationBackend() }.export(composition, spec, MediaSink.ofPath(output)).toList()
     when (val finished = statuses.last()) {
       is ExportStatus.Failure -> fail(finished.error.message)
       else -> finished.shouldBeInstanceOf<ExportStatus.Success>()
@@ -289,7 +298,14 @@ class AppleThumbnailGapHardwareTest {
     composition: Composition,
     positions: List<Duration>,
   ): Map<Duration, TestFrame> {
-    val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+    val engine =
+      AvPlayerEngine(
+        scope,
+        AvPreviewPlanner(CONTRACT_COMPONENTS),
+        PlayerConfig(),
+        muted = true,
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     val frames = mutableMapOf<Duration, TestFrame>()
     withEngine(engine) { recorder ->
       engine.awaitComposition(composition).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -303,13 +319,12 @@ class AppleThumbnailGapHardwareTest {
     return frames
   }
 
-  // The fixture clip waits GAP_LENGTH on its track, so the video opens on a gap the fill covers.
   private fun lateComposition(effects: List<EffectSpec> = emptyList()): Composition =
     Composition(
       tracks =
         listOf(
           Track(
-            listOf(Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
+            listOf(Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH))),
             start = GAP_LENGTH,
           ),
         ),
@@ -317,15 +332,14 @@ class AppleThumbnailGapHardwareTest {
       fill = Fill.Solid(MID_GREY),
     )
 
-  // The late fixture clip, then a portrait still of the badge's own image that leaves the fill in the bars.
   private fun stillComposition(mark: ImageOverlay): Composition =
     Composition(
       tracks =
         listOf(
           Track(
             listOf(
-              Clip(MediaSource.of(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
-              Clip(MediaSource.Image(ImageSource.of(greenPhoto(STILL_NAME, STILL)), STILL_LENGTH)),
+              Clip(MediaSource.ofPath(appleFixtureClip()), TimeRange.of(Duration.ZERO, CLIP_LENGTH)),
+              Clip(MediaSource.Image(ImageSource.ofPath(greenPhoto(STILL_NAME, STILL)), STILL_LENGTH)),
             ),
             start = GAP_LENGTH,
           ),
@@ -335,7 +349,7 @@ class AppleThumbnailGapHardwareTest {
     )
 
   private fun badge(): ImageOverlay =
-    ImageOverlay(ImageSource.of(greenPhoto(BADGE_NAME, BADGE)), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
+    ImageOverlay(ImageSource.ofPath(greenPhoto(BADGE_NAME, BADGE)), Corner.BottomEnd, BADGE_MARGIN, BADGE_SCALE)
 
   private fun greenPhoto(
     name: String,
@@ -353,9 +367,9 @@ class AppleThumbnailGapHardwareTest {
     val midX = (rect.left + rect.right) / 2f
     val midY = (rect.top + rect.bottom) / 2f
 
-    assertAuthored(midX, midY, MID_GREEN, "the badge")
-    assertAuthored(1f - midX, midY, MID_GREY, "the fill across from the badge")
-    assertAuthored(HALF, HALF, MID_GREY, "the fill at the centre")
+    assertAuthored(midX, midY, MID_GREEN.argb, "the badge")
+    assertAuthored(1f - midX, midY, MID_GREY.argb, "the fill across from the badge")
+    assertAuthored(HALF, HALF, MID_GREY.argb, "the fill at the centre")
   }
 
   private class Reading(
@@ -371,12 +385,10 @@ class AppleThumbnailGapHardwareTest {
 
     val GAP_LENGTH = 1.seconds
 
-    // Inside the gap and on the fixture's 30fps grid, rather than at either end of the gap.
     val IN_GAP = 400.milliseconds
 
     val STILL_LENGTH = 1.seconds
 
-    // Inside the still that follows the fixture clip, on the same grid and clear of either end of its span.
     val IN_STILL = 3.seconds
 
     const val BADGE_NAME = "filmstrip-player-gap-badge.png"
@@ -388,22 +400,16 @@ class AppleThumbnailGapHardwareTest {
     const val STILL_SUBJECT = "still"
     val STILL = Size(180, 360)
 
-    // An export, two renders of it, two thumbnails and a preview, where the other cases each take one or two.
     val MEASURE_TIMEOUT = 3.seconds * 60
 
     const val HALF = 0.5f
 
-    // Close to the top start corner, clear of the edge row a resize can blend.
     const val CORNER_FRACTION = 0.05f
 
     const val FULL = 255.0
   }
 }
 
-/**
- * Asserts the color at a point, given as a fraction of this frame's width and height, sits within
- * [AuthoredColors.TOLERANCE] of [authored] on every channel.
- */
 private fun TestFrame.assertAuthored(
   fx: Float,
   fy: Float,
@@ -422,15 +428,15 @@ private fun TestFrame.assertAuthored(
   }
 }
 
-private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): ThumbnailResult.Success =
+private suspend fun ThumbnailSource.awaitThumbnail(request: ThumbnailRequest): FrameResult.Success =
   awaitStep("a thumbnail at ${request.position}") {
     suspendCancellableCoroutine { continuation ->
       val handle: Cancellable =
         requestThumbnail(request) { result ->
           if (!continuation.isActive) return@requestThumbnail
           when (result) {
-            is ThumbnailResult.Success -> continuation.resume(result)
-            is ThumbnailResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
+            is FrameResult.Success -> continuation.resume(result)
+            is FrameResult.Failure -> continuation.resume(fail("the thumbnail failed: ${result.error.message}"))
           }
         }
       continuation.invokeOnCancellation { handle.cancel() }

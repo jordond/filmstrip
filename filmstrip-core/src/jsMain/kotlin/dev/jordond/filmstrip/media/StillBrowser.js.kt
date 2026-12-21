@@ -4,12 +4,6 @@ package dev.jordond.filmstrip.media
 
 import dev.jordond.filmstrip.InternalFilmstripApi
 
-// The js half. A Kotlin ByteArray already is an Int8Array here, so every conversion is a view over
-// the same buffer rather than a copy.
-//
-// A `js()` body reaches the enclosing function's locals and parameters by name. The receiver is
-// emitted under a mangled name, so a local is what gives the snippet something to spell.
-
 internal actual fun imageDataOf(
   pixels: ByteArray,
   width: Int,

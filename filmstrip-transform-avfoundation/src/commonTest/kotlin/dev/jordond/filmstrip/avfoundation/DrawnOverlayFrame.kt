@@ -1,6 +1,7 @@
 package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.avfoundation.internal.chain.fillCIColor
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
@@ -10,8 +11,10 @@ import dev.jordond.filmstrip.effect.RenderCapabilities
 import dev.jordond.filmstrip.effects.BuiltInEffectResolver
 import dev.jordond.filmstrip.effects.color.createCodeSpace
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -34,13 +37,6 @@ import platform.Foundation.setValue
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * An SDR BT.709 frame of [size] filled with [fill] with [overlays] drawn over it by the built-in resolver at [at] of
- * [span], the image Core Image hands an SDR export's encoder.
- *
- * Each overlay is paired with the one cause it must resolve degraded with, or null when it must resolve exact. An
- * overlay that resolves any other way fails, and a degraded one is drawn the way it resolved.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun drawnSdrFrame(
   size: Size,
@@ -56,8 +52,11 @@ internal fun drawnSdrFrame(
       layoutSize = size,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = FRAME_RATE,
+      frameRate = FrameRate.of(FRAME_RATE.toInt()),
       span = span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
     )
   val capabilities =
     RenderCapabilities(
@@ -71,7 +70,7 @@ internal fun drawnSdrFrame(
     )
   val bounds = CGRectMake(0.0, 0.0, size.width.toDouble(), size.height.toDouble())
   val resolver = BuiltInEffectResolver()
-  val frame = CIImage(color = fillCIColor(fill, transfer = null)).imageByCroppingToRect(bounds)
+  val frame = CIImage(color = fillCIColor(ArgbColor(fill), transfer = null)).imageByCroppingToRect(bounds)
   return overlays.fold(frame) { image, (overlay, degradedBy) ->
     val effect =
       when (val resolved = resolver.resolve(overlay, capabilities, attributes).shouldNotBeNull()) {
@@ -96,11 +95,6 @@ internal fun drawnSdrFrame(
   }
 }
 
-/**
- * A context with a float working format to read pixels through.
- *
- * Fails the calling test when this process cannot build one.
- */
 @Suppress("CAST_NEVER_SUCCEEDS", "UNCHECKED_CAST")
 @OptIn(ExperimentalForeignApi::class)
 internal fun floatContext(): CIContext {
@@ -113,12 +107,6 @@ internal fun floatContext(): CIContext {
   }
 }
 
-/**
- * The unrounded red, green and blue codes of the pixel holding ([xFraction], [yFraction]) of this image of [size],
- * read in the BT.709 code space an SDR export's buffer is written in, `0..255`.
- *
- * Fractions run from the top-left, the way filmstrip's geometry does.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.sdrCodesAt(
   context: CIContext,

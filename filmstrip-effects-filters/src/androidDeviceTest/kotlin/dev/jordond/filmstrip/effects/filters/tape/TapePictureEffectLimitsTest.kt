@@ -17,8 +17,10 @@ import dev.jordond.filmstrip.effects.filters.WHOLE_SPAN
 import dev.jordond.filmstrip.effects.filters.hi8.Hi8
 import dev.jordond.filmstrip.effects.filters.internal.requireGles3
 import dev.jordond.filmstrip.effects.filters.vhs.Vhs
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
@@ -28,12 +30,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What [TapePictureEffect] refuses by name before media3 builds its pass: a context below OpenGL ES 3 and a frame
- * processor in HDR. An EGL implementation may hand back a newer context than asked for, and the real context test skips
- * there. Also what makes two of them equal, which is how a preview tells a re-lowering that changed the pass from one
- * that produced it again.
- */
 class TapePictureEffectLimitsTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
@@ -103,7 +99,18 @@ class TapePictureEffectLimitsTest {
 
   private fun attributesOf(span: TimeRange): Attributes {
     val size = Size(WIDTH, HEIGHT)
-    return Attributes(size, size, size, ColorSpace.Bt709, null, 30f, span)
+    return Attributes(
+      size,
+      size,
+      size,
+      ColorSpace.Bt709,
+      null,
+      FrameRate.of(30),
+      span,
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
+    )
   }
 
   @Test

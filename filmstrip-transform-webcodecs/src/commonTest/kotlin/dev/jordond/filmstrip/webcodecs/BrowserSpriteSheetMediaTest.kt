@@ -21,7 +21,9 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.FramePlays
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.picture.FrameTimeline
@@ -46,16 +48,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Sprite sheets drawn into a real browser export and a preview.
- *
- * Every expected cell is the one the shared [FrameTimeline] puts on the slot, never a number worked out here. The
- * index of the cell an export wrote is read off the squares it is written in, through the encode.
- *
- * Bleed is read off the preview, which composites through the export's own compositor and hands its pixels back before
- * any encode, so the flat cells need no tolerance for one. A sheet drawn on whole pixels is read as well as one between
- * them. A drawn cell is read in from its edges by [EDGE] pixel, since the edge itself is the rect and not the cell.
- */
 class BrowserSpriteSheetMediaTest {
   @Test
   fun everyExportedFrameShowsTheCellTheTimelineNamesForOneDuration() =
@@ -69,8 +61,6 @@ class BrowserSpriteSheetMediaTest {
       }
     }
 
-  // The durations are uneven and the clip outlasts one pass of them, so frames are read in the middle of a cycle and
-  // across the wrap into the second one.
   @Test
   fun everyExportedFrameShowsTheCellTheTimelineNamesForUnevenDurations() =
     runTest {
@@ -93,8 +83,6 @@ class BrowserSpriteSheetMediaTest {
       everyFrameShowsItsCell(overlayOf(sheet)).last() shouldBe SpriteSheets.COLUMNS * SpriteSheets.ROWS - 1
     }
 
-  // The stored picture is turned a quarter, so a cell is cut from the shown sheet and only reads upright squares if the
-  // pass carries the cell through the orientation.
   @Test
   fun aTurnedSheetShowsTheCellTheTimelineNamesUpright() =
     runTest {
@@ -108,8 +96,6 @@ class BrowserSpriteSheetMediaTest {
       }
     }
 
-  // The preview is seeked forward and then back to a slot it showed before, which is drawn from the composition time
-  // alone, so it shows the cell the timeline names for that slot and not the one it showed last.
   @Test
   fun aPreviewSeekedBackShowsTheCellTheTimelineNamesForThatSlot() =
     runTest {
@@ -121,9 +107,9 @@ class BrowserSpriteSheetMediaTest {
         val slots = listOf(40L, 3L, 29L, 12L, 0L, 33L, 7L)
         val seen = mutableListOf<Int>()
         for (slot in slots) {
-          val time = outputSlotTime(slot, FRAME_RATE)
+          val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
           val frame = withClue("no preview frame at $time") { preview.frameAt(time).shouldNotBeNull() }
-          val expected = timeline.frameOnSlot(drawnStart, slot, FRAME_RATE)
+          val expected = timeline.frameOnSlot(drawnStart, slot, FrameRate.of(FRAME_RATE))
           withClue("slot $slot at $time") { indexIn(frame.read(), placedRect(overlay, frame.size)) shouldBe expected }
           seen += expected
         }
@@ -133,9 +119,6 @@ class BrowserSpriteSheetMediaTest {
       }
     }
 
-  // The cells are flat colors out to their edges, so a texel drawn from beside a cell is a color the cell does not
-  // hold. The sheet is drawn 3.6875 pixels to a texel and between whole pixels, which spreads a bilinear read of the
-  // cell beside it over the pixels in from the edge. Cell 5 has a neighbour on all four sides.
   @Test
   fun aCellDrawnBetweenWholePixelsHoldsNoColorFromTheCellsBesideIt() =
     runTest {
@@ -149,8 +132,6 @@ class BrowserSpriteSheetMediaTest {
       }
     }
 
-  // The same sheet at a whole number of pixels to a texel and a whole pixel offset. A pixel centre then falls a quarter
-  // of a texel in from a cell's edge, so an unclamped read blends the cell beside it there too.
   @Test
   fun aSheetDrawnOnWholePixelsHoldsNoColorFromTheCellsBesideIt() =
     runTest {
@@ -164,10 +145,6 @@ class BrowserSpriteSheetMediaTest {
       regions.sumOf { foreignIn(it) } shouldBe 0
     }
 
-  /**
-   * Exports [overlay] over a clip, reads every written frame and checks each shows the cell [FrameTimeline] puts on
-   * its slot, and answers the cell of each frame.
-   */
   private suspend fun everyFrameShowsItsCell(overlay: ImageOverlay): List<Int> {
     val frames = exported(compositionOf(overlay))
     val timeline = timelineOf(overlay.sheet.shouldNotBeNull())
@@ -175,7 +152,7 @@ class BrowserSpriteSheetMediaTest {
     val seen = mutableListOf<Int>()
     withClue("the file holds frames") { frames.isNotEmpty() shouldBe true }
     for ((slot, frame) in frames.withIndex()) {
-      val expected = timeline.frameOnSlot(drawnStart, slot.toLong(), FRAME_RATE)
+      val expected = timeline.frameOnSlot(drawnStart, slot.toLong(), FrameRate.of(FRAME_RATE))
       val rect = placedRect(overlay, Size(frame.width, frame.height))
 
       withClue("slot $slot") { indexIn(frame.read(), rect) shouldBe expected }
@@ -184,9 +161,6 @@ class BrowserSpriteSheetMediaTest {
     return seen
   }
 
-  /**
-   * The drawn region of every cell of a flat sheet, read off a preview frame from the middle of that cell's run.
-   */
   private suspend fun flatRegions(
     scale: Float,
     margin: Float,
@@ -196,12 +170,12 @@ class BrowserSpriteSheetMediaTest {
     val drawnStart = drawnStartOf(overlay)
     val slotsOf =
       (0L until CLIP_FRAMES)
-        .groupBy { timeline.frameOnSlot(drawnStart, it, FRAME_RATE) }
+        .groupBy { timeline.frameOnSlot(drawnStart, it, FrameRate.of(FRAME_RATE)) }
         .mapValues { (_, slots) -> slots[slots.size / 2] }
     val preview = previewOf(overlay)
     try {
       return slotsOf.map { (cell, slot) ->
-        val time = outputSlotTime(slot, FRAME_RATE)
+        val time = outputSlotTime(slot, FrameRate.of(FRAME_RATE))
         val frame = withClue("no preview frame at $time") { preview.frameAt(time).shouldNotBeNull() }
         Region(cell, frame.read().regionIn(placedRect(overlay, frame.size)))
       }
@@ -225,7 +199,7 @@ class BrowserSpriteSheetMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = (statuses.filterIsInstance<ExportStatus.Success>().singleOrNull()).shouldNotBeNull()
-    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri))
+    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url))
   }
 
   private suspend fun previewOf(overlay: ImageOverlay): BrowserPreview {
@@ -236,9 +210,15 @@ class BrowserSpriteSheetMediaTest {
 
   private suspend fun compositionOf(overlay: ImageOverlay): Composition {
     val clip =
-      makeClip(width = WIDTH, height = HEIGHT, frames = CLIP_FRAMES.toInt(), frameRate = FRAME_RATE, color = Rgb.Blue)
+      makeClip(
+        width = WIDTH,
+        height = HEIGHT,
+        frames = CLIP_FRAMES.toInt(),
+        frameRate = FrameRate.of(FRAME_RATE),
+        color = Rgb.Blue,
+      )
     return Composition(
-      tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clip))))),
+      tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clip))))),
       effects = listOf(overlay),
       audio = AudioSpec.Remove,
     )
@@ -267,7 +247,6 @@ class BrowserSpriteSheetMediaTest {
       sheet = SpriteSheet(SpriteSheets.COLUMNS, SpriteSheets.ROWS, SHEET_FRAME),
     )
 
-  // The sheet keeps its timeline to itself, so it is built here the way the sheet builds it.
   private fun timelineOf(sheet: SpriteSheet): FrameTimeline {
     val first = sheet.frameDurations.first()
     return if (sheet.frameDurations.all { it == first }) {
@@ -285,8 +264,6 @@ class BrowserSpriteSheetMediaTest {
     frame: Size,
   ): NormalizedRect = overlay.placedOn(frame, SpriteSheets.CELL).rectOn(frame)
 
-  // The index the squares of the cell drawn in [rect] write, read at the middle of each square and told apart by
-  // brightness, which a 4:2:0 encode keeps where it moves the color around them.
   private fun indexIn(
     frame: Pixels,
     rect: NormalizedRect,
@@ -305,7 +282,6 @@ class BrowserSpriteSheetMediaTest {
     return index
   }
 
-  // The pixels the rect covers, [EDGE] in from every side. A pixel is covered when its centre is inside the rect.
   private fun Pixels.regionIn(rect: NormalizedRect): IntArray {
     val left = ceil(rect.left * width - HALF).toInt() + EDGE
     val top = ceil(rect.top * height - HALF).toInt() + EDGE
@@ -346,8 +322,6 @@ class BrowserSpriteSheetMediaTest {
     val SHEET_FRAME = 150.milliseconds
     const val SCALE = 0.5f
 
-    // A cell is 32 texels, so 0.4625 of the frame is 118 pixels, 3.6875 a texel, and 0.5 is 128, 4 a texel. The margin
-    // is a fraction of the frame's shorter side, 128 pixels, so 0.1875 is 24 whole pixels and 0.1873 is not.
     const val BETWEEN_SCALE = 0.4625f
     const val BETWEEN_MARGIN = 0.1873f
     const val WHOLE_SCALE = 0.5f
@@ -367,6 +341,6 @@ class BrowserSpriteSheetMediaTest {
     const val RED_SHIFT = 16
     const val GREEN_SHIFT = 8
 
-    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FRAME_RATE)
+    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(FRAME_RATE))
   }
 }

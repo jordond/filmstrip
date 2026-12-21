@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalFilmstripApi::class)
-
 package dev.jordond.filmstrip.sample.ui.screen
 
 import androidx.compose.foundation.Canvas
@@ -11,11 +9,10 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import dev.jordond.filmstrip.ExperimentalFilmstripApi
-import dev.jordond.filmstrip.compose.ui.CropOverlayDefaults
+import dev.jordond.filmstrip.compose.ui.CropBox
+import dev.jordond.filmstrip.compose.ui.CropBoxDefaults
+import dev.jordond.filmstrip.compose.ui.CropConstraint
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.CropOverlay
-import dev.jordond.filmstrip.compose.ui.interaction.CropConstraint
 import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.motion.Easing
 import dev.jordond.filmstrip.sample.ClipEdit
@@ -25,13 +22,6 @@ import dev.jordond.filmstrip.sample.ui.Chip
 import dev.jordond.filmstrip.sample.ui.ChipGroup
 import dev.jordond.filmstrip.sample.ui.SwitchRow
 
-/**
- * The pan and zoom of [clip]: whether it runs, which of its two rectangles is on the stage, and how the travel
- * between them is paced.
- *
- * Picking a rectangle brings the playhead onto the clip and holds its frame still under the rectangle. Watch puts
- * the motion back.
- */
 @Composable
 internal fun KenBurnsSection(
   state: SampleAppState,
@@ -87,10 +77,6 @@ internal fun KenBurnsSection(
   }
 }
 
-/**
- * The rectangle of the selected clip's pan that [end] names, dragged over the stage, with the other end drawn
- * as a dashed outline under it.
- */
 @Composable
 internal fun VideoStageScope.PanOverlay(
   state: SampleAppState,
@@ -114,7 +100,7 @@ internal fun VideoStageScope.PanOverlay(
         ),
     )
   }
-  CropOverlay(
+  CropBox(
     rect = if (end == PanEnd.Start) clip.panFrom else clip.panTo,
     onRectChange = { rect: NormalizedRect ->
       if (end == PanEnd.Start) clip.panFrom = rect else clip.panTo = rect
@@ -125,7 +111,6 @@ internal fun VideoStageScope.PanOverlay(
   )
 }
 
-// A ratio of one in frame fractions is the frame's own shape, whatever that is in pixels.
-private val FrameShaped = CropConstraint.FixedAspect(ratio = 1f, minWidth = CropOverlayDefaults.MinWidth)
+private val FrameShaped = CropConstraint.FixedAspect(ratio = 1f, minWidth = CropBoxDefaults.MinWidth)
 private val OUTLINE_WIDTH = 2.dp
 private val DASH = 8.dp

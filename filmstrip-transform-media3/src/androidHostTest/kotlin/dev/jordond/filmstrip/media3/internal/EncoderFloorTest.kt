@@ -4,9 +4,6 @@ import dev.jordond.filmstrip.geometry.Size
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 
-/**
- * The smallest frame read off the lower bounds a MediaCodec encoder publishes.
- */
 class EncoderFloorTest {
   @Test
   fun `a bound on the alignment is the floor`() {

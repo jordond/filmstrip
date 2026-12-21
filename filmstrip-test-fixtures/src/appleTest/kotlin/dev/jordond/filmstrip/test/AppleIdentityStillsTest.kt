@@ -1,0 +1,102 @@
+package dev.jordond.filmstrip.test
+
+import dev.jordond.filmstrip.picture.heif.RestatedColor
+import dev.jordond.filmstrip.picture.heif.heifWithRestatedColor
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import kotlinx.cinterop.BetaInteropApi
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.get
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.usePinned
+import platform.CoreFoundation.CFDataGetBytePtr
+import platform.CoreFoundation.CFDataRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreGraphics.CGDataProviderCopyData
+import platform.CoreGraphics.CGImageGetBitsPerComponent
+import platform.CoreGraphics.CGImageGetBitsPerPixel
+import platform.CoreGraphics.CGImageGetBytesPerRow
+import platform.CoreGraphics.CGImageGetDataProvider
+import platform.CoreGraphics.CGImageGetHeight
+import platform.CoreGraphics.CGImageGetWidth
+import platform.CoreGraphics.CGImageRelease
+import platform.Foundation.CFBridgingRetain
+import platform.Foundation.NSData
+import platform.Foundation.NSProcessInfo
+import platform.Foundation.create
+import platform.ImageIO.CGImageSourceCreateImageAtIndex
+import platform.ImageIO.CGImageSourceCreateWithData
+import platform.ImageIO.CGImageSourceGetPrimaryImageIndex
+import kotlin.test.Test
+
+@OptIn(ExperimentalForeignApi::class)
+class AppleIdentityStillsTest {
+  @Test
+  fun imageIoHandsOutTheStoredSamplesOfAStillRestatedToIdentityAtFullRange() {
+    val misses =
+      UNREAD.flatMap { matrix ->
+        listOf(true, false).flatMap { full ->
+          val nclx = CicpTag(1, 13, matrix, full)
+          listOf(
+            Triple("eight-bit $nclx", HeicIdentityPictures.bytes(nclx), HeicIdentityPictures.YCBCR),
+            Triple("ten-bit $nclx", HeicIdentityPictures.tenBitBytes(nclx), HeicIdentityPictures.TEN_BIT_YCBCR),
+          ).mapNotNull { (name, bytes, ycbcr) ->
+            val identity = heifWithRestatedColor(bytes) { _, _, _ -> RestatedColor(0, 1, true, nclx = true) }.restated
+            val read = storedCentre(identity)
+            val expected = listOf(ycbcr[2], ycbcr[0], ycbcr[1])
+            if (read == expected) null else "the $name HEIC handed out $read, where it stores $expected"
+          }
+        }
+      }
+
+    val build = NSProcessInfo.processInfo.operatingSystemVersionString + if (isSimulator()) " simulator" else ""
+    withClue("Misses on $build:\n${misses.joinToString("\n")}") { misses.isEmpty() shouldBe true }
+  }
+
+  @OptIn(BetaInteropApi::class)
+  private fun storedCentre(bytes: ByteArray): List<Int>? {
+    val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
+    val cf: CFDataRef = checkNotNull(CFBridgingRetain(data)).reinterpret()
+    val source = checkNotNull(CGImageSourceCreateWithData(cf, null))
+    CFRelease(cf)
+    val image = CGImageSourceCreateImageAtIndex(source, CGImageSourceGetPrimaryImageIndex(source), null)
+    CFRelease(source)
+    if (image == null) return null
+    try {
+      val samples = CGDataProviderCopyData(CGImageGetDataProvider(image)) ?: return null
+      try {
+        val pointer = checkNotNull(CFDataGetBytePtr(samples))
+        val at =
+          CGImageGetHeight(image).toInt() / 2 * CGImageGetBytesPerRow(image).toInt() +
+            CGImageGetWidth(image).toInt() / 2 * TEXEL_BYTES
+        if (CGImageGetBitsPerPixel(image).toInt() != TEXEL_BYTES * BYTE_BITS) return null
+        return when (CGImageGetBitsPerComponent(image).toInt()) {
+          EIGHT -> {
+            List(3) { pointer[at + it].toInt() }
+          }
+          TEN -> {
+            val word = (0 until TEXEL_BYTES).sumOf { pointer[at + it].toInt() shl (BYTE_BITS * it) }
+            listOf(word shr (2 * TEN), word shr TEN, word).map { it and TEN_BIT_MASK }
+          }
+          else -> {
+            null
+          }
+        }
+      } finally {
+        CFRelease(samples)
+      }
+    } finally {
+      CGImageRelease(image)
+    }
+  }
+
+  private companion object {
+    val UNREAD = listOf(0, 4, 7, 8, 10)
+    const val TEXEL_BYTES = 4
+    const val BYTE_BITS = 8
+    const val EIGHT = 8
+    const val TEN = 10
+    const val TEN_BIT_MASK = 0x3FF
+  }
+}

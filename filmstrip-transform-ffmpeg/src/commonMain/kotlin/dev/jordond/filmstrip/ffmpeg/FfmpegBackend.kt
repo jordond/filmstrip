@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.FilmstripBuild
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripComponents
 import dev.jordond.filmstrip.FilmstripError
@@ -15,30 +16,14 @@ import dev.jordond.filmstrip.ffmpeg.internal.FfmpegExportEngine
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegProber
 import dev.jordond.filmstrip.ffmpeg.internal.FfmpegRuntime
 import dev.jordond.filmstrip.ffmpeg.internal.failure.FFMPEG_BACKEND
-
-/**
- * Sets how the ffmpeg backend finds its binaries and what it passes them.
- *
- * The backend registers itself when `filmstrip-transform-ffmpeg` is a dependency and reads this config when the
- * instance first needs ffmpeg, so this call can go anywhere in the block. A later call replaces an earlier one.
- *
- * ```kotlin
- * val filmstrip = Filmstrip {
- *   ffmpeg { executablePath = "/opt/ffmpeg/bin/ffmpeg" }
- * }
- * ```
- *
- * @param block Sets the config's fields.
- * @return This builder.
- */
-public fun FilmstripBuilder.ffmpeg(block: FfmpegConfig.Builder.() -> Unit): FilmstripBuilder =
-  option(FFMPEG_CONFIG, FfmpegConfig.Builder().apply(block).build())
+import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 
 /**
  * Registers the ffmpeg backend, so `probe`, `plan`, `export` and `capabilities` work on the desktop.
  *
  * The backend registers itself when its artifact is a dependency, so a builder only calls this with discovery turned
- * off. It runs the config [ffmpeg] set, or the default one. A second call on the same builder does nothing.
+ * off. It runs the config the last `ffmpegBackend(config)` set, or the default one. A second call on the same builder
+does nothing.
  *
  * This artifact links no ffmpeg and carries none. It drives an `ffmpeg` and an `ffprobe` as separate programs over
  * an argument list and a pipe. They are the ones already on the machine, unless `filmstrip-transform-ffmpeg-bundled`
@@ -54,7 +39,16 @@ public fun FilmstripBuilder.ffmpeg(block: FfmpegConfig.Builder.() -> Unit): Film
 public fun FilmstripBuilder.ffmpegBackend(): FilmstripBuilder = install(FfmpegRegistrar())
 
 /**
- * Sets [config] the way [ffmpeg] does, then registers the ffmpeg backend.
+ * Sets how the ffmpeg backend finds its binaries and what it passes them, then registers the backend.
+ *
+ * The backend reads [config] when the instance first needs ffmpeg, so this call can go anywhere in the block, with
+ * discovery on or off. A later call replaces an earlier config and registers no second backend.
+ *
+ * ```kotlin
+ * val filmstrip = Filmstrip {
+ *   ffmpegBackend(FfmpegConfig(executablePath = "/opt/ffmpeg/bin/ffmpeg"))
+ * }
+ * ```
  *
  * @param config How to find ffmpeg and what to pass it.
  * @return This builder.
@@ -67,9 +61,11 @@ private val FFMPEG_CONFIG = OptionKey<FfmpegConfig>("ffmpeg")
 internal class FfmpegRegistrar : FilmstripRegistrar {
   override val id: RegistrarId = RegistrarId("filmstrip-transform-ffmpeg")
 
+  override fun version(): String = FilmstripBuild.COMPILED_VERSION
+
+  override fun transformVersion(): String = compiledTransformVersion()
+
   override fun register(builder: FilmstripBuilder) {
-    // One runtime behind both, so resolving the binaries, probing a clip and measuring the encoder ladder happen once
-    // for every component. It is looked up on first use, after the block and every registrar have set their options.
     val runtime =
       lazy {
         FfmpegRuntime.of(
@@ -119,9 +115,6 @@ public fun ffmpegExportEngine(
 public fun FilmstripComponents.registeredFfmpegEngine(): FfmpegExportEngine? =
   exportEngineFactories.firstNotNullOfOrNull { (it as? FfmpegEngineFactory)?.create(this) }
 
-/**
- * Builds engines over one registration's runtime, which is what [registeredFfmpegEngine] finds it by.
- */
 private class FfmpegEngineFactory(
   private val runtime: Lazy<FfmpegRuntime>,
 ) : ExportEngineFactory {

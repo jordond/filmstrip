@@ -33,7 +33,7 @@ public fun solidMediaInfoOf(
         colorSpace = ColorSpace.Bt709,
         hdrTransfer = null,
         bitrate = null,
-        hasAlpha = source.color ushr ALPHA_SHIFT != OPAQUE,
+        hasAlpha = source.color.alpha != OPAQUE,
       ),
     audioTracks = emptyList(),
     isExportable = true,
@@ -43,5 +43,4 @@ internal fun probeSolid(source: MediaSource.Solid): ProbeResult = ProbeResult.Su
 
 private val SOLID_SIZE = Size(1, 1)
 private const val SOLID_CODEC = "solid"
-private const val ALPHA_SHIFT = 24
 private const val OPAQUE = 0xFF

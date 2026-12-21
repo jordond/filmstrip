@@ -5,21 +5,8 @@ import android.opengl.EGLConfig
 import android.opengl.GLES20
 import dev.jordond.filmstrip.transform.internal.probe.TextureSideProbe
 
-/**
- * The most pixels an OpenGL ES texture holds on a side on this device, its `GL_MAX_TEXTURE_SIZE`.
- *
- * It is read in a throwaway ES context on a 1 by 1 pbuffer, which is released before the read returns, and whatever
- * context the calling thread had current is made current again. Read through [media3TextureSideProbe], a read that
- * succeeds is kept for the process. A device that gives no display, config, context or answer reads as
- * [ES3_MIN_TEXTURE_SIDE], the least an OpenGL ES 3.0 device must hold, and is asked again next time.
- */
 internal fun media3MaxTextureSide(): Int = deviceTextureSide.side()
 
-/**
- * A [TextureSideProbe] floored at [ES3_MIN_TEXTURE_SIDE], reading the device's own side by default.
- *
- * @param read The device's `GL_MAX_TEXTURE_SIZE`, or null when it could not be read.
- */
 internal fun media3TextureSideProbe(read: () -> Int? = ::probeMaxTextureSide): TextureSideProbe =
   TextureSideProbe(ES3_MIN_TEXTURE_SIDE, read)
 
@@ -53,16 +40,10 @@ private fun probeMaxTextureSide(): Int? {
     }
     if (surface != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, surface)
     EGL14.eglDestroyContext(display, context)
-    // The default display is shared with media3 in this process, so it is never terminated here.
     if (heldContext == EGL14.EGL_NO_CONTEXT) EGL14.eglReleaseThread()
   }
 }
 
-/**
- * The fewest pixels on a side an OpenGL ES 3.0 device's textures must hold, its spec's floor for `GL_MAX_TEXTURE_SIZE`.
- *
- * [media3MaxTextureSide] answers this when the device cannot be asked.
- */
 internal const val ES3_MIN_TEXTURE_SIDE: Int = 2_048
 
 private val CONFIG_ATTRIBUTES =

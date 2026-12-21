@@ -5,9 +5,6 @@ import kotlin.math.PI
 
 private fun tintGlsl(tint: DoubleArray): String = "vec3(${tint.joinToString(", ") { glslFloat(it) }})"
 
-// FilmLeak's leakAt in GLSL ES 3.00, for a fragment that holds HASH_GLSL's draw under the uSeed uniform. Ticks are
-// whole and never below 0, and at runs down the frame from its top. Each line carries the fragment sources' own two
-// spaces, so trimIndent still lands #version first.
 internal val FILM_LEAK_GLSL: String =
   """
   const vec3 LEAK_TINTS[${LEAK_TINTS.size}] = vec3[${LEAK_TINTS.size}](
@@ -45,15 +42,12 @@ internal val FILM_LEAK_GLSL: String =
 
 private fun tintMsl(tint: DoubleArray): String = "float3(${tint.joinToString(", ") { metalFloat(it) }})"
 
-// Every tint but the last as a return of its own, since a kernel's source holds no array.
 private val LEAK_TINT_BRANCHES: String =
   LEAK_TINTS
     .dropLast(1)
     .mapIndexed { index, tint -> "if (tint <= $index) return ${tintMsl(tint)};" }
     .joinToString("\n    ")
 
-// The same functions in Metal, for a kernel that holds HASH_MSL's filterDraw, each taking the seed first. Each line
-// carries the kernel sources' own two spaces, so trimIndent still lands the includes first.
 internal val FILM_LEAK_MSL: String =
   """
   float3 leakTint(int tint) {

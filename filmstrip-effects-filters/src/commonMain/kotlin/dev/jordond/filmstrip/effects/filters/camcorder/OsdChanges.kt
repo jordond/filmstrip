@@ -4,16 +4,11 @@ import kotlin.math.ceil
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.microseconds
 
-// One state of a camcorder display and the composition time it starts at.
 internal class OsdChange(
   val at: Duration,
   val state: OsdState,
 )
 
-// Every state the display shows from [start] until [end], each with the time it starts at, the first at [start]. A
-// display only changes on a blink edge, a second of the clock or of a counter, or a counted frame, so those are the
-// only times read, each moved onto the state clock. Unless [withFrames] is set, every frame count is hidden and its
-// frames are not read.
 internal fun CamcorderOsd.changesWithin(
   start: Duration,
   end: Duration,
@@ -54,7 +49,6 @@ internal fun CamcorderOsd.changesWithin(
   return changes
 }
 
-// The first microsecond of each frame after the first within a second, counted at [frameRate] the way the counter does.
 internal fun frameStartsWithinSecond(frameRate: Double): List<Long> {
   val last = ceil(frameRate).toLong() - 1
   return (1..last).map { frame ->

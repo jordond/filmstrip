@@ -1,12 +1,24 @@
 package dev.jordond.filmstrip.ffmpeg
 
+import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
+import dev.jordond.filmstrip.edit.AudioCrossfade
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.AudioSpec
+import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
+import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.EnvelopePoint
+import dev.jordond.filmstrip.edit.SpeedPoint
+import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.RAMP_FRAME_SAMPLES
+import dev.jordond.filmstrip.ffmpeg.support.CrossfadeRead
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.BED_GAIN
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.BED_HZ
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.BED_START
@@ -15,15 +27,23 @@ import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.PRIMARY_HZ
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.QUIET_READING
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
+import dev.jordond.filmstrip.ffmpeg.support.crossfadeRead
 import dev.jordond.filmstrip.ffmpeg.support.decodedAudio
+import dev.jordond.filmstrip.ffmpeg.support.flatClip
 import dev.jordond.filmstrip.ffmpeg.support.hostFfprobe
 import dev.jordond.filmstrip.ffmpeg.support.levelAt
+import dev.jordond.filmstrip.ffmpeg.support.noiseSource
 import dev.jordond.filmstrip.ffmpeg.support.onlyClip
+import dev.jordond.filmstrip.ffmpeg.support.samplesOf
+import dev.jordond.filmstrip.ffmpeg.support.stepAt
 import dev.jordond.filmstrip.ffmpeg.support.toneAt
+import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.test.ToneAnalysis
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
+import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.transform.internal.resolve.curveOver
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -38,16 +58,12 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
-/**
- * Audio levels and fades, read back as decoded samples against the curves the plan resolved.
- */
+@OptIn(ExperimentalFilmstripApi::class)
 class FfmpegAudioMediaTest {
   private val fixture = FfmpegExportFixture()
 
-  // The whole point of AudioSpec.AudioOnly is the video track it does not write. Checking that
-  // audio survived would pass even if a video track rode along, so the real assertion is that
-  // the written file has none.
   @Test
   fun `exports audio only with no video track`() =
     runTest(timeout = TIMEOUT) {
@@ -56,13 +72,13 @@ class FfmpegAudioMediaTest {
       val output = File.createTempFile("filmstrip-audio-only", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath))
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath))
           audio(AudioSpec.AudioOnly)
         }
 
       val finished =
         fixture.filmstrip
-          .export(composition, ExportSpec(), MediaSink.of(output.absolutePath))
+          .export(composition, ExportSpec(), MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -76,16 +92,11 @@ class FfmpegAudioMediaTest {
         (success.info.duration in 1_800.milliseconds..2_300.milliseconds).shouldBeTrue()
       }
 
-      // Verified independently of the code under test.
       streamTypes(output.absolutePath) shouldBe listOf("audio")
 
       output.delete()
     }
 
-  // A ramping gain reaches ffmpeg as an expression rather than a number, so what has to be read
-  // back is the whole ramp. Every reading is compared against the same curve the graph was written
-  // from, at points inside the fade rather than only at its ends, since both ends read the same
-  // under a ramp that runs twice as fast as the one asked for.
   @Test
   fun `ramps a clip fade along the curve the plan resolved`() =
     runTest(timeout = TIMEOUT) {
@@ -94,9 +105,6 @@ class FfmpegAudioMediaTest {
       assertRamps(AudioLevel.Envelope(listOf(EnvelopePoint(Duration.ZERO, 0f), EnvelopePoint(FADE, 1f))))
     }
 
-  // A curve this long outruns what one volume node's expression can hold, so it reaches ffmpeg as a
-  // chain of them. Reading the ramp back is what proves the chain multiplies to the curve rather
-  // than to some coarser one, and that ffmpeg accepted every node in it.
   @Test
   fun `ramps a curve too long for one volume node along the same curve`() =
     runTest(timeout = TIMEOUT) {
@@ -106,15 +114,8 @@ class FfmpegAudioMediaTest {
       assertRamps(AudioLevel.Envelope(points))
     }
 
-  /**
-   * Exports the fixture at [level] and reads the written audio back against the curve [level]
-   * resolves to.
-   *
-   * Every reading is a ratio against the same clip's level at [REFERENCE_AT], scaled by what the
-   * curve says the gain there was, so the fixture's own amplitude never enters the assertion.
-   */
   private suspend fun assertRamps(level: AudioLevel) {
-    val source = MediaSource.of(fixture.landscape.absolutePath)
+    val source = MediaSource.ofPath(fixture.landscape.absolutePath)
     val length =
       fixture.filmstrip
         .probe(source)
@@ -125,7 +126,7 @@ class FfmpegAudioMediaTest {
 
     val finished =
       fixture.filmstrip
-        .export(composition, ExportSpec(), MediaSink.of(output.absolutePath))
+        .export(composition, ExportSpec(), MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -146,28 +147,20 @@ class FfmpegAudioMediaTest {
     output.delete()
   }
 
-  // The bed from the test above, ramped at both ends by the track builder's own fadeIn and fadeOut
-  // rather than by an envelope written out by hand. The track does not loop, so the two ramps sit
-  // inside one pass. What loops is covered next door, and what ramps is covered here.
-  //
-  // Volume sits under both fades, so the curve reaching the file is a constant multiplied by a ramp
-  // rather than either alone. Each reading is taken inside a ramp rather than at its ends, at a
-  // quarter and three quarters along, since the midpoint alone reads the same whether the fade ran
-  // forwards or backwards. The two fades are different lengths for the same reason.
   @Test
   fun `ramps a bed in and out along the fades the plan folded`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
-      val primarySource = MediaSource.of(fixture.long.absolutePath)
-      val bedSource = MediaSource.of(fixture.bed.absolutePath)
+      val primarySource = MediaSource.ofPath(fixture.long.absolutePath)
+      val bedSource = MediaSource.ofPath(fixture.bed.absolutePath)
       val composition =
         compositionOf {
           clip(primarySource)
           track(TrackContent.Audio) {
             clip(bedSource)
             audio(AudioLevel.Volume(BED_GAIN))
-            startAt(BED_START)
+            start(BED_START)
             fadeIn(BED_FADE_IN)
             fadeOut(BED_FADE_OUT)
           }
@@ -177,7 +170,7 @@ class FfmpegAudioMediaTest {
       val output = File.createTempFile("filmstrip-fade", ".mp4").also { it.delete() }
       val finished =
         fixture.filmstrip
-          .export(composition, spec, MediaSink.of(output.absolutePath))
+          .export(composition, spec, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
@@ -186,12 +179,8 @@ class FfmpegAudioMediaTest {
       val tracks = fixture.plannedTracks(composition, spec, listOf(primarySource, bedSource))
       val primaryGain = tracks.first().onlyClip.gain
       val bedGain = tracks.last().onlyClip.gain
-      // Without this the fades could have been dropped before the plan and every reading below
-      // would agree with a flat curve, passing while proving nothing.
       withClue("the folded bed gain never ramps, so there is no fade to read") { bedGain.constant.shouldBeNull() }
 
-      // Where the ramps sit is derived from the bed's own length as the planner resolved it, so the
-      // readings follow the fades rather than pinning instants that a different fixture would move.
       val bedLength = bedGain.end - bedGain.start
       val readings =
         listOf(
@@ -224,6 +213,156 @@ class FfmpegAudioMediaTest {
       output.delete()
     }
 
+  @Test
+  fun `a crossfade sums the two clips in power at the levels their gains resolved`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val outgoing = noiseSource(seed = 1, amplitude = 0.5, length = CLIP)
+      val incoming = noiseSource(seed = 2, amplitude = 0.4, length = CLIP)
+      val composition =
+        compositionOf {
+          clip(outgoing.source)
+          clip(incoming.source) { transitionIn(TransitionKind.Dissolve, WINDOW) }
+        }
+
+      val read = fixture.crossfadeRead(composition, listOf(outgoing, incoming))
+
+      read.samples.size.toLong() shouldBe samplesOf(read.track.duration)
+      read.assertCrossfade(read.track.clips[0], read.track.clips[1])
+    }
+
+  @Test
+  fun `a crossfade keeps its length and levels with a speed ramped clip on one side`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val outgoing = noiseSource(seed = 3, amplitude = 0.5, length = CLIP)
+      val ramped = noiseSource(seed = 4, amplitude = 0.4, length = CLIP)
+      val ramp = ClipSpeed.Ramp(listOf(SpeedPoint(Duration.ZERO, 2.0), SpeedPoint(CLIP, 1.0)))
+      val composition =
+        compositionOf {
+          clip(outgoing.source)
+          clip(ramped.source) {
+            speed(ramp)
+            transitionIn(TransitionKind.Dissolve, WINDOW)
+          }
+        }
+
+      val read = fixture.crossfadeRead(composition, listOf(outgoing, ramped))
+
+      read.samples.size.toLong() shouldBe samplesOf(read.track.duration)
+      read.assertCrossfade(read.track.clips[0], read.track.clips[1])
+    }
+
+  @Test
+  fun `a cut crossfade plays the outgoing clip alone then the incoming clip alone with the step at the middle`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val outgoing = noiseSource(seed = 5, amplitude = 0.5, length = CLIP)
+      val incoming = noiseSource(seed = 6, amplitude = 0.15, length = CLIP)
+      val cut = Transition(TransitionKind.Dissolve, WINDOW, audio = AudioCrossfade.Cut)
+      val composition =
+        compositionOf {
+          clip(outgoing.source)
+          clip(incoming.source) { transitionIn(cut) }
+        }
+
+      val read = fixture.crossfadeRead(composition, listOf(outgoing, incoming))
+      val (first, second) = read.track.clips
+      val window = checkNotNull(second.transitionIn).window
+      val length = checkNotNull(window.duration)
+
+      read.samples.size.toLong() shouldBe samplesOf(read.track.duration)
+      val quarter = window.start + length * QUARTER
+      val threeQuarters = window.start + length * THREE_QUARTERS
+      read.gainOf(second, quarter) shouldBe 0f
+      read.gainOf(first, threeQuarters) shouldBe 0f
+      read.assertLevel(read.gainOf(first, quarter) * read.levelOf(first), quarter)
+      read.assertLevel(read.gainOf(second, threeQuarters) * read.levelOf(second), threeQuarters)
+
+      val middle = samplesOf(window.start + length / 2).toInt()
+      val step = read.samples.stepAt(middle - STEP_SEARCH, middle + STEP_SEARCH)
+      withClue("the step sat at sample $step against the window's middle at $middle") {
+        (abs(step - middle) <= RAMP_FRAME_SAMPLES).shouldBeTrue()
+      }
+    }
+
+  @Test
+  fun `every pass of a looping audio track crossfades`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val first = noiseSource(seed = 7, amplitude = 0.5, length = CLIP, withPicture = false)
+      val second = noiseSource(seed = 8, amplitude = 0.4, length = CLIP, withPicture = false)
+      val picture = MediaSource.ofPath(flatClip(GREY, LOOP_RUN, Size(160, 120), 10).absolutePath)
+      val dissolve = Transition(TransitionKind.Dissolve, WINDOW)
+      val composition =
+        Composition(
+          listOf(
+            Track(listOf(Clip(picture))),
+            Track(
+              listOf(Clip(first.source), Clip(second.source, transitionIn = dissolve)),
+              content = TrackContent.Audio,
+              looping = true,
+            ),
+          ),
+        )
+
+      val read = fixture.crossfadeRead(composition, listOf(first, second), listOf(picture), trackIndex = 1)
+
+      val clips = read.track.clips
+      val windows = clips.withIndex().filter { (_, clip) -> clip.transitionIn?.partner is TransitionPartner.Clip }
+      withClue("the looping track laid ${clips.size} clips") { (windows.size >= 2).shouldBeTrue() }
+      windows.forEach { (index, clip) -> read.assertCrossfade(clips[index - 1], clip) }
+    }
+
+  @Test
+  fun `a crossfade between two audio only clips sums them at the levels their gains resolved`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+
+      val outgoing = noiseSource(seed = 9, amplitude = 0.5, length = CLIP, withPicture = false)
+      val incoming = noiseSource(seed = 10, amplitude = 0.4, length = CLIP, withPicture = false)
+      val picture = MediaSource.ofPath(flatClip(GREY, 5.seconds, Size(160, 120), 10).absolutePath)
+      val composition =
+        compositionOf {
+          clip(picture)
+          track(TrackContent.Audio) {
+            clip(outgoing.source)
+            clip(incoming.source) { transitionIn(TransitionKind.Dissolve, WINDOW) }
+          }
+        }
+
+      val read = fixture.crossfadeRead(composition, listOf(outgoing, incoming), listOf(picture), trackIndex = 1)
+
+      read.samples.size.toLong() shouldBe samplesOf(read.track.duration)
+      read.assertCrossfade(read.track.clips[0], read.track.clips[1])
+    }
+
+  private fun CrossfadeRead.assertCrossfade(
+    outgoing: ResolvedClip,
+    incoming: ResolvedClip,
+  ) {
+    val window = checkNotNull(incoming.transitionIn).window
+    val length = checkNotNull(window.duration)
+    listOf(QUARTER, 0.5, THREE_QUARTERS).forEach { share ->
+      val at = window.start + length * share
+      assertLevel(powerSum(outgoing, incoming, at), at)
+    }
+  }
+
+  private fun CrossfadeRead.assertLevel(
+    expected: Float,
+    at: Duration,
+  ) {
+    val measured = samples.levelAt(at)
+    withClue("at $at the sound read $measured against $expected from the resolved gains") {
+      (abs(measured - expected) <= expected * NOISE_DRIFT + QUIET_FLOOR).shouldBeTrue()
+    }
+  }
+
   private fun streamTypes(path: String): List<String> {
     val process =
       ProcessBuilder(
@@ -242,28 +381,27 @@ class FfmpegAudioMediaTest {
   }
 
   private companion object {
-    // Half of the two-second fixture, so the curve still holds flat for a second afterwards.
     val FADE = 1_000.milliseconds
 
-    // Where the ramp is read back. Quarters of the fade, so what is asserted is the middle of the
-    // range as much as its ends, and every one of them lands inside both curves under test.
     val RAMP_READINGS = listOf(250.milliseconds, 500.milliseconds, 750.milliseconds, FADE)
 
-    // Where the reading every other one is scaled by comes from, clear of the fixture's own end.
     val REFERENCE_AT = 1_500.milliseconds
 
-    // Enough pinned points to outrun what one volume node's expression carries, laid close enough
-    // together to stay inside the two-second fixture.
     const val CHAINED_POINTS = 120
     val RAMP_STEP = 16.milliseconds
 
-    // How far a reading of the ramp may sit from the curve. What this separates is a fade of the
-    // wrong length or shape, which misses by a quarter of full scale at the points asserted.
     const val ENVELOPE_DRIFT = 0.03f
 
-    // Long enough that a measurement window sits well inside either ramp with room to spare, and
-    // different from each other so a fade in swapped for a fade out is not the same curve twice.
-    // Together they leave the three second bed a stretch at full level between them.
+    val CLIP = 3.seconds
+    val GREY = ArgbColor(0xFF808080.toInt())
+    val WINDOW = 1.seconds
+    val LOOP_RUN = 8.seconds
+    const val QUARTER = 0.25
+    const val THREE_QUARTERS = 0.75
+    const val NOISE_DRIFT = 0.1f
+    const val QUIET_FLOOR = 0.003f
+    const val STEP_SEARCH = 4_800
+
     val BED_FADE_IN = 1_200.milliseconds
     val BED_FADE_OUT = 900.milliseconds
   }

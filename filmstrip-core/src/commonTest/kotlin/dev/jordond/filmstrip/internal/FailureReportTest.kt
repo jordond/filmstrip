@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.internal
 
 import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.ComponentRegistry
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.EffectParity
@@ -14,9 +15,11 @@ import dev.jordond.filmstrip.diagnostics.PlatformFailure
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.redactLocation
 import dev.jordond.filmstrip.diagnostics.redactLocations
+import dev.jordond.filmstrip.diagnostics.reportExportFailure
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effect.EffectId
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportEngine
 import dev.jordond.filmstrip.export.ExportEngineFactory
@@ -28,7 +31,9 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -59,7 +64,7 @@ class FailureReportTest {
       event.name shouldBe DiagnosticEvent.FAILURE
       event.source shouldBe "filmstrip"
       event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "export"
-      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "SourceUnreadable"
+      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "source_unreadable"
       event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "Could not open ${redactLocation(PATH)} for reading."
       event.detail[DiagnosticEvent.Detail.SOURCES] shouldBe "${redactLocation(PATH)},${redactLocation(URI)}"
       event.detail shouldNotContainKey DiagnosticEvent.Detail.ERROR_CODE
@@ -83,6 +88,7 @@ class FailureReportTest {
           inputSize = "1920x1080",
           inputFrameRate = 29.97f,
           causes = listOf("MediaCodecDecoderException: Decoder failed", "IllegalStateException: at $PATH"),
+          rootFrames = listOf("tx6.a:42", "b.C.run $PATH"),
         )
       val filmstrip =
         filmstripOf { components ->
@@ -97,7 +103,7 @@ class FailureReportTest {
       event.detail shouldBe
         mapOf(
           DiagnosticEvent.Detail.STAGE to "export",
-          DiagnosticEvent.Detail.ERROR to "DecoderRejectedInput",
+          DiagnosticEvent.Detail.ERROR to "decoder_rejected_input",
           DiagnosticEvent.Detail.MESSAGE to "Decoding failed.",
           DiagnosticEvent.Detail.SOURCES to "${redactLocation(PATH)},${redactLocation(URI)}",
           DiagnosticEvent.Detail.ERROR_CODE to "4003",
@@ -112,6 +118,7 @@ class FailureReportTest {
           DiagnosticEvent.Detail.INPUT_FRAME_RATE to 29.97f.toString(),
           DiagnosticEvent.Detail.CAUSES to
             "MediaCodecDecoderException: Decoder failed\nIllegalStateException: at ${redactLocation(PATH)}",
+          DiagnosticEvent.Detail.ROOT_FRAMES to "tx6.a:42\nb.C.run ${redactLocation(PATH)}",
         )
     }
 
@@ -135,7 +142,7 @@ class FailureReportTest {
     runTest {
       val success =
         ExportStatus.Success(
-          SINK,
+          MediaOutput.File("out.mp4"),
           MediaInfo(4.seconds, null, emptyList(), isExportable = true),
           emptyList(),
         )
@@ -152,7 +159,7 @@ class FailureReportTest {
     runTest {
       val reasons =
         listOf(
-          FilmstripError.InvalidComposition("No tracks."),
+          FilmstripError.InvalidComposition(CompositionProblem.NoTracks, "No tracks.", null, null),
           FilmstripError.NoEncoder(VideoCodec.Hevc, "No HEVC encoder."),
         )
       val filmstrip =
@@ -161,7 +168,7 @@ class FailureReportTest {
       filmstrip.export(COMPOSITION, SPEC, SINK).toList()
 
       val event = events.single()
-      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "InvalidComposition,NoEncoder"
+      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "invalid_composition,no_encoder"
       event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "No tracks.\nNo HEVC encoder."
     }
 
@@ -174,7 +181,7 @@ class FailureReportTest {
       filmstrip.export(planOf(COMPOSITION), SINK).toList()
 
       events shouldHaveSize 2
-      events.map { it.detail[DiagnosticEvent.Detail.ERROR] } shouldBe listOf("BackendMissing", "BackendMissing")
+      events.map { it.detail[DiagnosticEvent.Detail.ERROR] } shouldBe listOf("backend_missing", "backend_missing")
     }
 
   @Test
@@ -201,6 +208,36 @@ class FailureReportTest {
       val statuses = DefaultFilmstrip(builder.build()).export(COMPOSITION, SPEC, SINK).toList()
 
       statuses.last().shouldBeInstanceOf<ExportStatus.Failure>().error shouldBe error
+    }
+
+  @Test
+  fun aFailureReportedThroughTheHookIsOneExportFailure() =
+    runTest {
+      val filmstrip = filmstripOf { components -> RunningEngine(components, null) }
+
+      filmstrip.reportExportFailure(
+        listOf(FilmstripError.OverlayBakeFailed(FilmstripError.OverlayBakeFailed.Reason.NotInComposition, "No stage.")),
+        COMPOSITION,
+      )
+
+      val event = events.single()
+      event.name shouldBe DiagnosticEvent.FAILURE
+      event.detail[DiagnosticEvent.Detail.STAGE] shouldBe "export"
+      event.detail[DiagnosticEvent.Detail.ERROR] shouldBe "overlay_bake_failed"
+      event.detail[DiagnosticEvent.Detail.MESSAGE] shouldBe "No stage."
+    }
+
+  @Test
+  fun theHookDoesNothingWithNoListener() =
+    runTest {
+      val filmstrip = DefaultFilmstrip(ComponentRegistry.Builder().build())
+
+      filmstrip.reportExportFailure(
+        listOf(FilmstripError.OverlayBakeFailed(FilmstripError.OverlayBakeFailed.Reason.NotInComposition, "No stage.")),
+        COMPOSITION,
+      )
+
+      events.shouldBeEmpty()
     }
 
   private fun filmstripOf(engine: ((EngineComponents) -> ExportEngine)?): DefaultFilmstrip {
@@ -240,25 +277,38 @@ class FailureReportTest {
 
     val COMPOSITION: Composition =
       compositionOf {
-        clip(MediaSource.of(PATH))
+        clip(MediaSource.ofPath(PATH))
         clip(MediaSource.ofUri(URI))
       }
 
     val SPEC = ExportSpec(heightPx = 720)
 
-    val SINK: MediaSink = MediaSink.of(SINK_PATH)
+    val SINK: MediaSink = MediaSink.ofPath(SINK_PATH)
 
     fun planOf(composition: Composition): ExportPlan =
       ExportPlan(
         path = ExportPath.Transcode,
-        output = OutputFormat(Size(1280, 720), VideoCodec.H264, AudioCodec.Aac, null, 30, null),
+        output =
+          OutputFormat(
+            Size(1280, 720),
+            VideoCodec.H264,
+            AudioCodec.Aac,
+            null,
+            FrameRate.of(30),
+            null,
+            null,
+            null,
+            Container.Mp4,
+          ),
         effectOrder = emptyList(),
+        inertNotices = emptyList(),
         estimate = ExportEstimate(null, null, null, isCopy = false),
         parity = EffectParity.Exact,
         duration = 4.seconds,
         copyBlockedBy = emptyList(),
         composition = composition,
         spec = SPEC,
+        droppedEffects = emptyList(),
       )
   }
 }

@@ -7,6 +7,7 @@ import dev.jordond.filmstrip.effects.overlay.placedOn
 import dev.jordond.filmstrip.effects.overlay.rectOn
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.NormalizedRect
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.FrameTimeline
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -41,13 +42,6 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * What the item's own video output shows of a sprite sheet overlay, which is what a player layer shows.
- *
- * The cell is read after a seek forward and after seeks back, since the chain draws the cell its frame's own
- * composition time names and a scrub has no memory of the frame drawn before it. The output hands back the time it
- * displays the frame for, and the expected cell is the one the sheet's timeline gives that time.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSpriteSheetPreviewHardwareTest {
   init {
@@ -66,7 +60,14 @@ class AppleSpriteSheetPreviewHardwareTest {
           scale = SCALE,
           sheet = sheet,
         )
-      val engine = AvPlayerEngine(scope, AvPreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig(), muted = true)
+      val engine =
+        AvPlayerEngine(
+          scope,
+          AvPreviewPlanner(CONTRACT_COMPONENTS),
+          PlayerConfig(),
+          muted = true,
+          keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+        )
       withEngine(engine) { recorder ->
         engine.setQualityPolicy(PreviewQualityPolicy.Full)
         engine
@@ -86,7 +87,7 @@ class AppleSpriteSheetPreviewHardwareTest {
           val rect = overlay.placedOn(frame.size, SpriteSheets.CELL).rectOn(frame.size)
           val read = withClue("the frame at $target holds no cell") { frame.cellIn(rect).shouldNotBeNull() }
           withClue("the frame shown for $displayed after a seek to $target") {
-            read shouldBe timelineOf(sheet).frameAt(Duration.ZERO, displayed, RATE)
+            read shouldBe timelineOf(sheet).frameAt(Duration.ZERO, displayed, FrameRate.of(RATE))
           }
           shown += read
         }
@@ -97,8 +98,6 @@ class AppleSpriteSheetPreviewHardwareTest {
       }
     }
 
-  // The output can hand over the frame it drew before the seek, so a frame shown anywhere but near the target is
-  // passed over.
   private suspend fun AVPlayerItemVideoOutput.awaitFrameNear(
     item: AVPlayerItem,
     target: Duration,
@@ -127,7 +126,6 @@ class AppleSpriteSheetPreviewHardwareTest {
       }
     }
 
-  // The cell shown in [rect], or null when a texel of it is neither dark nor light.
   private fun TestFrame.cellIn(rect: NormalizedRect): Int? {
     val cell = SpriteSheets.CELL
     val stepX = rect.width * size.width / cell.width
@@ -145,7 +143,6 @@ class AppleSpriteSheetPreviewHardwareTest {
     return runCatching { SpriteSheets.indexOf(texels) }.getOrNull()
   }
 
-  // The timeline [sheet] counts its frames on, built the way the sheet builds its own.
   private fun timelineOf(sheet: SpriteSheet): FrameTimeline {
     val first = sheet.frameDurations.first()
     return if (sheet.frameDurations.all { it == first }) {
@@ -159,10 +156,8 @@ class AppleSpriteSheetPreviewHardwareTest {
     const val RATE = 30
     const val SCALE = 0.35f
 
-    // Forward into the second cycle of the sheet, then back through the middle of the first, then back again.
     val SEEKS = listOf(1_200.milliseconds, 400.milliseconds, 200.milliseconds)
 
-    // Wider than a frame, and narrower than the way between two seeks.
     val FRAME_SLACK: Duration = 100.milliseconds
     const val CHANNELS = 4
     const val BYTE_MASK = 0xFF

@@ -4,18 +4,6 @@ import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.test.CicpTag
 import dev.jordond.filmstrip.test.HeifStills
 
-/**
- * A 32 by 32 AVIF painted in 64 blocks of four by four texels, each block one luma, blue difference and red
- * difference sample, so one picture holds mid-range and saturated colors under whatever `nclx` it is given.
- *
- * Block `b` sits at column `b % 8` and row `b / 8`. Its eight-bit samples are luma `32 + 56 * (b % 4)`, blue difference
- * `16 + 74 * ((b / 4) % 4)` and red difference `16 + 74 * (b / 16)`, times 4 plus 1 at ten bits and times 16 plus 5 at
- * twelve. A texel one in from a block's top left corner reads only that block's chroma on 4:2:0 samples too.
- *
- * @property name What the picture is, for test messages.
- * @property bitDepth The bits per sample the codestream stores.
- * @property unsubsampled Whether the codestream is 4:4:4 rather than 4:2:0.
- */
 internal class MatrixAvif private constructor(
   val name: String,
   val bitDepth: Int,
@@ -23,9 +11,6 @@ internal class MatrixAvif private constructor(
   private val codestream: String,
   private val configuration: String,
 ) {
-  /**
-   * The luma, blue difference and red difference samples of [block].
-   */
   fun samples(block: Int): IntArray {
     val eightBit = intArrayOf(32 + 56 * (block % 4), 16 + 74 * ((block / 4) % 4), 16 + 74 * (block / 16))
     return when (bitDepth) {
@@ -35,14 +20,8 @@ internal class MatrixAvif private constructor(
     }
   }
 
-  /**
-   * The texel offset, in texels from the top left, read for [block].
-   */
   fun texelOf(block: Int): Int = ((block / GRID) * BLOCK + 1) * SIDE + (block % GRID) * BLOCK + 1
 
-  /**
-   * The picture as an AVIF file whose only color box is a `colr nclx` holding [nclx].
-   */
   fun bytes(nclx: CicpTag): ByteArray {
     val av1c = hex(configuration)
     val box = byteArrayOf(0, 0, 0, (BOX_HEADER + av1c.size).toByte()) + "av1C".encodeToByteArray() + av1c
@@ -60,11 +39,6 @@ internal class MatrixAvif private constructor(
     private const val TEN_BITS = 10
     private const val TWELVE_BITS = 12
 
-    // Each codestream comes from libaom 3.15.2's aomenc on macOS 26.6:
-    //   aomenc --limit=1 --lossless=1 --obu [--i444] --profile=P --bit-depth=D --input-bit-depth=D -o out.obu in.y4m
-    // with profile 0 for 4:2:0 at eight and ten bits, 1 for 4:4:4 and 2 at twelve bits, from a 32 by 32 Y4M frame
-    // painted as the class describes at XCOLORRANGE=FULL. Each is its file without the leading temporal delimiter, and
-    // each configuration is the av1C payload for that profile, depth and subsampling at level 0.
     val EIGHT_BIT_420: MatrixAvif =
       MatrixAvif(
         "8-bit 4:2:0",

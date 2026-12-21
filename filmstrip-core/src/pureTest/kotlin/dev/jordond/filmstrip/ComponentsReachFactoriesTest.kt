@@ -15,10 +15,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * `preview` and `frame` hand their factories the same registry the export path gets, so a
- * resolver the host registered reaches a preview and a thumbnail strip too.
- */
 class ComponentsReachFactoriesTest {
   @Test
   fun previewHandsItsComponentsToThePlayerEngineFactory() {
@@ -57,10 +53,8 @@ class ComponentsReachFactoriesTest {
       seen.shouldNotBeNull().effectResolvers shouldContain resolver
     }
 
-  private fun oneClip(): Composition = compositionOf { clip(MediaSource.of("/fixtures/clip.mp4")) }
+  private fun oneClip(): Composition = compositionOf { clip(MediaSource.ofPath("/fixtures/clip.mp4")) }
 
-  // Declines every spec. A class rather than a lambda, because the test recognises the instance it
-  // registered and non-capturing lambdas of the same body share one.
   private class HostResolver : EffectResolver {
     override fun resolve(
       spec: EffectSpec,

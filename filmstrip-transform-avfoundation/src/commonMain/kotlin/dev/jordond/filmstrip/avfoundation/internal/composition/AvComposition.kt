@@ -1,25 +1,33 @@
 package dev.jordond.filmstrip.avfoundation.internal.composition
 
+import dev.jordond.filmstrip.CompositionProblem
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.avfoundation.internal.AssetCache
 import dev.jordond.filmstrip.avfoundation.internal.AudioStretchFailure
 import dev.jordond.filmstrip.avfoundation.internal.AvAudioGraph
 import dev.jordond.filmstrip.avfoundation.internal.LaidAudio
+import dev.jordond.filmstrip.avfoundation.internal.Placement
 import dev.jordond.filmstrip.avfoundation.internal.StretchedAudio
+import dev.jordond.filmstrip.avfoundation.internal.acquire
+import dev.jordond.filmstrip.avfoundation.internal.audioLanes
+import dev.jordond.filmstrip.avfoundation.internal.blursOn
 import dev.jordond.filmstrip.avfoundation.internal.chain.ClipSpan
 import dev.jordond.filmstrip.avfoundation.internal.chain.CoreImageChain
 import dev.jordond.filmstrip.avfoundation.internal.chain.laysVideoOnGrid
 import dev.jordond.filmstrip.avfoundation.internal.chain.sdPrimariesKernelLimit
+import dev.jordond.filmstrip.avfoundation.internal.chain.shutterKernelLimit
 import dev.jordond.filmstrip.avfoundation.internal.chain.videoTrack
 import dev.jordond.filmstrip.avfoundation.internal.copiedRuns
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.internal.hasAudioEffects
 import dev.jordond.filmstrip.avfoundation.internal.layOnto
 import dev.jordond.filmstrip.avfoundation.internal.laySilence
+import dev.jordond.filmstrip.avfoundation.internal.overlapsVideos
 import dev.jordond.filmstrip.avfoundation.internal.tailHeldBy
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.avfoundation.internal.toSpans
+import dev.jordond.filmstrip.avfoundation.internal.videoLanes
 import dev.jordond.filmstrip.avfoundation.internal.writer.pcmReaderFormat
 import dev.jordond.filmstrip.codec.AudioCodec
 import dev.jordond.filmstrip.edit.AudioSpec
@@ -27,17 +35,20 @@ import dev.jordond.filmstrip.edit.TrackContent
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.AppleScratch
+import dev.jordond.filmstrip.internal.SourceLeases
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
+import dev.jordond.filmstrip.transform.internal.negotiation.hasPicture
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedComposition
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
-import platform.AVFoundation.AVAssetTrack
 import platform.AVFoundation.AVMediaTypeAudio
 import platform.AVFoundation.AVMediaTypeVideo
 import platform.AVFoundation.AVMutableAudioMix
 import platform.AVFoundation.AVMutableComposition
+import platform.AVFoundation.AVMutableCompositionTrack
 import platform.AVFoundation.AVMutableVideoComposition
 import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_2020
 import platform.AVFoundation.AVVideoColorPrimaries_ITU_R_709_2
@@ -52,7 +63,6 @@ import platform.AVFoundation.setColorPrimaries
 import platform.AVFoundation.setColorTransferFunction
 import platform.AVFoundation.setColorYCbCrMatrix
 import platform.AVFoundation.setPerFrameHDRDisplayMetadataPolicy
-import platform.AVFoundation.tracksWithMediaType
 import platform.AVFoundation.videoCompositionWithAsset
 import platform.CoreGraphics.CGAffineTransformIdentity
 import platform.CoreGraphics.CGSizeMake
@@ -83,6 +93,7 @@ public class AvComposition internal constructor(
   internal val timedByGrid: Boolean,
   internal val audio: AvAudioGraph? = null,
   private val stretched: StretchedAudio? = null,
+  private val leases: SourceLeases,
 ) {
   /**
    * The mix a reader or a player item plays the audio through. Null when nothing scales a gain and nothing runs an
@@ -135,19 +146,14 @@ public class AvComposition internal constructor(
   }
 
   /**
-   * Removes the files this composition's audio was rendered to, once nothing plays it any more. Safe to call when
-   * there are none, and more than once.
+   * Removes the files this composition's audio was rendered to and gives back the claims on the files its sources were
+   * remuxed to, once nothing plays it any more. Safe to call when there are none, and more than once.
    */
   public fun discard() {
     stretched?.discard()
+    leases.close()
   }
 
-  /**
-   * Where each clip sits on the timeline, and what it draws.
-   *
-   * Read off the chain wherever there is one, so a parameter swap shows here rather than leaving
-   * this describing an edit that stopped rendering.
-   */
   internal val spans: List<ClipSpan> get() = chain?.spans ?: laidSpans
 
   /**
@@ -169,13 +175,15 @@ public class AvComposition internal constructor(
  *
  * Reading a long clip's frame times takes a while, and stops when the caller is cancelled.
  *
+ * A source that is remuxed to a file keeps it until [AvComposition.discard].
+ *
  * @param bytesRoot The directory an in-memory source lands under.
  * @throws AvLoweringFailure when a source or a track cannot be opened, or a clip's frames cannot be laid.
  * @throws MediaBytesFileFailure when an in-memory source could not be written to a file.
  */
 @InternalFilmstripApi
 public suspend fun ResolvedComposition.toAvComposition(bytesRoot: String = AppleScratch.defaultRoot): AvComposition =
-  toAvComposition(sdKernelLimit = { sdPrimariesKernelLimit() }, bytesRoot = bytesRoot)
+  toAvComposition(sdKernelLimit = { sdPrimariesKernelLimit() }, bytesRoot = bytesRoot, leases = SourceLeases())
 
 /**
  * Builds the AVFoundation composition a player plays this plan through.
@@ -195,81 +203,133 @@ public suspend fun ResolvedComposition.toPreviewComposition(
   bytesRoot: String = AppleScratch.defaultRoot,
 ): AvComposition {
   val stretched = if (hasAudioEffects) StretchedAudio(bytesRoot) else null
+  val leases = SourceLeases()
   try {
-    stretched?.renderAll(this, bytesRoot)
+    leases.acquire(this, bytesRoot)
+    stretched?.renderAll(this, bytesRoot, leases)
     return toAvComposition(
       sdKernelLimit = { sdPrimariesKernelLimit() },
       bytesRoot = bytesRoot,
       stretched = stretched,
       plays = true,
+      leases = leases,
     )
   } catch (failure: AudioStretchFailure) {
     stretched?.discard()
-    throw AvLoweringFailure(failure.error.message)
+    leases.close()
+    throw AvLoweringFailure(failure.error)
   } catch (failure: Exception) {
     stretched?.discard()
+    leases.close()
     throw failure
   }
 }
 
-/**
- * Builds the AVFoundation composition this plan runs as, with [sdKernelLimit] saying why this device cannot draw an SD
- * clip's primaries. It stops when the caller is cancelled.
- *
- * @param bytesRoot The directory an in-memory source lands under.
- * @param stretched The clips whose audio was rendered to files, each laid at speed 1 in place of its clip's source.
- * Null when every clip lays its source's audio track.
- * @param writesCopy Whether an export reads a copy's packets through this composition, which picks how
- * [copiedRuns] lays its counted video.
- * @param plays Whether a player plays the composition, which has its taps apply each clip's gain and run the
- * composition's audio effects, and hands it [stretched] to discard.
- * @throws AvLoweringFailure when a source or a track cannot be opened, a clip's frames cannot be laid, or the plan
- * draws an SD clip's primaries and [sdKernelLimit] names a limit.
- * @throws MediaBytesFileFailure when an in-memory source could not be written to a file.
- */
-@OptIn(ExperimentalForeignApi::class)
 internal suspend fun ResolvedComposition.toAvComposition(
   sdKernelLimit: () -> String?,
   bytesRoot: String = AppleScratch.defaultRoot,
   stretched: StretchedAudio? = null,
   writesCopy: Boolean = false,
   plays: Boolean = false,
+  leases: SourceLeases,
+): AvComposition =
+  try {
+    leases.acquire(this, bytesRoot)
+    build(sdKernelLimit, bytesRoot, stretched, writesCopy, plays, leases)
+  } catch (failure: Throwable) {
+    leases.close()
+    throw failure
+  }
+
+@OptIn(ExperimentalForeignApi::class)
+private suspend fun ResolvedComposition.build(
+  sdKernelLimit: () -> String?,
+  bytesRoot: String,
+  stretched: StretchedAudio?,
+  writesCopy: Boolean,
+  plays: Boolean,
+  leases: SourceLeases,
 ): AvComposition {
   val keepAudio = output.audioCodec != AudioCodec.None
   val keepVideo = audio != AudioSpec.AudioOnly
   val encodesHdr = hdrTransfer != null
   val composition = AVMutableComposition()
   val assets =
-    AssetCache(bytesRoot = bytesRoot, drawsSd = !encodesHdr, stretched = stretched, kernelLimit = sdKernelLimit)
+    AssetCache(
+      leases = leases,
+      bytesRoot = bytesRoot,
+      drawsSd = !encodesHdr,
+      stretched = stretched,
+      kernelLimit = sdKernelLimit,
+    )
   val tail = videoTrack?.let { tailHeldBy(it) } ?: LongRange.EMPTY
 
-  val placements =
-    videoTrack
-      ?.let { track ->
-        val media =
-          composition.addMutableTrackWithMediaType(AVMediaTypeVideo, kCMPersistentTrackID_Invalid)
-            ?: throw AvLoweringFailure(NO_VIDEO_TRACK)
-        // The preferred transform is a player instruction, and a composition carrying a video
-        // composition ignores it. Every clip bakes its own rotation instead, so this says the frames
-        // are already the way round they should be shown.
-        media.preferredTransform = CGAffineTransformIdentity.readValue()
-        track.layOnto(media, AVMediaTypeVideo, assets, output.frameRate, laysVideoOnGrid, tail, copiedRuns(writesCopy))
-      }.orEmpty()
+  val trackIds = linkedMapOf<Pair<Int, Int>, Int>()
+  val referenceIds = linkedMapOf<Pair<Int, Int>, Int>()
 
-  val mixed =
-    tracks.withIndex().mapNotNull { (index, track) ->
-      if (!keepAudio || track.content == TrackContent.Video) return@mapNotNull null
-      val media =
-        composition.addMutableTrackWithMediaType(AVMediaTypeAudio, kCMPersistentTrackID_Invalid)
-          ?: return@mapNotNull null
-      LaidAudio(media, track.layOnto(media, AVMediaTypeAudio, assets, output.frameRate, onGrid = false), index)
+  fun videoTrackOf(
+    trackIndex: Int,
+    lane: Int?,
+    ids: MutableMap<Pair<Int, Int>, Int>,
+  ): AVMutableCompositionTrack {
+    val media =
+      composition.addMutableTrackWithMediaType(AVMediaTypeVideo, kCMPersistentTrackID_Invalid)
+        ?: throw AvLoweringFailure(FilmstripError.Underlying(null, NO_VIDEO_TRACK))
+    media.preferredTransform = CGAffineTransformIdentity.readValue()
+    (lane?.let(::listOf) ?: listOf(0, 1)).forEach { ids[trackIndex to it] = media.trackID }
+    return media
+  }
+
+  suspend fun laidVideo(
+    trackIndex: Int,
+    track: ResolvedTrack,
+    held: LongRange,
+  ): List<Placement> =
+    track.videoLanes
+      .flatMap { lane ->
+        val blurs = laysVideoOnGrid && track.blursOn(lane)
+        if (blurs) shutterKernelLimit()?.let { throw AvLoweringFailure(FilmstripError.Underlying(null, it)) }
+        track.layOnto(
+          videoTrackOf(trackIndex, lane, trackIds),
+          AVMediaTypeVideo,
+          assets,
+          output.frameRate,
+          laysVideoOnGrid,
+          held,
+          copiedRuns(writesCopy),
+          lane,
+          if (blurs) videoTrackOf(trackIndex, lane, referenceIds) else null,
+        )
+      }.sortedBy { placed -> track.clips.indexOfFirst { it === placed.clip } }
+
+  val primaryIndex = videoTrack?.let { primary -> tracks.indexOfFirst { it === primary } } ?: -1
+  val placements = videoTrack?.let { laidVideo(primaryIndex, it, tail) }.orEmpty()
+  val layers =
+    if (keepVideo) {
+      tracks.withIndex().filter { it.value.layer != null }.map { (index, track) ->
+        index to laidVideo(index, track, LongRange.EMPTY).filter { it.clip.source.hasPicture(it.clip.info) }
+      }
+    } else {
+      emptyList()
     }
 
-  if (placements.isEmpty() && mixed.all { it.placements.isEmpty() }) {
-    throw AvLoweringFailure(NOTHING_INSERTED)
+  val mixed =
+    tracks.withIndex().flatMap { (index, track) ->
+      if (!keepAudio || track.content == TrackContent.Video) return@flatMap emptyList()
+      track.audioLanes.mapNotNull { lane ->
+        val media =
+          composition.addMutableTrackWithMediaType(AVMediaTypeAudio, kCMPersistentTrackID_Invalid)
+            ?: return@mapNotNull null
+        val placed = track.layOnto(media, AVMediaTypeAudio, assets, output.frameRate, onGrid = false, lane = lane)
+        LaidAudio(media, placed, index)
+      }
+    }
+
+  if (placements.isEmpty() && layers.all { it.second.isEmpty() } && mixed.all { it.placements.isEmpty() }) {
+    throw AvLoweringFailure(
+      FilmstripError.InvalidComposition(CompositionProblem.NothingToEncode, NOTHING_INSERTED, null, null),
+    )
   }
-  // The composition's audio effects run over the whole timeline, whatever audio the tracks lay under it. A player
-  // can be handed them later without a new composition, so one that runs any audio effect lays the silence too.
   val silence =
     if (keepAudio && (mixAudioEffects.isNotEmpty() || (plays && hasAudioEffects))) {
       composition.laySilence(duration, pcmReaderFormat(output), bytesRoot)?.let { LaidAudio(it, emptyList(), null) }
@@ -277,19 +337,26 @@ internal suspend fun ResolvedComposition.toAvComposition(
       null
     }
 
-  val spans = placements.toSpans(composition.duration.toDuration(), output.size, layoutSize, hdrTransfer, previewClock)
+  val compositionLength = composition.duration.toDuration()
+  val spans =
+    placements.toSpans(compositionLength, output.size, layoutSize, hdrTransfer, previewClock, primaryIndex) +
+      layers.flatMap { (index, laid) ->
+        laid.toSpans(compositionLength, output.size, layoutSize, hdrTransfer, previewClock, index, tracks[index].layer)
+      }
   val chain = if (keepVideo) CoreImageChain(this, spans, encodesHdr) else null
   val timedByGrid = laysVideoOnGrid && placements.isNotEmpty()
-  // An audio-only clip can bring a grade into the plan that no laid video carries, which leaves nothing to tone map.
   val toneMaps = hdr == ResolvedHdr.ToneMap && spans.any { it.sourceTransfer != null }
   val holdsSd = spans.any { it.sdColor != null }
-  // A still's picture is swapped in by the chain, so only a video with alpha needs the compositor's BGRA frames.
   val holdsAlpha = spans.any { it.hasAlpha && it.still == null }
-  val drawnByCompositor = chain != null && (toneMaps || holdsSd || holdsAlpha)
+  val blurs = spans.any { it.shutterTimes != null }
+  val overlapsVideos = videoTrack?.overlapsVideos == true
+  val drawsLayers = layers.any { it.second.isNotEmpty() }
+  val drawnByCompositor =
+    chain != null && (toneMaps || holdsSd || holdsAlpha || blurs || overlapsVideos || drawsLayers)
   val videoComposition =
     chain?.let {
       if (drawnByCompositor) {
-        composition.compositorComposition(it)
+        composition.compositorComposition(it, encodesHdr, trackIds, referenceIds)
       } else {
         composition.videoComposition(it, encodesHdr, timedByGrid)
       }
@@ -306,22 +373,10 @@ internal suspend fun ResolvedComposition.toAvComposition(
     timedByGrid = timedByGrid,
     audio = AvAudioGraph(mixed + listOfNotNull(silence), this, plays),
     stretched = stretched.takeIf { plays },
+    leases = leases,
   )
 }
 
-/**
- * The video composition of a plan with neither a graded clip to tone map nor an SD clip to draw, with the filter
- * handler already attached.
- *
- * That composition renders a frame for each sample the video track holds, so a tick stretched over
- * a held tail would be rendered once however many slots it covers. When [timedByGrid] is set it
- * renders one frame every frame duration instead, up to the end of the composition. The audio under
- * the tail can run up to half a slot past the last one, and the export stops the video on the last
- * slot so that time gets no frame of its own.
- *
- * @param timedByGrid Whether the frame grid rather than the source track says when frames fall, which every plan laying
- * its video on the grid needs, since each slot's segment holds the frame nearest it and not the source's own timing.
- */
 @OptIn(ExperimentalForeignApi::class)
 private fun AVMutableComposition.videoComposition(
   chain: CoreImageChain,
@@ -335,16 +390,13 @@ private fun AVMutableComposition.videoComposition(
     }
 
   composition.setRenderSize(CGSizeMake(output.size.width.toDouble(), output.size.height.toDouble()))
-  composition.setFrameDuration(CMTimeMake(value = 1, timescale = output.frameRate))
+  composition.setFrameDuration(
+    CMTimeMake(value = output.frameRate.denominator.toLong(), timescale = output.frameRate.numerator),
+  )
   if (timedByGrid) composition.setSourceTrackIDForFrameTiming(kCMPersistentTrackID_Invalid)
 
   if (encodesHdr) {
-    composition.setColorPrimaries(AVVideoColorPrimaries_ITU_R_2020)
-    composition.setColorTransferFunction((chain.transfer ?: HdrTransfer.Hlg).avTransferFunction())
-    composition.setColorYCbCrMatrix(AVVideoYCbCrMatrix_ITU_R_2020)
-    // The source's mastering and content-light metadata is carried through, since nothing in the
-    // chain changes what the grade was mastered for.
-    composition.setPerFrameHDRDisplayMetadataPolicy(AVVideoCompositionPerFrameHDRDisplayMetadataPolicyPropagate)
+    composition.tagHdr(chain.transfer ?: HdrTransfer.Hlg)
   } else {
     composition.setColorPrimaries(AVVideoColorPrimaries_ITU_R_709_2)
     composition.setColorTransferFunction(AVVideoTransferFunction_ITU_R_709_2)
@@ -354,27 +406,34 @@ private fun AVMutableComposition.videoComposition(
   return composition
 }
 
-/**
- * The video composition of a tone mapped plan or one holding an SD clip, drawn by [AvCompositor].
- *
- * It names no colour of its own, since a clip's frame reaches the compositor as its own file carries it and each clip
- * can carry a different one. The one instruction covers the whole composition, gaps included, so a gap asks for a
- * frame with no source.
- */
 @OptIn(ExperimentalForeignApi::class)
-private fun AVMutableComposition.compositorComposition(chain: CoreImageChain): AVMutableVideoComposition {
+private fun AVMutableComposition.compositorComposition(
+  chain: CoreImageChain,
+  encodesHdr: Boolean,
+  tracks: Map<Pair<Int, Int>, Int>,
+  references: Map<Pair<Int, Int>, Int>,
+): AVMutableVideoComposition {
   val output = chain.output
-  val track = tracksWithMediaType(AVMediaTypeVideo).first() as AVAssetTrack
   val composition = AVMutableVideoComposition.videoComposition()
 
-  composition.setCustomVideoCompositorClass(compositorClass())
+  composition.setCustomVideoCompositorClass(if (encodesHdr) hdrCompositorClass() else compositorClass())
   composition.setInstructions(
-    listOf(AvCompositorInstruction(CMTimeRangeMake(kCMTimeZero.readValue(), duration), track.trackID, chain)),
+    listOf(AvCompositorInstruction(CMTimeRangeMake(kCMTimeZero.readValue(), duration), tracks, chain, references)),
   )
   composition.setRenderSize(CGSizeMake(output.size.width.toDouble(), output.size.height.toDouble()))
-  composition.setFrameDuration(CMTimeMake(value = 1, timescale = output.frameRate))
+  composition.setFrameDuration(
+    CMTimeMake(value = output.frameRate.denominator.toLong(), timescale = output.frameRate.numerator),
+  )
+  if (encodesHdr) composition.tagHdr(chain.transfer ?: HdrTransfer.Hlg)
 
   return composition
+}
+
+private fun AVMutableVideoComposition.tagHdr(transfer: HdrTransfer) {
+  setColorPrimaries(AVVideoColorPrimaries_ITU_R_2020)
+  setColorTransferFunction(transfer.avTransferFunction())
+  setColorYCbCrMatrix(AVVideoYCbCrMatrix_ITU_R_2020)
+  setPerFrameHDRDisplayMetadataPolicy(AVVideoCompositionPerFrameHDRDisplayMetadataPolicyPropagate)
 }
 
 private fun HdrTransfer.avTransferFunction(): String? =

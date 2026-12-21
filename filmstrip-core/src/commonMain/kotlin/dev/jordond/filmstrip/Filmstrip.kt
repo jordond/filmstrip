@@ -2,6 +2,7 @@ package dev.jordond.filmstrip
 
 import androidx.compose.runtime.Stable
 import dev.jordond.filmstrip.capability.EffectParity
+import dev.jordond.filmstrip.diagnostics.BackendInfo
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.export.ExportPlan
@@ -18,8 +19,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Probes, plans, exports, previews and renders frames of an edit.
  *
- * One instance per component graph: injectable, disposable, and created by the [Filmstrip] factory
- * function. Implemented by filmstrip, never by a consumer.
+ * One instance per component graph, injectable and created by the [Filmstrip] factory function.
  *
  * [probe] asks what a file is, [capabilities] asks what the device can encode, [plan] asks what this device will do
  * with an edit, and [export], [preview] and [frame] do the work, all three over the same [Composition] value,
@@ -33,16 +33,27 @@ import kotlinx.coroutines.flow.Flow
  * or `filmstrip-transform-ffmpeg`. [preview] and effect-applied frames need `filmstrip-player`, and effects need
  * `filmstrip-effects`. Each registers itself when it is a dependency, and `dev.jordond.filmstrip:filmstrip` brings the
  * engine and the player together. A missing one is reported as [FilmstripError.BackendMissing] naming the artifact
- * rather than as a crash.
+ * rather than as a crash, and one built for another filmstrip version as [FilmstripError.VersionMismatch].
  */
 @Stable
+@SubclassOptInRequired(FilmstripImplementation::class)
 public interface Filmstrip :
   FrameRenderer,
   PreviewFactory {
   /**
-   * Everything this instance was built with, for diagnostics.
+   * What each registered backend says about itself, in registration order.
+   *
+   * A bug report reads this to name the engines an instance was built with.
    */
-  public val components: ComponentRegistry
+  public val backends: List<BackendInfo>
+
+  /**
+   * Everything this instance was built with.
+   *
+   * @return The registry the builder made.
+   */
+  @InternalFilmstripApi
+  public fun components(): ComponentRegistry
 
   /**
    * Reads a source's metadata without decoding it.
@@ -67,7 +78,8 @@ public interface Filmstrip :
    * Resolves every effect and validates the pipeline against this device, without decoding,
    * encoding or writing anything.
    *
-   * Cheap, side-effect-free, and it never throws.
+   * Cheap, side-effect-free, and it never throws. `filmstrip-effects` adds a form that also takes the overlays a stage
+   * draws.
    *
    * @param composition The edit to resolve.
    * @param spec The output being asked for.
@@ -101,7 +113,8 @@ public interface Filmstrip :
    *
    * Adjustments arrive as [ExportStatus.Adjusted] before any progress, and an incapable device
    * fails before any work starts, with every reason [plan] would have given on
-   * [ExportStatus.Failure.reasons]. Use [plan] instead to ask the user before committing.
+   * [ExportStatus.Failure.reasons]. Use [plan] instead to ask the user before committing. `filmstrip-effects` adds a
+   * form that also takes the overlays a stage draws.
    *
    * @param composition The edit to export.
    * @param spec The output being asked for.
@@ -131,4 +144,11 @@ public interface Filmstrip :
    *   the only place that distinguishes the three.
    */
   public fun parityOf(specId: EffectId): EffectParity?
+
+  /**
+   * Holds the platform setup calls, such as `Filmstrip.installContext(context)` on Android.
+   *
+   * Nothing common sits on it. Each platform adds its own calls as extensions.
+   */
+  public companion object
 }

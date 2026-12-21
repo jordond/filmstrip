@@ -11,13 +11,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernels' own output for a [Film]'s fade and breath, with no encoder in the way, against the signal.
- *
- * The picture ramps across from a warm dark code to a cool bright one, so the tone is read on the middle of the code
- * range in every channel. Every test first checks that [FilmTone.toned] moves a mid code at the tick it reads, so a
- * seed that draws next to nothing there fails the test rather than passing it on nothing.
- */
 @OptIn(ExperimentalForeignApi::class)
 class FilmToneCoreImageHardwareTest {
   @Test
@@ -130,7 +123,6 @@ class FilmToneCoreImageHardwareTest {
     }
   }
 
-  // Sixteenths of the way across, so every code is one a float holds exactly.
   private fun codesAt(
     x: Int,
     width: Int,
@@ -175,10 +167,8 @@ class FilmToneCoreImageHardwareTest {
     const val CANVAS_LEFT = 128
     const val CANVAS_RIGHT = 384
 
-    // What a float kernel's own arithmetic leaves of the tone.
     const val TOLERANCE = 1e-4
 
-    // Core Image's Gaussian is Core Image's own limit, the one the film's kernel test pins.
     const val BLUR_CODES = 2.0
     val CLEAR_BLACK = floatArrayOf(0f, 0f, 0f, 0f)
   }

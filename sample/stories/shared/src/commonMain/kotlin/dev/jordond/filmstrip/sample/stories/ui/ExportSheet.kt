@@ -22,25 +22,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import dev.jordond.filmstrip.effects.overlay.OverlayBaker
 import dev.jordond.filmstrip.sample.stories.ExportPhase
 import dev.jordond.filmstrip.sample.stories.StoryEditor
 import dev.jordond.filmstrip.sample.stories.StoryTool
-import dev.jordond.filmstrip.sample.stories.bakeStory
 import dev.jordond.filmstrip.sample.ui.Tokens
 import kotlin.math.roundToInt
 
-/**
- * The share sheet: starts the export, shows how far along it is, and says where it ended, saved or refused.
- *
- * Closing it stops an export that is still running.
- *
- * @param editor The session being exported.
- * @param preview Holds the edit and the export. With none the sheet has nothing to export and draws nothing.
- */
 @Composable
 internal fun ExportSheet(
   editor: StoryEditor,
   preview: StoryPreview?,
+  overlays: OverlayBaker,
   modifier: Modifier = Modifier,
 ) {
   val export = preview?.export ?: return
@@ -76,10 +69,7 @@ internal fun ExportSheet(
         if (phase is ExportPhase.Idle || phase is ExportPhase.Failed) {
           Pill("Export", selected = true) {
             preview.player.pause()
-            export.start(preview.composition) { output ->
-              val capturer = checkNotNull(editor.capturer) { "The story needs its capture host mounted to export." }
-              bakeStory(capturer, editor.story.elements, editor.story.strokes, editor.canvas, output)
-            }
+            export.start(preview.composition, overlays)
           }
         }
         Pill(if (phase is ExportPhase.Done) "Done" else "Cancel", onClick = close)
@@ -88,9 +78,6 @@ internal fun ExportSheet(
   }
 }
 
-/**
- * What the sheet says for [phase].
- */
 internal fun exportLine(phase: ExportPhase): String =
   when (phase) {
     ExportPhase.Idle -> "The text, stickers and drawing are burned into the video."

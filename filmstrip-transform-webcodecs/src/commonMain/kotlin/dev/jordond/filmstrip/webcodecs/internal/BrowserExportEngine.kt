@@ -5,31 +5,28 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.capability.DeviceCapabilities
 import dev.jordond.filmstrip.capability.EffectParity
-import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.PreviewClock
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPath
-import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.fileExtension
+import dev.jordond.filmstrip.failureDetail
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.AudioTrackInfo
 import dev.jordond.filmstrip.media.ColorSpace
 import dev.jordond.filmstrip.media.MediaInfo
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaProber
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
-import dev.jordond.filmstrip.media.VideoTrackInfo
-import dev.jordond.filmstrip.media.trackCodecOf
 import dev.jordond.filmstrip.transform.internal.EngineLowering
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.LoweredExport
 import dev.jordond.filmstrip.transform.internal.LoweringExportEngine
-import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.copy.CopyAsk
 import dev.jordond.filmstrip.transform.internal.copy.withCopyPackets
 import dev.jordond.filmstrip.transform.internal.negotiation.Ask
@@ -38,9 +35,9 @@ import dev.jordond.filmstrip.transform.internal.probe.PlanningReadResult
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReads
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
+import dev.jordond.filmstrip.transform.internal.stillLimitAdjustments
 import dev.jordond.filmstrip.webcodecs.internal.failure.webCodecsFailure
 import dev.jordond.filmstrip.webcodecs.internal.interop.Date
-import dev.jordond.filmstrip.webcodecs.internal.interop.fileExtensionOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -55,10 +52,10 @@ import kotlin.time.Duration.Companion.microseconds
  * demuxed again through a reader that never saw the encoder. Only a file that survives that read is
  * handed to the caller.
  *
- * - [MediaSink.Uri] hands back a `blob:` URL on [ExportStatus.Success.output]. It belongs to the caller, who has to
- * pass it to `URL.revokeObjectURL` when they are done, filmstrip never revokes it.
- * - [MediaSink.Path] downloads a file named after the path's last segment.
- * - [MediaSink.Temporary] downloads a file under a generated name, reported back as a resolved [MediaSink.Path].
+ * - [MediaSink.Uri] hands back a [MediaOutput.ObjectUrl] on [ExportStatus.Success.output]. It belongs to the caller,
+ * who has to pass it to `URL.revokeObjectURL` when they are done, filmstrip never revokes it.
+ * - [MediaSink.Path] downloads a file named after the path's last segment, reported as a [MediaOutput.Download].
+ * - [MediaSink.Temporary] downloads a file under a generated name, reported as a [MediaOutput.Download].
  *
  * @param readDevice Reads what this device's encoders can do. The browser's own encoders by default.
  */
@@ -101,8 +98,6 @@ public class BrowserExportEngine internal constructor(
         is PlanningReadResult.Failed -> return refusedLowering(result.error)
         is PlanningReadResult.Read -> result
       }
-    // Keeping a grade and tone mapping it both read the planes, so every HDR source is asked
-    // whatever the device can encode.
     val opaque =
       try {
         opaqueGrades(read.infos)
@@ -110,7 +105,17 @@ public class BrowserExportEngine internal constructor(
         return refusedLowering(expired.error)
       }
     val device = if (opaque.isEmpty()) read.device else read.device.withoutHdrEncoding()
-    val asked = Ask(spec, device, read.infos, read.openings, layoutSize, grade, previewClock = previewClock)
+    val asked =
+      Ask(
+        spec,
+        device,
+        read.infos,
+        read.openings,
+        layoutSize,
+        grade,
+        previewClock = previewClock,
+        undecodable = read.undecodable,
+      )
     return when (val withPackets = askedWithPackets(composition, asked)) {
       is CopyAsk.Refused -> {
         refusedLowering(withPackets.error)
@@ -141,14 +146,15 @@ public class BrowserExportEngine internal constructor(
         return ExportGrade.Refused(expired.error)
       }
     val device = if (opaque.isEmpty()) read.device else read.device.withoutHdrEncoding()
-    return when (val withPackets = askedWithPackets(composition, Ask(spec, device, read.infos, read.openings))) {
+    return when (
+      val withPackets =
+        askedWithPackets(composition, Ask(spec, device, read.infos, read.openings, undecodable = read.undecodable))
+    ) {
       is CopyAsk.Refused -> ExportGrade.Refused(withPackets.error)
       is CopyAsk.Asked -> planner.exportGradeOf(composition, withPackets.ask, opaque)
     }
   }
 
-  // A copy ending before its source does has its video packets read before it is negotiated, so the plan counts the
-  // frames it writes and a read that fails refuses the plan rather than the export.
   private suspend fun askedWithPackets(
     composition: Composition,
     ask: Ask,
@@ -173,26 +179,24 @@ public class BrowserExportEngine internal constructor(
     path: ExportPath,
     to: MediaSink,
   ) {
-    // render.clips is empty on an audio-only export, so what has to be readable is every source the
-    // render reads, the audio tracks' included.
     val readable =
       render.clips.map { it.source } + render.audioTracks.flatMap { track -> track.clips.map { it.source } }
-    // A solid is drawn from its colour and reads no source.
-    readable.distinct().filterNot { it is MediaSource.Solid }.firstOrNull { sources.open(it) == null }?.let { source ->
-      emit(ExportStatus.Failure(unreadableSource(source)))
-      return
-    }
-
-    // No ExportStatus.Adjusted here. This runs a plan, and a plan only ever came from a verdict the
-    // caller already read the adjustments off. Filmstrip.export emits the one Adjusted an export
-    // gets, so emitting a second from in here would report the same list twice.
+    readable
+      .distinct()
+      .filterNot { it is MediaSource.Solid || it is MediaSource.Image }
+      .firstOrNull {
+        sources.open(it) ==
+          null
+      }?.let { source ->
+        emit(ExportStatus.Failure(unreadableSource(source)))
+        return
+      }
 
     val total = render.estimatedFrames.coerceAtLeast(1)
     var nextEmission = PROGRESS_STEP
     val result =
       try {
         if (path == ExportPath.Copy) {
-          // Near-instant, so the completion emission below is the only progress this run needs.
           BrowserStreamCopy(render, sources).run { _, _ -> }
         } else {
           BrowserPipeline(render, sources).run { frames, positionUs ->
@@ -212,36 +216,38 @@ public class BrowserExportEngine internal constructor(
       } catch (cancelled: CancellationException) {
         throw cancelled
       } catch (failure: BrowserExportFailure) {
-        emit(ExportStatus.Failure(FilmstripError.InvalidComposition(failure.message ?: UNKNOWN_FAILURE)))
+        emit(ExportStatus.Failure(FilmstripError.Underlying(null, failure.message ?: UNKNOWN_FAILURE)))
         return
       } catch (error: Throwable) {
         val failure =
-          FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, error.message ?: error.toString())
+          FilmstripError.Underlying(null, error.failureDetail())
         components.attachFailure(failure, webCodecsFailure(error))
         emit(ExportStatus.Failure(failure))
         return
       }
 
-    val verified = if (render.writesVideo) result.file.verify() else result.file.verifyAudio()
+    val verified =
+      when {
+        !render.writesVideo -> result.file.verifyAudio()
+        path == ExportPath.Copy -> result.file.verifyCopied()
+        else -> result.file.verify()
+      }
     if (verified == null) {
       emit(
-        ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
+        ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
       )
       return
     }
-    // An audio-only run encodes no frames, so comparing against that count would hold whatever came
-    // back, silence included. What has to hold there is that the mix reads back as real samples.
     val leastThatCounts = if (render.writesVideo) result.encodedFrames else 1
     if (verified.decodedFrames < leastThatCounts) {
-      emit(ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_SHORT else NO_SAMPLES)))
+      emit(ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_SHORT else NO_SAMPLES)))
       return
     }
 
-    // The re-probe every backend hands back, so a caller reading this file later gets the same answer.
     val info = BrowserProber().probe(result.file)
     if (info == null) {
       emit(
-        ExportStatus.Failure(FilmstripError.InvalidComposition(if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
+        ExportStatus.Failure(FilmstripError.Underlying(null, if (render.writesVideo) MUX_VERIFY else MUX_NO_AUDIO)),
       )
       return
     }
@@ -253,55 +259,40 @@ public class BrowserExportEngine internal constructor(
         estimatedRemaining = Duration.ZERO,
       ),
     )
-    val extension = fileExtensionOf(render.container, render.writesVideo)
+    val extension = render.container.fileExtension(audioOnly = !render.writesVideo)
     emit(
       ExportStatus.Success(
         output = deliver(result.file, to, extension),
         info = info,
-        adjustments = render.adjustments,
+        adjustments = render.adjustments + result.limits.stillLimitAdjustments(),
       ),
     )
   }
 
-  /**
-   * Hands the finished file over the way the sink asked for it, and only ever after it has been
-   * read back. A download that fired before verification would put a file the caller cannot use in
-   * their downloads folder and then tell them it failed.
-   *
-   * [extension] names the file's real container, resolved by the caller rather than read off
-   * [BrowserRender.videoEncoding], which is null on a copy.
-   */
   private fun deliver(
     file: EncodedFile,
     to: MediaSink,
     extension: String,
-  ): MediaSink =
-    when (to) {
+  ): MediaOutput =
+    when (val arm = to) {
       is MediaSink.Uri -> {
-        MediaSink.Uri(file.objectUrl())
+        MediaOutput.ObjectUrl(file.objectUrl())
       }
       is MediaSink.Path -> {
-        // A browser has no directories to write into, so only the last segment survives, as the name the download is
-        // saved under. That is the browser's limit, and it is why the parent is never checked here the way
-        // sinkParentRefusal checks it on every backend with a filesystem.
-        file.download(to.path.substringAfterLast('/').ifBlank { to.path })
-        to
+        val name =
+          arm.path
+            .substringAfterLast('/')
+            .ifBlank { arm.path }
+        file.download(name)
+        MediaOutput.Download(name)
       }
       is MediaSink.Temporary -> {
         val name = "filmstrip-export-${Date.now().toLong()}.$extension"
         file.download(name)
-        MediaSink.Path(name)
+        MediaOutput.Download(name)
       }
     }
 
-  /**
-   * The HDR sources in this composition whose grade cannot be read here.
-   *
-   * A browser's default decoder keeps an HDR frame opaque above some size and HEVC has no software
-   * decoder at all, so whether a grade can be read is a question about the source rather than about
-   * the device. Asked once per reader and cached there, so the plan and the export that follows it
-   * get the same answer.
-   */
   private suspend fun opaqueGrades(infos: Map<MediaSource, MediaInfo>): Set<MediaSource> =
     infos
       .filterValues { it.video?.hdrTransfer != null }
@@ -309,13 +300,6 @@ public class BrowserExportEngine internal constructor(
       .filterNot { source -> sources.open(source)?.readsTenBit() == true }
       .toSet()
 
-  /**
-   * The same device, with its HDR encoder taken away.
-   *
-   * The encoder is real, so this is not a correction to what the device said. It is what makes the
-   * shared negotiator settle a composition this backend cannot read the grade of the same way it
-   * settles one on a device with no HDR encoder at all.
-   */
   private fun DeviceCapabilities.withoutHdrEncoding(): DeviceCapabilities =
     DeviceCapabilities(
       video = video,

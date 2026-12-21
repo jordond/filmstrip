@@ -5,7 +5,7 @@ import { lineShown, readStepLines, stepsOfAttribute, untaggedCode } from './tryC
 
 const code = `compositionOf {
   clip(source) {
-    trim(2.seconds..8.seconds) // step: trim
+    trim(2.seconds..<8.seconds) // step: trim
   }
   // step: grade title
   effects {
@@ -21,7 +21,7 @@ const shownWith = (steps: typeof NO_STEPS) =>
 describe('readStepLines', () => {
   test('takes the tag off and keeps the steps it names', () => {
     const lines = readStepLines(code)
-    expect(lines[2]).toEqual({ text: '    trim(2.seconds..8.seconds)', steps: ['trim'] })
+    expect(lines[2]).toEqual({ text: '    trim(2.seconds..<8.seconds)', steps: ['trim'] })
     expect(lines[4]).toEqual({ text: '  effects {', steps: ['grade', 'title'] })
     expect(lines[0]).toEqual({ text: 'compositionOf {', steps: [] })
   })
@@ -103,12 +103,12 @@ describe('the Try it sample', () => {
   test('shows only the hint inside the clip with every step off', () => {
     const shown = lines.filter((line) => lineShown(line, NO_STEPS)).map((line) => line.text.trim())
     expect(shown).toContain('// Press TRIM, GRADE or TITLE')
-    expect(shown).not.toContain('trim(2.seconds..8.seconds)')
+    expect(shown).not.toContain('trim(2.seconds..<8.seconds)')
   })
 
   test('carries the edit the sample app runs', () => {
     const shown = untaggedCode(lines)
-    expect(shown).toContain('trim(2.seconds..8.seconds)')
+    expect(shown).toContain('trim(2.seconds..<8.seconds)')
     expect(shown).toContain('saturation(2f)')
     expect(shown).toContain('contrast(1.15f)')
     expect(shown).toContain(`"SUMMER '96"`)

@@ -10,15 +10,11 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 
-/**
- * Which video track of a source with two of them the browser reads.
- */
 class BrowserVideoTrackMediaTest {
-  // The second track is the flagged default, so a reader that picks by disposition reads its size instead.
   @Test
   fun theProbeReadsTheFirstVideoTrackEvenWhenALaterOneIsTheDefault() =
     runTest {
-      val source = MediaSource.Bytes(makeClipWithVideoTracks(listOf(FIRST, SECOND), defaultIndex = 1))
+      val source = MediaSource.ofBytes(makeClipWithVideoTracks(listOf(FIRST, SECOND), defaultIndex = 1))
 
       val info = BrowserProber().probe(source).shouldBeInstanceOf<ProbeResult.Success>().info
 

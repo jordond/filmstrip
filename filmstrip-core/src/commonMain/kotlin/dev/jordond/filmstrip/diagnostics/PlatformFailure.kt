@@ -24,6 +24,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * @property inputSize The input's size as `<width>x<height>`.
  * @property inputFrameRate The input's frame rate.
  * @property causes One line per level of the platform's cause chain, outermost first.
+ * @property rootFrames The top stack frames of the deepest cause, one per line, as [rootFramesOf] reads them.
  */
 @InternalFilmstripApi
 public class PlatformFailure(
@@ -39,6 +40,7 @@ public class PlatformFailure(
   public val inputSize: String? = null,
   public val inputFrameRate: Float? = null,
   public val causes: List<String> = emptyList(),
+  public val rootFrames: List<String> = emptyList(),
 )
 
 /**
@@ -73,11 +75,6 @@ public fun EngineComponents.attachFailure(
   failureNotes.attach(error, failure)
 }
 
-/**
- * The [PlatformFailure]s backends attached and the boundary has not reported yet, matched by identity.
- *
- * One per [EngineComponents], so a failure only reaches the listeners of the instance it happened in.
- */
 @OptIn(ExperimentalAtomicApi::class)
 internal class FailureNotes {
   private val notes = AtomicReference(emptyList<Pair<Any, PlatformFailure>>())

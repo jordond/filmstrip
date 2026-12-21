@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.avfoundation.internal.interop
 
+import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.avfoundation.internal.failure.AvLoweringFailure
 import dev.jordond.filmstrip.avfoundation.internal.time.NANOS_TIMESCALE
 import dev.jordond.filmstrip.transform.internal.copy.COPY_PACKET_MARGIN
@@ -16,16 +17,6 @@ import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.CMTimeSubtract
 import kotlin.time.Duration
 
-/**
- * This track's samples in decode order, from the sync sample at or before [from] to the first one presented at or past
- * [to] and [COPY_PACKET_MARGIN], on the track's own timeline. Null when the track will not say.
- *
- * The walk steps a sample cursor, so it reads the sample table and none of the media data. It stops when the caller is
- * cancelled.
- *
- * @param cap The most samples one walk reads, [copyPacketCap] over the window by default.
- * @throws AvLoweringFailure When a walk reads more than [cap] samples.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal suspend fun AVAssetTrack.copyPacketsWithin(
   from: Duration,
@@ -40,7 +31,6 @@ internal suspend fun AVAssetTrack.copyPacketsWithin(
   val closes = to + COPY_PACKET_MARGIN
   val context = currentCoroutineContext()
 
-  // The cursor lands on a sample presented near the opening, which can sit either side of it.
   while (cursor.composedAt(shift) > opening && cursor.stepInPresentationOrderByCount(-1) == -1L) {
     context.ensureActive()
   }
@@ -51,7 +41,7 @@ internal suspend fun AVAssetTrack.copyPacketsWithin(
   return buildList {
     while (true) {
       context.ensureActive()
-      if (size >= cap) throw AvLoweringFailure(pastCopyCap(cap, to))
+      if (size >= cap) throw AvLoweringFailure(FilmstripError.Underlying(null, pastCopyCap(cap, to)))
       val at = cursor.composedAt(shift)
       add(CopyPacket(at, cursor.isFullSync()))
       if (at >= closes || cursor.stepInDecodeOrderByCount(1) != 1L) break
@@ -59,7 +49,6 @@ internal suspend fun AVAssetTrack.copyPacketsWithin(
   }
 }
 
-// Why a copy whose walk listed more than cap samples up to to and its margin is refused.
 private fun pastCopyCap(
   cap: Int,
   to: Duration,

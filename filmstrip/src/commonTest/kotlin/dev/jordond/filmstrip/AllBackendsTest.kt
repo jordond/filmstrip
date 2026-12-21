@@ -7,13 +7,10 @@ import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.test.assertSame
 
-/**
- * What the umbrella artifact registers on a [Filmstrip], and where a caller's own registrations land.
- */
 class AllBackendsTest {
   @Test
   fun `all backends registers the player and this target's export backend`() {
-    val components = Filmstrip { allBackends() }.components
+    val components = Filmstrip { allBackends() }.components()
 
     components.backends.map { it.name } shouldBe listOf(DEFAULT_TRANSFORM_BACKEND)
     components.playerEngineFactories.size shouldBe 1
@@ -32,7 +29,7 @@ class AllBackendsTest {
         addEffectResolver(resolver)
         addPlayerEngineFactory(engine)
         addBackendInfo(BackendInfo(name = "custom", artifact = "dev.jordond.filmstrip.test:custom"))
-      }.components
+      }.components()
 
     assertSame(resolver, components.effectResolvers.first())
     assertSame(engine, components.playerEngineFactories.first())
@@ -45,9 +42,9 @@ class AllBackendsTest {
     val components =
       FilmstripBuilder()
         .autoRegister(false)
-        .transformBackend()
+        .exportBackend()
         .build()
-        .components
+        .components()
 
     components.backends.map { it.name } shouldBe listOf(DEFAULT_TRANSFORM_BACKEND)
     components.exportEngineFactories.size shouldBe 1
@@ -56,7 +53,4 @@ class AllBackendsTest {
   }
 }
 
-/**
- * The name the export backend this target bundles reports itself under.
- */
 internal expect val DEFAULT_TRANSFORM_BACKEND: String

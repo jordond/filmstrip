@@ -3,6 +3,7 @@ package dev.jordond.filmstrip.transform.internal.probe
 import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaInfo
 import dev.jordond.filmstrip.media.MediaProber
@@ -20,8 +21,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-// A probe suspends, so this is a cache only if a caller arriving mid-probe waits for the answer
-// rather than asking the prober the same question again.
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProbeCacheTest {
   @Test
@@ -73,8 +72,6 @@ class ProbeCacheTest {
       parked.await().shouldBeInstanceOf<ProbeResult.Success>().info shouldBe INFO
     }
 
-  // The cache keys on the source, and an image source is a value like any other, so two lengths of
-  // one photo stay two entries and the same length stays one.
   @Test
   fun `two lengths of the same still are two entries in the cache`() =
     runTest {
@@ -87,10 +84,6 @@ class ProbeCacheTest {
     }
 }
 
-/**
- * A prober that parks until it is told to answer, so one probe can be left in flight while a second
- * caller reaches the cache.
- */
 private class GatedProber : MediaProber {
   private val gates = mutableMapOf<MediaSource, CompletableDeferred<Unit>>()
 
@@ -110,13 +103,13 @@ private class GatedProber : MediaProber {
   private fun gateFor(source: MediaSource): CompletableDeferred<Unit> = gates.getOrPut(source) { CompletableDeferred() }
 }
 
-private val SOURCE = MediaSource.of("/fixtures/gated.mp4")
+private val SOURCE = MediaSource.ofPath("/fixtures/gated.mp4")
 
-private val OTHER = MediaSource.of("/fixtures/other.mp4")
+private val OTHER = MediaSource.ofPath("/fixtures/other.mp4")
 
-private val SHORT_STILL = MediaSource.Image(ImageSource.of("/fixtures/still.jpg"), 2.seconds)
+private val SHORT_STILL = MediaSource.Image(ImageSource.ofPath("/fixtures/still.jpg"), 2.seconds)
 
-private val LONG_STILL = MediaSource.Image(ImageSource.of("/fixtures/still.jpg"), 5.seconds)
+private val LONG_STILL = MediaSource.Image(ImageSource.ofPath("/fixtures/still.jpg"), 5.seconds)
 
 private val INFO =
   MediaInfo(
@@ -127,7 +120,7 @@ private val INFO =
         displaySize = Size(1920, 1080),
         rotationDegrees = 0,
         pixelAspectRatio = 1f,
-        frameRate = 30f,
+        frameRate = FrameRate.of(30),
         codec = trackCodecOf("avc1"),
         bitDepth = 8,
         colorSpace = ColorSpace.Bt709,

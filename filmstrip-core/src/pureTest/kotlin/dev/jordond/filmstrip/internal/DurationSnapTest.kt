@@ -29,7 +29,6 @@ class DurationSnapTest {
     position.snapTo((-100).milliseconds) shouldBe position
   }
 
-  // The grid is counted in whole milliseconds, so one finer than that counts as no grid at all.
   @Test
   fun aGridFinerThanAMillisecondLeavesThePositionAlone() {
     val position = 1_234_567.microseconds

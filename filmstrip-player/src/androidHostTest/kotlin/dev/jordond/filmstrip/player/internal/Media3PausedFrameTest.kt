@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.player.internal
 
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -14,9 +15,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What the playhead reads and pushes once the player has paused or ended.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Media3PausedFrameTest {
   @Test
@@ -64,8 +62,6 @@ class Media3PausedFrameTest {
       rig.pushed shouldBe listOf(CLOCK_AT)
     }
 
-  // media3's playback thread stops a little after the pause read the clock, and the mirror's last reading is that later
-  // clock.
   @Test
   fun `a clock read after a pause pushes the playhead and one read while playing pushes nothing`() =
     runTest {
@@ -79,7 +75,6 @@ class Media3PausedFrameTest {
       rig.pushed shouldBe listOf(CLOCK_AT)
     }
 
-  // The last frame is a slot short of the duration, and the end is the duration.
   @Test
   fun `a frame drawn after the end pushes the duration and not the slot of the frame`() =
     runTest {
@@ -138,8 +133,6 @@ class Media3PausedFrameTest {
       rig.pushed shouldBe listOf(CLOCK_AT)
     }
 
-  // A sample a third-speed clip holds on three slots is stamped on the first of them. A play from the middle slot went
-  // back to that first slot, and with nothing later drawn the frame is still the one the play started from.
   @Test
   fun `the sample a replay went back for reads the slot the replay was for`() =
     runTest {
@@ -187,8 +180,8 @@ class Media3PausedFrameTest {
         renderedUs = { renderedUs },
         isEnded = { ended },
         isPlayWanted = { playWanted },
-        landingOf = { outputSlotTime(outputSlotOf(it, RATE), RATE) },
-        firstSlotOf = { slot(outputSlotOf(it, RATE).toInt().let { index -> index - index % HOLD }) },
+        landingOf = { outputSlotTime(outputSlotOf(it, FrameRate.of(RATE)), FrameRate.of(RATE)) },
+        firstSlotOf = { slot(outputSlotOf(it, FrameRate.of(RATE)).toInt().let { index -> index - index % HOLD }) },
         replayed = { replayed },
         duration = { LENGTH },
         playhead = { clock },
@@ -199,12 +192,12 @@ class Media3PausedFrameTest {
   private companion object {
     const val RATE = 30
     val LENGTH = 3.seconds
-    val DRAWN_AT = outputSlotTime(22, RATE)
-    val CLOCK_AT = outputSlotTime(40, RATE)
+    val DRAWN_AT = outputSlotTime(22, FrameRate.of(RATE))
+    val CLOCK_AT = outputSlotTime(40, FrameRate.of(RATE))
     val OVERRUN = 9.milliseconds
     const val HOLD = 3
     const val HELD_FIRST = 21
 
-    fun slot(index: Int): Duration = outputSlotTime(index.toLong(), RATE)
+    fun slot(index: Int): Duration = outputSlotTime(index.toLong(), FrameRate.of(RATE))
   }
 }

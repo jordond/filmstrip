@@ -24,25 +24,18 @@ import dev.jordond.filmstrip.player.SeekAccuracy
 import dev.jordond.filmstrip.player.SetCompositionCallback
 import dev.jordond.filmstrip.player.SetCompositionRequest
 import dev.jordond.filmstrip.player.SetCompositionResult
+import dev.jordond.filmstrip.player.previewFrameReadback
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * An engine with no platform under it, recording what the compose layer asks of it.
- *
- * Every load reports a first frame, including one that changed nothing. A real engine would not,
- * but an event only the loading composable could have missed is exactly what these tests are for,
- * and a fake that emits selectively would hide a lost subscription behind a later load.
- *
- * @param readback What answers a frame request, which by default never answers at all.
- * @param nativePlayer What the engine hands a platform surface, which by default is nothing.
- * @param initialState What the engine reports before anything moves it, which by default is a loaded composition.
- */
 internal class RecordingEngine(
-  override val readback: PreviewFrameReadback = PreviewFrameReadback { _, _ -> Cancellable { } },
-  override val nativePlayer: Any? = null,
+  override val readback: PreviewFrameReadback = previewFrameReadback { _, _ -> Cancellable { } },
   initialState: PlayerState = READY,
 ) : PlayerEngine {
+  override val commandDispatcher: CoroutineDispatcher = Dispatchers.Unconfined
+
   private var listeners: List<EngineListener> = emptyList()
   private var state = initialState
 
@@ -75,24 +68,15 @@ internal class RecordingEngine(
     return Cancellable { listeners = listeners - listener }
   }
 
-  /**
-   * Pushes one playhead reading, the way a ticker would.
-   */
   fun reportPosition(position: Duration) {
     listeners.forEach { it.onPosition(position) }
   }
 
-  /**
-   * Moves the engine to [next] and reports it, the way a load finishing or starting does.
-   */
   fun reportState(next: PlayerState) {
     state = next
     listeners.forEach { it.onStateChanged(next) }
   }
 
-  /**
-   * Reports what the preview is delivering, the way an engine does once its graph is built.
-   */
   fun reportPreviewInfo(info: PreviewInfo) {
     listeners.forEach { it.onPreviewInfo(info) }
   }
@@ -141,30 +125,21 @@ internal class RecordingEngine(
   }
 
   companion object {
-    val READY: PlayerState = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH)
-    val PREPARING: PlayerState = PlayerState(PlaybackStatus.Preparing, false, false, false, null)
+    val READY: PlayerState = PlayerState(PlaybackStatus.Ready, false, false, false, CLIP_LENGTH, shuttleRate = null)
+    val PREPARING: PlayerState = PlayerState(PlaybackStatus.Preparing, false, false, false, null, shuttleRate = null)
   }
 }
 
 internal val CLIP_LENGTH: Duration = 4.seconds
 
-/**
- * A one clip composition over [path], which nothing here ever opens.
- */
 internal fun testComposition(path: String): Composition =
   Composition(
-    tracks = listOf(Track(listOf(Clip(MediaSource.of(path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
+    tracks = listOf(Track(listOf(Clip(MediaSource.ofPath(path), TimeRange.of(Duration.ZERO, CLIP_LENGTH))))),
   )
 
-/**
- * A `Filmstrip` whose only backend is [engine].
- */
-internal fun filmstripWith(engine: RecordingEngine): Filmstrip =
+internal fun filmstripWith(engine: PlayerEngine): Filmstrip =
   Filmstrip { autoRegister(false).addPlayerEngineFactory { _, _ -> engine } }
 
-/**
- * A preview reporting [outputSize] and nothing else of note.
- */
 internal fun previewInfo(outputSize: Size): PreviewInfo =
   PreviewInfo(
     outputSize = outputSize,
@@ -172,4 +147,5 @@ internal fun previewInfo(outputSize: Size): PreviewInfo =
     parity = EffectParity.Exact,
     parityNotes = emptyList(),
     fidelity = emptyList(),
+    inertNotices = emptyList(),
   )

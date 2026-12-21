@@ -11,17 +11,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * Which matrices Android's HEIC and AVIF decoders read on each API level, and how a picture lands through the nearest
- * of them core finds.
- *
- * A reading the decoder reads exactly lands with no limit. Any other lands through core's nearest matrix, degraded
- * with a cause ending on core's figures within the bound and refused past it, so YCgCo and the identity matrix are
- * refused wherever the decoder reads neither. A full range AVIF before API 33 also names its range.
- */
 class MatrixConversionHostTest {
-  // Android's own decoders, as measured on API 30, 31, 33, 34, 35, 36 and 37 for HEIC and 31, 33, 34, 35, 36 and 37 for
-  // AVIF, so the table is pinned here as it is. API 28 and 29 are given API 30's answer and API 32 is given API 31's.
   @Test
   fun eachApiLevelReadsTheMatricesItsDecoderWasMeasuredReading() {
     for (tenBit in listOf(false, true)) {
@@ -136,8 +126,6 @@ class MatrixConversionHostTest {
     withClue("constant luminance lands through its own weights") { bt2020Constant.matrix shouldBe BT2020 }
   }
 
-  // Checks that YCgCo is refused on every decoder that does not read it, and identity on every decoder as past the
-  // bound, with its nearest readable matrix's figures in the reason.
   @Test
   fun yCgCoAndTheIdentityMatrixAreRefusedWhereTheirDecoderReadsNeither() {
     for ((avif, levels) in listOf(true to AVIF_API_LEVELS, false to HEIC_API_LEVELS)) {
@@ -178,8 +166,6 @@ class MatrixConversionHostTest {
     }
   }
 
-  // BT.2020 constant luminance on the BT.709 curve lands through BT.601 within the bound at its own range, and the
-  // range the decoder before API 33 moves takes the whole landing past it.
   @Test
   fun aFullRangeAvifBeforeApi33IsRefusedWhenTheMovedRangeTakesItPastTheBound() {
     val constant = reading(BT2020_CONSTANT)
@@ -198,7 +184,6 @@ class MatrixConversionHostTest {
     decoderConversionOf(constant, true, 31, avif = false, tenBit = false)?.refusal.shouldBeNull()
   }
 
-  // A sample in the middle of the range lands no further from its color than core's worst channel error says.
   @Test
   fun aMidRangeSampleLandsWithinCoresWorstError() {
     for ((matrix, sdk) in listOf(BT709 to 30, BT2020 to 31, FCC to 34, SMPTE_240 to 36)) {

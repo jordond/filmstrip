@@ -13,13 +13,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
 
-/**
- * `eightBitFrameAt` hands back the colours a clip was drawn in, on every API level.
- *
- * A clip of colour bars is held bar by bar against the colour each bar was drawn in. Below API 30 the bitmap comes from
- * media3's `FrameExtractor`, from API 30 from `MediaMetadataRetriever`, so the same test holds whichever reader the
- * level uses.
- */
 class AndroidFrameReaderMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -72,7 +65,6 @@ class AndroidFrameReaderMediaTest {
     const val HALF = 0.5f
     val ROWS = listOf(0.2f, 0.5f, 0.8f)
 
-    // Saturated and mid colours, so a matrix or range read wrong moves at least one bar past the tolerance.
     val BARS =
       listOf(
         floatArrayOf(0.78f, 0.55f, 0.43f),

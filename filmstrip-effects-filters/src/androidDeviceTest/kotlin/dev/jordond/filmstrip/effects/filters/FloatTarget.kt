@@ -3,14 +3,6 @@ package dev.jordond.filmstrip.effects.filters
 import android.opengl.GLES20
 import android.opengl.GLES30
 
-/**
- * Gives the 2D texture bound now one level of 32 bit float storage, [width] by [height], for a test to draw into and
- * read back as floats.
- *
- * The level comes from `glTexImage2D`, which tells the emulator's GL encoder the texture holds floats. The encoder
- * never sets the type it keeps for a `glTexStorage2D` texture, and it refuses a float read with an invalid operation
- * whenever that unset memory happens to hold an integer type.
- */
 internal fun allocateFloatTarget(
   width: Int,
   height: Int,

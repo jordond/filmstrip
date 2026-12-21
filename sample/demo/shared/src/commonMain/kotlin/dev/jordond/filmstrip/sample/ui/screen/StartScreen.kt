@@ -59,13 +59,6 @@ private val TwoColumnsFrom = 1040.dp
 private val PageWidth = 1200.dp
 private val PhoneSetWidth = 560.dp
 
-/**
- * The editor before a clip is loaded, a television waiting for a tape.
- *
- * The set holds the import key, the sample clips and what this device's encoders report sit in panels under it, and
- * importing is the only step between launch and the editor. A wide window puts the pitch beside the set and the two
- * panels side by side.
- */
 @Composable
 public fun StartScreen(
   state: SampleAppState,
@@ -85,7 +78,6 @@ public fun StartScreen(
       modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.background)
-        // The page stops at its width, so the ground either side has to scroll it too.
         .scrollable(scroll, Orientation.Vertical, reverseDirection = true),
     contentAlignment = Alignment.TopCenter,
   ) {
@@ -124,9 +116,6 @@ public fun StartScreen(
   }
 }
 
-/**
- * The strip across the top of the start screen, the deck's stopped status and the way into diagnostics.
- */
 @Composable
 private fun Deck(
   state: SampleAppState,
@@ -147,7 +136,6 @@ private fun Deck(
         imageVector = SampleIcons.Stop,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.primary,
-        // The glyph fills half its viewport, so it draws at twice the square and overhangs a square sized slot.
         modifier = Modifier.size(square).requiredSize(square * 2),
       )
       Text("STOP", style = style, color = MaterialTheme.colorScheme.primary)
@@ -208,9 +196,6 @@ private fun Pitch(
   }
 }
 
-/**
- * The key that starts a session from a file on the device. It stops taking presses while a file is being read.
- */
 @Composable
 internal fun ImportKey(
   probing: Boolean,

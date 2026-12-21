@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.thumbnail
 
 import dev.jordond.filmstrip.Cancellable
 import dev.jordond.filmstrip.edit.compositionOf
+import dev.jordond.filmstrip.media.FrameResult
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.PlatformImage
 import io.kotest.matchers.shouldBe
@@ -16,7 +17,7 @@ class SerialThumbnailRunJvmTest {
     val image = PlatformImage(BufferedImage(16, 9, BufferedImage.TYPE_INT_ARGB))
     val source =
       ThumbnailSource { request, callback ->
-        answer = { callback.onThumbnail(ThumbnailResult.Success(image, request.position)) }
+        answer = { callback.onThumbnail(FrameResult.Success(image, request.position)) }
         Cancellable { }
       }
     val delivered = mutableListOf<Int>()
@@ -36,7 +37,7 @@ class SerialThumbnailRunJvmTest {
     val image = PlatformImage(BufferedImage(16, 9, BufferedImage.TYPE_INT_ARGB))
     val source =
       ThumbnailSource { request, callback ->
-        callback.onThumbnail(ThumbnailResult.Success(image, request.position))
+        callback.onThumbnail(FrameResult.Success(image, request.position))
         Cancellable { }
       }
     val delivered = mutableListOf<Int>()
@@ -51,6 +52,6 @@ class SerialThumbnailRunJvmTest {
     ThumbnailRequest(COMPOSITION, millis.milliseconds, 90, 0L, precise = false)
 
   private companion object {
-    val COMPOSITION = compositionOf { clip(MediaSource.of("/fixtures/strip.mp4")) }
+    val COMPOSITION = compositionOf { clip(MediaSource.ofPath("/fixtures/strip.mp4")) }
   }
 }

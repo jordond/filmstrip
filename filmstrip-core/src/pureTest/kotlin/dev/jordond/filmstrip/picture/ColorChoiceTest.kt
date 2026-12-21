@@ -10,9 +10,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlin.test.Test
 
-/**
- * Which of the color descriptions a container carries a picture lands in, and which of them land it as untagged.
- */
 class ColorChoiceTest {
   private val p3 = Icc(TestIccProfiles.displayP3)
   private val grey = Icc(TestIccProfiles.grey22)
@@ -46,7 +43,6 @@ class ColorChoiceTest {
     chooseColor(listOf(Cicp(9, 2, 0, true), p3), 3) shouldBeSameInstanceAs p3
   }
 
-  // Each of these is understood, so it decides the picture's color rather than handing it to the profile behind it.
   @Test
   fun `sRGB and unsupported code points land the picture untagged without falling through`() {
     chooseColor(listOf(Cicp(1, 13, 0, true), p3), 3).shouldBeNull()

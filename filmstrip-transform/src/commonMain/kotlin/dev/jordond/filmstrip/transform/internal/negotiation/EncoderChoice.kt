@@ -9,36 +9,25 @@ import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.export.Adjustment
 import dev.jordond.filmstrip.export.AdjustmentKind
 import dev.jordond.filmstrip.export.AudioFormat
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportPath
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.HdrMode
 import dev.jordond.filmstrip.export.OutputFormat
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.geometry.frameWithin
+import dev.jordond.filmstrip.internal.frameRateOf
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.audioCodecOf
 import dev.jordond.filmstrip.media.clipAudioTrackOf
 import dev.jordond.filmstrip.media.videoCodecOf
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.geometry.MeasuredFrame
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTrack
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 
-/**
- * The video codec to encode with, or null when the device encodes none of them.
- *
- * @param encodesHdr Whether the grade reaches the encoder. HDR needs a 10-bit profile, and not every
- *   codec this engine otherwise tries has one, so an HDR export chooses from [hdrLadder] rather than
- *   [ladder]. Leaving a codec with no such profile in it would have the plan name one that the
- *   platform then silently swaps out from under it.
- * @param ladder The order this engine tries codecs in when the request is [VideoCodec.Auto], or
- *   when the requested codec is unsupported and something has to be tried next.
- * @param hdrLadder The same, for an export that keeps HDR.
- * @param sourceCodec The codec of the video the output is framed from, which [VideoCodec.MatchSource] tries first.
- *   Null when the source's codec has no name here, which leaves only the ladder and reports no fallback. That holds
- *   for an HDR source too, the way it does for [VideoCodec.Auto], since there is no named codec to report a swap from.
- */
 internal fun resolveVideoCodec(
   spec: ExportSpec,
   device: DeviceCapabilities,
@@ -46,14 +35,21 @@ internal fun resolveVideoCodec(
   ladder: List<VideoCodec>,
   hdrLadder: List<VideoCodec>,
   sourceCodec: VideoCodec? = null,
+  container: Container? = null,
 ): CodecChoice<VideoCodec>? {
   val requested = spec.videoCodec
   val wanted = if (requested == VideoCodec.MatchSource) sourceCodec else requested
-  val tried =
+  val ordered =
     when {
       encodesHdr -> hdrLadder
       requested == VideoCodec.Auto || wanted == null -> ladder
       else -> listOf(wanted) + ladder.filterNot { it == wanted }
+    }
+  val tried =
+    when {
+      container == null -> ordered
+      encodesHdr -> ordered.filter { container.carries(it) }
+      else -> (ordered + device.video.map { it.codec }).distinct().filter { container.carries(it) }
     }
   val supported = tried.firstOrNull { codec -> device.video.any { it.codec == codec } } ?: return null
   if (supported == wanted || requested == VideoCodec.Auto || wanted == null) return CodecChoice(supported, null)
@@ -61,6 +57,7 @@ internal fun resolveVideoCodec(
   val reason =
     when {
       encodesHdr -> "Keeping the HDR grade needs a 10-bit encoder"
+      container != null && !container.carries(wanted) -> "$container does not carry $wanted"
       else -> "This device has no encoder for $wanted"
     }
   val message = "$reason, so $supported is used instead."
@@ -71,8 +68,8 @@ internal fun resolveVideoCodec(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = requested.name,
-            resolved = supported.name,
+            requested = requested.toString(),
+            resolved = supported.toString(),
             message = message,
           ),
         strictRefusal = FilmstripError.NoEncoder(requested, message),
@@ -80,27 +77,6 @@ internal fun resolveVideoCodec(
   )
 }
 
-/**
- * The audio codec to encode with, [AudioCodec.None] when the output carries no audio or the device
- * encodes none.
- *
- * A device that encodes no audio while there is audio to hear drops it and reports
- * [AdjustmentKind.AudioDropped], which a strict spec refuses. So does a device whose every audio encoder writes a
- * codec the output's container does not carry.
- *
- * @param silent Whether nothing survives to be encoded, which settles on [AudioCodec.None] whatever
- *   was asked for.
- * @param graded Whether the negotiation was handed its grade, so it writes no file. A device with no video encoder has
- * no export to disagree with, so having no audio encoder either keeps the audio under the codec that was asked for. A
- * device that can export reads as its export does.
- * @param copied Whether the plan copies the source's audio across rather than encoding it. A copy needs no encoder, so
- * a device with none drops nothing, and the file it writes is not the one [carried] describes.
- * @param audible Whether any of the audio that survives can be heard. Muted audio that cannot be encoded is left out
- * without an [AdjustmentKind.AudioDropped], since there is nothing to hear in it.
- * @param container The output's container, named the way the messages begin a sentence with it.
- * @param carried Whether the output's container carries an audio codec. One it does not is passed over the way a codec
- * the device has no encoder for is.
- */
 internal fun resolveAudioCodec(
   spec: ExportSpec,
   device: DeviceCapabilities,
@@ -143,11 +119,11 @@ internal fun resolveAudioCodec(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.CodecFallback,
-            requested = requested.name,
-            resolved = fallback.name,
+            requested = requested.toString(),
+            resolved = fallback.toString(),
             message = message,
           ),
-        strictRefusal = FilmstripError.InvalidComposition(message),
+        strictRefusal = strictRefusal(AdjustmentKind.CodecFallback, message),
       ),
   )
 }
@@ -163,25 +139,17 @@ private fun audioDropped(
         adjustment =
           Adjustment(
             kind = AdjustmentKind.AudioDropped,
-            requested = requested.name,
-            resolved = AudioCodec.None.name,
+            requested = requested.toString(),
+            resolved = AudioCodec.None.toString(),
             message = message,
           ),
-        strictRefusal = FilmstripError.InvalidComposition(message),
+        strictRefusal = strictRefusal(AdjustmentKind.AudioDropped, message),
       ),
   )
 
 private fun noneCarried(container: String): String =
   "$container carries no codec this device encodes audio with, so the export is written without audio."
 
-/**
- * The format the export writes.
- *
- * A copy writes the source's own codecs and the audio format of the track its clip plays untouched, since nothing
- * re-encodes to change them. AudioSpec.AudioOnly writes a file with no video track, and OutputFormat has no way
- * to say that. The video half of the format is reported as resolved and then not written, which is
- * what the ffmpeg backend does with the same edit.
- */
 internal fun outputFormatOf(
   ask: Ask,
   framing: Framing,
@@ -189,6 +157,7 @@ internal fun outputFormatOf(
   encoding: Encoding,
   audio: CodecChoice<AudioCodec>,
   tracks: List<ResolvedTrack>,
+  container: Container,
 ): OutputFormat {
   if (grade.path == ExportPath.Copy) {
     val sourceAudio = clipAudioTrackOf(framing.firstClip, ask.infos.getValue(framing.firstClip.source))
@@ -204,30 +173,27 @@ internal fun outputFormatOf(
       bitrate = null,
       frameRate = encoding.target.frameRate,
       audioFormat = sourceAudio?.let { AudioFormat(sampleRate = it.sampleRate, channelCount = it.channelCount) },
+      keyFrameSpacing = null,
+      audioBitrate = null,
+      container = container,
     )
   }
   val audioEncoder = ask.device.audio.firstOrNull { it.codec == audio.codec }
+  val audioFormat = if (audio.codec == AudioCodec.None) null else audioFormat(tracks, audioEncoder)
+  val sourceAudio = tracks.flatMap { it.clips }.firstNotNullOfOrNull { it.audioTrack?.track }
   return OutputFormat(
     size = encoding.outputSize,
     videoCodec = encoding.video.codec,
     audioCodec = audio.codec,
     bitrate = encoding.bitrate,
     frameRate = encoding.target.frameRate,
-    audioFormat = if (audio.codec == AudioCodec.None) null else audioFormat(tracks, audioEncoder),
+    audioFormat = audioFormat,
     keyFrameSpacing = encoding.keyFrameSpacing,
+    audioBitrate = audioFormat?.let { resolveAudioBitrate(ask.spec, audio.codec, it, sourceAudio?.bitrate) },
+    container = container,
   )
 }
 
-/**
- * The format every track's audio is normalized to before mixing.
- *
- * The first clip that has audio proposes the rate, because that is the stream the platform keeps,
- * and [encoder] gets the last word: a rate it does not list is snapped to the nearest one it does,
- * since an encoder handed a rate it cannot write resamples on its own and leaves the written file
- * disagreeing with the plan. An encoder that lists no rates at all is taken at its word and given
- * the source's. Channel count is fixed, since mixing tracks of differing widths needs one width to
- * mix into.
- */
 internal fun audioFormat(
   tracks: List<ResolvedTrack>,
   encoder: AudioEncoderCapability?,
@@ -249,40 +215,18 @@ internal fun audioFormat(
   )
 }
 
-/**
- * The rate the spec asks for, or the source's own, held under [maxRate] when the encoder has one.
- */
 internal fun resolveFrameRate(
   spec: ExportSpec,
-  sourceRate: Float?,
+  sourceRate: FrameRate?,
   maxRate: Int?,
-): Int {
-  val requested = spec.frameRate ?: sourceRate?.roundToInt()?.takeIf { it > 0 } ?: DEFAULT_RATE
-  return if (maxRate != null && maxRate > 0) requested.coerceAtMost(maxRate) else requested
+): FrameRate {
+  val requested =
+    spec.frameRate
+      ?: sourceRate?.let { frameRateOf(it.toDouble()) }
+      ?: FrameRate.of(DEFAULT_RATE)
+  return if (maxRate != null && maxRate > 0 && requested.toDouble() > maxRate) FrameRate.of(maxRate) else requested
 }
 
-/**
- * What to do about high dynamic range, or null when nothing this engine can do satisfies the ask.
- *
- * An SDR source resolves to [ResolvedHdr.Keep] whatever was asked for, because there is no grade to
- * map. Saying so is what keeps a stream copy possible, since a platform told to tone-map has to
- * decode every frame to do it.
- *
- * A grade is only ever kept when every video source carries the same transfer, which [gradesAgree]
- * says. A mix has nothing that is true of the whole output, so keeping one would tag the rest of the
- * frames with a grade they do not have.
- *
- * [copyKeepsHdr] gives HDR a second way to reach [ResolvedHdr.Keep]: a copy carries whatever grade
- * the source already has without asking an encoder for anything, so a device that cannot encode HDR
- * still keeps it when the rest of the export would already have been a copy. An explicit tone map
- * still means what it says, since asking for one forces a transcode either way.
- *
- * An engine that can neither encode the grade, copy it across, nor bring it down has nowhere to put
- * an HDR source, and null is how it refuses, so the untouched grade never lands in an SDR file.
- *
- * [needsSdr] says an effect in the edit declared [dev.jordond.filmstrip.effect.EffectSpec.requiresSdr], which leaves
- * nothing to keep the grade with however capable the device is.
- */
 internal fun resolveHdr(
   mode: HdrMode,
   sourceIsHdr: Boolean,
@@ -312,12 +256,6 @@ internal fun resolveHdr(
   }
 }
 
-/**
- * Scales the frame down to sit inside [max], then rounds it to a multiple the encoder accepts.
- *
- * The height rounds down to the alignment and the width follows the frame's aspect, landing on the multiple nearest
- * to it. A width that would pass [max] leads instead, and the height follows it.
- */
 internal fun MeasuredFrame.fittedTo(
   max: Size?,
   alignment: Int,
@@ -372,9 +310,6 @@ public fun MeasuredFrame.fittedBetween(
   return lifted.takeUnless { ceiling != null && (it.width > ceiling.width || it.height > ceiling.height) }
 }
 
-/**
- * Whether either side of this frame, once it is inside [ceiling], sits under the same side of [floor].
- */
 internal fun Size.sitsUnder(
   floor: Size,
   ceiling: Size?,
@@ -388,12 +323,8 @@ private fun Int.alignedUp(step: Int): Int = (this + step - 1) / step * step
 
 private fun Int.alignedDown(step: Int): Int = this - this % step
 
-// The multiple of step closest to this value, a tie going to the lower one.
 private fun Double.nearestMultiple(step: Int): Int = ceil(this / step - 0.5 - TIE_SLACK).toInt() * step
 
-/**
- * The box both [first] and [second] fit inside, or whichever of them is the only one given.
- */
 internal fun tightest(
   first: Size?,
   second: Size?,
@@ -404,10 +335,8 @@ internal fun tightest(
     else -> Size(minOf(first.width, second.width), minOf(first.height, second.height))
   }
 
-// Keeps a side that lands on a whole pixel from rounding up to the next one on floating point error.
 private const val LIFT_SLACK = 1e-6
 
-// Keeps a width a float aspect left a hair over a tie from rounding up.
 private const val TIE_SLACK = 1e-4
 
 private const val DEFAULT_RATE = 30

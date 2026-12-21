@@ -2,14 +2,13 @@ package dev.jordond.filmstrip
 
 import android.content.Context
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.test.Test
 
-// A host test has only android.jar's stubs, which throw on every call, so a Context here can only be a mock.
 class FilmstripContextTest {
-  // An activity handed in has to be traded for the application, or installing it would hold the activity forever.
   @Test
   fun `installing keeps the application context rather than the one handed in`() {
     val application = applicationContext()
@@ -51,14 +50,18 @@ class FilmstripContextTest {
     initializer.dependencies().shouldBeEmpty()
   }
 
-  // The path an app that turned App Startup off takes instead of the initializer.
   @Test
-  fun `a builder made against a context installs its application context`() {
+  fun `installContext retains the application context`() {
     val application = applicationContext()
 
-    FilmstripBuilder(contextOf(application))
+    Filmstrip.installContext(contextOf(application))
 
     FilmstripContext.get() shouldBeSameInstanceAs application
+  }
+
+  @Test
+  fun `the missing context message names installContext`() {
+    FilmstripContext.MISSING_CONTEXT shouldContain "Filmstrip.installContext(context)"
   }
 
   private fun applicationContext(): Context = mockk<Context>().also { every { it.applicationContext } returns it }

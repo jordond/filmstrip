@@ -69,7 +69,6 @@ private const val SPREAD = "uSpread"
 private fun fragmentSource(palette: List<DoubleArray>?): String =
   header(if (palette == null) LEVELS else SPREAD) + "\n" + colourFunction(palette) + "\n" + MAIN
 
-// Each variant declares only the uniforms it reads, the same names PixelShader.uniforms hands it.
 private fun header(cut: String): String =
   """
   #version 300 es
@@ -105,7 +104,6 @@ private val MAIN: String
     }
     """.trimIndent()
 
-// The palette search unrolled with a strict less than, so the first entry wins a tie as PixelSignal.nearest does.
 private fun colourFunction(palette: List<DoubleArray>?): String =
   if (palette == null) {
     """

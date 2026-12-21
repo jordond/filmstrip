@@ -1,10 +1,12 @@
 package dev.jordond.filmstrip.ffmpeg
 
 import dev.jordond.filmstrip.codec.Bitrate
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.Clip
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
+import dev.jordond.filmstrip.edit.clipOf
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.EffectSpec
@@ -15,6 +17,7 @@ import dev.jordond.filmstrip.effects.filters.vhs.Vhs
 import dev.jordond.filmstrip.effects.geometry.Crop
 import dev.jordond.filmstrip.effects.overlay.ImageOverlay
 import dev.jordond.filmstrip.export.ExportSpec
+import dev.jordond.filmstrip.export.VideoRate
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.clearCanvasNodes
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.render
 import dev.jordond.filmstrip.ffmpeg.support.BYTE
@@ -34,6 +37,7 @@ import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Fill
 import dev.jordond.filmstrip.geometry.Fit
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.geometry.placementOf
@@ -55,9 +59,6 @@ import kotlin.time.DurationUnit
 import io.kotest.matchers.doubles.shouldBeGreaterThan as shouldBeAbove
 import io.kotest.matchers.doubles.shouldBeLessThan as shouldBeBelow
 
-/**
- * What a [Vhs] reaches on ffmpeg at each scope, and how its clock holds across a seek and an encoder.
- */
 class FfmpegVhsMediaTest {
   private val fixtures = File(System.getProperty("filmstrip.fixtures").orEmpty())
   private val landscape = File(fixtures, "export_landscape.mp4")
@@ -67,7 +68,7 @@ class FfmpegVhsMediaTest {
   fun `a frame from a windowed preview equals the same frame on export`() =
     runBlocking<Unit> {
       assumeTrue("the fixtures are absent", landscape.isFile)
-      val composition = whole(Clip(MediaSource.of(landscape.path)), listOf(Vhs(intensity = 0.5f)))
+      val composition = whole(Clip(MediaSource.ofPath(landscape.path)), listOf(Vhs(intensity = 0.5f)))
 
       assertSameFrameOnExport(composition)
     }
@@ -76,7 +77,7 @@ class FfmpegVhsMediaTest {
   fun `a clip vhs in a windowed preview equals the same frame on export`() =
     runBlocking<Unit> {
       assumeTrue("the fixtures are absent", landscape.isFile)
-      val composition = whole(Clip(MediaSource.of(landscape.path), effects = listOf(Vhs(intensity = 0.5f))))
+      val composition = whole(Clip(MediaSource.ofPath(landscape.path), effects = listOf(Vhs(intensity = 0.5f))))
 
       assertSameFrameOnExport(composition)
     }
@@ -88,7 +89,7 @@ class FfmpegVhsMediaTest {
       val vhs = Vhs(intensity = 0.5f)
       val composition =
         whole(
-          Clip(MediaSource.of(landscape.path)),
+          Clip(MediaSource.ofPath(landscape.path)),
           listOf(Crop(AspectRatio.Square, fit = Fit.Contain), vhs, swatch()),
           Fill.Solid(BLACK),
         )
@@ -106,7 +107,7 @@ class FfmpegVhsMediaTest {
       val vhs = Vhs(intensity = 0.5f)
       val composition =
         whole(
-          Clip(MediaSource.of(landscape.path), effects = listOf(vhs)),
+          Clip(MediaSource.ofPath(landscape.path), effects = listOf(vhs)),
           listOf(Crop(AspectRatio.Square, fit = Fit.Contain)),
           Fill.Solid(BLACK),
         )
@@ -120,13 +121,11 @@ class FfmpegVhsMediaTest {
       assumeTrue("the fixtures are absent", landscape.isFile)
       val clip =
         Clip(
-          MediaSource.of(landscape.path),
+          MediaSource.ofPath(landscape.path),
           effects = listOf(Crop(AspectRatio.Square, fit = Fit.Contain), Vhs()),
         )
       val frame = squareFrame(whole(clip, fill = Fill.Solid(SWATCH_FILL)))
 
-      // The canvas runs in an alpha format until the fill lands, so the fill still lands in a bar under the tape. A geq
-      // that dropped the plane would leave the bar holding the canvas's own black, lifted.
       abs(red(frame, CANVAS, CANVAS / 2, 10) - SWATCH_FILL_CODE) shouldBeLessThan CLEAN_CODES
     }
 
@@ -135,7 +134,7 @@ class FfmpegVhsMediaTest {
     runBlocking<Unit> {
       assumeTrue("the fixtures are absent", landscape.isFile)
       val vhs = Vhs()
-      val composition = whole(Clip(MediaSource.of(landscape.path), effects = listOf(swatch())), listOf(vhs))
+      val composition = whole(Clip(MediaSource.ofPath(landscape.path), effects = listOf(swatch())), listOf(vhs))
 
       val frame = draw.frames(composition, Duration.ZERO, 1).single()
       val onSignal = patchLumaOnSignal(vhs, RAMP_WIDTH, RAMP_HEIGHT, SWATCH_X, SWATCH_Y, SWATCH_CODE)
@@ -166,7 +165,7 @@ class FfmpegVhsMediaTest {
       val params = TapePictureParams.of(vhs)
       val tick =
         TapePictureSignal.tickAt(
-          outputSlotTime(READ_SLOT.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS),
         )
       val y = RAMP_HEIGHT - 1
       val row = TapePictureSignal.virtualRow(y, RAMP_HEIGHT)
@@ -243,7 +242,7 @@ class FfmpegVhsMediaTest {
       val params = TapePictureParams.of(vhs)
       val tick =
         TapePictureSignal.tickAt(
-          outputSlotTime(READ_SLOT.toLong(), FILTER_RATE).toDouble(DurationUnit.SECONDS),
+          outputSlotTime(READ_SLOT.toLong(), FrameRate.of(FILTER_RATE)).toDouble(DurationUnit.SECONDS),
         )
       val y = RAMP_HEIGHT - 1
       val row = TapePictureSignal.virtualRow(y, RAMP_HEIGHT)
@@ -272,17 +271,17 @@ class FfmpegVhsMediaTest {
           LUMA_CODES
       }
       withClue("past the moved picture the right bar is black") {
-        assertFill(frame, ((content.right + shift) * WIDE_WIDTH).toInt() + BAR_MARGIN, y, BLACK)
+        assertFill(frame, ((content.right + shift) * WIDE_WIDTH).toInt() + BAR_MARGIN, y, BLACK.argb)
       }
       withClue("the picture has left the start of its own rect, and black shows there") {
-        assertFill(frame, ((content.left + shift / 2) * WIDE_WIDTH).toInt(), y, BLACK)
+        assertFill(frame, ((content.left + shift / 2) * WIDE_WIDTH).toInt(), y, BLACK.argb)
       }
       withClue("a row with no head band leaves the bar black") {
         assertFill(
           frame,
           (content.right * WIDE_WIDTH).toInt() + (WIDE_WIDTH * content.left).toInt() / 2,
           RAMP_HEIGHT / 2,
-          BLACK,
+          BLACK.argb,
         )
       }
     }
@@ -296,7 +295,6 @@ class FfmpegVhsMediaTest {
     clearCanvasNodes(canvas, "yuv420p").first().render() shouldBe "scale=out_range=limited"
   }
 
-  // A clip chain gates the overlay's window on clip time, so a chain left on the composition clock would miss it.
   @Test
   fun `a timed overlay after a clip vhs keeps the clip's own clock`() =
     runBlocking<Unit> {
@@ -317,7 +315,6 @@ class FfmpegVhsMediaTest {
       abs(pastWindow - SWATCH_CODE) shouldBeGreaterThan CLEAN_CODES
     }
 
-  // A window opening at the seek base runs the same chain, so a clock left moved here reads the seek twice.
   @Test
   fun `a timed overlay after a composition vhs keeps the composition clock in a windowed preview`() =
     runBlocking<Unit> {
@@ -333,7 +330,6 @@ class FfmpegVhsMediaTest {
       abs(pastWindow - SWATCH_CODE) shouldBeGreaterThan CLEAN_CODES
     }
 
-  // A track's effect lands once per clip, so these two fragments are longer than Linux takes for one argument.
   @Test
   fun `a track vhs on two clips exports and reads on the signal`() =
     runBlocking<Unit> {
@@ -367,7 +363,7 @@ class FfmpegVhsMediaTest {
   private suspend fun assertSameFrameOnExport(composition: Composition) {
     val at = 1_000.milliseconds
     val windowed = draw.frames(composition, at, 1, ENCODED).single()
-    val exported = draw.exportedFrame(composition, outputSlotOf(at, FILTER_RATE).toInt(), ENCODED)
+    val exported = draw.exportedFrame(composition, outputSlotOf(at, FrameRate.of(FILTER_RATE)).toInt(), ENCODED)
 
     exported.size shouldBe windowed.size
     val error = meanCodes(windowed, exported)
@@ -391,7 +387,7 @@ class FfmpegVhsMediaTest {
     frame: ByteArray,
     x: Int,
     y: Int,
-    fill: Int = BAR_FILL,
+    fill: Int = BAR_FILL.argb,
   ) {
     listOf(fill shr 16 and BYTE, fill shr 8 and BYTE, fill and BYTE).forEachIndexed { channel, code ->
       withClue("column $x row $y channel $channel") {
@@ -414,8 +410,6 @@ class FfmpegVhsMediaTest {
     return frame
   }
 
-  // The mean luma across the top bar, since chroma and luma noise move any one pixel by more than the lift it reads.
-  // Half the frame's width keeps clear of a swatch in the top corner.
   private fun barLuma(frame: ByteArray): Double = meanAcrossBar { x, y -> yccOf(readRgb(frame, CANVAS, x, y))[0] }
 
   private fun barLumaOnSignal(vhs: Vhs): Double {
@@ -435,10 +429,8 @@ class FfmpegVhsMediaTest {
     return total / (BAR_ROWS * columns.count())
   }
 
-  // A bar tells lifted from clean when the read lands closer to its own side of this.
   private fun halfLift(vhs: Vhs): Double = TapePictureParams.of(vhs).lift * FULL / 2
 
-  // The mean of the three channels, since chroma noise moves any one of them by more than a swatch's margin.
   private fun red(
     frame: ByteArray,
     width: Int,
@@ -453,11 +445,11 @@ class FfmpegVhsMediaTest {
     }
     val file = File.createTempFile("vhs-swatch", ".png").apply { deleteOnExit() }
     ImageIO.write(image, "png", file)
-    return ImageOverlay(ImageSource.of(file.path), Corner.TopStart, scale = SWATCH_SCALE, visibleDuring = window)
+    return ImageOverlay(ImageSource.ofPath(file.path), Corner.TopStart, scale = SWATCH_SCALE, visibleDuring = window)
   }
 
   private companion object {
-    const val BLACK = 0xFF000000.toInt()
+    val BLACK = ArgbColor(0xFF000000)
     const val READ_SLOT = 30
     const val RAMP_WIDTH = 640
     const val RAMP_HEIGHT = 360
@@ -470,28 +462,24 @@ class FfmpegVhsMediaTest {
     const val SWATCH_Y = 40
     const val CLEAN_CODES = 4
 
-    // A square canvas keeps the height of the 640 by 360 fixture, which leaves 79 rows of bar above the picture.
     const val CANVAS = 360
     const val BAR_ROWS = 70
-    const val SWATCH_FILL = 0xFF808080.toInt()
+    val SWATCH_FILL = ArgbColor(0xFF808080)
     const val SWATCH_FILL_CODE = 0x80
     val WIDE_CANVAS = AspectRatio(3, 1)
     const val WIDE_WIDTH = 1080
-    const val BAR_FILL = 0xFF20C040.toInt()
+    val BAR_FILL = ArgbColor(0xFF20C040)
     const val BAR_MARGIN = 12
     const val IN_WINDOW = 22
     const val LATE_IN_CLIP = 45
     const val IN_WINDOW_FROM_SEEK = 9
     const val LATE_IN_WINDOW = 18
-    val ENCODED = ExportSpec(bitrate = Bitrate.mbps(40))
+    val ENCODED = ExportSpec(videoRate = VideoRate.Fixed(Bitrate.mbps(40)))
 
-    // The encoder's own error at this bitrate, a mean across the frame.
     const val ENCODER_CODES = 1.0
 
-    // What Linux takes for one argument, MAX_ARG_STRLEN.
     const val LINUX_ARGUMENT_CHARACTERS = 131_072
 
-    // A written frame against the signal, the encoder's error on top of the trip through limited range and back.
     const val ENCODED_SIGNAL_CODES = 3.0
   }
 }

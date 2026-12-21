@@ -5,8 +5,11 @@ package dev.jordond.filmstrip.sample.tryit
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.media.MediaInfo
-import dev.jordond.filmstrip.media.MediaSink
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.testing.testExportProgress
+import dev.jordond.filmstrip.testing.testExportSuccess
+import dev.jordond.filmstrip.testing.testObjectUrlOutput
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
@@ -29,11 +32,11 @@ import kotlin.time.Duration.Companion.seconds
 
 class TryEngineTest {
   private val source = MediaSource.ofUri("blob:beach")
-  private val written = MediaSink.ofUri("blob:written")
-  private val finished = ExportStatus.Success(written, MediaInfo(5.seconds, null, emptyList(), true), emptyList())
+  private val written = testObjectUrlOutput("blob:written")
+  private val finished = testExportSuccess(written, MediaInfo(5.seconds, null, emptyList(), true))
 
-  private val saved = mutableListOf<MediaSink>()
-  private val released = mutableListOf<MediaSink>()
+  private val saved = mutableListOf<MediaOutput>()
+  private val released = mutableListOf<MediaOutput>()
 
   private fun engine(
     scope: CoroutineScope,
@@ -50,7 +53,7 @@ class TryEngineTest {
 
   private fun running(onCancel: () -> Unit = {}): Flow<ExportStatus> =
     flow {
-      emit(ExportStatus.Progress(0.37f, null, null))
+      emit(testExportProgress(0.37f, null, null))
       try {
         awaitCancellation()
       } finally {

@@ -40,11 +40,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 
-/**
- * Which of the two routes a plan draws through once it holds an SD clip, and what it reads there.
- *
- * Every plan with an SD clip goes through the compositor, so a clip reads the same with or without HDR beside it.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleSdRouteHardwareTest {
   @Test
@@ -69,7 +64,7 @@ class AppleSdRouteHardwareTest {
       val p3 = tagged("handler-p3", AVVideoColorPrimaries_P3_D65, AVVideoYCbCrMatrix_ITU_R_709_2)
       val hd = temporaryPath("handler-hd")
       withContext(Dispatchers.Default) { writeUntaggedBars(hd, FRAMES, width = 1280, height = 720) }
-      val photo = ImageSource.of(photoFixture("filmstrip-sd-route-still", Size(640, 360), Triple(170, 120, 90)))
+      val photo = ImageSource.ofPath(photoFixture("filmstrip-sd-route-still", Size(640, 360), Triple(170, 120, 90)))
 
       val still = compositionOf { image(photo, CLIP) }
       listOf(alone(bt709), alone(p3), alone(hd), inOrder(bt709, p3), still).forEach { plan ->
@@ -147,7 +142,7 @@ class AppleSdRouteHardwareTest {
     runTest(timeout = TIMEOUT) {
       val sd = tagged("buffer-sd", AVVideoColorPrimaries_SMPTE_C, AVVideoYCbCrMatrix_ITU_R_601_4)
       val honest = codeFramesOf(sd, 1).first()
-      val buffer = MediaSource.Bytes(readBytes(sd))
+      val buffer = MediaSource.ofBytes(readBytes(sd))
       val graph = graphOf(compositionOf { clip(buffer) { trim(Duration.ZERO, CLIP) } })
 
       graph.drawsThroughCompositor() shouldBe true
@@ -159,7 +154,6 @@ class AppleSdRouteHardwareTest {
     }
 
   private fun AvComposition.drawsThroughCompositor(): Boolean {
-    // The handler's composition carries a compositor class of its own, so being set says nothing.
     val drawnBy = videoComposition?.customVideoCompositorClass as? ObjCObject
     return drawnBy?.objcPtr() == (compositorClass() as ObjCObject).objcPtr()
   }
@@ -180,15 +174,15 @@ class AppleSdRouteHardwareTest {
   }
 
   private fun alone(path: String): Composition =
-    compositionOf { clip(MediaSource.of(path)) { trim(Duration.ZERO, CLIP) } }
+    compositionOf { clip(MediaSource.ofPath(path)) { trim(Duration.ZERO, CLIP) } }
 
   private fun inOrder(
     first: String,
     second: String,
   ): Composition =
     compositionOf {
-      clip(MediaSource.of(first)) { trim(Duration.ZERO, CLIP) }
-      clip(MediaSource.of(second)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(first)) { trim(Duration.ZERO, CLIP) }
+      clip(MediaSource.ofPath(second)) { trim(Duration.ZERO, CLIP) }
     }
 
   private suspend fun resolved(
@@ -219,7 +213,6 @@ class AppleSdRouteHardwareTest {
     const val BARS = 8
     const val MIDDLE = 0.5f
 
-    // One 8-bit chroma step of the clip's H.264 against the same frame's honest read.
     const val SD_CODES = 2.0
     val EVERY_BAR = (0 until BARS).map { (it + MIDDLE) / BARS }
     val CLIP = 500.milliseconds

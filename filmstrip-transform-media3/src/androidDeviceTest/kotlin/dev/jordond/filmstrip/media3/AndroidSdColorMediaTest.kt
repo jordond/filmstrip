@@ -19,7 +19,7 @@ import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media3.Media3ExportProbe.Companion.TIMEOUT
 import dev.jordond.filmstrip.media3.internal.bounds.readClips
-import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
+import dev.jordond.filmstrip.media3.internal.toMedia3PreviewOnDeviceRoute
 import dev.jordond.filmstrip.test.firstEightBitFrame
 import dev.jordond.filmstrip.transform.internal.ResolveResult
 import io.kotest.assertions.withClue
@@ -37,18 +37,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import androidx.media3.transformer.Composition as Media3Composition
 
-/**
- * An SD clip through an export, held to the colour the clip displays as.
- *
- * A clip is read as the sampler hands it to media3 and goes through `sdSourceDisplayed` on the primaries its container
- * names. The clip's stream is the encoder's own, and an encoder that writes a colour description into it, as a Galaxy
- * Z Fold7's does, has its decoder follow that matrix over the container's. The file's read goes through
- * `sdSourceDisplayed` off its own tags, so a file writing true BT.709 and one keeping BT.601 are held to the same
- * answer. An encoder that writes BT.601 for BT.709 gets its file
- * retagged and the export says so. Android names the primaries with the matrix, so that file's primaries are not read.
- * A clip with no tags has no colour of its own to read, so it is held to what Android draws it as. The last bar is why
- * a tagged clip can fail, since the primaries of the mid-range bars ahead of it move by little more than the tolerance.
- */
 class AndroidSdColorMediaTest {
   private val probe = Media3ExportProbe()
 
@@ -92,9 +80,12 @@ class AndroidSdColorMediaTest {
   ) {
     val source = clip("$name.mp4", MediaFormat.COLOR_STANDARD_BT601_NTSC)
     val plays = sampledFirstFrame(source)
-    val edit = Composition(listOf(Track(listOf(Clip(MediaSource.of(source.path))))))
+    val edit = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source.path))))))
     val engine =
-      media3ExportEngine(ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build())
+      media3ExportEngine(
+        ComponentRegistry.Builder().addEffectResolver(BuiltInEffectResolver()).build(),
+        routes = deviceRoutes(),
+      )
     val resolved =
       engine
         .resolve(edit, spec)
@@ -102,7 +93,7 @@ class AndroidSdColorMediaTest {
         .composition
     resolved.path shouldBe path
     val output = File(probe.context.cacheDir, "$name-out.mp4")
-    drawn(resolved.toMedia3Preview(resolved.readClips()).composition, output)
+    drawn(resolved.toMedia3PreviewOnDeviceRoute(resolved.readClips()).composition, output)
     val (matrix, fullRange) = colorTagOf(output)
     val written = Written(firstEightBitFrame(output), matrix, fullRange)
 
@@ -115,7 +106,6 @@ class AndroidSdColorMediaTest {
     }
   }
 
-  // The preview's own composition run to a file, which is where its effects can be read back on any device.
   private suspend fun drawn(
     composition: Media3Composition,
     output: File,
@@ -163,7 +153,7 @@ class AndroidSdColorMediaTest {
     source: File,
     shown: (Float) -> DoubleArray,
   ) {
-    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.of(source.path))))))
+    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.ofPath(source.path))))))
     val finished = probe.finish(probe.plan(composition, ExportSpec(heightPx = SMALLER_HEIGHT)))
     val written = probe.writtenBy(finished)
     val retagged = finished.adjustments.any { it.kind == AdjustmentKind.ColorSpaceChanged }
@@ -207,11 +197,8 @@ class AndroidSdColorMediaTest {
     const val MIDDLE = 0.5f
     const val MAX_CODE = 255.0
 
-    // Two H.264 encodes of one frame move a colour by a few codes on their own.
     const val SD_CODES = 4.0
 
-    // How far a clip's read can sit from what was drawn, across the matrix its encoder picked. A read further off is a
-    // garbled clip, which would otherwise pass against itself.
     const val DRAWN_CODES = 30.0
 
     val BARS =

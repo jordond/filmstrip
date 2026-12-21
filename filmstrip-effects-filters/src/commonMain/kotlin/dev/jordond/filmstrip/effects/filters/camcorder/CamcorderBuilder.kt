@@ -25,36 +25,43 @@ public fun EffectsBuilder.camcorder(block: CamcorderBuilder.() -> Unit): Effects
 
 /**
  * Describes a [Camcorder], one element per call in the order they stack.
- *
- * @property recordedAt The date and time the date and clock start at. [date] sets it too.
- * @property textSize The height of a line of text, as a fraction of the frame height.
  */
 @FilmstripDsl
 public class CamcorderBuilder internal constructor() {
-  public var recordedAt: RecordedAt = Camcorder.DEFAULT_RECORDED_AT
-  public var textSize: Float = Camcorder.DEFAULT_TEXT_SIZE
+  private var recordedAt: RecordedAt = Camcorder.DEFAULT_RECORDED_AT
+  private var textSize: Float = Camcorder.DEFAULT_TEXT_SIZE
+  private var aboveOverlays: Boolean = false
   private val elements = mutableListOf<OsdElement>()
+
+  /**
+   * Sets the date and time the date and clock start at. [date] sets it too.
+   */
+  public fun recordedAt(recordedAt: RecordedAt): CamcorderBuilder = apply { this.recordedAt = recordedAt }
+
+  /**
+   * Sets the height of a line of text, as a fraction of the frame height.
+   */
+  public fun textSize(textSize: Float): CamcorderBuilder = apply { this.textSize = textSize }
+
+  /**
+   * Draws the display over the overlays at the same scope, as [Camcorder.aboveOverlays] does.
+   */
+  public fun aboveOverlays(): CamcorderBuilder = apply { aboveOverlays = true }
 
   /**
    * Adds a blinking record dot and `REC`.
    */
-  public fun rec(corner: OsdCorner = OsdCorner.TopLeft) {
-    elements += OsdElement.Rec(corner)
-  }
+  public fun rec(corner: OsdCorner = OsdCorner.TopLeft): CamcorderBuilder = apply { elements += OsdElement.Rec(corner) }
 
   /**
    * Adds a play icon and `PLAY`.
    */
-  public fun play(corner: OsdCorner = OsdCorner.TopLeft) {
-    transport(TransportMode.Play, corner)
-  }
+  public fun play(corner: OsdCorner = OsdCorner.TopLeft): CamcorderBuilder = transport(TransportMode.Play, corner)
 
   /**
    * Adds a pause icon and `PAUSE`.
    */
-  public fun pause(corner: OsdCorner = OsdCorner.TopLeft) {
-    transport(TransportMode.Pause, corner)
-  }
+  public fun pause(corner: OsdCorner = OsdCorner.TopLeft): CamcorderBuilder = transport(TransportMode.Pause, corner)
 
   /**
    * Adds the icon and label of the transport [mode].
@@ -62,9 +69,7 @@ public class CamcorderBuilder internal constructor() {
   public fun transport(
     mode: TransportMode,
     corner: OsdCorner = OsdCorner.TopLeft,
-  ) {
-    elements += OsdElement.Transport(mode, corner)
-  }
+  ): CamcorderBuilder = apply { elements += OsdElement.Transport(mode, corner) }
 
   /**
    * Adds the date in [style], starting at [start], which also becomes [recordedAt].
@@ -73,10 +78,11 @@ public class CamcorderBuilder internal constructor() {
     start: RecordedAt = recordedAt,
     style: DateStyle = DateStyle.MonthDayYear,
     corner: OsdCorner = OsdCorner.BottomLeft,
-  ) {
-    recordedAt = start
-    elements += OsdElement.Date(style, corner)
-  }
+  ): CamcorderBuilder =
+    apply {
+      recordedAt = start
+      elements += OsdElement.Date(style, corner)
+    }
 
   /**
    * Adds the time of day in [style], read from [recordedAt].
@@ -84,9 +90,7 @@ public class CamcorderBuilder internal constructor() {
   public fun clock(
     style: ClockStyle = ClockStyle.TwelveHour,
     corner: OsdCorner = OsdCorner.BottomLeft,
-  ) {
-    elements += OsdElement.Clock(style, corner)
-  }
+  ): CamcorderBuilder = apply { elements += OsdElement.Clock(style, corner) }
 
   /**
    * Adds a tape counter starting at [start], with a frame count when [withFrames] is set.
@@ -95,9 +99,7 @@ public class CamcorderBuilder internal constructor() {
     start: Duration = Duration.ZERO,
     withFrames: Boolean = false,
     corner: OsdCorner = OsdCorner.TopRight,
-  ) {
-    elements += OsdElement.Counter(start, withFrames, corner)
-  }
+  ): CamcorderBuilder = apply { elements += OsdElement.Counter(start, withFrames, corner) }
 
   /**
    * Adds a battery icon at [level], from `0f` to `1f`, blinking while low when [blinkWhenLow] is set.
@@ -106,9 +108,7 @@ public class CamcorderBuilder internal constructor() {
     level: Float,
     blinkWhenLow: Boolean = true,
     corner: OsdCorner = OsdCorner.TopRight,
-  ) {
-    elements += OsdElement.Battery(level, blinkWhenLow, corner)
-  }
+  ): CamcorderBuilder = apply { elements += OsdElement.Battery(level, blinkWhenLow, corner) }
 
   /**
    * Adds the tape [speed] label.
@@ -116,9 +116,7 @@ public class CamcorderBuilder internal constructor() {
   public fun tape(
     speed: TapeStock,
     corner: OsdCorner = OsdCorner.TopRight,
-  ) {
-    elements += OsdElement.Tape(speed, corner)
-  }
+  ): CamcorderBuilder = apply { elements += OsdElement.Tape(speed, corner) }
 
   /**
    * Adds fixed [text] in capitals.
@@ -126,16 +124,16 @@ public class CamcorderBuilder internal constructor() {
   public fun label(
     text: String,
     corner: OsdCorner = OsdCorner.BottomRight,
-  ) {
-    elements += OsdElement.Label(text, corner)
-  }
+  ): CamcorderBuilder = apply { elements += OsdElement.Label(text, corner) }
 
   /**
    * Adds a digital camera's orange date stamp, like `'97 6 14`, read from [recordedAt].
    */
-  public fun stamp(corner: OsdCorner = OsdCorner.BottomRight) {
-    elements += OsdElement.Stamp(corner)
-  }
+  public fun stamp(corner: OsdCorner = OsdCorner.BottomRight): CamcorderBuilder =
+    apply {
+      elements +=
+        OsdElement.Stamp(corner)
+    }
 
-  internal fun build(): Camcorder = Camcorder(elements.toList(), recordedAt, textSize)
+  internal fun build(): Camcorder = Camcorder(elements.toList(), recordedAt, textSize, aboveOverlays)
 }

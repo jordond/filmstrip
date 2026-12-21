@@ -20,8 +20,10 @@ import dev.jordond.filmstrip.effects.color.HdrColorMatrixEffect
 import dev.jordond.filmstrip.effects.color.Saturation
 import dev.jordond.filmstrip.effects.color.colorMatrixOf
 import dev.jordond.filmstrip.effects.color.toColumnMajor4x4
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -30,14 +32,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * What a color matrix lowers to on each of the two color spaces media3 works in.
- *
- * On SDR media3's own matrix multiplies the encoded signal the matrix is written against. A kept
- * grade reaches the shader as linear light, so the matrix travels in a pass of its own that moves
- * the light into that signal and back. Brightness alone keeps a lowering of its own on a grade,
- * covered by the device tests since building it calls into `android.opengl.Matrix`.
- */
 class Media3ColorGradeTest {
   private val resolver = BuiltInEffectResolver()
 
@@ -65,8 +59,6 @@ class Media3ColorGradeTest {
     effect.columns shouldBe checkNotNull(colorMatrixOf(Saturation(FACTOR))).toColumnMajor4x4()
   }
 
-  // Every figure the shader reads comes off the shared constants, so a change to what reference
-  // white or the display gamma means moves the pass with it rather than leaving a typed copy behind.
   @Test
   fun `a pq frame is read as display light against media3's peak`() {
     val uniforms = hdrPassFor(Contrast(FACTOR), HdrTransfer.Pq).uniforms
@@ -123,8 +115,11 @@ class Media3ColorGradeTest {
       layoutSize = FRAME,
       colorSpace = if (transfer == null) ColorSpace.Bt709 else ColorSpace.Bt2020,
       hdrTransfer = transfer,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange.of(Duration.ZERO, 1.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = FRAME,
     )
 
   private fun capabilities(hdr: Boolean) =

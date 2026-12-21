@@ -12,20 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/**
- * Plays an exported file back, so the written output can be eyeballed without leaving the app.
- */
 @Composable
 public expect fun ResultVideoPlayer(
   path: String,
   modifier: Modifier = Modifier,
 )
 
-/**
- * What a target without an in-app player shows instead.
- *
- * @param action What the button does, or null for no button.
- */
 @Composable
 internal fun PlaybackUnavailable(
   message: String,

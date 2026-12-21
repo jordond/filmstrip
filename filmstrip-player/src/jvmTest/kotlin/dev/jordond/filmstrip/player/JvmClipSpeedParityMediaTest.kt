@@ -2,11 +2,14 @@ package dev.jordond.filmstrip.player
 
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.ffmpeg.ffmpegBackend
+import dev.jordond.filmstrip.internal.ratioText
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.player.contract.ClipParityBackend
 import dev.jordond.filmstrip.player.contract.ClipSpeedParityContractTest
@@ -30,12 +33,7 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The clip speed contract on ffmpeg, where the preview and the export share one graph. The export side has been through
- * libx264 and back, so the comparison takes the same thresholds [JvmPixelContractMediaTest] does.
- */
 class JvmClipSpeedParityMediaTest : ClipSpeedParityContractTest(JvmClipParity) {
-  // Loading a composition presents slot 0, and a read of the next slot must not be answered from it.
   @Test
   fun aReadAtTheSlotBesideTheOneShowingRendersItsOwnFrame() =
     contractTest { scope ->
@@ -43,7 +41,7 @@ class JvmClipSpeedParityMediaTest : ClipSpeedParityContractTest(JvmClipParity) {
       val trim = TimeRange.of(Duration.ZERO, 1.seconds)
       val next = outputSlotTime(1, frameRate)
       listOf(1.0, 4.0).forEach { speed ->
-        val edit = Composition(listOf(Track(listOf(Clip(source, trim, speed = speed)))))
+        val edit = Composition(listOf(Track(listOf(Clip(source, trim, speed = ClipSpeed.Constant(speed))))))
         val engine = createEngine(scope)
         withEngine(engine) { recorder ->
           engine.setQualityPolicy(PreviewQualityPolicy.Full)
@@ -61,17 +59,14 @@ class JvmClipSpeedParityMediaTest : ClipSpeedParityContractTest(JvmClipParity) {
     }
 }
 
-/**
- * ffmpeg's side of the suites that hold a clip's preview to its export.
- */
 internal object JvmClipParity : ClipParityBackend {
-  private val moving = mutableMapOf<Int, MediaSource>()
+  private val moving = mutableMapOf<FrameRate, MediaSource>()
 
   override val filmstrip: Filmstrip = Filmstrip { ffmpegBackend() }
 
-  override val fixtureClip: MediaSource = MediaSource.of(jvmFixtureClip())
+  override val fixtureClip: MediaSource = MediaSource.ofPath(jvmFixtureClip())
 
-  override val frameRate: Int = FIXTURE_RATE
+  override val frameRate: FrameRate = FIXTURE_RATE
 
   override val minPsnrDb: Double get() = ENCODED_MIN_PSNR_DB
 
@@ -82,25 +77,22 @@ internal object JvmClipParity : ClipParityBackend {
       parent = scope,
       planner = FfmpegPreviewPlanner(CONTRACT_COMPONENTS),
       config = PlayerConfig(),
+      audio = null,
     )
 
-  // This backend refuses a pan, so the moving source is drawn by ffmpeg itself rather than exported.
   override suspend fun movingSource(): MediaSource = movingSourceAt(FIXTURE_RATE)
 
-  /**
-   * A moving source drawn by ffmpeg at [rate], written once per rate.
-   */
-  fun movingSourceAt(rate: Int): MediaSource = moving.getOrPut(rate) { drawMovingSource(rate) }
+  fun movingSourceAt(rate: FrameRate): MediaSource = moving.getOrPut(rate) { drawMovingSource(rate) }
 
   override suspend fun exportedSource(composition: Composition): MediaSource =
-    MediaSource.of(jvmExportedFile(composition))
+    MediaSource.ofPath(jvmExportedFile(composition))
 
   override suspend fun exportFrame(
     composition: Composition,
     position: Duration,
   ): TestFrame = jvmExportFrame(composition, position)
 
-  private fun drawMovingSource(rate: Int): MediaSource {
+  private fun drawMovingSource(rate: FrameRate): MediaSource {
     val file = File.createTempFile("filmstrip-jvm-moving", ".mp4").also { it.deleteOnExit() }
     val seconds = "1.5"
     val process =
@@ -114,7 +106,7 @@ internal object JvmClipParity : ClipParityBackend {
         "-f",
         "lavfi",
         "-i",
-        "testsrc2=size=${FIXTURE_FRAME.width}x${FIXTURE_FRAME.height}:rate=$rate:duration=$seconds",
+        "testsrc2=size=${FIXTURE_FRAME.width}x${FIXTURE_FRAME.height}:rate=${rate.ratioText}:duration=$seconds",
         "-f",
         "lavfi",
         "-i",
@@ -129,6 +121,6 @@ internal object JvmClipParity : ClipParityBackend {
       ).redirectErrorStream(true).start()
     val log = process.inputStream.readAllBytes().decodeToString()
     if (process.waitFor() != 0) fail("writing the moving source failed: $log")
-    return MediaSource.of(file.absolutePath)
+    return MediaSource.ofPath(file.absolutePath)
   }
 }

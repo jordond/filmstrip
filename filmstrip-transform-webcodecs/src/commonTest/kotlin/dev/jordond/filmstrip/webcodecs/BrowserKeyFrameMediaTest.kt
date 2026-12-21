@@ -23,9 +23,6 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Where a browser export writes its key frames against the spacing its plan settled on.
- */
 class BrowserKeyFrameMediaTest {
   @Test
   fun aTranscodeWritesAKeyFrameEverySecondByDefault() =
@@ -53,7 +50,7 @@ class BrowserKeyFrameMediaTest {
   fun aCopyKeepsTheSourcesOwnKeyFrames() =
     runTest {
       val source =
-        MediaSource.Bytes(
+        MediaSource.ofBytes(
           makeClip(frames = FRAMES, keyFrameSeconds = SOURCE_KEY_FRAME_SECONDS) { _, _ -> Rgb.Grey },
         )
       val composition = Composition(listOf(Track(listOf(Clip(source)))))
@@ -68,7 +65,7 @@ class BrowserKeyFrameMediaTest {
     }
 
   private suspend fun assertSpacing(spec: ExportSpec) {
-    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.Bytes(makeClip(frames = FRAMES)))))))
+    val composition = Composition(listOf(Track(listOf(Clip(MediaSource.ofBytes(makeClip(frames = FRAMES)))))))
     val plan = planOf(webCodecsFilmstrip(), composition, spec)
     val spacing = keyFrameIntervalOf(spec, plan.output.frameRate)
     plan.path shouldBe ExportPath.Transcode
@@ -82,8 +79,6 @@ class BrowserKeyFrameMediaTest {
     }
   }
 
-  // The index of every key packet on the video track in the order the frames are shown, and how many packets the
-  // track holds.
   private suspend fun keyFramesOf(source: MediaSource): Pair<List<Int>, Int> {
     val reader = SourceReader.of(source) ?: error("the decoder could not open $source")
     try {
@@ -96,7 +91,6 @@ class BrowserKeyFrameMediaTest {
   }
 
   private companion object {
-    // Three seconds at the fixture's 30 fps.
     const val FRAMES = 90
     const val SOURCE_KEY_FRAME_SECONDS = 0.7
   }

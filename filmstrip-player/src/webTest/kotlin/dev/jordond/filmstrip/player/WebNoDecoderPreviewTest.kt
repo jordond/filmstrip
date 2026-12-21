@@ -20,7 +20,6 @@ import dev.jordond.filmstrip.player.internal.NO_VIDEO_DECODER
 import dev.jordond.filmstrip.player.internal.PlanResult
 import dev.jordond.filmstrip.player.internal.browserPreviewOf
 import dev.jordond.filmstrip.player.internal.thumbnail.BrowserThumbnailPlanner
-import dev.jordond.filmstrip.player.internal.toPlaybackError
 import dev.jordond.filmstrip.thumbnail.ThumbnailRequest
 import dev.jordond.filmstrip.webcodecs.webCodecsBackend
 import io.kotest.matchers.shouldBe
@@ -31,15 +30,10 @@ import kotlinx.coroutines.flow.map
 import kotlin.test.Test
 import kotlin.time.Duration
 
-/**
- * A browser preview on a page with no `VideoDecoder` or no `AudioDecoder`, which is a real page with that global taken
-off it.
- */
 class WebNoDecoderPreviewTest {
   private val planner = BrowserPreviewPlanner(CONTRACT_COMPONENTS)
   private val unreadable = Composition(tracks = listOf(Track(listOf(Clip(MediaSource.Uri("blob:nothing"))))))
 
-  // Nothing can read this source, so anything but the named refusal means a probe ran first.
   @Test
   fun `a page with no decoder refuses by name before any probe`() =
     contractTest {
@@ -49,7 +43,7 @@ class WebNoDecoderPreviewTest {
             .plan(unreadable, PreviewQualityPolicy.Full, ExportSpec())
             .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
 
-        refused.error shouldBe FilmstripError.InvalidComposition(NO_VIDEO_DECODER).toPlaybackError()
+        refused.error shouldBe PlaybackError.DecoderUnavailable(NO_VIDEO_DECODER)
       }
     }
 
@@ -69,7 +63,7 @@ class WebNoDecoderPreviewTest {
             .map { it.status }
             .filterIsInstance<PlaybackStatus.Error>()
             .first()
-            .error shouldBe FilmstripError.InvalidComposition(NO_VIDEO_DECODER).toPlaybackError()
+            .error shouldBe PlaybackError.DecoderUnavailable(NO_VIDEO_DECODER)
         } finally {
           player.close()
         }
@@ -89,7 +83,6 @@ class WebNoDecoderPreviewTest {
       }
     }
 
-  // Nothing can read this source either, so anything but the named limit means a probe ran first.
   @Test
   fun `a thumbnail on a page with no decoder refuses by name before any probe`() =
     contractTest {
@@ -99,7 +92,7 @@ class WebNoDecoderPreviewTest {
         BrowserThumbnailPlanner(CONTRACT_COMPONENTS)
           .lower(request)
           .shouldBeInstanceOf<PlanResult.Refused<FilmstripError>>()
-          .error shouldBe FilmstripError.InvalidComposition(NO_VIDEO_DECODER)
+          .error shouldBe FilmstripError.DecoderRejectedInput("", NO_VIDEO_DECODER)
       }
     }
 
@@ -120,7 +113,7 @@ class WebNoDecoderPreviewTest {
         planner
           .plan(webFixtureComposition(audio = AudioSpec.AudioOnly), PreviewQualityPolicy.Full, ExportSpec())
           .shouldBeInstanceOf<PlanResult.Refused<PlaybackError>>()
-          .error shouldBe FilmstripError.InvalidComposition(NO_AUDIO_DECODER).toPlaybackError()
+          .error shouldBe PlaybackError.DecoderUnavailable(NO_AUDIO_DECODER)
       }
     }
 
@@ -142,7 +135,7 @@ class WebNoDecoderPreviewTest {
   fun `a page with no audio decoder plays the video silently`() =
     contractTest { scope ->
       withoutGlobals(AUDIO_DECODER) {
-        val engine = BrowserPlayerEngine(scope, planner, PlayerConfig())
+        val engine = BrowserPlayerEngine(scope, planner, PlayerConfig(), keyReadDeadline = LOGIC_KEY_READ_DEADLINE)
         withEngine(engine) { recorder ->
           engine.features.supports(PlayerFeature.AudioMonitoring) shouldBe false
           engine

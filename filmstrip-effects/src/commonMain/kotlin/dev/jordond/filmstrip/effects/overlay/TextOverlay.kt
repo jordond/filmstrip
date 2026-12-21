@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.edit.EffectsBuilder
 import dev.jordond.filmstrip.edit.TimeRange
@@ -25,6 +26,7 @@ import kotlin.time.Duration
  * @property animation How the text is drawn at each frame of its run, or null to hold it still. It
  * never re-lays the glyphs, so a scale resamples the block a line break already landed in.
  */
+@Immutable
 @Poko
 public class TextOverlay(
   public val text: String,
@@ -48,15 +50,17 @@ public fun EffectsBuilder.textOverlay(
 ): EffectsBuilder = add(TextOverlay(text, style, anchor, visibleDuring, animation))
 
 /**
- * Burn [text] into the video, visible only during [at].
+ * Burn [text] into the video, visible only during [visibleDuring].
+ *
+ * The range is half-open, written `2.seconds..<8.seconds`.
  */
 public fun EffectsBuilder.textOverlay(
   text: String,
-  at: ClosedRange<Duration>,
+  visibleDuring: OpenEndRange<Duration>,
   style: TextStyle = TextStyle.Default,
   anchor: Anchor = Anchor.BottomCenter,
   animation: OverlayAnimation? = null,
-): EffectsBuilder = add(TextOverlay(text, style, anchor, TimeRange(at), animation))
+): EffectsBuilder = add(TextOverlay(text, style, anchor, TimeRange(visibleDuring), animation))
 
 /**
  * Resolves this text against the frame it is burned into.
@@ -72,17 +76,6 @@ public fun EffectsBuilder.textOverlay(
 public fun TextOverlay.placedOn(text: Size): OverlayPlacement =
   OverlayPlacement(size = text, overlayAnchor = anchor, frameAnchor = anchor)
 
-/**
- * The size a rasterised text block is drawn at on the frame entering the effect.
- *
- * A backend lays text out against [Attributes.layoutSize] and gets back a raster in that frame's
- * pixels. This brings it down to [Attributes.inputSize], which is the same frame for an export and
- * a smaller one for a preview rendering below it. Only the raster is resampled, so the lines were
- * already broken where the export breaks them.
- *
- * @param raster The rasterised text block's own pixel size.
- * @return The size to draw the block at.
- */
 internal fun Attributes.drawnTextSize(raster: Size): Size {
   val layout = layoutSize.height
   if (layout <= 0 || layout == inputSize.height) return raster

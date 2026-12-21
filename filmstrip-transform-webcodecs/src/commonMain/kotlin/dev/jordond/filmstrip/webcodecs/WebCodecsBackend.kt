@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.webcodecs
 
+import dev.jordond.filmstrip.FilmstripBuild
 import dev.jordond.filmstrip.FilmstripBuilder
 import dev.jordond.filmstrip.FilmstripRegistrar
 import dev.jordond.filmstrip.InternalFilmstripApi
@@ -10,6 +11,7 @@ import dev.jordond.filmstrip.effects.builtInEffects
 import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.MediaProber
+import dev.jordond.filmstrip.transform.internal.compiledTransformVersion
 import dev.jordond.filmstrip.webcodecs.internal.BrowserExportEngine
 import dev.jordond.filmstrip.webcodecs.internal.BrowserProber
 import dev.jordond.filmstrip.webcodecs.internal.failure.WEBCODECS_BACKEND
@@ -27,6 +29,10 @@ public fun FilmstripBuilder.webCodecsBackend(): FilmstripBuilder = install(WebCo
 
 internal class WebCodecsRegistrar : FilmstripRegistrar {
   override val id: RegistrarId = RegistrarId("filmstrip-transform-webcodecs")
+
+  override fun version(): String = FilmstripBuild.COMPILED_VERSION
+
+  override fun transformVersion(): String = compiledTransformVersion()
 
   override fun register(builder: FilmstripBuilder) {
     builder

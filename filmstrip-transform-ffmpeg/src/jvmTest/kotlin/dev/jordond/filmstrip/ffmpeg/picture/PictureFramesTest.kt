@@ -6,15 +6,13 @@ import dev.jordond.filmstrip.ffmpeg.internal.picture.RunFrame
 import dev.jordond.filmstrip.ffmpeg.internal.picture.pamFrames
 import dev.jordond.filmstrip.ffmpeg.internal.picture.y4mFrames
 import dev.jordond.filmstrip.geometry.Size
+import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import kotlin.test.Test
 
-/**
- * How the frames a run child writes are read back, and where a stream that is not one a child writes is refused.
- */
 class PictureFramesTest {
   @Test
   fun `a y4m header line one short of the longest reads and the longest does not`() {
@@ -37,6 +35,28 @@ class PictureFramesTest {
   }
 
   @Test
+  fun `a sixteen bit pam frame reads two bytes a channel`() {
+    val formats = mapOf(3 to "rgb48be", 4 to "rgba64be")
+    for ((depth, format) in formats) {
+      val frames = pam(emptyList(), TEXELS * depth * 2, depth, maxval = 65535)
+      val read = mutableListOf<RunFrame>()
+      withClue(format) {
+        pamFrames(frames.stream, { _, bytes -> bytes == TEXELS * depth * 2L }) { read.add(it) } shouldBe 1
+        read.single().format shouldBe format
+        read
+          .single()
+          .planes
+          .single()
+          .texelBytes shouldBe depth * 2
+      }
+      withClue(
+        "$format cut short",
+      ) { pam(emptyList(), TEXELS * depth * 2 - 1, depth, 65535).frameCount().shouldBeNull() }
+    }
+    withClue("a depth between") { pam(emptyList(), TEXELS * 6, maxval = 1023).frameCount().shouldBeNull() }
+  }
+
+  @Test
   fun `a pam frame turned down is never read past its header`() {
     val frames = pam(emptyList())
     val asked = mutableListOf<Pair<Size, Long>>()
@@ -49,7 +69,6 @@ class PictureFramesTest {
     frames.stream.available() shouldBe TEXELS * 3
   }
 
-  // How many frames the stream reads as, every one admitted, or null when it does not read.
   private fun Frames.frameCount(): Int? = reader(stream, { _, _ -> true }) { true }
 
   private class Frames(
@@ -67,17 +86,17 @@ class PictureFramesTest {
   private fun pam(
     extra: List<String>,
     bytes: Int = TEXELS * 3,
+    depth: Int = 3,
+    maxval: Int = 255,
   ): Frames {
-    val fields = listOf("WIDTH 2", "HEIGHT 2", "DEPTH 3", "MAXVAL 255") + extra
+    val fields = listOf("WIDTH 2", "HEIGHT 2", "DEPTH $depth", "MAXVAL $maxval") + extra
     val header = (listOf("P7") + fields + "ENDHDR").joinToString("\n", postfix = "\n")
     return Frames(ByteArrayInputStream(header.encodeToByteArray() + ByteArray(bytes)), ::pamFrames)
   }
 
   private companion object {
-    // Two by two texels.
     const val TEXELS = 4
 
-    // WIDTH, HEIGHT, DEPTH and MAXVAL.
     const val REQUIRED_FIELDS = 4
   }
 }

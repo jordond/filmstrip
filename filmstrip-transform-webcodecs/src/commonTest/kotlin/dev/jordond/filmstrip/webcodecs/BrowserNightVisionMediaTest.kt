@@ -22,12 +22,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.DurationUnit
 
-/**
- * A [NightVision] drawn through the real browser compositor, read against [NightVisionSignal.pixelAt].
- *
- * The picture a read is held against is the same clip drawn with no [NightVision], so what the fixture's encoder and
- * the decoder did to it is in the expected value as well.
- */
 class BrowserNightVisionMediaTest : BrowserCrtFixture() {
   @Test
   fun aCompositionLookLandsOnTheSignalAtHalfIntensity() =
@@ -95,7 +89,6 @@ class BrowserNightVisionMediaTest : BrowserCrtFixture() {
     worstCodes(frame, picture, HALF) shouldBeLessThan SIGNAL_CODES
   }
 
-  // The largest gap between the frame and the signal over a grid from edge to edge, in eight bit codes.
   private fun worstCodes(
     frame: PreviewFrame,
     picture: PreviewFrame,
@@ -132,11 +125,8 @@ private const val SWATCH_CODE = 0x20
 private const val SWATCH_X = 0.15
 private const val SWATCH_Y = 0.2
 
-// A read and the picture it is held against each round to one eight bit code.
 private const val SIGNAL_CODES = 1.5
 
-// Well past SIGNAL_CODES, so a read landing past it says the look is there.
 private const val EFFECT_CODES = 6.0
 
-// A fill through an eight bit canvas.
 private const val CLEAR_CODES = 1

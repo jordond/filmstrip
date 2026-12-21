@@ -9,6 +9,7 @@ import dev.jordond.filmstrip.diagnostics.DiagnosticEvent
 import dev.jordond.filmstrip.diagnostics.DiagnosticEvent.Detail
 import dev.jordond.filmstrip.diagnostics.attachFailure
 import dev.jordond.filmstrip.diagnostics.report
+import dev.jordond.filmstrip.edit.AudioSpec
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.effect.EffectId
 import dev.jordond.filmstrip.effect.PreviewClock
@@ -17,12 +18,19 @@ import dev.jordond.filmstrip.export.EngineComponents
 import dev.jordond.filmstrip.export.ExportPlan
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
-import dev.jordond.filmstrip.export.Verdict
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.ffmpeg.FfmpegConfig
 import dev.jordond.filmstrip.ffmpeg.internal.failure.ffmpegExitFailure
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.Invocation
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.ReadStill
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.RememberedStillReads
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.StillAsk
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.StillReads
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.arguments
+import dev.jordond.filmstrip.ffmpeg.internal.lowering.limitAdjustments
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.readingGraphFrom
+import dev.jordond.filmstrip.ffmpeg.internal.picture.stillPicturesOf
+import dev.jordond.filmstrip.ffmpeg.internal.preview.previewAtOfLowering
 import dev.jordond.filmstrip.ffmpeg.internal.probe.drift
 import dev.jordond.filmstrip.ffmpeg.internal.process.LIVE_FEED_FAILED
 import dev.jordond.filmstrip.ffmpeg.internal.process.ProbeAnswer
@@ -38,20 +46,24 @@ import dev.jordond.filmstrip.ffmpeg.internal.process.classifyExit
 import dev.jordond.filmstrip.ffmpeg.internal.process.interruptibly
 import dev.jordond.filmstrip.ffmpeg.internal.process.liveFeedFailure
 import dev.jordond.filmstrip.ffmpeg.internal.process.missingSource
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionFailure
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionFeeds
+import dev.jordond.filmstrip.ffmpeg.internal.process.motionRuns
 import dev.jordond.filmstrip.ffmpeg.internal.process.readablePath
 import dev.jordond.filmstrip.ffmpeg.internal.process.resolve
 import dev.jordond.filmstrip.ffmpeg.internal.process.scratchFailure
+import dev.jordond.filmstrip.ffmpeg.internal.still.FfmpegStillEncoder
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.internal.chainedProber
 import dev.jordond.filmstrip.media.MediaBytesFileFailure
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.sinkParentRefusal
+import dev.jordond.filmstrip.still.StillEncoder
 import dev.jordond.filmstrip.transform.internal.EngineLowering
 import dev.jordond.filmstrip.transform.internal.ExportGrade
 import dev.jordond.filmstrip.transform.internal.LoweredExport
 import dev.jordond.filmstrip.transform.internal.LoweringExportEngine
-import dev.jordond.filmstrip.transform.internal.ResolveResult
 import dev.jordond.filmstrip.transform.internal.copy.CopyAsk
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketRead
 import dev.jordond.filmstrip.transform.internal.copy.CopyPacketWindow
@@ -60,7 +72,6 @@ import dev.jordond.filmstrip.transform.internal.negotiation.Ask
 import dev.jordond.filmstrip.transform.internal.probe.OpeningRead
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReadResult
 import dev.jordond.filmstrip.transform.internal.probe.PlanningReads
-import dev.jordond.filmstrip.transform.internal.refusal
 import dev.jordond.filmstrip.transform.internal.refusedLowering
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedHdr
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +85,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.time.Duration
 
@@ -93,18 +105,12 @@ public class FfmpegExportEngine internal constructor(
   private val config: FfmpegConfig get() = runtime.config
   private val reportLock = Mutex()
 
-  // Held at its own graph type as well, since a preview opens the graph an export would run.
   internal val runs = EngineLowering(components.effectResolvers, ::grade, ::lower, ::run)
   override val lowering: EngineLowering<*> get() = runs
 
-  // Registered probers answer first, the way they do on every other engine, and ffprobe answers last. A copy opening
-  // is read the same way a source is and cached on the runtime as well, since one edit is negotiated to plan it, to
-  // resolve it for a preview and again to export it, and an answer that moved between those would open the three in
-  // different places.
   private val reads =
     PlanningReads(
       prober = chainedProber(components, last = FfmpegProber(runtime)),
-      // Every negotiation settles its own encoder through plannedDevice, so this read encodes nothing.
       readDevice = { CapabilitiesResult.Success(foundToolchain().unmeasuredDevice()) },
       readOpening = ::openingAtOrBefore,
     )
@@ -117,7 +123,6 @@ public class FfmpegExportEngine internal constructor(
       try {
         withContext(Dispatchers.IO) { readablePath(source, runtime.bytesRoot) }
       } catch (_: MediaBytesFileFailure) {
-        // The planner resolves the same path next and refuses with the reason.
         null
       } ?: return OpeningRead.At(null)
     return when (val read = runtime.syncSampleAtOrBefore(foundToolchain(), path, cut)) {
@@ -126,9 +131,18 @@ public class FfmpegExportEngine internal constructor(
     }
   }
 
-  // Whether the last toolchain answer reported was one with binaries in it, or null before any was.
-  // A missing toolchain is looked for again on every call, so one installed later is announced too.
   private var reportedAvailable: Boolean? = null
+
+  /**
+   * An encoder that writes WebP stills through this engine's ffmpeg.
+   *
+   * It writes the picture with `libwebp` when the ffmpeg this engine resolved was built with it, and says it cannot
+   * when it was not. Each call to it spawns its own ffmpeg process, so one encoder serves any number of frames.
+   *
+   * @return The encoder, which holds this engine's runtime and scratch directory.
+   */
+  @InternalFilmstripApi
+  public fun stillEncoder(): StillEncoder = FfmpegStillEncoder(runtime, scratchRoot)
 
   override suspend fun capabilities(): CapabilitiesResult =
     when (val result = toolchain()) {
@@ -142,13 +156,6 @@ public class FfmpegExportEngine internal constructor(
 
   override fun parityOf(specId: EffectId): EffectParity? = FfmpegParity.of(specId)
 
-  /**
-   * Resolves the binaries, announcing what was found the first time anything asks.
-   *
-   * The banner is the thing a desktop bug report is asked for and the only place it exists is the
-   * output of the spawn that resolved the toolchain, which nothing else returns. A toolchain that was
-   * missing and then turns up is announced again, once, when it does.
-   */
   private suspend fun toolchain(): ToolchainResult {
     val result = runtime.toolchain()
     val available = result is ToolchainResult.Available
@@ -195,6 +202,7 @@ public class FfmpegExportEngine internal constructor(
     grade: ResolvedHdr?,
     previewClock: PreviewClock?,
   ): LoweredExport<FfmpegRun> {
+    val previewAt = previewAtOfLowering()
     val toolchain =
       when (val result = toolchain()) {
         is ToolchainResult.Unavailable -> return refusedLowering(result.error)
@@ -214,15 +222,25 @@ public class FfmpegExportEngine internal constructor(
     val planner =
       FfmpegPlanner(toolchain, components.effectResolvers, runtime.bytesRoot, components.audioEffectResolvers)
     val askOf = { device: DeviceCapabilities ->
-      Ask(spec, device, read.infos, read.openings, layoutSize, grade, previewClock = previewClock)
+      Ask(
+        spec,
+        device,
+        read.infos,
+        read.openings,
+        layoutSize,
+        grade,
+        previewClock = previewClock,
+        undecodable = read.undecodable,
+      )
     }
-    // A source this backend cannot open is refused by the lowering before any device is read, so nothing is measured.
     val reading = EncoderReading(toolchain).takeIf { planner.opensSources(composition) }
     reading?.settle(runtime) { planner.encoderAskOf(composition, askOf(it)) }?.let { planned ->
       if (planned is PlannedDevice.Refused) return refusedLowering(planned.error)
     }
     var lowered: LoweredExport<Invocation>
     var ask: Ask
+    var stills: Map<StillAsk, ReadStill> = emptyMap()
+    val stillReads = RememberedStillReads { stillPicturesOf(toolchain, it) }
     while (true) {
       ask =
         when (
@@ -237,6 +255,20 @@ public class FfmpegExportEngine internal constructor(
           is CopyAsk.Refused -> return refusedLowering(withPackets.error)
           is CopyAsk.Asked -> withPackets.ask
         }
+      val looped =
+        when (
+          val result =
+            runtime.loopedReadsOf(toolchain, interruptibly { planner.loopedAsksOf(composition, ask) }, ::sourcePath)
+        ) {
+          is LoopedReads.Refused -> return refusedLowering(result.error)
+          is LoopedReads.Read -> result.byKey
+        }
+      val stillAsks = interruptibly { planner.stillAsksOf(composition, ask) }
+      stills =
+        when (val result = stillReads.readFor(stillAsks)) {
+          is StillReads.Refused -> return refusedLowering(result.error)
+          is StillReads.Read -> result.byAsk
+        }
       lowered =
         interruptibly {
           planner.lower(
@@ -244,7 +276,13 @@ public class FfmpegExportEngine internal constructor(
             ask,
             sdColors = colors.sdColors,
             bt709Sources = colors.bt709Sources,
+            untaggedSources = colors.untaggedSources,
             tailFormatSources = colors.tailFormatSources,
+            loopedReads = looped,
+            stills = stills,
+            previewAt = previewAt,
+            decodes = colors.decodes,
+            starts = colors.starts,
           )
         }
       val revision = reading?.revision ?: break
@@ -254,7 +292,6 @@ public class FfmpegExportEngine internal constructor(
           planner.fallbackEncoderAskOf(composition, askOf(it), export)
         }
       if (fallback is PlannedDevice.Refused) return refusedLowering(fallback.error)
-      // The plan this one falls back on asked its encoder for more than this one read, so both negotiate again.
       if (reading.revision == revision) break
     }
     if (lowered.export.fallbackCopyWindow != null) {
@@ -264,13 +301,16 @@ public class FfmpegExportEngine internal constructor(
     val graph = lowered.graph
     val negotiated = lowered.export.composition
     if (graph == null || negotiated == null) return LoweredExport(lowered.export, null)
-    return LoweredExport(lowered.export, FfmpegRun(toolchain, graph, negotiated.adjustments))
+    return LoweredExport(
+      lowered.export,
+      FfmpegRun(
+        toolchain,
+        graph,
+        negotiated.adjustments + stills.values.limitAdjustments(),
+      ),
+    )
   }
 
-  /**
-   * [ask] with the video packets of the copy it plans read in through [withCopyPackets], for a copy whose window ends
-   * before its source does.
-   */
   private suspend fun askWithCopyPackets(
     toolchain: Toolchain,
     planner: FfmpegPlanner,
@@ -292,7 +332,6 @@ public class FfmpegExportEngine internal constructor(
     try {
       withContext(Dispatchers.IO) { readablePath(source, runtime.bytesRoot) }
     } catch (_: MediaBytesFileFailure) {
-      // The planner resolves the same path next and refuses with the reason.
       null
     }
 
@@ -312,7 +351,9 @@ public class FfmpegExportEngine internal constructor(
       is PlanningReadResult.Read -> {
         val planner =
           FfmpegPlanner(toolchain, components.effectResolvers, runtime.bytesRoot, components.audioEffectResolvers)
-        val askOf = { device: DeviceCapabilities -> Ask(spec, device, read.infos, read.openings) }
+        val askOf = { device: DeviceCapabilities ->
+          Ask(spec, device, read.infos, read.openings, undecodable = read.undecodable)
+        }
         val asked =
           if (planner.opensSources(composition)) {
             val reading = EncoderReading(toolchain)
@@ -331,12 +372,9 @@ public class FfmpegExportEngine internal constructor(
     }
   }
 
-  // The reads only run once lower has found a toolchain, and the locator holds on to one it found.
   private suspend fun foundToolchain(): Toolchain =
     checkNotNull((runtime.toolchain() as? ToolchainResult.Available)?.toolchain) { NO_TOOLCHAIN }
 
-  // channelFlow rather than flow: the reader callbacks run on their own coroutines, and progress that only arrives
-  // once the process has exited is a progress bar that jumps from nothing to done.
   private fun run(
     graph: FfmpegRun,
     plan: ExportPlan,
@@ -348,15 +386,28 @@ public class FfmpegExportEngine internal constructor(
     plan: ExportPlan,
     to: MediaSink,
   ) {
-    val (toolchain, planned, adjustments) = graph
-
-    // ffmpeg opens its inputs and its output only once it runs, and a missing file reads the same from either side on
-    // every release, so both are looked for here before anything is spawned.
-    val outputPath =
-      when (val sink = Scratch.resolveSink(to)) {
-        is Scratch.SinkResult.Refused -> return send(ExportStatus.Failure(sink.error))
-        is Scratch.SinkResult.Ready -> sink.path
+    val extension = plan.output.container.fileExtension(audioOnly = plan.composition.audio == AudioSpec.AudioOnly)
+    val sink =
+      when (val resolved = Scratch.resolveSink(to, extension, scratchRoot)) {
+        is Scratch.SinkResult.Refused -> return send(ExportStatus.Failure(resolved.error))
+        is Scratch.SinkResult.Ready -> resolved
       }
+    var delivered = false
+    try {
+      runResolved(graph, plan, sink) { delivered = true }
+    } finally {
+      if (sink.temporary && !delivered) SystemFileSystem.delete(Path(sink.path), mustExist = false)
+    }
+  }
+
+  private suspend fun ProducerScope<ExportStatus>.runResolved(
+    graph: FfmpegRun,
+    plan: ExportPlan,
+    sink: Scratch.SinkResult.Ready,
+    onDelivered: () -> Unit,
+  ) {
+    val (toolchain, planned, adjustments) = graph
+    val outputPath = sink.path
     sinkParentRefusal(outputPath)?.let { return send(ExportStatus.Failure(it)) }
 
     val scratch =
@@ -367,10 +418,18 @@ public class FfmpegExportEngine internal constructor(
       }
     val chosen = chooseForm(planned, Duration.ZERO, runtime.bindFeeds)
     val invocation = chosen.invocation
+    val motion =
+      try {
+        invocation.motionFeeds(scratch) { count -> runtime.bindMotion(toolchain, count) }
+      } catch (failure: IOException) {
+        chosen.feeds?.close()
+        scratch.delete()
+        return send(ExportStatus.Failure(scratchFailure(failure)))
+      }
     try {
       val inputs =
         try {
-          invocation.inputs.map { scratch.resolve(it.source, chosen.feeds) }
+          invocation.inputs.map { scratch.resolve(it.source, chosen.feeds, motion) }
         } catch (failure: IOException) {
           return send(ExportStatus.Failure(scratchFailure(failure)))
         }
@@ -380,11 +439,12 @@ public class FfmpegExportEngine internal constructor(
         )
       }
 
-      val (command, spawned) =
+      val (command, spawned, moving) =
         try {
           val resolvedSidecars = invocation.sidecars.map { scratch.write(it) }
           val command = invocation.arguments(toolchain, config, inputs.map { it.path }, resolvedSidecars, outputPath)
-          command to command.readingGraphFrom(scratch)
+          val moving = motion?.let { invocation.motionRuns(toolchain, scratch, inputs, previewAt = null) }.orEmpty()
+          Triple(command, command.readingGraphFrom(scratch), moving)
         } catch (failure: IOException) {
           return send(ExportStatus.Failure(scratchFailure(failure)))
         }
@@ -396,22 +456,27 @@ public class FfmpegExportEngine internal constructor(
       components.report(BACKEND, DiagnosticEvent.INVOCATION, invocationDetails(command, chosen.fallback))
 
       chosen.feeds?.start()
+      motion?.start(moving, Duration.ZERO)
       val exitCode =
         runtime.stream(
           command = spawned,
-          onStdout = { line -> progress.accept(line)?.let { trySend(it) } },
+          onStdout = { line ->
+            progress.accept(line)?.let {
+              trySend(it)
+              it.position?.let { reached -> motion?.reached(reached) }
+            }
+          },
           onStderr = stderr::accept,
+          secret = motion?.secret,
         )
 
-      // ffmpeg reads a feed that failed as a stream that ended, and can exit cleanly on a short file.
-      chosen.feeds?.failure()?.let {
-        val error = classifyExit(LIVE_FEED_FAILED, liveFeedFailure(it), outputPath)
+      (chosen.feeds?.failure()?.let(::liveFeedFailure) ?: motion?.failure()?.let(::motionFailure))?.let {
+        val error = classifyExit(LIVE_FEED_FAILED, it, outputPath)
         components.attachFailure(error, ffmpegExitFailure(LIVE_FEED_FAILED))
         return send(ExportStatus.Failure(error))
       }
 
       if (exitCode != 0) {
-        // Looked for again, since a file can go between the check above and ffmpeg opening it.
         val error =
           classifyExit(
             exitCode = exitCode,
@@ -435,31 +500,28 @@ public class FfmpegExportEngine internal constructor(
           }
         }
 
-      // ffmpeg falls back silently when it cannot honour a request, so the exit code is not enough. The probe is on
-      // the critical path anyway, because Success carries a MediaInfo.
       drift(plan, written)?.let {
-        return send(ExportStatus.Failure(FilmstripError.Underlying(FilmstripError.Underlying.NO_PLATFORM_CODE, it)))
+        return send(ExportStatus.Failure(FilmstripError.Underlying(null, it)))
       }
 
+      onDelivered()
       send(
         ExportStatus.Success(
-          output = MediaSink.Path(outputPath),
+          output = sink.output,
           info = written,
           adjustments = adjustments,
         ),
       )
     } finally {
       chosen.feeds?.close()
+      motion?.close()
       scratch.delete()
     }
   }
 
-  // Memoised on the runtime, so every engine built over one config reaches the ladder that was
-  // already measured.
   private suspend fun device(toolchain: Toolchain): CapabilitiesResult =
     runtime.capabilities { runtime.measureCapabilities(toolchain) }
 
-  // What an export runs: the graph, the toolchain it was lowered for, and what the negotiation changed to get there.
   internal data class FfmpegRun(
     val toolchain: Toolchain,
     val invocation: Invocation,
@@ -468,18 +530,6 @@ public class FfmpegExportEngine internal constructor(
 
   internal companion object {
     const val BACKEND = "ffmpeg"
-
-    /**
-     * What a run reports about its command, and why it draws a look's map with its own graph when it does.
-     */
-    fun invocationDetails(
-      command: List<String>,
-      fallback: String?,
-    ): Map<String, String> =
-      buildMap {
-        put(Detail.COMMAND, command.joinToString(" "))
-        fallback?.let { put(Detail.REASON, it) }
-      }
 
     private const val NO_TOOLCHAIN = "The sources were read before a toolchain was found."
 

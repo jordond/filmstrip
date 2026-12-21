@@ -65,11 +65,6 @@ public object GlitchShader {
   }
 }
 
-/**
- * The row shift as one source GLSL ES 3.00 and Metal both compile, over a `glitchDraw(seed, pass, tick, cell)` each
- * language defines on its own hash. It walks the slices from the top to find the row's, the way
- * [GlitchSignal.rowShift] does, and adds any tear.
- */
 internal val GLITCH_ROW_SHIFT: String =
   """
   uint glitchHash(uint seed, uint pass, uint tick, uint cell) {
@@ -103,11 +98,6 @@ internal val GLITCH_ROW_SHIFT: String =
   }
   """
 
-/**
- * [GlitchBlocks.sourceOf] as one source GLSL ES 3.00 and Metal both compile, over [GLITCH_ROW_SHIFT]'s `glitchHash`.
- * Each language defines `GLITCH_INT2` as its own two int vector first. The row breaks under `below`, which is
- * [GlitchBlocks.breakBelow] of the frame's burst.
- */
 internal val GLITCH_BLOCK_SOURCE: String =
   """
   int glitchBlockSide(int height) {

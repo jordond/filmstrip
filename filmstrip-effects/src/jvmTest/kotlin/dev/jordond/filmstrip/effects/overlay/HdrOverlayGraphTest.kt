@@ -1,7 +1,6 @@
 package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.edit.TimeRange
-import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FilterArgument
 import dev.jordond.filmstrip.effect.FilterCrop
@@ -12,6 +11,7 @@ import dev.jordond.filmstrip.effects.FRAME
 import dev.jordond.filmstrip.effects.attributes
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.test.OrientedPictures
@@ -25,10 +25,6 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Where an overlay on an HDR grade lands, how its picture is laid out to line up with the region it is blended on, and
- * the fragment that blends it.
- */
 class HdrOverlayGraphTest {
   @Test
   fun `a still lands on the rectangle placedOn gives it in every corner`() {
@@ -55,7 +51,7 @@ class HdrOverlayGraphTest {
     layout.canvas shouldBe Size(86, 58)
     (layout.left to layout.top) shouldBe (1 to 1)
     withClue("a window covering the whole canvas from its corner still took a crop") {
-      layout.windowNodes(heldWindow(layout, still), RATE) shouldBe
+      layout.windowNodes(heldWindow(layout, still), FrameRate.of(RATE)) shouldBe
         listOf(FilterNode("pad", "w" to "86", "h" to "58", "x" to "1", "y" to "1", "color" to "black@0"))
     }
   }
@@ -98,7 +94,6 @@ class HdrOverlayGraphTest {
     }
   }
 
-  // The window holds at the canvas's corner, but it moves on every other frame, so it is cut on all of them.
   @Test
   fun `a window that moves is always cut and re-reads its padding each frame when the size moves`() {
     val still = PixelRect(x = 14, y = 6, width = 86, height = 58)
@@ -106,7 +101,7 @@ class HdrOverlayGraphTest {
     val moving = FrameRuns(listOf(FrameRun(0, "0"), FrameRun(3, "2")))
     val window = HdrWindow(moving, heldAt(0), moving, heldAt(still.height))
 
-    val nodes = layout.windowNodes(window, RATE)
+    val nodes = layout.windowNodes(window, FrameRate.of(RATE))
     (
       nodes
         .first()
@@ -115,7 +110,7 @@ class HdrOverlayGraphTest {
         .value
     ) shouldBe "frame"
     nodes.last() shouldBe
-      exactCrop("86", "58", moving.on(branchFrameClock(RATE)), "0")
+      exactCrop("86", "58", moving.on(branchFrameClock(FrameRate.of(RATE))), "0")
   }
 
   @Test
@@ -141,8 +136,8 @@ class HdrOverlayGraphTest {
 
       val (picture, mask) = fragment.auxInputs
       val raster = hdrOverlayRaster(storedRead(spec), transfer)
-      withClue("$transfer") { picture.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe raster.png }
-      withClue("$transfer") { mask.image.shouldBeInstanceOf<ImageSource.Bytes>().bytes shouldBe raster.png }
+      withClue("$transfer") { picture.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe raster.png }
+      withClue("$transfer") { mask.image.shouldBeInstanceOf<ImageSource.Bytes>().toByteArray() shouldBe raster.png }
       withClue("the picture's color took the opacity") {
         picture.chain.none {
           it.arguments.any { arg ->
@@ -158,21 +153,19 @@ class HdrOverlayGraphTest {
     }
   }
 
-  // HLG's display light needs a gain read off all three channels, a geq lut1d's per-channel tables cannot apply.
   @Test
   fun `the picture is decoded to light the way the region it lands on is`() {
     for ((transfer, nodes) in listOf(HdrTransfer.Pq to 2, HdrTransfer.Hlg to 3)) {
       val fragment = hdrFragment(ImageOverlay(ImageSource.ofBytes(OrientedPictures.png()), Corner.TopStart), transfer)
-      // The region's light is premultiplied by its alpha after it is decoded, by one geq.
       val light = fragment.chain.dropLast(1).takeLast(nodes)
 
       withClue("$transfer") { fragment.auxInputs[0].chain.takeLast(nodes) shouldBe light }
-      withClue("$transfer") { (light.last().name == "geq") shouldBe (transfer == HdrTransfer.Hlg) }
+      withClue("$transfer") { (light.last().name == "blend") shouldBe (transfer == HdrTransfer.Hlg) }
+      withClue("$transfer") { light.none { it.name == "geq" } shouldBe true }
       withClue("$transfer $light") { light.take(2).all { it.name == "lut1d" } shouldBe true }
     }
   }
 
-  // maskedmerge holds a single frame under every frame of the region, so a branch nothing changes is read once.
   @Test
   fun `a still picture is read once and only a gated mask is looped`() {
     val image = ImageSource.ofBytes(OrientedPictures.png())
@@ -186,8 +179,6 @@ class HdrOverlayGraphTest {
     gated[1].timeline shouldBe attributes(HdrTransfer.Pq).auxTimeline()
   }
 
-  // A picture whose size or place is animated is cut from a canvas padded again on every frame, by expressions of the
-  // branch's own time. The format sits ahead of a scale whose size moves, since a converter after it pins the size.
   @Test
   fun `a moving picture is scaled and cut by its own frame time on every frame`() {
     val growing =
@@ -202,7 +193,7 @@ class HdrOverlayGraphTest {
         HdrTransfer.Pq,
       )
     val (picture, mask) = fragment.auxInputs
-    val sized = Regex("^st\\(0,${Regex.escape(branchFrameClock(RATE))}\\);")
+    val sized = Regex("^st\\(0,${Regex.escape(branchFrameClock(FrameRate.of(RATE)))}\\);")
 
     picture.chain.map { it.name }.take(4) shouldBe listOf("format", "scale", "pad", "crop")
     picture.chain[1]
@@ -228,7 +219,6 @@ class HdrOverlayGraphTest {
     withClue("a branch was driven by a command file") { fragment.sidecars.none { it.extension == "cmd" } shouldBe true }
   }
 
-  // Only the opacity moves, so the picture is drawn at its rectangle once and only its alpha reads the clock.
   @Test
   fun `a fading picture is read once while its mask fades after the scale`() {
     val attributes = attributes(HdrTransfer.Pq)
@@ -246,12 +236,11 @@ class HdrOverlayGraphTest {
       .first {
         it.key == "a"
       }.value
-      .startsWith("alpha(X,Y)*(st(0,${branchPlaneClock(RATE)});") shouldBe
+      .startsWith("alpha(X,Y)*(st(0,${branchPlaneClock(FrameRate.of(RATE))});") shouldBe
       true
     mask.timeline shouldBe attributes.auxTimeline()
   }
 
-  // A window that holds its place and size, as the still placement draws it.
   private fun heldWindow(
     layout: HdrOverlayLayout,
     at: PixelRect,
@@ -278,7 +267,6 @@ class HdrOverlayGraphTest {
   }
 
   private companion object {
-    // A width of 128 puts this picture's height at one and a half pixels, which both readings round the same way.
     val HALF_ROW = Size(256, 3)
     const val HALF = 0.5f
     const val RATE = 30

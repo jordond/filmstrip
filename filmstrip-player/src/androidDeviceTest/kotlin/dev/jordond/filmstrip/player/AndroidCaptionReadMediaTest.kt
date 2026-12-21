@@ -6,8 +6,8 @@ import android.os.Looper
 import android.view.PixelCopy
 import android.view.SurfaceView
 import androidx.test.core.app.ActivityScenario
-import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
@@ -17,6 +17,7 @@ import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effects.overlay.TextOverlay
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.player.contract.ContractRecorder
 import dev.jordond.filmstrip.player.contract.asTestFrame
 import dev.jordond.filmstrip.player.contract.awaitComposition
@@ -53,13 +54,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A caption read back from a preview while the player, and any other read, draws the same edit.
- *
- * The player, a frame reader and a photo's processor each run a GL context of their own over one plan. A caption drawn
- * in one of them must not reach another, so these cover the three ways they overlap: the first read after the player's
- * first draw, a read after the player has drawn again, and reads landing while the player is drawing into a surface.
- */
 class AndroidCaptionReadMediaTest {
   @Test
   fun theFirstReadOnAFreshEngineDrawsTheCaptionTheNextReadAndTheFileDraw() =
@@ -78,7 +72,6 @@ class AndroidCaptionReadMediaTest {
       val next = engine.readback.awaitFrame(at).asTestFrame()
       assertFramesSimilar(next, first.asTestFrame(), message = "the first read at $speed against the next")
 
-      // A read that close to a frame's own time can land either side of it, for the reason the contract gives.
       val frameLength = outputLengthOf(1.seconds / FIXTURE_FRAME_RATE, speed)
       val shown = first.asTestFrame().bt709Luma()
       val written =
@@ -104,7 +97,6 @@ class AndroidCaptionReadMediaTest {
         val before = engine.readback.awaitFrame(at).asTestFrame()
 
         engine.seekAndWait(recorder, at + SEEK_AWAY)
-        // The seek resolves when media3 accepts it, and the player draws after that.
         delay(SETTLE)
 
         assertFramesSimilar(
@@ -126,7 +118,7 @@ class AndroidCaptionReadMediaTest {
           val activity = withClue("the host activity never started") { host.shouldNotBeNull() }
           withClue("the host window produced no surface") { activity.awaitSurface().shouldBeTrue() }
 
-          val player = Filmstrip(contractContext()) { playerBackend() }.preview(edit)
+          val player = contractFilmstrip { playerBackend() }.preview(edit)
           try {
             player.attachPreviewSurface(activity.surfaceView)
             awaitOrFail("the preview to become ready") { player.state.value.status == PlaybackStatus.Ready }
@@ -179,7 +171,14 @@ class AndroidCaptionReadMediaTest {
     edit: Composition,
     body: suspend (Media3PlayerEngine, ContractRecorder) -> Unit,
   ) {
-    val engine = Media3PlayerEngine(scope, contractContext(), Media3PreviewPlanner(CONTRACT_COMPONENTS), PlayerConfig())
+    val engine =
+      Media3PlayerEngine(
+        scope,
+        contractContext(),
+        Media3PreviewPlanner(CONTRACT_COMPONENTS, routes = contractRoutes()),
+        PlayerConfig(),
+        keyReadDeadline = LOGIC_KEY_READ_DEADLINE,
+      )
     withEngine(engine) { recorder ->
       engine.setQualityPolicy(PreviewQualityPolicy.Full)
       engine.awaitComposition(edit).shouldBeInstanceOf<SetCompositionResult.Success>()
@@ -190,17 +189,16 @@ class AndroidCaptionReadMediaTest {
   }
 
   private fun middleSlotOf(edit: Composition): Duration {
-    val slot = outputSlotOf(checkNotNull(edit.duration) / 2, FIXTURE_FRAME_RATE)
-    return outputSlotTime(slot, FIXTURE_FRAME_RATE)
+    val slot = outputSlotOf(checkNotNull(edit.duration) / 2, FrameRate.of(FIXTURE_FRAME_RATE))
+    return outputSlotTime(slot, FrameRate.of(FIXTURE_FRAME_RATE))
   }
 
   private fun captionedEdit(speed: Double): Composition =
     Composition(
-      tracks = listOf(Track(listOf(Clip(androidFixtureClip(), TRIM, speed = speed)))),
+      tracks = listOf(Track(listOf(Clip(androidFixtureClip(), TRIM, speed = ClipSpeed.Constant(speed))))),
       effects = listOf(TextOverlay(text = "Speed", anchor = Anchor.Center)),
     )
 
-  // The middle of the frame, where the caption is anchored, so a caption drawn wrong is most of what this reads.
   private fun TestFrame.captionArea(): TestFrame {
     val width = size.width / 4
     val height = size.height / 4
@@ -251,7 +249,6 @@ class AndroidCaptionReadMediaTest {
   private companion object {
     const val MIDDLE_SPEED = 0.7
 
-    // Slow enough for the reads below to finish while the clip still plays.
     const val SLOW_SPEED = 0.1
     const val READS = 14
 
@@ -264,8 +261,6 @@ class AndroidCaptionReadMediaTest {
     val BUDGET = 30.seconds
     val POLL = 50.milliseconds
 
-    // Two copies off one surface a few frames apart. The picture moving behind a right caption reads 35 dB and 0.90,
-    // and a caption drawn from another graph's texture name reads 13 dB and 0.73.
     const val SURFACE_MIN_PSNR_DB = 28.0
     const val SURFACE_MIN_SSIM = 0.8
 

@@ -2,7 +2,9 @@ package dev.jordond.filmstrip.media3
 
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.Clip
+import dev.jordond.filmstrip.edit.ClipSpeed
 import dev.jordond.filmstrip.edit.Composition
+import dev.jordond.filmstrip.edit.SpeedPoint
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.Track
 import dev.jordond.filmstrip.edit.TrackContent
@@ -11,6 +13,8 @@ import dev.jordond.filmstrip.edit.outputLengthOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.transform.internal.videoSlotsOf
@@ -31,45 +35,47 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * A clip at speed exported through media3: how long the file runs, where its frames land and whether the audio kept its
- * pitch. Its video holds one frame on every slot the clip covers, a slow clip's included, and ends on the last of them.
- */
 class AndroidClipSpeedMediaTest {
   private val probe = Media3ExportProbe()
 
   @Test
   fun aClipInTheMiddleOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(0.7, SHORT, 2.seconds)
-      assertSpeed(1.5, SHORT, 2.seconds)
+      assertSpeed(ClipSpeed.Constant(0.7), SHORT, 2.seconds)
+      assertSpeed(ClipSpeed.Constant(1.5), SHORT, 2.seconds)
     }
 
   @Test
   fun aClipAtTheSlowEndOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(CLIP_SPEED_RANGE.start, SHORT, 500.milliseconds)
+      assertSpeed(ClipSpeed.Constant(CLIP_SPEED_RANGE.start), SHORT, 500.milliseconds)
     }
 
   @Test
   fun aClipAtTheFastEndOfTheRangeHoldsItsLengthAndPitch() =
     runTest(timeout = TIMEOUT) {
-      assertSpeed(CLIP_SPEED_RANGE.endInclusive, LONG, 12.seconds)
+      assertSpeed(ClipSpeed.Constant(CLIP_SPEED_RANGE.endInclusive), LONG, 12.seconds)
     }
 
-  // The primary at speed ends well inside the bed, and its last frame is what fills the rest.
+  @Test
+  fun aRampedClipHoldsTheLengthOfItsStepsAndItsPitch() =
+    runTest(timeout = TIMEOUT) {
+      val ramp =
+        ClipSpeed.Ramp(listOf(SpeedPoint(Duration.ZERO, 1.0), SpeedPoint(1.seconds, 0.25), SpeedPoint(2.seconds, 1.0)))
+      assertSpeed(ramp, SHORT, 2.seconds)
+    }
+
   @Test
   fun aHeldTailUnderAClipAtSpeedRunsToTheEndOfTheBed() =
     runTest(timeout = TIMEOUT) {
-      val primary = Clip(probe.fixture(SHORT), TimeRange.of(Duration.ZERO, 1.seconds), speed = 1.5)
+      val primary = Clip(probe.fixture(SHORT), TimeRange.of(Duration.ZERO, 1.seconds), speed = ClipSpeed.Constant(1.5))
       val bed = Track(listOf(Clip(probe.fixture(BED))), content = TrackContent.Audio)
       val edit = Composition(listOf(Track(listOf(primary)), bed))
 
       val file = exported(edit)
       val times = videoSampleTimes(file)
-      val written = probe.infoOf(MediaSource.of(file.path)).duration
+      val written = probe.infoOf(MediaSource.ofPath(file.path)).duration
 
-      // media3 writes no frame over a tail, so the last one sits at the end of the clip and the file runs to the bed's.
       withClue("the last frame sat at ${times.last()} of a clip of ${primary.duration}") {
         ((times.last() - checkNotNull(primary.duration)).absoluteValue <= TAIL_TOLERANCE).shouldBeTrue()
       }
@@ -78,7 +84,6 @@ class AndroidClipSpeedMediaTest {
       }
     }
 
-  // A speed's estimate would pile up from seam to seam, so the last one is where a missing pin shows most.
   @Test
   fun aSequenceOfClipsAtSpeedKeepsEverySeamOnItsSharedTime() =
     runTest(timeout = TIMEOUT) {
@@ -86,7 +91,7 @@ class AndroidClipSpeedMediaTest {
       val clips =
         speeds.mapIndexed { index, speed ->
           val fixture = if (index % 2 == 0) SHORT else BED
-          Clip(probe.fixture(fixture), TimeRange.of(Duration.ZERO, 1.seconds), speed = speed)
+          Clip(probe.fixture(fixture), TimeRange.of(Duration.ZERO, 1.seconds), speed = ClipSpeed.Constant(speed))
         }
 
       val file = exported(Composition(listOf(Track(clips))))
@@ -136,8 +141,6 @@ class AndroidClipSpeedMediaTest {
       assertAudioOpensOnTrimStart(CLIP_SPEED_RANGE.endInclusive)
     }
 
-  // A decode opened on the source's own start loses the encoder delay at its head, which is where a clip whose audio
-  // fell short of its end showed. The last trim opens later, which never did.
   @Test
   fun aSlowedClipIsLoudToItsEndWhereverItsDecodeOpens() =
     runTest(timeout = TIMEOUT) {
@@ -151,9 +154,6 @@ class AndroidClipSpeedMediaTest {
       }
     }
 
-  // The source's tone is loud from its first frame, so wherever a trim starts the first loud frame written is the
-  // encoder's own onset. A slowed clip from zero never copies, so it is what that onset is read off. Within one output
-  // frame of it is on the trim start.
   private suspend fun assertAudioOpensOnTrimStart(speed: Double) {
     val onset = loudRunOf(TimeRange.of(Duration.ZERO, TRIM_LENGTH), CLIP_SPEED_RANGE.start)
     TRIM_STARTS.forEach { start ->
@@ -170,8 +170,8 @@ class AndroidClipSpeedMediaTest {
     trim: TimeRange,
     speed: Double,
   ): LoudRun {
-    val clip = Clip(probe.fixture(SHORT), trim, speed = speed)
-    val file = exported(compositionHearing(clip, probe.fixture(SHORT), OUTPUT_RATE))
+    val clip = Clip(probe.fixture(SHORT), trim, speed = ClipSpeed.Constant(speed))
+    val file = exported(compositionHearing(clip, probe.fixture(SHORT), FrameRate.of(OUTPUT_RATE)))
     val audio = decodeAudio(file)
     file.delete()
     return LoudRun(
@@ -181,14 +181,12 @@ class AndroidClipSpeedMediaTest {
     )
   }
 
-  // Where a decoded file's audio is first and last louder than a quiet floor, in frames.
   private class LoudRun(
     val first: Int,
     val last: Int,
     val sampleRate: Int,
   )
 
-  // Where the incoming tone takes over from the outgoing one, walking a short window across the expected time.
   private fun seamOf(
     audio: DecodedAudio,
     expected: Duration,
@@ -206,32 +204,29 @@ class AndroidClipSpeedMediaTest {
   }
 
   private suspend fun assertSpeed(
-    speed: Double,
+    speed: ClipSpeed,
     fixture: String,
     sourceLength: Duration,
   ) {
     val clip = Clip(probe.fixture(fixture), TimeRange.of(Duration.ZERO, sourceLength), speed = speed)
-    val length = outputLengthOf(sourceLength, speed)
+    val length = outputLengthOf(Duration.ZERO, sourceLength, speed)
+    clip.duration shouldBe length
 
     val file = exported(Composition(listOf(Track(listOf(clip)))))
 
     val times = videoSampleTimes(file)
     val ends = videoTrackLength(file)
-    val lastSlotEnds = outputSlotTime(videoSlotsOf(length, OUTPUT_RATE), OUTPUT_RATE)
+    val lastSlotEnds = outputSlotTime(videoSlotsOf(length, FrameRate.of(OUTPUT_RATE)), FrameRate.of(OUTPUT_RATE))
     withClue("speed $speed video ran to $ends of a clip whose slots end at $lastSlotEnds") {
       ((ends - lastSlotEnds).absoluteValue <= TRACK_END_TOLERANCE).shouldBeTrue()
     }
     withClue("speed $speed did not write a frame on every slot: $times") {
-      times shouldBe (0L until videoSlotsOf(length, OUTPUT_RATE)).map { outputSlotTime(it, OUTPUT_RATE) }
+      times shouldBe
+        (0L until videoSlotsOf(length, FrameRate.of(OUTPUT_RATE))).map { outputSlotTime(it, FrameRate.of(OUTPUT_RATE)) }
     }
 
     val audio = decodeAudio(file)
     assertAudioLength(audio, length)
-    // Sonic keeps the pitch but joins its pieces out of phase at the top of the range, so a single tone's amplitude
-    // falls there while the level holds. At speed 32 the 440 Hz tone comes out peaking at 429 to 430 Hz with almost
-    // nothing left at 440, read on an API 36 emulator to 1 Hz at three points in the file, the same with the encoder
-    // delay named either way. That sits between two steps, so which one wins moves with the window. The dominant
-    // frequency landing within one step of the source's is what says the pitch stayed.
     val middle = length / 2 - TONE_WINDOW / 2
     val dominant = (MIN_HZ..MAX_HZ step HZ_STEP).maxBy { audio.amplitudeOver(middle, TONE_WINDOW, it) }
     withClue("speed $speed peaked at $dominant Hz over a source tone of $PRIMARY_HZ Hz") {
@@ -240,8 +235,6 @@ class AndroidClipSpeedMediaTest {
     file.delete()
   }
 
-  // The PCM is pinned to the length, and the AAC encoder's limit is what it adds to that: it rounds up to a whole
-  // access unit and then flushes some of another, the same way a clip at speed 1 runs over.
   private fun assertAudioLength(
     audio: DecodedAudio,
     length: Duration,
@@ -258,7 +251,7 @@ class AndroidClipSpeedMediaTest {
     val finished = statuses.last()
     if (finished is ExportStatus.Failure) throw AssertionError("export failed: ${finished.error.message}")
     val written = finished.shouldBeInstanceOf<ExportStatus.Success>().output
-    return File(written.shouldBeInstanceOf<MediaSink.Path>().path)
+    return File(written.shouldBeInstanceOf<MediaOutput.File>().path)
   }
 
   private companion object {
@@ -271,7 +264,6 @@ class AndroidClipSpeedMediaTest {
     val TAIL_TOLERANCE = 100.milliseconds
     val AUDIO_TOLERANCE = 1.milliseconds
 
-    // The container's own time scale, which the track's length is rounded to.
     val TRACK_END_TOLERANCE = 1.milliseconds
     val AAC_TAIL = 1.seconds * 1_536 / 48_000
     val SEAM_TOLERANCE = 10.milliseconds
@@ -287,7 +279,6 @@ class AndroidClipSpeedMediaTest {
     const val LOUD = 0.05f
     val TRIM_LENGTH = 125.milliseconds
 
-    // Two starts inside an AAC access unit of 1024 frames at 48 kHz, and one on a unit's own start.
     val TRIM_STARTS = listOf(200.milliseconds, 210.milliseconds, 192.milliseconds)
   }
 }

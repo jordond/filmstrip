@@ -27,10 +27,6 @@ import java.io.OutputStream
 import java.lang.management.ManagementFactory
 import kotlin.test.Test
 
-/**
- * The coded images of a HEIF overlay framed as elementary streams, one a run of a shared configuration, and decoded by
- * this ffmpeg.
- */
 class PictureRunsMediaTest {
   private val avif = ColorPictures.NCLX_BT709_LIMITED.thumbnail()
   private val edge = ColorPictures.NCLX_BT709_FULL_EDGE_CHROMA.thumbnail()
@@ -97,7 +93,6 @@ class PictureRunsMediaTest {
   @Test
   fun `a sample of empty NAL units is framed and written without holding a part for each`() {
     val image = codedImages(listOf(heic)).single()
-    // Every four zero bytes is one NAL unit of no length, a quarter of a million of them.
     val empty = HeifCodedImage(image.item, HeifCodec.Hevc, image.configuration, ByteArray(1 shl 20))
     val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
     val id = Thread.currentThread().id
@@ -113,8 +108,6 @@ class PictureRunsMediaTest {
     decodedFrames(run) shouldBe 3
   }
 
-  // The run writes as many bytes as the images it names framed one by one, and never an array larger than the
-  // largest sample or configuration of [distinct], so no part of it is joined into a buffer of its own.
   private fun PictureRun.shouldBeWrittenFrom(vararg distinct: HeifCodedImage) {
     val framedAlone = distinct.map { framedLength(listOf(it)) }
     val framedTwice = distinct.map { framedLength(listOf(it, it)) }
@@ -141,7 +134,6 @@ class PictureRunsMediaTest {
     return out.toByteArray()
   }
 
-  // This sample with its last OBU's size field taken out, as a sample may leave it.
   private fun ByteArray.lastObuUnsized(): ByteArray {
     var at = 0
     while (true) {
@@ -168,7 +160,6 @@ class PictureRunsMediaTest {
     return sink.length
   }
 
-  // The coded images of an overlay of [images] named [times] times over, in turn.
   private fun repeated(
     images: List<HeifThumbnail>,
     times: Int,
@@ -183,7 +174,6 @@ class PictureRunsMediaTest {
     return heifCodedImages(bytes, List(times) { items[it % items.size] }).shouldNotBeNull()
   }
 
-  // Counts what is written and the largest array it is written from.
   private class WrittenArrays : OutputStream() {
     var length = 0L
     var largest = 0
@@ -211,7 +201,6 @@ class PictureRunsMediaTest {
     return heifCodedImages(bytes, overlay.inputs.map { it.item }).shouldNotBeNull()
   }
 
-  // How many frames this ffmpeg decodes out of [run], each its own line of framemd5 output.
   private fun decodedFrames(run: PictureRun): Int {
     val file = File.createTempFile("filmstrip-run", ".${run.format}")
     try {
@@ -229,7 +218,6 @@ class PictureRunsMediaTest {
   }
 
   private companion object {
-    // The most tiles a grid lists, 256 a side.
     const val MAX_GRID_TILES = 65536
   }
 }

@@ -1,7 +1,7 @@
 package dev.jordond.filmstrip.effects.filters.nightvision
 
 import dev.jordond.filmstrip.color.VIGNETTE_GAIN_GLSL
-import dev.jordond.filmstrip.edit.EffectsBuilder
+import dev.jordond.filmstrip.edit.effectsOf
 import dev.jordond.filmstrip.effect.EffectStage
 import dev.jordond.filmstrip.effects.filters.film.FilmSignal
 import dev.jordond.filmstrip.effects.filters.internal.glslFloat
@@ -12,9 +12,6 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldStartWith
 import kotlin.test.Test
 
-/**
- * What a [NightVision] declares to the planner, the range it holds, and what its shader carries from the signal.
- */
 class NightVisionTest {
   @Test
   fun declaresItsPlaceBeneathOverlaysAndThatItNeedsSdr() {
@@ -39,11 +36,7 @@ class NightVisionTest {
 
   @Test
   fun theBuilderAddsTheLookItWasGiven() {
-    val builder = EffectsBuilder()
-
-    builder.nightVision(intensity = 0.5f, seed = 7)
-
-    builder.build() shouldContainExactly listOf(NightVision(0.5f, 7))
+    effectsOf { nightVision(intensity = 0.5f, seed = 7) } shouldContainExactly listOf(NightVision(0.5f, 7))
   }
 
   @Test
@@ -69,7 +62,6 @@ class NightVisionTest {
     uniforms.getValue("uIntensity")[0] shouldBe 0.5f
   }
 
-  // media3 only registers a uniform the fragment holds, and setting any other fails the first frame.
   @Test
   fun theUniformsAreTheOnesTheFragmentDeclares() {
     val declared =

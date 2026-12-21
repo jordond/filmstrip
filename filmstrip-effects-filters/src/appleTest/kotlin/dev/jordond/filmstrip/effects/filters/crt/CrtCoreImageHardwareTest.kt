@@ -7,8 +7,10 @@ import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.effects.color.createCodeSpace
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.doubles.shouldBeGreaterThan
@@ -41,12 +43,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the kernel's own output, with no encoder in the way, against [CrtSignal].
- *
- * A frame goes in and comes out in the codes of the BT.709 buffer, the way the chain hands it over and takes it back.
- * Rows of a render come back from the top, which the patterns read the same from.
- */
 @OptIn(ExperimentalForeignApi::class)
 @Suppress("UNCHECKED_CAST")
 class CrtCoreImageHardwareTest {
@@ -99,8 +95,6 @@ class CrtCoreImageHardwareTest {
     elsewhere.contentEquals(first) shouldBe true
   }
 
-  // Core Image does not hold a small frame to the region it asks for, so the region itself is read here. The curve
-  // moves every read outward from the centre, so a tile's reads reach furthest from its corners.
   @Test
   fun `the source region of a tile holds every read under it`() {
     val params = CrtParams.of(Crt(1f))
@@ -133,7 +127,6 @@ class CrtCoreImageHardwareTest {
 
     for (y in 0 until TILE) {
       for (x in 0 until TILE) {
-        // A bitmap row runs from the top, of the tile here and of the frame there, and the tile sits at the bottom.
         val wholeAt = ((HEIGHT - TILE_Y - TILE + y) * WIDTH + TILE_X + x) * CHANNELS
         val tileAt = (y * TILE + x) * CHANNELS
         withClue("row $y column $x") {
@@ -274,7 +267,6 @@ class CrtCoreImageHardwareTest {
     withClue("$width by $height at a factor of $factor") { worst shouldBeLessThan PARITY }
   }
 
-  // What the look multiplies red by at a 1080p pixel, before anything stops it.
   private fun unclamped(
     x: Int,
     y: Int,
@@ -342,7 +334,6 @@ class CrtCoreImageHardwareTest {
     return values
   }
 
-  // Core Image works in half floats unless told otherwise, whose rounding around 0.5 is wider than a read of 1e-4.
   private fun floatContext(): CIContext {
     val options =
       NSDictionary.dictionaryWithObject(
@@ -394,7 +385,6 @@ class CrtCoreImageHardwareTest {
     return floatArrayOf(RAMP_RED + RAMP_SPAN * across, RAMP_GREEN - RAMP_SPAN * across, RAMP_BLUE, 1f)
   }
 
-  // Bilinear over a straight ramp, flat past the centres of the two outside texels.
   private fun rampTexel(
     column: Int,
     width: Int,
@@ -414,8 +404,11 @@ class CrtCoreImageHardwareTest {
       layoutSize = size,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange(0.seconds, 4.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
     )
   }
 
@@ -452,13 +445,9 @@ class CrtCoreImageHardwareTest {
     const val RAMP_SPAN = 0.3f
     const val TOLERANCE = 1e-4
 
-    // A source position in a 32 bit float is good to about 1e-7, which over a pixel's reach moves the coverage by a few
-    // 1e-4. That is the GPU's float, and only a pixel the edge crosses reads it.
     const val EDGE_TOLERANCE = 5e-4
     val EDGE_RANGE = 1e-6..(1.0 - 1e-6)
 
-    // A box and a small frame differ by the footprint's stretch, and by a pattern weighed unevenly where the edge
-    // crosses.
     const val PARITY = 0.012
   }
 }

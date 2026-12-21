@@ -13,12 +13,6 @@ import platform.CoreGraphics.CGRectMake
 import platform.CoreImage.CIImage
 import kotlin.math.roundToInt
 
-/**
- * This picture, stored as it is, cut to [crop], or kept whole when [crop] is null or keeps all of it.
- *
- * [crop] counts rows from the top, and Core Image from the bottom, so its rows are counted up from the bottom edge. Its
- * edges sit on whole texels, so every sample it keeps is kept as it is, and the result sits at the origin.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.cropped(crop: PictureCrop?): CIImage {
   val stored = pixelSize()
@@ -29,14 +23,6 @@ internal fun CIImage.cropped(crop: PictureCrop?): CIImage {
   return atOrigin().imageByCroppingToRect(rect).atOrigin()
 }
 
-/**
- * This picture, stored as it is, laid out the way [orientation] shows it.
- *
- * The transform moves every stored texel onto the shown texel whose [PictureOrientation.sourceOf] names it, the
- * inverse of the map [texelAffine] reads off that function. Core Image measures from the bottom-left with +Y up, so
- * the stored picture is flipped into top-left rows first and the shown one flipped back after. Every texel centre
- * lands on a texel centre, so the picture keeps every sample and the result sits at the origin.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.oriented(orientation: PictureOrientation): CIImage {
   if (orientation == PictureOrientation.Normal) return this
@@ -64,9 +50,6 @@ internal fun CIImage.oriented(orientation: PictureOrientation): CIImage {
   return atOrigin().imageByApplyingTransform(transform)
 }
 
-/**
- * The image's own pixel size.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun CIImage.pixelSize(): Size =
   extent.useContents {

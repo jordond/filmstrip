@@ -23,13 +23,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.time.measureTimedValue
 
-/**
- * Probes clips whose video codec this browser has no decoder for and checks each is refused with the error every
- * prober gives, while such a clip still plans for its audio alone and whole H.264 and HEVC clips still probe.
- *
- * Whether a browser has an HEVC decoder to start depends on its hardware, and the default test browser draws through
- * SwiftShader with none, so the HEVC clip passes either as a success or as a missing decoder but never as damaged.
- */
 class BrowserNoDecoderProbeTest {
   @Test
   fun aCodecNoPlatformKnowsIsRefused() =
@@ -119,7 +112,6 @@ class BrowserNoDecoderProbeTest {
   private companion object {
     const val PRORES = "apcn"
 
-    // Ten-bit HEVC tagged hvc1, written by ffmpeg rather than by this browser.
     const val HEVC_FIXTURE = "/base/kotlin/export_hdr.mp4"
   }
 }

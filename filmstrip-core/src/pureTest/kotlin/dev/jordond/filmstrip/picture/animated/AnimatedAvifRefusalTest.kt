@@ -36,7 +36,6 @@ class AnimatedAvifRefusalTest {
     animatedPictureOf(box + "avis".encodeToByteArray()) shouldBe AnimatedRead.Still
   }
 
-  // An `ftyp` box with [major] as its major brand, then the minor version and [compatible] as its other brands.
   private fun ftyp(
     major: String,
     vararg compatible: String,

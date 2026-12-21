@@ -25,16 +25,8 @@ import platform.Foundation.NSSelectorFromString
 import platform.darwin.NSObjectProtocol
 import kotlin.time.DurationUnit
 
-/**
- * Compiled once and shared by every frame of every plan.
- *
- * Null when this device cannot compile the kernel, which is what [nightVisionKernelLimit] reports.
- */
 private val KERNEL: CIKernel? by lazy { compiledKernel() }
 
-/**
- * [nightVision] as a Core Image step, or refused by name with [limit] when this device has one.
- */
 internal fun nightVisionResolution(
   nightVision: NightVision,
   limit: String?,
@@ -45,14 +37,6 @@ internal fun nightVisionResolution(
     EffectResolution.Resolved(PlatformEffect(nightVisionStep(nightVision)))
   }
 
-/**
- * The Core Image step that draws [nightVision], on the frame's own codes.
- *
- * A frame's look comes from its composition time and its extent alone, so a seek or a smaller render shows the same
- * one. Every pixel reads only itself.
- *
- * @throws IllegalStateException When the kernel will not run, which [nightVisionKernelLimit] refused at plan time.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun nightVisionStep(nightVision: NightVision): CoreImageEffect {
   val params = NightVisionParams.of(nightVision)
@@ -83,15 +67,6 @@ internal fun nightVisionStep(nightVision: NightVision): CoreImageEffect {
   }
 }
 
-/**
- * Why this device cannot draw a [NightVision], or null when it can.
- *
- * A compile is what settles it, since a device's GPU family and its dynamic library support do not agree with what the
- * simulator really renders.
- *
- * @param kernelsExist Whether this OS has the call that compiles a Metal kernel from source.
- * @param compiles Whether the kernel really compiles, only asked when [kernelsExist].
- */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun nightVisionKernelLimit(
   kernelsExist: Boolean =
@@ -101,26 +76,12 @@ internal fun nightVisionKernelLimit(
   compiles: () -> Boolean = { KERNEL != null },
 ): String? = NIGHT_VISION_KERNEL_LIMIT.takeUnless { kernelsExist && compiles() }
 
-/**
- * What a plan is refused with on a device that cannot run the kernel.
- */
 internal const val NIGHT_VISION_KERNEL_LIMIT: String =
   "NightVision on Apple runs a Core Image Metal kernel, which takes an Apple6 GPU on iOS or on macOS 12, and this " +
     "device cannot compile one."
 
-/**
- * The name of the Core Image kernel in [nightVisionMetal].
- */
 internal const val NIGHT_VISION_KERNEL: String = "filmstripNightVision"
 
-/**
- * Metal source for the Core Image kernel [NIGHT_VISION_KERNEL], the same steps [NightVisionShader] takes.
- *
- * Every fixed number is written in from [NightVisionSignal]'s constants and film's grain, and everything a control or
- * a frame changes is a kernel argument. Core Image counts rows up from the bottom, so the kernel turns them to count
- * from the top the way the signal does. It reads the frame's own codes premultiplied, draws the look on the straight
- * colour, and returns it premultiplied by the alpha it read, so a clear bar stays clear.
- */
 internal fun nightVisionMetal(): String {
   val params = NightVisionParams.at(1.0)
   val knee = metal(NIGHT_VISION_KNEE)

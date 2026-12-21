@@ -10,9 +10,6 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlin.test.Test
 
-/**
- * What a [Film] declares to the planner, and the chain it runs.
- */
 class FilmTest {
   @Test
   fun `declares its place beneath overlays and that it needs SDR`() {
@@ -164,9 +161,6 @@ class FilmTest {
     sizes.getValue("grain").height shouldBe 1080
   }
 
-  // At 1366 by 768 the plan's factor of 3 leaves 455 blurred columns for 1366 pixels and 256 rows for 768, so the gap
-  // the chain once took up the frame, the column gap times the frame's aspect, lands 1/255.8 apart rather than one row.
-  // The GPU halation reads moved there, and at any frame the factor divides, where both are one row, they did not.
   @Test
   fun `the halation blur steps one blurred row a tap up the frame`() {
     val plan = FilmSignal.halationBlurPlan(UNEVEN_WIDTH)
@@ -198,7 +192,6 @@ class FilmTest {
   fun `the halation glow is blurPlane of the response on the blurred raster`() {
     val plan = FilmSignal.halationBlurPlan(UNEVEN_WIDTH)
     val height = plan.heightOf(UNEVEN_HEIGHT)
-    // One blurred pixel per frame pixel is a frame the plan never boxes, so the glow's field is the response itself.
     val glow = FilmSignal.halationGlow(plan.width, height) { x, y -> codesAt(x, y, height) }
     val response = List(3) { channel -> responsePlane(plan.width, height, channel) }
 
@@ -224,7 +217,6 @@ class FilmTest {
     grain.contains("draw(${PASS_GRAIN_SECOND}u") shouldBe true
   }
 
-  // A bright bar across the middle third and a ramp down the frame, so the response varies on both axes.
   private fun codesAt(
     x: Int,
     y: Int,

@@ -33,6 +33,8 @@ ffmpeg write HEVC, and the browser writes VP9 Profile 2. Asking for another code
 
 A stream copy keeps its grade without an encoder, so an untouched clip keeps HDR even on a device that can't encode it.
 
+Only the sources that draw count. A video on an audio track plays its audio and takes no part in the grade.
+
 Sources that don't share one transfer, an HDR clip beside an SDR one included, have no single grade to keep. `Auto` tone
 maps them together, and `KeepHdr` refuses.
 
@@ -85,11 +87,11 @@ player.setExportSpec(ExportSpec(hdr = HdrMode.KeepHdr))
 
 - Only the grade is mirrored. Height, frame rate, codec and bitrate don't reach the preview's frame.
 - A spec that moves the grade rebuilds the pipeline and keeps the transport and the playhead. One that leaves it alone
-  rebuilds nothing. `rememberFilmstripPlayer` calls the setters for you when its config changes.
+  rebuilds nothing. `rememberVideoPlayer` calls the setters for you when its config changes.
 - A refused export is a refused preview. `KeepHdr` with no way to keep, an effect that needs SDR under `KeepHdr`, or a
-  setting the export refuses, like a height of zero or a bitrate named beside a quality, reaches your listeners as
+  setting the export refuses, like a codec this engine can't write, reaches your listeners as
   `PlaybackError.UnsupportedFormat` in the planner's words, and the frame on screen stays.
 - `strict` isn't mirrored. A strict spec previews the `Auto` grade, and `plan` is what reports the refusal.
 - Frames and thumbnails take the same `exportSpec`, on `FrameRenderer.frame`, `FrameRenderer.frames`, `ThumbnailRequest`,
-  `rememberFilmstripFrame`, `rememberFilmstripFrames`, `FilmstripImage` and `FilmstripTimeline`. A new spec fetches the strip
+  `rememberFilmstripFrame`, `rememberFilmstripFrames`, `FilmstripImage` and `Timeline`. A new spec fetches the strip
   again.

@@ -1,18 +1,15 @@
 package dev.jordond.filmstrip.filekit
 
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import io.github.vinceglb.filekit.PlatformFile
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import platform.Foundation.NSURL
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
 
-/**
- * Which arm an Apple URL lands on. A file URL carries a path and a remote one does not, and that is
- * the whole of the mapping.
- */
 class PlatformFilesAppleTest {
   private val path = "/tmp/filmstrip/clip.mp4"
   private val fileUrl = NSURL.fileURLWithPath(path)
@@ -45,23 +42,31 @@ class PlatformFilesAppleTest {
 
   @Test
   fun `a path sink comes back as a file url`() {
-    MediaSink
-      .of(path)
-      .toPlatformFile()
+    MediaOutput
+      .File(path)
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .nsUrl.path shouldBe path
   }
 
   @Test
   fun `a uri sink comes back as the same url`() {
-    MediaSink
-      .ofUri(REMOTE)
-      .toPlatformFile()
+    MediaOutput
+      .Uri(REMOTE)
+      .toPlatformFileOrNull()
+      .shouldNotBeNull()
       .nsUrl.absoluteString shouldBe REMOTE
   }
 
   @Test
-  fun `a temporary sink has no file`() {
-    assertFailsWith<IllegalStateException> { MediaSink.temporary().toPlatformFile() }
+  fun `a browser output has no file`() {
+    MediaOutput.Download("clip.mp4").toPlatformFileOrNull() shouldBe null
+    MediaOutput.ObjectUrl("blob:clip").toPlatformFileOrNull() shouldBe null
+  }
+
+  @Test
+  fun `a malformed uri has no file`() {
+    MediaOutput.Uri("http://[::1").toPlatformFileOrNull() shouldBe null
   }
 
   private companion object {

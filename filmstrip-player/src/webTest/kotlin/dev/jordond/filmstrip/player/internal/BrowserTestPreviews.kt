@@ -9,12 +9,6 @@ import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
 import dev.jordond.filmstrip.webcodecs.internal.preview.toBrowserPreview
 import kotlin.test.fail
 
-/**
- * [composition] lowered the way the engine lowers it, and the preview graph built on that lowering.
- *
- * The planner reads its device through [readDevice] when one is given, and the page's own otherwise. The caller owns
- * the graph and releases it.
- */
 internal suspend fun browserPreviewOf(
   composition: Composition,
   readDevice: (suspend () -> DeviceCapabilities)? = null,

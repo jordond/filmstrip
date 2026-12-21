@@ -1,6 +1,5 @@
 package dev.jordond.filmstrip.picture.bytes
 
-// Writes bits most significant first into a growing array.
 internal class BitWriter(
   capacity: Int,
 ) {
@@ -14,7 +13,6 @@ internal class BitWriter(
     for (bit in count - 1 downTo 0) put(value ushr bit and 1)
   }
 
-  // Copies the bits of [source] from [start] up to [end].
   fun copy(
     source: ByteArray,
     start: Long,
@@ -26,7 +24,6 @@ internal class BitWriter(
     }
   }
 
-  // The bits written so far, padded with zeros to the end of their last byte.
   fun aligned(): ByteArray = bytes.copyOf(((position + 7) / 8).toInt())
 
   private fun put(bit: Int) {

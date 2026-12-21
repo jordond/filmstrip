@@ -33,12 +33,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Solids ahead of an HDR clip on a kept grade, read back as ten-bit codes against where the shared HDR light puts
- * their color.
- *
- * Every expected code comes from [authoredHdrNits], [signalFromNits] and [tenBitCodesFromSignal].
- */
 class FfmpegHdrSolidMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -60,7 +54,7 @@ class FfmpegHdrSolidMediaTest {
     val misses =
       listOf(MID_GREY to FIRST_AT, MID_GREEN to SECOND_AT).mapNotNull { (color, at) ->
         val expected = tenBitCodesFromSignal(transfer.signalFromNits(authoredHdrNits(color)))
-        missOf(tenBitCodesAt(exported.file, centre, at), expected, "$transfer ${color.toUInt().toString(16)}")
+        missOf(tenBitCodesAt(exported.file, centre, at), expected, "$transfer $color")
       }
     exported.file.delete()
 
@@ -75,7 +69,6 @@ class FfmpegHdrSolidMediaTest {
     "$what read ${read.toList()}, expected ${expected.toList()}"
       .takeUnless { read.indices.all { abs(read[it] - expected[it]) <= CODE_TOLERANCE } }
 
-  // The solids lead and a slot of the HDR fixture follows, so the kept grade comes from the clip alone.
   private suspend fun exported(
     transfer: HdrTransfer,
     solids: CompositionBuilder.() -> Unit,
@@ -85,7 +78,7 @@ class FfmpegHdrSolidMediaTest {
     val composition =
       compositionOf {
         solids()
-        clip(MediaSource.of(source.absolutePath)) { trim(Duration.ZERO, SLOT) }
+        clip(MediaSource.ofPath(source.absolutePath)) { trim(Duration.ZERO, SLOT) }
         frame(OutputFrame.Fixed(FRAME))
       }
     val plan =
@@ -96,7 +89,7 @@ class FfmpegHdrSolidMediaTest {
       }
     val finished =
       fixture.filmstrip
-        .export(plan, MediaSink.of(output.absolutePath))
+        .export(plan, MediaSink.ofPath(output.absolutePath))
         .toList()
         .last()
     if (finished is ExportStatus.Failure) error(finished.error.message)

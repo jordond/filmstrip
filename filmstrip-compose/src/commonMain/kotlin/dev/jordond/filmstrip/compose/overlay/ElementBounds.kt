@@ -27,7 +27,7 @@ import kotlin.math.sin
  */
 @Poko
 @Immutable
-public class ElementBounds(
+public class ElementBounds internal constructor(
   public val box: NormalizedRect,
   public val visible: NormalizedRect,
   public val raster: IntRect,

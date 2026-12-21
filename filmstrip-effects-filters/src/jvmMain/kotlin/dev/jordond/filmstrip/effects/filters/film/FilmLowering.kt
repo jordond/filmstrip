@@ -17,34 +17,6 @@ import dev.jordond.filmstrip.effects.filters.internal.WIDE_FORMAT
 import dev.jordond.filmstrip.effects.filters.internal.WIDE_FULL_SCALE
 import dev.jordond.filmstrip.geometry.Size
 
-/**
- * The filter graph that draws a [Film] on ffmpeg, every figure read from [FilmSignal].
- *
- * The fragment opens by converting whatever it is handed to 8 bit limited range BT.709 4:2:0, keeping any alpha,
- * because its expressions are written in those codes. Halation runs in `gbrap`, since it adds to red, green and blue,
- * with the matrix named both ways. [GlowGraph.light] takes the frame's alpha into its light, boxes it to
- * [FilmSignal.halationBlurPlan]'s size, draws the response with `geq`, and blurs it and widens it back to be added
- * through `mix`, which keeps 16 bit codes and the frame's alpha exactly where a `lut2` would round them. Grain is a map
- * of [FilmSignal.grainAt], weighted and added to luma alone by a `lut2`, which leaves chroma and alpha as they came.
- *
- * The leak is screened on after the glow and before the flicker by [FilmLeakGraph], from a map of [FilmLeak.leakAt]
- * drawn at [leakRaster]. A film with a leak runs those steps on sixteen bit planes whether or not it glows.
- *
- * The fade and the breath of [FilmTone] follow the leak. A breath rides the flicker's `geq`, and takes the fade with
- * it. A fade with neither is [FilmToneExpressions.fade], a `lutrgb` of the same terms, which reads no clock.
- *
- * The grain's map comes two ways with the same samples: as [FilterFragment.branches] a `geq` draws it, and as
- * [FilterFragment.live] [GrainPlanes] does and hands it over as a live input.
- *
- * The weave and the flicker are a `geq` on the same `gbrap` frame, the weave reading each pixel at
- * [FilmSignal.weaveAt]'s offset between its four nearest pixels with their colour premultiplied by alpha, ahead of the
- * halation, and the flicker after it. Dust and scratches, then the gate, run after the grain in [filmGate].
- *
- * The glow is blurred by the plan's exact kernel and added, and the flicker applied, on sixteen bit planes,
- * so it rounds once to a code before the frame goes back to `yuva420p`. Going through `gbrap` and back rounds twice,
- * which is ffmpeg's own limit, and a test pins how close it lands. A frame that went through `gbrap` comes out in
- * `yuva420p` with its alpha as it read, opaque if it had none.
- */
 internal fun filmFragment(
   film: Film,
   frame: Size,
@@ -92,7 +64,6 @@ internal fun filmFragment(
   )
 }
 
-// The light branches with the leak's map read off a live input, and that input.
 private fun liveLight(
   params: FilmParams,
   frame: Size,
@@ -109,10 +80,6 @@ private fun liveLight(
   return LiveBranches(inputs, branches)
 }
 
-// The weave, the halation, the leak, the tone and the flicker in that order, all on gbrap, and the pad the frame's
-// codes come back on, with full chroma when the gate turns them back to RGB. The glow and the leak run on sixteen bit
-// planes, and the tone and the flicker follow them there. leakMap gives the branches that put the leak's map on
-// FilmLeakGraph.MAP, timed by the gbrap frame on the pad it is handed.
 private fun MutableList<FilterBranch>.addLight(
   params: FilmParams,
   frame: Size,
@@ -191,7 +158,6 @@ private fun drawnGrain(
     FilterBranch(listOf("base", "grain"), listOf(FilmExpressions.landGrain(params)), listOf(GRAINED)),
   )
 
-// A live plane runs on past the frames it lands on, so only here does the lut2 stop with the shorter of its inputs.
 private fun liveGrain(
   params: FilmParams,
   frame: Size,
@@ -218,9 +184,6 @@ private fun liveGrain(
   )
 }
 
-// A frame whose cells are a whole number of pixels draws its map on the cells and widens it by neighbour, at the same
-// figure. A map reads no input, so its raster is a crop, which copies nothing. Any other frame draws each pixel, since
-// a neighbour scale reads a pixel at its centre where the signal's floor reads its corner.
 internal fun grainMap(
   frame: Size,
   seed: Int = GRAIN_SEED,
@@ -235,7 +198,6 @@ internal fun grainMap(
   ) + raster.widen(frame)
 }
 
-// The size a frame's map is made at, its cells where they are a whole number of pixels and the frame otherwise.
 internal fun grainRaster(frame: Size): Size {
   val span = FilmSignal.grainCellSpan(frame.width, frame.height)
   val edge = span / GRAIN_CELL_SCALE
@@ -250,10 +212,6 @@ internal fun Size.widen(frame: Size): List<FilterNode> =
     listOf(FilterNode("scale", "w" to "${frame.width}", "h" to "${frame.height}", "flags" to "neighbor"))
   }
 
-/**
- * Draws a raster [width] by [height] of [FilmSignal.grainAt] under [seed] per tick, at the codes
- * [FilmExpressions.grainPlane] writes.
- */
 internal class GrainPlanes(
   private val width: Int,
   private val height: Int,
@@ -274,28 +232,11 @@ internal class GrainPlanes(
   }
 }
 
-/**
- * Writes [FilmSignal]'s functions as ffmpeg expressions.
- */
 internal object FilmExpressions {
-  // FilmSignal.grainTickAt of the frame's time.
   val clockTick =
     "floor((floor(T*$GRAIN_CLOCK_BASE+$GRAIN_CLOCK_ROUNDING)+$GRAIN_CLOCK_ROUNDING)/$GRAIN_CLOCK_BASE*" +
       "$GRAIN_TICK_RATE+$GRAIN_TICK_MARGIN)"
 
-  /**
-   * The `geq` on `gbrap` that reads each pixel at [FilmSignal.weaveAt]'s offset when [weaves], and when [tones] takes
-   * it through [FilmTone.toned] and [FilmSignal.flickerAt]'s gain, clamped to the code range, at the tick [tick] names.
-   *
-   * The offset and the gain are worked out on a row's first pixel into registers 3, 4 and 5, and the row's place down
-   * into 7 and 9. A breath then folds its contrast, the plane's own gain and the flicker into one scale in 5 and one
-   * offset in 4, which the row's place has no more use for. The hash works through 0 and 1, so nothing is held there.
-   * A control at 0 leaves its part out.
-   *
-   * A woven read takes the four pixels around its place, each held at the frame's edge by the `geq`'s own read, and
-   * mixes their colour premultiplied by alpha, so a clear pixel lends its neighbour no colour. Its alpha is the mix
-   * of theirs. Every plane rounds to the nearest code.
-   */
   fun light(
     params: FilmParams,
     weaves: Boolean,
@@ -390,13 +331,6 @@ internal object FilmExpressions {
     )
   }
 
-  /**
-   * The `geq` that draws [FilmSignal.grainAt] under [seed] as an offset from mid scale in luma, with the frame's span
-   * in [span].
-   *
-   * Registers 2 and 3 hold each draw's state for the frame and 4 the row's first cell, worked out on the row's first
-   * pixel, and the rest of the row only runs the end of each hash.
-   */
   fun grainMap(
     span: Int,
     tick: String = clockTick,
@@ -409,9 +343,6 @@ internal object FilmExpressions {
       "cr" to "$MID_SCALE",
     )
 
-  /**
-   * The expression [grainMap] draws luma with.
-   */
   fun grainPlane(
     span: Int,
     tick: String,
@@ -427,14 +358,6 @@ internal object FilmExpressions {
     return "$row;$cell;$first;$second;$GRAIN_MID_CODE+$GRAIN_REACH*(ld(6)-1)"
   }
 
-  /**
-   * The `lut2` that adds a [grainMap]'s code to a luma code, weighted by [FilmSignal.grainWeight] of that code.
-   *
-   * Its table is worked out once a graph, so a pixel costs one read. A code past the luma range is kept, since a decode
-   * clamps red, green and blue there the way [FilmSignal.grained] does.
-   *
-   * @param stopsWithFrame Whether the frame ending ends this `lut2`, for a map that runs on past it.
-   */
   fun landGrain(
     params: FilmParams,
     stopsWithFrame: Boolean = false,
@@ -446,9 +369,6 @@ internal object FilmExpressions {
     return FilterNode("lut2", *(if (stopsWithFrame) listOf("shortest" to "1") + planes else planes).toTypedArray())
   }
 
-  /**
-   * The `geq` that draws [FilmSignal.halationResponse] in each plane, from a frame already boxed to the blur's size.
-   */
   fun response(): FilterNode {
     val luma = "($KR*r(X,Y)+${1.0 - KR - KB}*g(X,Y)+$KB*b(X,Y))/$FULL_SCALE"
     val t = "clip(($luma-$HALATION_LOW)/${HALATION_HIGH - HALATION_LOW},0,1)"
@@ -471,15 +391,12 @@ private const val CLIPPED_WIDE = "min(val,$WIDE_FULL_SCALE)"
 private const val LUMA_BLACK = 16
 private const val LUMA_CODES = 219
 
-// Where a grain of nothing lands, half a code above mid scale so a truncation rounds.
 private const val GRAIN_MID_CODE = 128.5
 private const val GRAIN_PLANE = "grainPlane"
 private const val LIT = "lit"
 private const val GLOWED = "glowed"
 private const val GRAINED = "grained"
 
-// Mid scale, the code a chroma plane holds for no colour and the grain map holds for no grain.
 internal const val MID_SCALE = 128
 
-// The grain map's codes span this much either side of mid scale.
 internal const val GRAIN_REACH = 127.0

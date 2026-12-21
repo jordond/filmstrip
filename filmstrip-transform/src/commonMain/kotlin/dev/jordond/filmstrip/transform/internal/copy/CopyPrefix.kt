@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.export.ExportPath
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.describe
 import dev.jordond.filmstrip.transform.internal.negotiation.Phase
@@ -81,6 +82,7 @@ public sealed interface CopyPrefix {
    * @property shown The counted frames presented on the grid, in runs the same way as [runs]. A preview of the copy
    * shows these, since the references a copy writes past the grid fall outside the composition it previews.
    */
+  @InternalFilmstripApi
   public class Packets(
     public val count: Int,
     public val runs: List<CopyRun>,
@@ -99,12 +101,14 @@ public sealed interface CopyPrefix {
    * no frame it knows to stop on. The planner blocks such a copy with
    * [dev.jordond.filmstrip.export.CopyBlocker.SourceUntimed].
    */
+  @InternalFilmstripApi
   public data object Untimed : CopyPrefix
 
   /**
    * Every packet has a presentation time and none lands on the copy's grid, so the count would be zero and the copy
    * would write no video. The planner refuses such a copy with [NONE_ON_GRID_COPY].
    */
+  @InternalFilmstripApi
   public data object NoneOnGrid : CopyPrefix
 }
 
@@ -142,7 +146,7 @@ public fun copyPrefixOf(
   packets: List<CopyPacket>,
   opensAt: Duration,
   videoSlots: Long,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): CopyPrefix {
   if (packets.lacksPresentationTimes()) return CopyPrefix.Untimed
   val opening = packets.indexOfLast { it.key && it.pts <= opensAt }.coerceAtLeast(0)
@@ -177,14 +181,6 @@ public class CopyRun(
   public val end: Duration?,
 )
 
-/**
- * Splits the first [count] of [listed] into runs that are contiguous in presentation order, so a backend can show
- * exactly the frames a copy writes.
- *
- * [listed] is a copy's packets in decode order from the sync sample it opens on. A frame presented before [opensAt]
- * never shows, so a run ending by then is dropped and the first one kept starts on [opensAt] at the earliest. A
- * counted frame whose time [kept] refuses is left out the same way as one past the count.
- */
 internal fun copyPresentationRunsOf(
   listed: List<CopyPacket>,
   count: Int,
@@ -222,19 +218,12 @@ public fun ResolvedComposition.copyPrefixOf(packets: List<CopyPacket>): CopyPref
   return copyPrefixOf(packets, clip.start, videoSlots, output.frameRate)
 }
 
-/**
- * The prefix a copy over [tracks] writes, from [copyPrefixOf] over [packets] on the grid a composition of [duration]
- * at [frameRate] covers. Null when [path] is not a copy or no packets were read, so the copy writes its whole window.
- *
- * A listing that gives no count refuses the copy as an unreadable source, naming whether its packets carry no times or
- * none of them lands on the grid, since either would write no video.
- */
 internal fun copyPrefixPhaseOf(
   packets: List<CopyPacket>?,
   path: ExportPath,
   tracks: List<ResolvedTrack>,
   duration: Duration,
-  frameRate: Int,
+  frameRate: FrameRate,
 ): Phase<CopyPrefix.Packets?> {
   if (packets == null || path != ExportPath.Copy) return Phase.Next(null)
   val clip = tracks.first().clips.first()
@@ -247,10 +236,6 @@ internal fun copyPrefixPhaseOf(
   return Phase.Refused(FilmstripError.SourceUnreadable(clip.source.describe(), reason))
 }
 
-/**
- * Whether a copy reading these packets cannot count its frames by them, which is an empty listing or one where any
- * packet carries no presentation time.
- */
 internal fun List<CopyPacket>.lacksPresentationTimes(): Boolean = isEmpty() || any { !it.pts.isFinite() }
 
 /**

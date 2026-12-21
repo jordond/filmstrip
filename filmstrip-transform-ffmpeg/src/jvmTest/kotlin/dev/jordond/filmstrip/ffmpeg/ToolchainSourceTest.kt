@@ -18,10 +18,6 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
-/**
- * Where the toolchain lookup takes its binaries from when a source of them is set, against stand-in binaries that
- * each print their own version.
- */
 class ToolchainSourceTest {
   private val root = Files.createTempDirectory("filmstrip-source").toFile()
   private val configured = toolchainStub(root, "configured", "8.0.1")
@@ -169,7 +165,7 @@ class ToolchainSourceTest {
       Filmstrip {
         ffmpegBackend()
         ffmpegBinaries(source)
-      }.components
+      }.components()
 
     val engine = components.exportEngineFactories.single().create(components)
 

@@ -12,10 +12,6 @@ import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Where the desktop pump wraps a loop range, stops a playback range and answers the seek it was opened for, taken apart
- * from the pump that asks.
- */
 class FfmpegRangeEndTest {
   private val plan = fixturePlan()
   private val rate = plan.frameRate
@@ -225,9 +221,6 @@ class FfmpegRangeEndTest {
 
   private fun slotTime(slot: Long): Duration = outputSlotTime(slot, rate)
 
-  /**
-   * An [FfmpegRangeEnd] whose engine side is recorded rather than acted on.
-   */
   private class Recorder {
     var presented: PreviewFrame? = null
     var position: Duration = Duration.ZERO

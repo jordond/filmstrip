@@ -15,12 +15,6 @@ import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.FontResource
 import org.jetbrains.compose.resources.preloadFont
 
-/**
- * Holds [content] back on the bare `ground` until every face has loaded.
- *
- * A browser fetches a font over the network, so without this the first frames draw in a fallback. The canvas is white
- * until something paints on it, so the wait paints the ground the page and the app both open on.
- */
 @OptIn(ExperimentalResourceApi::class)
 @Composable
 public fun WithPreloadedFonts(content: @Composable () -> Unit) {

@@ -22,13 +22,6 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertFailsWith
 
-/**
- * The `yuv4mpegpipe` reader and the plane evaluation the ffmpeg picture decoder lands a picture through, run on y4m
- * streams built here, so no ffmpeg runs.
- *
- * Every expected texel is core's evaluator for BT.709 at the stream's depth, packed the way each sample type stores
- * it. The samples are distinct mid codes, so a plane, texel or byte read out of order lands elsewhere.
- */
 class PicturePlanesTest {
   @Test
   fun `an odd sized eight-bit frame is read texel by texel in rows`() {
@@ -119,8 +112,6 @@ class PicturePlanesTest {
     }
   }
 
-  // The worker holds at the middle row until the interrupt has landed, so the row it stops at is known rather than
-  // however far it got during a fixed sleep.
   @Test
   fun `an interrupt from another thread stops the evaluation part way through the picture`() {
     val size = Size(STOP_SIDE, STOP_SIDE)
@@ -176,7 +167,6 @@ class PicturePlanesTest {
     }
   }
 
-  // [planes] evaluated and checked texel by texel against core's evaluator of [samples], the three planes as codes.
   private fun assertLanded(
     planes: YuvPlanes,
     samples: List<IntArray>,
@@ -229,7 +219,6 @@ class PicturePlanesTest {
     return ByteArrayInputStream("$header\n$frame\n".encodeToByteArray() + body)
   }
 
-  // Three planes of distinct codes inside the limited range at [bitDepth], luma rising and chroma crossing it.
   private fun planeSamples(
     size: Size,
     bitDepth: Int,
@@ -243,7 +232,6 @@ class PicturePlanesTest {
     )
   }
 
-  // [this] as one byte a code at eight bits and two little-endian bytes a code past that.
   private fun IntArray.bytes(bitDepth: Int): ByteArray =
     if (bitDepth == EIGHT) {
       ByteArray(size) { this[it].toByte() }

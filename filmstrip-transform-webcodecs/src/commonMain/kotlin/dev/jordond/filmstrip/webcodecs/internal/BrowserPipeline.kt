@@ -1,26 +1,25 @@
 package dev.jordond.filmstrip.webcodecs.internal
 
+import dev.jordond.filmstrip.effect.Degradation
 import dev.jordond.filmstrip.export.AudioFormat
 import dev.jordond.filmstrip.media.MediaSource
+import dev.jordond.filmstrip.transform.internal.resolve.ResolvedTransition
+import dev.jordond.filmstrip.transform.internal.resolve.TransitionPartner
 import dev.jordond.filmstrip.webcodecs.internal.audio.BrowserAudioMix
-import dev.jordond.filmstrip.webcodecs.internal.interop.VideoSample
 import dev.jordond.filmstrip.webcodecs.internal.render.BrowserCompositor
+import dev.jordond.filmstrip.webcodecs.internal.render.LayerSide
+import dev.jordond.filmstrip.webcodecs.internal.render.TransitionSide
+import dev.jordond.filmstrip.webcodecs.internal.render.snapshot
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-/**
- * The export itself: every clip demuxed, decoded, drawn through one WebGL pass, encoded and muxed,
- * with the composition's audio mixed and encoded alongside it.
- *
- * The video loop runs in Kotlin, one frame at a time, with backpressure, cancellation between frames
- * and a `try`/`finally` around every frame. Crossing the boundary once per frame costs a handle
- * reference, not a copy.
- *
- * @param framesOf Opens the decoded frames of one clip, or answers null when its source is unreadable.
- */
 internal class BrowserPipeline(
   private val render: BrowserRender,
   private val sources: SourceCache,
+  private val stills: StillSamples = StillSamples(render.textureSide),
+  private val compositorOf: () -> BrowserCompositor = {
+    BrowserCompositor.create(render.width, render.height, render.fill, render.hdrTransfer)
+  },
   private val framesOf: suspend (RenderedClip) -> FrameStream? = { clip ->
     sources
       .open(
@@ -40,36 +39,35 @@ internal class BrowserPipeline(
   suspend fun run(onProgress: suspend (Long, Double) -> Unit): PipelineResult {
     if (!render.writesVideo) return runAudioOnly()
 
-    val compositor =
-      BrowserCompositor.create(render.width, render.height, render.fill, render.hdrTransfer)
+    val compositor = compositorOf()
+    val layers = render.layers.filter { it.draws }.map { LayerCursor(it, framesOf, stills, compositor::forgetStill) }
     try {
       val encoder = BrowserEncoder.open(render)
       var finished = false
       try {
-        var emitted = encodeLead(compositor, encoder, onProgress)
-        for (clip in render.clips) {
-          emitted = encodeClip(clip, compositor, encoder, emitted, onProgress)
-        }
+        var emitted = encodeLead(compositor, encoder, layers, onProgress)
+        emitted = encodeClips(compositor, encoder, layers, emitted, onProgress)
+        layers.forEach(LayerCursor::close)
         render.audioFormat?.let { format ->
           mixAudio(format, encoder)
         }
         val file = encoder.finish()
         finished = true
-        return PipelineResult(file, emitted)
+        return PipelineResult(file, emitted, stills.limits)
       } finally {
         if (!finished) encoder.cancel()
       }
     } finally {
+      layers.forEach(LayerCursor::close)
       compositor.release()
     }
   }
 
-  /**
-   * Mixes the composition's audio into a file that carries no video track.
-   *
-   * No compositor is created and no clip is walked, so the run is the mix and nothing else. There
-   * are no frames to report against, which is why nothing here calls back with progress.
-   */
+  private suspend fun layersAt(
+    layers: List<LayerCursor>,
+    slot: Long,
+  ): List<LayerSide> = layers.mapNotNull { it.sideAt(slot, render.frameRate) }
+
   private suspend fun runAudioOnly(): PipelineResult {
     val encoder = BrowserEncoder.open(render)
     var finished = false
@@ -98,81 +96,122 @@ internal class BrowserPipeline(
     ) { encoder.addAudio(it) }
   }
 
-  /**
-   * Encodes the fill once for each of the render's lead slots, from the start of the composition, so the picture opens
-   * where the audio mix does.
-   *
-   * @return How many frames went in, which is where the clips carry the count on from.
-   */
   private suspend fun encodeLead(
     compositor: BrowserCompositor,
     encoder: BrowserEncoder,
+    layers: List<LayerCursor>,
     onProgress: suspend (Long, Double) -> Unit,
   ): Long {
     for (slot in 0 until render.leadFrames) {
       currentCoroutineContext().ensureActive()
 
       val outputUs = render.slotUs(slot)
-      compositor.drawFill(outputUs, render.compositionOverlays, render.compositionPasses)
+      compositor.drawFill(
+        outputUs,
+        render.compositionOverlays,
+        render.compositionPasses,
+        render.compositionPassesOverOverlays,
+        layersAt(layers, slot),
+      )
       encodeFrame(compositor, encoder, outputUs, render.stepUs)
       onProgress(slot + 1, outputUs)
     }
     return render.leadFrames
   }
 
-  /**
-   * Walks one clip's output slots, which is where the requested frame rate is honoured: a slot is
-   * filled with whichever decoded frame sits closest to it, so a source at another rate is
-   * duplicated or dropped into place rather than passed through at its own rate.
-   *
-   * A clip that covers no slot is passed over without opening its source. After its own slots a clip walks its
-   * [RenderedClip.heldFrames] as well, each one the last covered slot drawn again at that slot's time and written at
-   * its own, so the finished frame holds still to the end of the composition.
-   */
-  private suspend fun encodeClip(
-    clip: RenderedClip,
+  private suspend fun encodeClips(
     compositor: BrowserCompositor,
     encoder: BrowserEncoder,
+    layers: List<LayerCursor>,
     encodedSoFar: Long,
     onProgress: suspend (Long, Double) -> Unit,
   ): Long {
-    if (clip.frames == 0L) return encodedSoFar
-    // A solid shows one frame of its colour on every slot, so it opens no stream at all.
-    val solid = clip.source as? MediaSource.Solid
-    val stream =
-      if (solid == null) framesOf(clip) ?: throw BrowserExportFailure(unreadableMessage(clip.source)) else null
-
     var emitted = encodedSoFar
-    var current: VideoSample? = null
-    var ahead: VideoSample? = solid?.let(::solidSample)
+    val open = mutableListOf<ClipCursor>()
     try {
-      compositor.clip(clip)
-      if (stream != null) ahead = stream.next()
-      for (slot in 0 until clip.frames + clip.heldFrames) {
-        currentCoroutineContext().ensureActive()
-
-        val drawn = minOf(slot, clip.frames - 1)
-        val sourceUs = clip.sourceUsOf(drawn, render.frameRate)
-        while (ahead != null && ahead.microsecondTimestamp <= sourceUs) {
-          current?.close()
-          current = ahead
-          ahead = stream?.next()
+      for ((index, clip) in render.clips.withIndex()) {
+        if (clip.frames == 0L) continue
+        val edge = clip.transitionIn?.takeIf { it.partner is TransitionPartner.Clip }
+        val partner = if (edge == null) null else open.lastOrNull()
+        if (edge != null) {
+          val expected = render.clips[(edge.partner as TransitionPartner.Clip).index]
+          check(
+            partner != null && partner.origin === expected,
+          ) { "A transition between two clips needs its outgoing clip open." }
         }
-
-        val chosen = nearerOf(current, ahead, sourceUs) ?: break
-        val slotUs = render.slotUs(clip.firstSlot + drawn)
-        compositor.draw(chosen, slotUs, render.compositionOverlays, render.compositionPasses)
-
-        val outputUs = render.slotUs(clip.firstSlot + slot)
-        encodeFrame(compositor, encoder, outputUs, render.stepUs)
-
-        emitted++
-        onProgress(emitted, outputUs)
+        if (partner == null) {
+          open.forEach { it.closeOn(compositor) }
+          open.clear()
+        }
+        val cursor = ClipCursor.open(clip, framesOf, stills)
+        open += cursor
+        val ownSlots = ownSlotsOf(index)
+        emitted = encodeClip(cursor, partner, edge, ownSlots, compositor, encoder, layers, emitted, onProgress)
       }
     } finally {
-      current?.close()
-      ahead?.close()
-      stream?.close()
+      open.forEach { it.closeOn(compositor) }
+    }
+    return emitted
+  }
+
+  private fun ownSlotsOf(index: Int): Long {
+    val clip = render.clips[index]
+    val next = render.clips.drop(index + 1).firstOrNull { it.frames > 0 }
+    val all = clip.frames + clip.heldFrames
+    return if (next == null) all else minOf(all, next.firstSlot - clip.firstSlot)
+  }
+
+  private suspend fun encodeClip(
+    cursor: ClipCursor,
+    partner: ClipCursor?,
+    edge: ResolvedTransition?,
+    ownSlots: Long,
+    compositor: BrowserCompositor,
+    encoder: BrowserEncoder,
+    layers: List<LayerCursor>,
+    encodedSoFar: Long,
+    onProgress: suspend (Long, Double) -> Unit,
+  ): Long {
+    val clip = cursor.clip
+    var emitted = encodedSoFar
+    compositor.clip(clip)
+    for (slot in 0 until ownSlots) {
+      currentCoroutineContext().ensureActive()
+
+      val drawn = minOf(slot, clip.frames - 1)
+      val sourceUs = clip.sourceUsOf(drawn, render.frameRate)
+      val chosen = cursor.frameAt(sourceUs) ?: break
+      val drawnSlot = clip.firstSlot + drawn
+      val side =
+        if (partner != null && edge != null && drawnSlot in edge.slots) {
+          val other = partner.clip
+          val otherUs = other.sourceUsOf(drawnSlot - other.firstSlot, render.frameRate)
+          val frame =
+            partner.frameAt(otherUs) ?: throw BrowserExportFailure(unreadableMessage(other.source))
+          TransitionSide(other, frame.sample, frame.reference)
+        } else {
+          null
+        }
+      val slotUs = render.slotUs(drawnSlot)
+      val outputSlot = clip.firstSlot + slot
+      val outputUs = render.slotUs(outputSlot)
+      compositor.draw(
+        chosen.sample,
+        slotUs,
+        render.compositionOverlays,
+        render.compositionPasses,
+        render.compositionPassesOverOverlays,
+        side,
+        layersAt(layers, outputSlot),
+        outputUs,
+        chosen.reference,
+      )
+      if (edge != null && drawnSlot >= edge.slots.last) partner?.closeOn(compositor)
+
+      encodeFrame(compositor, encoder, outputUs, render.stepUs)
+
+      emitted++
+      onProgress(emitted, outputUs)
     }
     return emitted
   }
@@ -192,10 +231,14 @@ internal class BrowserPipeline(
   }
 }
 
-/**
- * What one run produced: the file, and how many frames actually went into it.
- */
 internal class PipelineResult(
   val file: EncodedFile,
   val encodedFrames: Long,
+  val limits: List<Degradation> = emptyList(),
 )
+
+private fun ClipCursor.closeOn(compositor: BrowserCompositor) {
+  close()
+  val source = clip.source
+  if (source is MediaSource.Image) compositor.forgetStill(clip)
+}

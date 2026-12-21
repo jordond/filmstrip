@@ -11,31 +11,17 @@ import kotlin.math.roundToInt
 
 internal const val FILM_READ_SLOT = 12
 
-// A film's limits against the signal, in the planes the frame holds. A conversion to RGBA after them moves with the
-// build, up to 2.59 codes from the planes on ffmpeg 8.0.1 x86_64 and 1.18 on 9.0.2 arm64. Read off the gbrap codes,
-// the most measured in planes on either build is 1.09 in luma and 1.03 in chroma. Half the grain misses by 2.05 and 70%
-// of the glow by 2.43.
 internal const val FILM_LUMA_CODES = 1.5
 internal const val FILM_CHROMA_CODES = 1.5
 
 private const val EDGE_MARGIN = 6
 
-/**
- * One plane's read of a film at a pixel, how far it sat from the signal and how far it may.
- */
 internal class FilmRead(
   val label: String,
   val miss: Double,
   val limit: Double,
 )
 
-/**
- * Reads [frame] of [film] against [FilmSignal] over [plain], a render of the same clip with no film on it.
- *
- * The glow's source and the pixel under it both come from [plain], read where [FilmSignal.weaveAt] moves the pixel.
- * Two pixels hold the same chroma on a 4:2:0 frame, so the columns sit [EDGE_MARGIN] off the picture's edge at the
- * middle of the frame. Each of [extra] is read as well, and every read is taken at the grain's [tick].
- */
 internal fun filmReads(
   frame: Yuv420Frame,
   plain: Yuv420Frame,
@@ -70,11 +56,6 @@ internal fun filmReads(
   return planeReads(frame, points, FILM_LUMA_CODES, FILM_CHROMA_CODES, pixel)
 }
 
-/**
- * Reads [frame]'s planes at each of [points] against [pixel], the luma, Cb and Cr codes a signal wants at a pixel.
- *
- * A chroma sample is held against the mean of the two by two pixels it covers.
- */
 internal fun planeReads(
   frame: Yuv420Frame,
   points: List<Pair<Int, Int>>,
@@ -97,10 +78,6 @@ internal fun planeReads(
     }
   }
 
-/**
- * The places a look's frame is read at, [margin] off the picture's edge at the middle of the frame, since two pixels
- * hold the same chroma on a 4:2:0 frame.
- */
 internal fun readPointsOf(
   width: Int,
   height: Int,
@@ -110,9 +87,6 @@ internal fun readPointsOf(
   return listOf(2, height / 3, height / 2, height - 3).flatMap { y -> columns.map { x -> x to y } }
 }
 
-/**
- * Asserts every read [filmReads] takes lands inside its limit.
- */
 internal fun assertFilmLanded(
   frame: Yuv420Frame,
   plain: Yuv420Frame,
@@ -123,12 +97,8 @@ internal fun assertFilmLanded(
   withClue(read.label) { read.miss shouldBeLessThan read.limit }
 }
 
-/**
- * The tick [filmReads] reads a frame at.
- */
 internal fun filmReadTick(): Int = FilmSignal.grainTickAt(FILM_READ_SLOT.toDouble() / FILTER_RATE)
 
-// The gbrap codes between the four pixels around x, y, each held at the frame's edge, the way the weave reads.
 private fun Yuv420Frame.rgbBetween(
   x: Double,
   y: Double,
@@ -145,9 +115,6 @@ private fun Yuv420Frame.rgbBetween(
 
 private const val HALF = 0.5
 
-/**
- * The luma, Cb and Cr codes the unit [rgb] encodes to in 8 bit limited range BT.709.
- */
 internal fun planeCodesOf(rgb: DoubleArray): DoubleArray {
   val (y, cb, cr) = yccOf(rgb)
   return doubleArrayOf(
@@ -157,17 +124,11 @@ internal fun planeCodesOf(rgb: DoubleArray): DoubleArray {
   )
 }
 
-/**
- * The luma, Cb and Cr codes this frame holds at a pixel.
- */
 internal fun Yuv420Frame.planeCodesAt(
   x: Int,
   y: Int,
 ): DoubleArray = doubleArrayOf(luma(x, y).toDouble(), cb(x / 2, y / 2).toDouble(), cr(x / 2, y / 2).toDouble())
 
-/**
- * The exact BT.709 decode of a pixel, with no clip and no rounding.
- */
 internal fun Yuv420Frame.rgbAt(
   x: Int,
   y: Int,
@@ -179,12 +140,6 @@ internal fun Yuv420Frame.rgbAt(
   return doubleArrayOf(red, (luma - VHS_KR * red - VHS_KB * blue) / (1.0 - VHS_KR - VHS_KB), blue)
 }
 
-/**
- * The codes a pixel holds once ffmpeg converts the frame to `gbrap`, as fractions of full scale.
- *
- * A look's graph opens on `gbrap`, which lands each plane of [rgbAt] on its nearest code, clipped to the range. A
- * signal read off these codes sees the frame the look was handed, so the rounding is not counted against the look.
- */
 internal fun Yuv420Frame.gbrapAt(
   x: Int,
   y: Int,

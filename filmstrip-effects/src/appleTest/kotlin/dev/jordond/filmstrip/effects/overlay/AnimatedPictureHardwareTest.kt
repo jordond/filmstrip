@@ -17,8 +17,10 @@ import dev.jordond.filmstrip.effects.overlay.OverlayFixtures.at
 import dev.jordond.filmstrip.effects.renderingContext
 import dev.jordond.filmstrip.geometry.Anchor
 import dev.jordond.filmstrip.geometry.Corner
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.HdrTransfer
 import dev.jordond.filmstrip.media.ImageSource
 import dev.jordond.filmstrip.picture.PictureCrop
@@ -68,13 +70,6 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Animated picture overlays resolved for Core Image, read back off the frame the overlay lands on.
- *
- * Every expected frame index is the file's own timeline put on the output slot of the time the step is handed, and
- * every expected canvas is the fixture painter's. The reads cover the middle of every frame of the first play and of
- * the second.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AnimatedPictureHardwareTest {
   private val context = renderingContext()
@@ -138,9 +133,9 @@ class AnimatedPictureHardwareTest {
 
       val shown =
         (0 until COUNTER_SLOTS step COUNTER_STEP).map { slot ->
-          val time = outputSlotTime(slot.toLong(), RATE)
+          val time = outputSlotTime(slot.toLong(), FrameRate.of(RATE))
           val read = counterIndexOf(step.apply(background(), at(time)))
-          withClue("$name slot $slot") { read shouldBe timeline.frameAt(SPAN.start, time, RATE) }
+          withClue("$name slot $slot") { read shouldBe timeline.frameAt(SPAN.start, time, FrameRate.of(RATE)) }
           read
         }
 
@@ -220,11 +215,11 @@ class AnimatedPictureHardwareTest {
     val slots = (timeline.cycle.inWholeMilliseconds * RATE / MILLIS).toInt()
     var drawn = -1
     for (slot in 0 until slots) {
-      val time = outputSlotTime(slot.toLong(), RATE)
-      val crop = frames.flipbook.cellAt(SPAN.start, time, RATE)
-      counterIndexOfCell(cells, crop, null) shouldBe timeline.frameAt(SPAN.start, time, RATE)
+      val time = outputSlotTime(slot.toLong(), FrameRate.of(RATE))
+      val crop = frames.flipbook.cellAt(SPAN.start, time, FrameRate.of(RATE))
+      counterIndexOfCell(cells, crop, null) shouldBe timeline.frameAt(SPAN.start, time, FrameRate.of(RATE))
       cells.kept shouldBe minOf(2, cells.conversions)
-      drawn = timeline.frameAt(SPAN.start, time, RATE)
+      drawn = timeline.frameAt(SPAN.start, time, FrameRate.of(RATE))
     }
 
     drawn shouldBe AnimatedPictures.COUNTER_FRAMES - 1
@@ -295,13 +290,24 @@ class AnimatedPictureHardwareTest {
   @Test
   fun `a flipbook with no output frame rate is refused by name`() {
     val bytes = AnimatedApngs.bytes(COUNTER_CANVAS, AnimatedPictures.counterOps())
-    val unset = Attributes(FRAME, FRAME, FRAME, ColorSpace.Bt709, null, null, SPAN)
+    val unset =
+      Attributes(
+        FRAME,
+        FRAME,
+        FRAME,
+        ColorSpace.Bt709,
+        null,
+        null,
+        SPAN,
+        opaque = NormalizedRect.Full,
+        previewClock = null,
+        storedSize = FRAME,
+      )
 
     resolve(overlayOf(bytes, COUNTER_CANVAS), unset).shouldBeInstanceOf<EffectResolution.Unsupported>().message shouldBe
       ANIMATED_NO_GRID
   }
 
-  // Every frame of a file, read in the middle of its first play and of its second.
   private fun assertEveryFrame(
     name: String,
     bytes: ByteArray,
@@ -318,7 +324,7 @@ class AnimatedPictureHardwareTest {
 
     val shown =
       times.map { time ->
-        val index = timeline.frameAt(SPAN.start, time, RATE)
+        val index = timeline.frameAt(SPAN.start, time, FrameRate.of(RATE))
         val read = texelsOf(step.apply(background(), at(time)), canvas)
         painted[index].forEachIndexed { texel, argb ->
           withClue("$name frame $index at $time texel $texel") { read.assertNear(texel, argb) }
@@ -329,7 +335,6 @@ class AnimatedPictureHardwareTest {
     withClue("$name reads every frame") { shown.distinct().size shouldBe ops.size }
   }
 
-  // The painter's texel over black, the colour a drawn texel of that alpha lands on an opaque black frame.
   private fun FloatArray.assertNear(
     texel: Int,
     argb: Int,
@@ -363,7 +368,6 @@ class AnimatedPictureHardwareTest {
     return CounterCells.indexOf(packed(readCorner(frame, cell, transfer), cell))
   }
 
-  // The texels of the frame's first rectangle of [size], as packed ARGB so the fixture's reader can say what they hold.
   private fun packed(
     read: FloatArray,
     size: Size,
@@ -478,7 +482,6 @@ class AnimatedPictureHardwareTest {
     const val CODES = 251
     const val NOISE_STEP = 7
 
-    // Above what the reader holds while it walks the file and below the 60 frames of codes and floats Apple keeps.
     const val BELOW_APPLE_COPIES = 1_000_000L
   }
 }

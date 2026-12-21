@@ -3,11 +3,14 @@
 package dev.jordond.filmstrip.sample
 
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.edit.AudioLevel
 import dev.jordond.filmstrip.edit.CLIP_SPEED_RANGE
 import dev.jordond.filmstrip.edit.EnvelopeAnchor
 import dev.jordond.filmstrip.edit.EnvelopePoint
 import dev.jordond.filmstrip.edit.TimeRange
+import dev.jordond.filmstrip.edit.Transition
+import dev.jordond.filmstrip.edit.TransitionKind
 import dev.jordond.filmstrip.edit.compositionOf
 import dev.jordond.filmstrip.effects.geometry.kenBurns
 import dev.jordond.filmstrip.geometry.Fill
@@ -18,6 +21,7 @@ import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.motion.Easing
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.nulls.shouldBeNull
@@ -27,9 +31,6 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * The clip model checked against what the library's own builders write for the same edit.
- */
 class SequenceTest {
   @Test
   fun `one untouched clip builds the edit a single clip always built`() {
@@ -436,6 +437,69 @@ class SequenceTest {
   }
 
   @Test
+  fun `the third clip starts where the track spans put it with a dissolve into it`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 10.seconds)
+    sequence.addProbed(SECOND, 6.seconds).transition = Transition(TransitionKind.Dissolve, 1500.milliseconds)
+    sequence.addProbed(THIRD, 4.seconds).transition = Transition(TransitionKind.Dissolve, 700.milliseconds)
+    sequence.clips.forEach { it.trimEnabled = true }
+
+    val spans =
+      checkNotNull(
+        EditState()
+          .composition(sequence)
+          .tracks
+          .single()
+          .clipSpans,
+      )
+
+    sequence.clipStarts() shouldContainExactly spans.map { it.start }
+    sequence.clipStarts()[2] shouldBe spans[2].start
+    sequence.clipStarts()[2] shouldBe 10.seconds + 6.seconds - 1500.milliseconds - 700.milliseconds
+    sequence.duration shouldBe spans.last().endExclusive
+  }
+
+  @Test
+  fun `the clips run for the laid time with a dissolve overlapping them`() {
+    val sequence = Sequence()
+    sequence.addProbed(FIRST, 10.seconds)
+    sequence.addProbed(SECOND, 6.seconds).transition = Transition(TransitionKind.Dissolve, 1500.milliseconds)
+
+    sequence.clipsDuration shouldBe 10.seconds + 6.seconds - 1500.milliseconds
+    sequence.clipsDuration shouldBe sequence.duration
+  }
+
+  @Test
+  fun `a fade through moves no clip and a transition out sits only on the last clip`() {
+    val sequence = Sequence()
+    val first = sequence.addProbed(FIRST, 10.seconds)
+    val last = sequence.addProbed(SECOND, 6.seconds)
+    first.transitionOut = Transition(TransitionKind.FadeThrough(), 1.seconds)
+    last.transition = Transition(TransitionKind.FadeThrough(), 2.seconds)
+    last.transitionOut = Transition(TransitionKind.FadeThrough(), 1.seconds)
+
+    val built = EditState().composition(sequence).clips
+
+    sequence.clipStarts() shouldContainExactly listOf(Duration.ZERO, 10.seconds)
+    built[0].transitionOut.shouldBeNull()
+    built[1].transitionIn shouldBe last.transition
+    built[1].transitionOut shouldBe last.transitionOut
+  }
+
+  @Test
+  fun `the room for a transition leaves what the neighbours already use`() {
+    val sequence = Sequence()
+    val first = sequence.addProbed(FIRST, 4.seconds)
+    val second = sequence.addProbed(SECOND, 6.seconds)
+    second.transition = Transition(TransitionKind.Dissolve, 1.seconds)
+
+    sequence.transitionRoom(first.id) shouldBe 3.seconds
+    sequence.transitionRoom(second.id) shouldBe 4.seconds
+    sequence.transitionOutRoom(second.id) shouldBe 5.seconds
+    EditState().composition(sequence).clips shouldHaveSize 2
+  }
+
+  @Test
   fun `a hold, a colour or a pan off its start marks the clip touched and reset clears it`() {
     val sequence = Sequence()
     val picture = sequence.add(ClipContent.Image(PICTURE), "picture")
@@ -458,12 +522,28 @@ class SequenceTest {
     picture.panTo shouldBe ClipEdit.DEFAULT_PAN_TO
   }
 
+  @Test
+  fun `moving a track swaps the order the layers paint in`() {
+    val sequence = Sequence()
+    val under = sequence.addTrack("under", TrackKind.VideoLayer)
+    val over = sequence.addTrack("over", TrackKind.VideoLayer)
+
+    sequence.moveTrack(over.id, 0)
+    sequence.tracks.map { it.label } shouldBe listOf("over", "under")
+
+    sequence.moveTrack(over.id, 5)
+    sequence.tracks.map { it.label } shouldBe listOf("under", "over")
+
+    sequence.moveTrack(under.id, -3)
+    sequence.tracks.map { it.label } shouldBe listOf("under", "over")
+  }
+
   private companion object {
-    val FIRST = MediaSource.of("/tmp/first.mp4")
-    val SECOND = MediaSource.of("/tmp/second.mp4")
-    val THIRD = MediaSource.of("/tmp/third.mp4")
-    val PICTURE = ImageSource.of("/tmp/picture.png")
+    val FIRST = MediaSource.ofPath("/tmp/first.mp4")
+    val SECOND = MediaSource.ofPath("/tmp/second.mp4")
+    val THIRD = MediaSource.ofPath("/tmp/third.mp4")
+    val PICTURE = ImageSource.ofPath("/tmp/picture.png")
     val CENTRE_HALF = NormalizedRect(0.25f, 0.25f, 0.75f, 0.75f)
-    const val CARD = 0xFF1A1A21.toInt()
+    val CARD = ArgbColor(0xFF1A1A21)
   }
 }

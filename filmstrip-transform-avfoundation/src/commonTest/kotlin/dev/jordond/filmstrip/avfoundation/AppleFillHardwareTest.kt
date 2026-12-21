@@ -2,6 +2,7 @@ package dev.jordond.filmstrip.avfoundation
 
 import dev.jordond.filmstrip.avfoundation.internal.chain.fillCIColor
 import dev.jordond.filmstrip.avfoundation.internal.chain.hasColorSpace
+import dev.jordond.filmstrip.color.ArgbColor
 import dev.jordond.filmstrip.color.authoredHdrNits
 import dev.jordond.filmstrip.color.signalFromNits
 import dev.jordond.filmstrip.media.HdrTransfer
@@ -39,19 +40,10 @@ import platform.CoreVideo.kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * The color a fill is handed to Core Image as.
- *
- * [fillCIColor] falls back to sRGB when a platform cannot name an HDR color space, which draws a
- * bar at the wrong brightness rather than failing. That fallback is silent, so what these check is
- * that it is not being taken.
- */
 @OptIn(ExperimentalForeignApi::class)
 class AppleFillHardwareTest {
   @Test
   fun `this platform can name both HDR color spaces`() {
-    // The fallback in fillCIColor is only correct as a last resort. Reaching it on a platform the
-    // library supports would mean every HDR fill quietly draws dim.
     withClue("PQ has no color space here, so a PQ fill falls back to sRGB") {
       HdrTransfer.Pq.hasColorSpace().shouldBeTrue()
     }
@@ -82,13 +74,6 @@ class AppleFillHardwareTest {
     }
   }
 
-  /**
-   * [color] drawn by Core Image over a small bi-planar video range buffer tagged BT.709, read back as the R'G'B'
-   * codes its Y'CbCr planes hold.
-   *
-   * The buffer is written through the color space CoreVideo builds from its own tags, the way an SDR export's
-   * composition output is.
-   */
   private fun drawnIntoBt709Buffer(color: CIColor): FloatArray =
     memScoped {
       val out = alloc<CVPixelBufferRefVar>()
@@ -126,8 +111,6 @@ class AppleFillHardwareTest {
 
     color.red() shouldBeNear expected[0].toDouble()
 
-    // One is what an untranslated white would carry, and it is the whole point of the conversion
-    // that this is not that.
     withClue("an HDR white went in at ${color.red()}, which is the format's peak") {
       (color.red() < 0.9).shouldBeTrue()
     }
@@ -159,8 +142,8 @@ class AppleFillHardwareTest {
   }
 
   private companion object {
-    const val BLACK = 0xFF000000.toInt()
-    const val MAGENTA = 0xFFFF00FF.toInt()
+    val BLACK = ArgbColor(0xFF000000)
+    val MAGENTA = ArgbColor(0xFFFF00FF)
     const val SIDE = 16
     const val PROPAGATE = kCVAttachmentMode_ShouldPropagate
   }

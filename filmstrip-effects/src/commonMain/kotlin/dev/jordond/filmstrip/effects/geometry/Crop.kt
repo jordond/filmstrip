@@ -1,5 +1,6 @@
 package dev.jordond.filmstrip.effects.geometry
 
+import androidx.compose.runtime.Immutable
 import dev.drewhamilton.poko.Poko
 import dev.jordond.filmstrip.InternalFilmstripApi
 import dev.jordond.filmstrip.edit.EffectsBuilder
@@ -22,6 +23,7 @@ import dev.jordond.filmstrip.geometry.Size
  * runs on that canvas, bars included.
  * @property anchor Where the retained region sits when [fit] is [Fit.Crop]. Centred by default.
  */
+@Immutable
 @Poko
 public class Crop(
   public val aspect: AspectRatio,

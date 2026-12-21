@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.CapabilitiesResult
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.FilmstripError
 import dev.jordond.filmstrip.codec.AudioCodec
+import dev.jordond.filmstrip.codec.Bitrate
 import dev.jordond.filmstrip.codec.VideoCodec
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.compositionOf
@@ -11,22 +12,28 @@ import dev.jordond.filmstrip.effect.EffectIds
 import dev.jordond.filmstrip.effects.geometry.scale
 import dev.jordond.filmstrip.effects.overlay.textOverlay
 import dev.jordond.filmstrip.export.AdjustmentKind
+import dev.jordond.filmstrip.export.Container
 import dev.jordond.filmstrip.export.ExportSpec
 import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.export.VideoQuality
+import dev.jordond.filmstrip.export.fileExtension
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.FFMPEG_ENCODERS
 import dev.jordond.filmstrip.ffmpeg.internal.lowering.ffmpegEncoders
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.ENCODE_DEADLINE
 import dev.jordond.filmstrip.ffmpeg.support.ExportConstants.TIMEOUT
 import dev.jordond.filmstrip.ffmpeg.support.FfmpegExportFixture
 import dev.jordond.filmstrip.ffmpeg.support.ffprobe
+import dev.jordond.filmstrip.ffmpeg.support.hostFfmpeg
 import dev.jordond.filmstrip.ffmpeg.support.hostFfprobe
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.media.ProbeResult
 import dev.jordond.filmstrip.transform.internal.DEFAULT_HDR_LADDER
+import dev.jordond.filmstrip.transform.internal.encode.keyFrameIntervalOf
+import dev.jordond.filmstrip.transform.internal.encode.resolveAudioBitrate
 import dev.jordond.filmstrip.transform.internal.encode.resolveVideoBitrate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -43,18 +50,13 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-// How far a measured stream may sit from the planned bitrate, as a fraction of it.
 private const val TOLERANCE = 0.15
 
-/**
- * The end-to-end pass: real clips, a real ffmpeg, a real file, verified with ffprobe.
- *
- * Covers encoders, probing, codecs, progress and cancellation. The other export suites run the same pass by subject.
- */
+private const val SVT_AV1_VBR_SPREAD = 4.0
+
 class FfmpegExportMediaTest {
   private val fixture = FfmpegExportFixture()
 
@@ -68,35 +70,25 @@ class FfmpegExportMediaTest {
       val video = result.capabilities.video
       withClue("expected at least one video encoder") { video.isNotEmpty().shouldBeTrue() }
       withClue("every ffmpeg encoder is named") { video.all { it.encoderName != null }.shouldBeTrue() }
-      // Whether this holds depends on what the build carries, so the assertion reads the same
-      // encoder table the probe reads rather than pinning the answer either way. The claim is about
-      // the encoder an HDR export actually opens, which is the first ranked one for the codec a
-      // kept grade is pinned to, so a build that carries a 10-bit encoder further down the ranking
-      // is still expected to answer false.
       val reached =
         DEFAULT_HDR_LADDER.firstNotNullOfOrNull { codec -> video.firstOrNull { it.codec == codec } }
       val encodesHdr =
         FFMPEG_ENCODERS.values.flatten().any { it.name == reached?.encoderName && it.hdrPixelFormat != null }
       result.capabilities.supportsHdrEncoding shouldBe encodesHdr
 
-      // The ranking is this backend's, so what capabilities() resolves is the table's order filtered
-      // by what this build has, not whichever encoder answered the probe first.
       VideoCodec.entries.forEach { codec ->
         val ranked = codec.ffmpegEncoders().map { it.name }.filter { name -> video.any { it.encoderName == name } }
         result.capabilities.encoderFor(codec)?.encoderName shouldBe ranked.firstOrNull()
       }
     }
 
-  // libx264 outruns h264_videotoolbox on this machine and hevc_videotoolbox outruns libx265, so the
-  // two codecs resolve to opposite sides of the hardware flag. The tag matters as much as the
-  // encoder: QuickTime refuses the hev1 an untagged HEVC stream is written as.
   @Test
   fun `encodes HEVC with the encoder the device ranked first`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.available()) return@runTest
 
       val output = File.createTempFile("filmstrip-hevc", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.landscape.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
       val spec = ExportSpec(heightPx = 240, videoCodec = VideoCodec.Hevc)
 
       val capabilities =
@@ -106,15 +98,13 @@ class FfmpegExportMediaTest {
           .capabilities
       val expected = capabilities.encoderFor(VideoCodec.Hevc).shouldNotBeNull().encoderName
 
-      val statuses = fixture.filmstrip.export(composition, spec, MediaSink.of(output.absolutePath)).toList()
+      val statuses = fixture.filmstrip.export(composition, spec, MediaSink.ofPath(output.absolutePath)).toList()
       val finished = statuses.last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       finished.shouldBeInstanceOf<ExportStatus.Success>()
 
       ffprobe(output.absolutePath).endsWith("hevc aac") shouldBe true
       probeField(output.absolutePath, "codec_tag_string") shouldBe "hvc1"
-      // ffmpeg writes the encoder it ran into the stream, so this is the file disagreeing with
-      // capabilities() rather than the table being asked twice.
       withClue("the file was written by something other than $expected") {
         probeStreamTag(output.absolutePath, "encoder").endsWith(expected!!).shouldBeTrue()
       }
@@ -130,11 +120,11 @@ class FfmpegExportMediaTest {
       val result =
         fixture.filmstrip
           .probe(
-            MediaSource.of(fixture.landscape.absolutePath),
+            MediaSource.ofPath(fixture.landscape.absolutePath),
           ).shouldBeInstanceOf<ProbeResult.Success>()
       val video = result.info.video.shouldNotBeNull()
       video.displaySize shouldBe Size(640, 360)
-      video.frameRate!!.roundToInt() shouldBe 30
+      video.frameRate shouldBe FrameRate.of(30)
       result.info.audio
         .shouldNotBeNull()
         .sampleRate shouldBe 48_000
@@ -143,8 +133,6 @@ class FfmpegExportMediaTest {
       }
     }
 
-  // Bytes are written down and read as a file, so junk is refused the way a junk file is. Core's own
-  // prober is consulted after this one and declines too, so the reported failure is the one that names why.
   @Test
   fun `declines bytes holding no container`() =
     runTest(timeout = TIMEOUT) {
@@ -164,14 +152,11 @@ class FfmpegExportMediaTest {
       val failure =
         absent
           .probe(
-            MediaSource.of(fixture.landscape.absolutePath),
+            MediaSource.ofPath(fixture.landscape.absolutePath),
           ).shouldBeInstanceOf<ProbeResult.Failure>()
       failure.error.shouldBeInstanceOf<FilmstripError.ToolchainMissing>()
     }
 
-  // The probe looks for libvpx before allowing VP9. Nothing else in the pipeline is VP9-aware, so the check is that a
-  // whole export survives it. A build without libvpx gets the codec fallback the planner names, and that plan is
-  // exported instead.
   @Test
   fun `exports VP9 or the codec it falls back to without libvpx`() =
     runTest(timeout = TIMEOUT) {
@@ -183,8 +168,7 @@ class FfmpegExportMediaTest {
           .shouldBeInstanceOf<CapabilitiesResult.Success>()
           .capabilities
       val output = File.createTempFile("filmstrip-vp9", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.landscape.absolutePath)) }
-      // Half of the fixture's 640x360, so nothing rounds and the only adjustment is the fallback, if any.
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
       val spec = ExportSpec(heightPx = 180, videoCodec = VideoCodec.Vp9)
 
       val verdict = fixture.filmstrip.plan(composition, spec)
@@ -194,27 +178,43 @@ class FfmpegExportMediaTest {
         } else {
           val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
           val fallback = degraded.adjustments.single { it.kind == AdjustmentKind.CodecFallback }
-          fallback.requested shouldBe VideoCodec.Vp9.name
-          fallback.resolved shouldBe degraded.plan.output.videoCodec.name
+          fallback.requested shouldBe VideoCodec.Vp9.toString()
+          fallback.resolved shouldBe
+            degraded.plan.output.videoCodec
+              .toString()
           degraded.plan
         }
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       finished.shouldBeInstanceOf<ExportStatus.Success>()
 
-      ffprobe(output.absolutePath).endsWith("${plan.output.videoCodec.name.lowercase()} aac") shouldBe true
+      ffprobe(output.absolutePath).endsWith("${plan.output.videoCodec.toString().lowercase()} aac") shouldBe true
 
       output.delete()
     }
 
-  // ALAC has never had a CodecKind of its own, so the written file's audio track reads back as one drift() cannot
-  // name. Proving the export still succeeds is what keeps that gap from failing a file that matches the plan exactly.
-  // A build without an ALAC encoder gets the codec fallback the planner names, and that plan is exported instead.
+  @Test
+  fun `writes VP8 into webm at the planned bitrate and key frame spacing`() =
+    runTest(timeout = TIMEOUT) {
+      assertNewCodecExport(VideoCodec.Vp8, Container.WebM, "vp8", noise = 30) {
+        it *
+          (1 - TOLERANCE)..it * (1 + TOLERANCE)
+      }
+    }
+
+  @Test
+  fun `writes AV1 into mp4 within the SVT-AV1 rate spread and at the planned key frame spacing`() =
+    runTest(timeout = TIMEOUT) {
+      assertNewCodecExport(VideoCodec.Av1, Container.Mp4, "av1", noise = 44) {
+        it / SVT_AV1_VBR_SPREAD..it * SVT_AV1_VBR_SPREAD
+      }
+    }
+
   @Test
   fun `exports ALAC or the codec it falls back to without an ALAC encoder`() =
     runTest(timeout = TIMEOUT) {
@@ -226,7 +226,7 @@ class FfmpegExportMediaTest {
           .shouldBeInstanceOf<CapabilitiesResult.Success>()
           .capabilities
       val output = File.createTempFile("filmstrip-alac", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.landscape.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.landscape.absolutePath)) }
       val spec = ExportSpec(heightPx = 180, audioCodec = AudioCodec.Alac)
 
       val verdict = fixture.filmstrip.plan(composition, spec)
@@ -236,26 +236,26 @@ class FfmpegExportMediaTest {
         } else {
           val degraded = verdict.shouldBeInstanceOf<Verdict.Degraded>()
           val fallback = degraded.adjustments.single { it.kind == AdjustmentKind.CodecFallback }
-          fallback.requested shouldBe AudioCodec.Alac.name
-          fallback.resolved shouldBe degraded.plan.output.audioCodec.name
+          fallback.requested shouldBe AudioCodec.Alac.toString()
+          fallback.resolved shouldBe
+            degraded.plan.output.audioCodec
+              .toString()
           degraded.plan
         }
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.error.message)
       finished.shouldBeInstanceOf<ExportStatus.Success>()
 
-      ffprobe(output.absolutePath).endsWith("h264 ${plan.output.audioCodec.name.lowercase()}") shouldBe true
+      ffprobe(output.absolutePath).endsWith("h264 ${plan.output.audioCodec.toString().lowercase()}") shouldBe true
 
       output.delete()
     }
 
-  // The long fixture is scaled up to 1080p by an effect, since a spec height never upscales. x264 runs average bitrate
-  // under the -maxrate and -bufsize the plan's rate sets, so the stream lands near the rate rather than on it.
   @Test
   fun `writes a 1080p H264 stream near the bitrate the plan settled on`() =
     runTest(timeout = TIMEOUT) {
@@ -264,7 +264,7 @@ class FfmpegExportMediaTest {
       val output = File.createTempFile("filmstrip-bitrate", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.long.absolutePath)) {
+          clip(MediaSource.ofPath(fixture.long.absolutePath)) {
             trim(TimeRange.of(0.milliseconds, 6_000.milliseconds))
             effects { scale(1080) }
           }
@@ -284,15 +284,40 @@ class FfmpegExportMediaTest {
     }
 
   @Test
+  fun `writes an AAC stream near the audio bitrate the plan settled on`() =
+    runTest(timeout = TIMEOUT) {
+      if (!fixture.available()) return@runTest
+      val source = noiseClip()
+
+      for (asked in listOf(Bitrate.kbps(96), Bitrate.kbps(256))) {
+        val output = File.createTempFile("filmstrip-audio-bitrate", ".mp4").also { it.delete() }
+        val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
+        val plan = fixture.plannedRun(composition, ExportSpec(audioCodec = AudioCodec.Aac, audioBitrate = asked))
+        val format = plan.output.audioFormat.shouldNotBeNull()
+        val planned = plan.output.audioBitrate.shouldNotBeNull()
+        planned shouldBe resolveAudioBitrate(plan.spec, AudioCodec.Aac, format, null)
+
+        fixture.exported(plan, output)
+        val measured = probeField(output.absolutePath, "bit_rate", streams = "a").toLong()
+
+        withClue("measured $measured bps against a planned ${planned.bitsPerSecond}") {
+          measured.toDouble() shouldBe (planned.bitsPerSecond.toDouble() plusOrMinus planned.bitsPerSecond * TOLERANCE)
+        }
+        output.delete()
+      }
+      source.delete()
+    }
+
+  @Test
   fun `streams progress while the encode runs`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.long.isFile) return@runTest
 
       val output = File.createTempFile("filmstrip-progress", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.long.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.long.absolutePath)) }
       val statuses =
         fixture.filmstrip
-          .export(composition, ExportSpec(videoCodec = VideoCodec.H264), MediaSink.of(output.absolutePath))
+          .export(composition, ExportSpec(videoCodec = VideoCodec.H264), MediaSink.ofPath(output.absolutePath))
           .toList()
 
       val progress = statuses.filterIsInstance<ExportStatus.Progress>()
@@ -306,27 +331,22 @@ class FfmpegExportMediaTest {
       output.delete()
     }
 
-  // Cancelling the collector cancels the export. ffmpeg is asked to stop with `q` rather than
-  // killed, so what it has written is a readable file rather than a truncated one.
   @Test
   fun `cancelling the collector leaves a readable file`() =
     runTest(timeout = TIMEOUT) {
       if (!fixture.long.isFile) return@runTest
 
       val output = File.createTempFile("filmstrip-cancel", ".mp4").also { it.delete() }
-      val composition = compositionOf { clip(MediaSource.of(fixture.long.absolutePath)) }
+      val composition = compositionOf { clip(MediaSource.ofPath(fixture.long.absolutePath)) }
 
       withContext(Dispatchers.Default) {
         val flow =
           fixture.filmstrip.export(
             composition,
             ExportSpec(videoCodec = VideoCodec.H264),
-            MediaSink.of(output.absolutePath),
+            MediaSink.ofPath(output.absolutePath),
           )
         val encoding = CompletableDeferred<Unit>()
-        // Cancelled once a report carries encoded output rather than after a fixed wait. A runner
-        // slow enough to still be starting ffmpeg at the deadline leaves a graceful stop nothing to
-        // close, and the readable file this is about only exists once frames have reached the muxer.
         val collector =
           launch {
             flow.collect { status ->
@@ -353,20 +373,19 @@ class FfmpegExportMediaTest {
       val output = File.createTempFile("filmstrip-export", ".mp4").also { it.delete() }
       val composition =
         compositionOf {
-          clip(MediaSource.of(fixture.landscape.absolutePath)) {
+          clip(MediaSource.ofPath(fixture.landscape.absolutePath)) {
             trim(TimeRange.of(0.milliseconds, 500.milliseconds))
           }
           effects { textOverlay("caption") }
         }
 
       val verdict = fixture.filmstrip.plan(composition, ExportSpec(heightPx = 240))
-      // Text is Approximate here, since its glyphs follow this machine's fonts, so the plan is degraded.
       val plan = verdict.shouldBeInstanceOf<Verdict.Degraded>().plan
       plan.effectOrder.map { it.spec.id } shouldBe listOf(EffectIds.TEXT_OVERLAY)
 
       val finished =
         fixture.filmstrip
-          .export(plan, MediaSink.of(output.absolutePath))
+          .export(plan, MediaSink.ofPath(output.absolutePath))
           .toList()
           .last()
       if (finished is ExportStatus.Failure) error(finished.reasons.joinToString { it.message })
@@ -393,35 +412,89 @@ class FfmpegExportMediaTest {
       error.foundVersion shouldBe null
     }
 
-  private fun probeStreamTag(
-    path: String,
-    tag: String,
-  ): String = probeEntries(path, "stream_tags=$tag")
+  private suspend fun assertNewCodecExport(
+    codec: VideoCodec,
+    container: Container,
+    probeName: String,
+    noise: Int,
+    accepted: (Double) -> ClosedFloatingPointRange<Double>,
+  ) {
+    if (!fixture.available()) return
+    val capabilities =
+      fixture.filmstrip
+        .capabilities()
+        .shouldBeInstanceOf<CapabilitiesResult.Success>()
+        .capabilities
+    if (capabilities.encoderFor(codec) == null) return
+    val source = videoNoiseClip(noise)
+    val output = File.createTempFile("filmstrip-$probeName", ".${container.fileExtension()}").also { it.delete() }
+    val composition = compositionOf { clip(MediaSource.ofPath(source.absolutePath)) }
+    val spec = ExportSpec(videoCodec = codec)
 
-  private fun probeField(
-    path: String,
-    field: String,
-  ): String = probeEntries(path, "stream=$field")
+    val plan = fixture.plannedRun(composition, spec)
+    plan.output.videoCodec shouldBe codec
+    plan.output.container shouldBe container
+    val planned = plan.output.bitrate.shouldNotBeNull()
+    val spacing = plan.output.keyFrameSpacing.shouldNotBeNull()
+    spacing shouldBe keyFrameIntervalOf(spec, plan.output.frameRate)
 
-  private fun probeEntries(
-    path: String,
-    entries: String,
-  ): String {
+    fixture.exported(plan, output)
+
+    probeField(output.absolutePath, "codec_name") shouldBe probeName
+    val measured = probeEntries(output.absolutePath, "format=bit_rate").toLong()
+    withClue("measured $measured bps against a planned ${planned.bitsPerSecond}") {
+      (measured.toDouble() in accepted(planned.bitsPerSecond.toDouble())) shouldBe true
+    }
+    val keyFrames = keyFrameIndices(output)
+    withClue("key frames at $keyFrames, planned every $spacing") {
+      keyFrames.zipWithNext { from, to -> to - from }.max() shouldBe spacing
+    }
+    output.delete()
+    source.delete()
+  }
+
+  private fun videoNoiseClip(noise: Int): File {
+    val clip = File.createTempFile("filmstrip-video-noise", ".mp4").also { it.delete() }
+    ProcessBuilder(
+      hostFfmpeg,
+      "-y",
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=gray:s=640x360:r=30:d=4,noise=alls=$noise:allf=t",
+      "-c:v",
+      "libx264",
+      "-crf",
+      "12",
+      clip.path,
+    ).inheritIO().start().waitFor() shouldBe 0
+    return clip
+  }
+
+  private fun keyFrameIndices(file: File): List<Int> {
     val process =
       ProcessBuilder(
         hostFfprobe,
         "-v",
         "error",
         "-select_streams",
-        "v",
+        "v:0",
         "-show_entries",
-        entries,
+        "packet=pts_time,flags",
         "-of",
         "csv=p=0",
-        path,
+        file.absolutePath,
       ).start()
-    val output = process.inputReader().readText()
+    val packets =
+      process
+        .inputReader()
+        .readLines()
+        .filter { it.isNotBlank() }
+        .map { it.substringBefore(',').trim().toDouble() to it.substringAfter(',').startsWith('K') }
+        .sortedBy { it.first }
     process.waitFor()
-    return output.trim()
+    return packets.indices.filter { packets[it].second }
   }
 }

@@ -53,6 +53,16 @@ gradlePlugin {
       implementationClass = "dev.jordond.filmstrip.convention.plugin.LibraryPlugin"
     }
 
+    register("filmstripBom") {
+      id = "filmstrip.bom"
+      implementationClass = "dev.jordond.filmstrip.convention.plugin.BomPlugin"
+    }
+
+    register("filmstripFixtures") {
+      id = "filmstrip.fixtures"
+      implementationClass = "dev.jordond.filmstrip.convention.plugin.FixturesPlugin"
+    }
+
     register("filmstripInternal") {
       id = "filmstrip.internal"
       implementationClass = "dev.jordond.filmstrip.convention.plugin.InternalPlugin"

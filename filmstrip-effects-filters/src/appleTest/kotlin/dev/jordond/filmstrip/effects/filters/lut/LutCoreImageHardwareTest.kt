@@ -8,8 +8,10 @@ import dev.jordond.filmstrip.effect.Attributes
 import dev.jordond.filmstrip.effect.EffectResolution
 import dev.jordond.filmstrip.effect.FrameInfo
 import dev.jordond.filmstrip.effects.color.createCodeSpace
+import dev.jordond.filmstrip.geometry.NormalizedRect
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
@@ -39,9 +41,6 @@ import kotlin.math.max
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Reads the Core Image step's own output, in code values with no encoder in the way, against [CubeLut.at].
- */
 @OptIn(ExperimentalForeignApi::class, InternalFilmstripApi::class)
 class LutCoreImageHardwareTest {
   private val curved = cubeOf(5)
@@ -80,7 +79,6 @@ class LutCoreImageHardwareTest {
     }
   }
 
-  // r*g*b on two points, which a tetrahedral read has as its smallest channel, far from the product.
   @Test
   fun theTableReadsTrilinearlyAndNotTetrahedrally() {
     val cross = cubeOf(2) { red, green, blue -> doubleArrayOf(red, red * green * blue, blue) }
@@ -116,7 +114,6 @@ class LutCoreImageHardwareTest {
     abs(read[picture + RGB] - HALF_ALPHA).toDouble() shouldBeLessThan TOLERANCE
   }
 
-  // An 8 bit table lands within half a code of this figure and no closer, so a 16 bit one has to read finer.
   @Test
   fun aTableFinerThanEightBitsReadsToTheTable() {
     val fine = cubeOf(2) { _, _, _ -> doubleArrayOf(0.50123, 0.25037, 0.75003) }
@@ -200,7 +197,6 @@ class LutCoreImageHardwareTest {
     return values
   }
 
-  // Core Image works in half floats unless told otherwise, whose rounding around 0.5 is wider than a read of 1e-4.
   private fun floatContext(): CIContext {
     val options =
       NSDictionary.dictionaryWithObject(
@@ -260,8 +256,11 @@ class LutCoreImageHardwareTest {
       layoutSize = size,
       colorSpace = ColorSpace.Bt709,
       hdrTransfer = null,
-      frameRate = 30f,
+      frameRate = FrameRate.of(30),
       span = TimeRange(0.seconds, 4.seconds),
+      opaque = NormalizedRect.Full,
+      previewClock = null,
+      storedSize = size,
     )
   }
 

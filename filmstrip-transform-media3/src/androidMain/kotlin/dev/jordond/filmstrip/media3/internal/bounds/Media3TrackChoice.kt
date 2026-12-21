@@ -5,6 +5,7 @@ import android.media.MediaFormat
 import android.os.Looper
 import android.util.Pair
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.TrackGroup
@@ -17,41 +18,43 @@ import androidx.media3.transformer.DefaultAssetLoaderFactory
 import androidx.media3.transformer.DefaultDecoderFactory
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.ExoPlayerAssetLoader
+import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ImageAssetLoader
+import dev.jordond.filmstrip.export.Container
+import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media3.internal.encoder.carriesVpcC
+import dev.jordond.filmstrip.media3.internal.encoder.vp9CodecPrivateOf
+import dev.jordond.filmstrip.media3.internal.encoder.vp9MatroskaPrivateOf
+import dev.jordond.filmstrip.media3.internal.preview.copyFactory
+import dev.jordond.filmstrip.media3.internal.preview.exportFactory
+import dev.jordond.filmstrip.media3.internal.still.StillBitmapLoader
+import dev.jordond.filmstrip.media3.internal.still.StillLimits
 
-/**
- * The tracks of its source a media3 item plays, carried as the item's tag so every media3 component that builds the
- * item's source can read it.
- *
- * The video is always the source's first video track, which is the one every prober describes. The audio is the one
- * the plan chose for the clip.
- *
- * @property audioOrdinal Where the clip's audio track sits among the source's audio tracks, counted from zero, or null
- * when the source has none.
- */
 internal data class ChosenTracks(
   val audioOrdinal: Int?,
+  val track: Int,
+  val lone: LoneTrack?,
 )
 
-/**
- * The [ChosenTracks] this item was laid with, or null for an item that is not a clip of a source with tracks, such as
- * a still or a gap.
- */
+internal val MediaItem.isStill: Boolean
+  get() =
+    localConfiguration?.let { it.imageDurationMs != C.TIME_UNSET || it.mimeType?.let(MimeTypes::isImage) == true } ==
+      true
+
 internal val MediaItem.chosenTracks: ChosenTracks? get() = localConfiguration?.tag as? ChosenTracks
 
-/**
- * The asset loaders an export runs, each one decoding only the tracks its item's [ChosenTracks] name.
- *
- * A picture carrying a [PictureGrade] reports its formats in that grade's colour. An item carrying neither is loaded
- * the way media3 loads it by default.
- */
 internal class ChosenTrackAssetLoaderFactory(
   context: Context,
+  private val copy: CopyTarget? = null,
+  private val limits: StillLimits = StillLimits(),
 ) : AssetLoader.Factory {
   private val context = context.applicationContext
-  private val decoders = DefaultDecoderFactory.Builder(this.context).build()
+  private val decoders = DefaultDecoderFactory.Builder(this.context).setEnableDecoderFallback(true).build()
   private val fallback = DefaultAssetLoaderFactory(this.context, decoders, Clock.DEFAULT, null)
-  private val graded by lazy { ImageAssetLoader.Factory(this.context, gainmappedPictures(this.context)) }
+  private val pictures by lazy {
+    ImageAssetLoader.Factory(this.context, PremultipliedLoader(StillBitmapLoader(this.context, limits)))
+  }
+  private val graded by lazy { ImageAssetLoader.Factory(this.context, gainmappedPictures(this.context, limits)) }
 
   override fun createAssetLoader(
     editedMediaItem: EditedMediaItem,
@@ -67,21 +70,84 @@ internal class ChosenTrackAssetLoaderFactory(
         compositionSettings,
       )
     }
+    val formatted = copy?.let { Media3CopyFormatListener(listener, it.hidden, it.container, it.frameRate) } ?: listener
+    if (editedMediaItem.mediaItem.isStill) {
+      return pictures.createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
+    }
     val chosen =
       editedMediaItem.mediaItem.chosenTracks
-        ?: return fallback.createAssetLoader(editedMediaItem, looper, listener, compositionSettings)
+        ?: return fallback.createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
+    val sources = if (copy == null) exportFactory(context, chosen.lone) else copyFactory(context, chosen.lone)
     return ExoPlayerAssetLoader
-      .Factory(context, decoders, Clock.DEFAULT, null, { ChosenTrackSelector(it, chosen) }, null, null)
-      .createAssetLoader(editedMediaItem, looper, listener, compositionSettings)
+      .Factory(context, decoders, Clock.DEFAULT, sources, { ChosenTrackSelector(it, chosen) }, null, null)
+      .createAssetLoader(editedMediaItem, looper, formatted, compositionSettings)
   }
 }
 
-/**
- * A track selector that selects the tracks [chosen] names and no other of their type.
- *
- * The audio track is found by its place among the audio tracks media3 lists, which is the order the container lists
- * them in. Every other parameter is the one an export's own selector runs with.
- */
+internal class HiddenPixelAspect {
+  @Volatile
+  var format: Format? = null
+}
+
+internal class CopyTarget(
+  val hidden: HiddenPixelAspect,
+  val container: Container,
+  val frameRate: FrameRate?,
+)
+
+internal class Media3CopyFormatListener(
+  private val listener: AssetLoader.Listener,
+  private val hidden: HiddenPixelAspect,
+  private val container: Container,
+  private val frameRate: FrameRate?,
+) : AssetLoader.Listener by listener {
+  override fun onTrackAdded(
+    inputFormat: Format,
+    supportedOutputTypes: Int,
+  ): Boolean {
+    if (!MimeTypes.isVideo(inputFormat.sampleMimeType)) return listener.onTrackAdded(inputFormat, supportedOutputTypes)
+    val builder = inputFormat.buildUpon()
+    if (inputFormat.pixelWidthHeightRatio != SQUARE) {
+      hidden.format = inputFormat
+      builder.setPixelWidthHeightRatio(SQUARE)
+    }
+    if (inputFormat.sampleMimeType == MimeTypes.VIDEO_VP9) {
+      val config = vp9ConfigFor(inputFormat)
+      if (config == null) {
+        listener.onError(unreadableConfig(container))
+        return false
+      }
+      config.takeIf { it.isNotEmpty() }?.let { builder.setInitializationData(listOf(it)) }
+    }
+    return listener.onTrackAdded(builder.build(), supportedOutputTypes)
+  }
+
+  private fun vp9ConfigFor(format: Format): ByteArray? {
+    val rate = frameRate?.toDouble()?.toFloat()
+    val held = format.initializationData.firstOrNull()
+    return when (container) {
+      Container.WebM -> {
+        if (held != null && format.carriesVpcC()) vp9MatroskaPrivateOf(format, rate) else held ?: ByteArray(0)
+      }
+      else -> {
+        if (format.carriesVpcC()) held else vp9CodecPrivateOf(format, rate)
+      }
+    }
+  }
+
+  private fun unreadableConfig(container: Container): ExportException =
+    ExportException.createForAssetLoader(
+      IllegalArgumentException(
+        "the source's VP9 codec config is unreadable, so a copy into a $container file is refused",
+      ),
+      ExportException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+    )
+
+  private companion object {
+    const val SQUARE = 1f
+  }
+}
+
 private class ChosenTrackSelector(
   context: Context,
   private val chosen: ChosenTracks,
@@ -103,10 +169,6 @@ private class ChosenTrackSelector(
     chosen.audioOrdinal?.let { mappedTrackInfo.selectionOf(C.TRACK_TYPE_AUDIO, it) }
 }
 
-/**
- * The track group of [trackType] at [ordinal] among those mapped to renderers of that type, paired with its renderer,
- * or null when there are not that many.
- */
 private fun MappedTrackInfo.selectionOf(
   trackType: Int,
   ordinal: Int,
@@ -121,7 +183,6 @@ private fun MappedTrackInfo.selectionOf(
   return Pair(ExoTrackSelection.Definition(group, 0), renderer)
 }
 
-// What an export's own asset loader selects with: the highest bitrate, and every channel the source has.
 private val EXPORT_PARAMETERS =
   DefaultTrackSelector.Parameters
     .Builder()
@@ -129,25 +190,12 @@ private val EXPORT_PARAMETERS =
     .setConstrainAudioChannelCountToDeviceCapabilities(false)
     .build()
 
-/**
- * The index among [formats] of the track of [trackType] at [ordinal] among the tracks of that type, in the order the
- * container lists them, or null when there are not that many.
- *
- * @param formats Each track's format, in the extractor's own order.
- * @param trackType The media3 track type, [C.TRACK_TYPE_AUDIO] or [C.TRACK_TYPE_VIDEO].
- */
 internal fun trackIndexOf(
   formats: List<MediaFormat>,
   trackType: Int,
   ordinal: Int,
 ): Int? = trackIndicesOf(formats, trackType).getOrNull(ordinal)
 
-/**
- * The index among [formats] of each track media3 reads as [trackType], in the order the container lists them.
- *
- * @param formats Each track's format, in the extractor's own order.
- * @param trackType The media3 track type, such as [C.TRACK_TYPE_AUDIO].
- */
 internal fun trackIndicesOf(
   formats: List<MediaFormat>,
   trackType: Int,

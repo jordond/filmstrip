@@ -8,9 +8,6 @@ import io.kotest.matchers.shouldNotBe
 import kotlin.math.sqrt
 import kotlin.test.Test
 
-/**
- * The light [FilmLeak] draws, and where [FilmSignal.pixelAt] lays it.
- */
 class FilmLeakTest {
   @Test
   fun `a run holds 96 ticks`() {
@@ -82,7 +79,6 @@ class FilmLeakTest {
 
   @Test
   fun `leakAt adds nothing on a run's first tick or past a spot's radius`() {
-    // At mid run the second spot sits on its own first tick, so only the first one is lit.
     val spot = FilmLeak.leakSpots(SEED, MID_RUN).first()
     val past = inward(spot, spot.radius * 1.01)
     val firstTick = FilmLeak.leakSpots(SEED, 0).first()
@@ -177,7 +173,6 @@ class FilmLeakTest {
     pixel.toList() shouldBe listOf(0.0, 0.0, 0.0)
   }
 
-  // A point a distance from a spot's centre, in frame heights, toward the middle of the frame.
   private fun inward(
     spot: LeakSpot,
     by: Double,

@@ -14,8 +14,6 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 
 class CopyPacketsTest {
-  // Read as ffprobe 9 prints the long fixture's packets, so the key flag, a packet with no time and the decode order
-  // all reach the list as written.
   @Test
   fun `keeps the packets in decode order with their times and sync samples`() {
     val listing =

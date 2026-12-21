@@ -4,19 +4,8 @@ import dev.jordond.filmstrip.effects.filters.internal.HASH_MSL
 import dev.jordond.filmstrip.effects.filters.internal.KB
 import dev.jordond.filmstrip.effects.filters.internal.KR
 
-/**
- * The name of the Core Image kernel in [tapePictureMetal].
- */
 internal const val TAPE_PICTURE_KERNEL: String = "filmstripTapePicture"
 
-/**
- * Metal source for the Core Image kernel [TAPE_PICTURE_KERNEL], the same steps [TapePictureShader] takes.
- *
- * Every fixed number is written in from [TapePictureSignal]'s constants, and everything an intensity or a frame changes
- * is a kernel argument. The kernel reads the frame's own codes, premultiplied the way Core Image holds them, and
- * returns them premultiplied. Alpha is read at the shifted position, so it moves with the row, and colour never raises
- * it.
- */
 internal fun tapePictureMetal(): String =
   """
   #include <metal_stdlib>
@@ -62,6 +51,7 @@ internal fun tapePictureMetal(): String =
     float trackSnow;
     float dropoutLength;
     float trackChromaLoss;
+    float snow;
   };
 
 $HASH_MSL
@@ -173,7 +163,7 @@ $HASH_MSL
     [[stitchable]] float4 $TAPE_PICTURE_KERNEL(
       sampler frame,
       float4 rect,
-      float3 clock,
+      float4 clock,
       float4 blur,
       float4 shifts,
       float4 noise,
@@ -189,7 +179,7 @@ $HASH_MSL
         noise.x, noise.y, noise.z, noise.w,
         track.x, track.y, track.z, track.w,
         band.x, band.y, band.z, band.w,
-        clock.z
+        clock.z, clock.w
       };
       float2 at = dest.coord();
       float u = (at.x - tape.originX) / tape.width;
@@ -208,7 +198,7 @@ $HASH_MSL
 
       float weight = tapeTracking(tape, row);
       float drop = tapeDropout(tape, row, x);
-      float snowWeight = tape.trackSnow * weight;
+      float snowWeight = max(tape.trackSnow * weight, tape.snow);
       float snow = 0.0f;
       if (snowWeight > 0.0f) {
         snow = clamp(0.5f + ${metal(SNOW_CONTRAST * 0.5)} *

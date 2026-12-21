@@ -4,6 +4,7 @@ import dev.jordond.filmstrip.ffmpeg.internal.probe.parseMediaInfo
 import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.media.CodecKind
 import dev.jordond.filmstrip.media.ColorSpace
+import dev.jordond.filmstrip.media.FrameRate
 import io.kotest.matchers.shouldBe
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
@@ -16,7 +17,7 @@ class ProbeReportTest {
     info.duration shouldBe 6_000.milliseconds
     info.video!!.codedSize shouldBe Size(1920, 1080)
     info.video!!.displaySize shouldBe Size(1920, 1080)
-    info.video!!.frameRate shouldBe 30f
+    info.video!!.frameRate shouldBe FrameRate.of(30)
     info.video!!.codec.name shouldBe "avc1"
     info.video!!.codec.kind shouldBe CodecKind.H264
     info.video!!.colorSpace shouldBe ColorSpace.Bt709
@@ -24,8 +25,22 @@ class ProbeReportTest {
     info.audio!!.channelCount shouldBe 2
   }
 
-  // A display matrix reports the rotation to undo, so -90 in the side data is a clockwise source
-  // and the upright frame is portrait.
+  @Test
+  fun `an mp3 stream tagged mp4a in an mp4 reads as mp3`() {
+    val info = parseMediaInfo(PROBE.replace("codec_name=aac", "codec_name=mp3"))!!
+
+    info.audio!!.codec.kind shouldBe CodecKind.Mp3
+  }
+
+  @Test
+  fun `an NTSC rate reads as its ratio from either rate field`() {
+    fun rateOf(fields: String) = parseMediaInfo(PROBE.replace("avg_frame_rate=30/1", fields))!!.video!!.frameRate
+
+    rateOf("avg_frame_rate=30000/1001") shouldBe FrameRate.ntsc(30)
+    rateOf("avg_frame_rate=2997/100") shouldBe FrameRate.ntsc(30)
+    rateOf("avg_frame_rate=0/0\nr_frame_rate=24000/1001") shouldBe FrameRate.ntsc(24)
+  }
+
   @Test
   fun `reads rotation out of the side data`() {
     val info = parseMediaInfo(ROTATED)!!
@@ -34,8 +49,6 @@ class ProbeReportTest {
     info.video!!.displaySize shouldBe Size(1080, 1920)
   }
 
-  // Anamorphic HDV stores 1440 wide pixels that play back at 1920, and the stretch lands on the
-  // stored width, so a quarter turn moves it to the display height.
   @Test
   fun `stretches an anamorphic frame before it turns it`() {
     val info = parseMediaInfo(ANAMORPHIC)!!
@@ -47,7 +60,6 @@ class ProbeReportTest {
     parseMediaInfo(ROTATED_ANAMORPHIC)!!.video!!.displaySize shouldBe Size(1080, 1920)
   }
 
-  // A transport stream's PID is an id no other prober reads, so only the MP4 one names its track.
   @Test
   fun `names a track by its mp4 id and any other container's by its place`() {
     fun idsOf(format: String): List<Long> = parseMediaInfo(threeAudio(format))!!.audioTracks.map { it.id.value }

@@ -6,11 +6,6 @@ import dev.jordond.filmstrip.media.forEachLatin1Chunk
 import dev.jordond.filmstrip.media.latin1BytesOf
 import kotlin.js.Promise
 
-// The wasm half. Arrays have to be copied rather than viewed, because wasm linear memory is not the
-// JavaScript heap. Floats are copied one at a time, which stays cheap since the longest array a
-// call site builds is a blurred fill's kernel weights. Bytes go over in latin-1 chunks, which
-// costs one pass and no base64 inflation.
-
 internal actual class JsOptions actual constructor() {
   private val target = newObject()
 

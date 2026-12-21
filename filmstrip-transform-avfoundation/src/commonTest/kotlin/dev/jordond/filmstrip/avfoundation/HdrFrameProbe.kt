@@ -29,19 +29,12 @@ import platform.CoreMedia.kCMTimePositiveInfinity
 import platform.CoreVideo.CVPixelBufferGetBaseAddressOfPlane
 import platform.CoreVideo.CVPixelBufferGetBytesPerRowOfPlane
 import platform.CoreVideo.CVPixelBufferLockBaseAddress
+import platform.CoreVideo.CVPixelBufferRef
 import platform.CoreVideo.CVPixelBufferUnlockBaseAddress
 import platform.CoreVideo.kCVPixelBufferLock_ReadOnly
 import platform.Foundation.NSURL
 import kotlin.time.Duration
 
-/**
- * One decoded frame of an HDR file, held both as linear BT.2020 light and as the ten-bit codes the file stores.
- *
- * [FrameProbe] draws through an eight-bit device RGB context, which tone-maps a grade away before
- * anything can be measured on it. This reads the frame Core Image's own way instead: display
- * referred linear light, normalised so `1f` is [HDR_DISPLAY_UNIT_NITS], which is the domain a
- * Core Image effect runs in and so the one a lowering has to be right in.
- */
 internal class HdrFrameProbe(
   private val width: Int,
   private val height: Int,
@@ -49,9 +42,6 @@ internal class HdrFrameProbe(
   private val luma: IntArray,
   private val chroma: IntArray,
 ) {
-  /**
-   * The linear red, green and blue at ([xFraction], [yFraction]), in cd/m2.
-   */
   fun nitsAt(
     xFraction: Float,
     yFraction: Float,
@@ -63,11 +53,6 @@ internal class HdrFrameProbe(
     return List(3) { pixels[offset + it] * HDR_DISPLAY_UNIT_NITS }
   }
 
-  /**
-   * The luma, Cb and Cr codes at ([xFraction], [yFraction]).
-   *
-   * These are VideoToolbox's decode of the file in the reader's ten-bit video range format, with no color conversion.
-   */
   fun codesAt(
     xFraction: Float,
     yFraction: Float,
@@ -79,18 +64,29 @@ internal class HdrFrameProbe(
     return listOf(luma[y * width + x], chroma[pair], chroma[pair + 1])
   }
 
+  fun codesAround(
+    xFraction: Float,
+    yFraction: Float,
+    radius: Int,
+  ): List<List<Int>> {
+    val cx = (width * xFraction).toInt().coerceIn(0, width - 1)
+    val cy = (height * yFraction).toInt().coerceIn(0, height - 1)
+    val xs = (cx - radius).coerceAtLeast(0)..(cx + radius).coerceAtMost(width - 1)
+    val ys = (cy - radius).coerceAtLeast(0)..(cy + radius).coerceAtMost(height - 1)
+
+    return ys.flatMap { y ->
+      xs.map { x ->
+        val pair = ((y / 2) * chromaWidthOf(width) + x / 2) * 2
+        listOf(luma[y * width + x], chroma[pair], chroma[pair + 1])
+      }
+    }
+  }
+
   private companion object {
     const val CHANNELS = 4
   }
 }
 
-/**
- * Decodes the video frame of [path] at [at] as linear light and copies its ten-bit planes, or null without a video
- * track.
- *
- * The reader is asked for a ten-bit buffer rather than whatever the file happens to carry, so a frame that arrives
- * eight-bit is the decode being wrong rather than the measurement.
- */
 @OptIn(ExperimentalForeignApi::class)
 internal fun hdrFrameOf(
   path: String,
@@ -102,8 +98,6 @@ internal fun hdrFrameOf(
   val output =
     AVAssetReaderTrackOutput(
       track = track,
-      // The backend's own reader settings, so the frame measured here is decoded the way the one
-      // the effect ran on was.
       outputSettings = videoReaderSettings(encodesHdr = true),
     )
   reader.addOutput(output)
@@ -114,6 +108,14 @@ internal fun hdrFrameOf(
 
   val sample = output.copyNextSampleBuffer() ?: return null
   val buffer = CMSampleBufferGetImageBuffer(sample) ?: return null
+  val probe = buffer.hdrProbe()
+  reader.cancelReading()
+  return probe
+}
+
+@OptIn(ExperimentalForeignApi::class)
+internal fun CVPixelBufferRef.hdrProbe(): HdrFrameProbe? {
+  val buffer = this
   val image = CIImage.imageWithCVPixelBuffer(buffer)
   val extent = image.extent().useContents { size.width.toInt() to size.height.toInt() }
   val (width, height) = extent
@@ -154,22 +156,14 @@ internal fun hdrFrameOf(
   } finally {
     CGColorSpaceRelease(colorSpace)
   }
-  reader.cancelReading()
 
   return HdrFrameProbe(width, height, pixels, luma, chroma)
 }
 
-/**
- * The luminance Core Image normalises an HDR frame against, in cd/m2.
- *
- * Apple's linear spaces put `1.0` at reference white rather than at the format's peak, for PQ and
- * HLG alike, so this is the unit a value read out of one carries.
- */
 internal const val HDR_DISPLAY_UNIT_NITS: Float = 203f
 
 private fun chromaWidthOf(width: Int): Int = (width + 1) / 2
 
 private const val CHANNELS = 4
 
-// The ten-bit biplanar format the reader asks for left-aligns each code in a sixteen-bit sample.
 private const val CODE_SHIFT = 6

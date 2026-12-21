@@ -21,7 +21,9 @@ import dev.jordond.filmstrip.export.ExportStatus
 import dev.jordond.filmstrip.export.Verdict
 import dev.jordond.filmstrip.geometry.Corner
 import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.media.FrameRate
 import dev.jordond.filmstrip.media.ImageSource
+import dev.jordond.filmstrip.media.MediaOutput
 import dev.jordond.filmstrip.media.MediaSink
 import dev.jordond.filmstrip.media.MediaSource
 import dev.jordond.filmstrip.test.AuthoredColors
@@ -44,34 +46,29 @@ import kotlin.io.encoding.Base64
 import kotlin.math.abs
 import kotlin.test.Test
 
-/**
- * A picture named by a URI is read by each lowering, so an export draws what the URI holds when the export starts.
- *
- * The URIs answer through [routeFetch], which is what lets the bytes behind one change between a plan and its export.
- */
 class BrowserOverlayPictureAtExportMediaTest {
   @Test
   fun aPictureChangedAfterPlanningDrawsItsNewBytesAtTheirOwnSize() =
     runTest {
       val uri = "https://filmstrip.test/changed-after-plan.png"
-      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN)))
+      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb)))
       val badge = ImageOverlay(ImageSource.ofUri(uri), Corner.TopEnd)
       val engine = engine()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clipBytes()))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clipBytes()))))),
           effects = listOf(badge),
           audio = AudioSpec.Remove,
         )
       val plan = plannedOn(engine, composition)
 
-      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(CHANGED_SIZE, AuthoredColors.MID_GREY)))
+      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(CHANGED_SIZE, AuthoredColors.MID_GREY.argb)))
 
       val frame = exported(engine, plan).last()
       val size = Size(frame.width, frame.height)
       val rect = badge.placedOn(size, CHANGED_SIZE).rectOn(size)
       val drawn = frame.at(rect.middleX, rect.middleY)
-      val expected = rgbOf(AuthoredColors.MID_GREY)
+      val expected = rgbOf(AuthoredColors.MID_GREY.argb)
       val off = maxOf(abs(drawn.red - expected.red), abs(drawn.green - expected.green), abs(drawn.blue - expected.blue))
       withClue("read $drawn where $expected was expected") { (off <= AuthoredColors.TOLERANCE) shouldBe true }
     }
@@ -80,9 +77,9 @@ class BrowserOverlayPictureAtExportMediaTest {
   fun twoClipsSharingAPictureReadItOncePerLowering() =
     runTest {
       val uri = "https://filmstrip.test/shared.png"
-      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN)))
+      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb)))
       val badge = ImageOverlay(ImageSource.ofUri(uri), Corner.TopEnd)
-      val clip = Clip(MediaSource.Bytes(clipBytes()), effects = listOf(badge))
+      val clip = Clip(MediaSource.ofBytes(clipBytes()), effects = listOf(badge))
       val composition = Composition(listOf(Track(listOf(clip, clip))), audio = AudioSpec.Remove)
       val engine = engine()
 
@@ -97,13 +94,13 @@ class BrowserOverlayPictureAtExportMediaTest {
   fun aLateAnswerToAnOverlappingPlanNeverReplacesWhatAnExportDraws() =
     runTest {
       val uri = "https://filmstrip.test/overlapping.png"
-      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN)))
+      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb)))
       val badge = ImageOverlay(ImageSource.ofUri(uri), Corner.TopEnd)
       val widening = WideningResolver()
       val engine = engine(widening)
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clipBytes()))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clipBytes()))))),
           effects = listOf(badge),
           audio = AudioSpec.Remove,
         )
@@ -112,14 +109,14 @@ class BrowserOverlayPictureAtExportMediaTest {
       delayNextFetch(uri, LATE_MILLIS)
       widening.millis = 2L * LATE_MILLIS
       val overlapping = async(start = CoroutineStart.UNDISPATCHED) { plannedOn(engine, composition) }
-      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(CHANGED_SIZE, AuthoredColors.MID_GREY)))
+      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(CHANGED_SIZE, AuthoredColors.MID_GREY.argb)))
 
       val frame = exported(engine, plan).last()
       overlapping.await()
       val size = Size(frame.width, frame.height)
       val rect = badge.placedOn(size, CHANGED_SIZE).rectOn(size)
       val drawn = frame.at(rect.middleX, rect.middleY)
-      val expected = rgbOf(AuthoredColors.MID_GREY)
+      val expected = rgbOf(AuthoredColors.MID_GREY.argb)
       val off = maxOf(abs(drawn.red - expected.red), abs(drawn.green - expected.green), abs(drawn.blue - expected.blue))
       withClue("read $drawn where $expected was expected") { (off <= AuthoredColors.TOLERANCE) shouldBe true }
     }
@@ -128,9 +125,9 @@ class BrowserOverlayPictureAtExportMediaTest {
   fun aPictureIsReadPastTheBrowsersHttpCache() =
     runTest {
       val uri = "https://filmstrip.test/revalidated.png"
-      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN)))
+      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb)))
       val clip =
-        Clip(MediaSource.Bytes(clipBytes()), effects = listOf(ImageOverlay(ImageSource.ofUri(uri), Corner.TopEnd)))
+        Clip(MediaSource.ofBytes(clipBytes()), effects = listOf(ImageOverlay(ImageSource.ofUri(uri), Corner.TopEnd)))
 
       plannedOn(engine(), Composition(listOf(Track(listOf(clip))), audio = AudioSpec.Remove))
 
@@ -141,12 +138,12 @@ class BrowserOverlayPictureAtExportMediaTest {
   fun aPictureGoneAfterPlanningIsRefusedByName() =
     runTest {
       val uri = "https://filmstrip.test/gone-after-plan.png"
-      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN)))
+      routeFetch(uri, dataUriOf(OverlayPixels.pngOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb)))
       val badge = ImageOverlay(ImageSource.ofUri(uri), Corner.TopEnd)
       val engine = engine()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clipBytes()))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clipBytes()))))),
           effects = listOf(badge),
           audio = AudioSpec.Remove,
         )
@@ -166,14 +163,14 @@ class BrowserOverlayPictureAtExportMediaTest {
   @Test
   fun anAnimatedGifDrawsItsFirstFrameAtTimeZeroAndItsLastOnceItHasPlayed() =
     runTest {
-      val gif = OverlayPixels.twoFrameGifOf(PLANNED_SIZE, AuthoredColors.MID_GREEN, AuthoredColors.MID_GREY)
+      val gif = OverlayPixels.twoFrameGifOf(PLANNED_SIZE, AuthoredColors.MID_GREEN.argb, AuthoredColors.MID_GREY.argb)
       val uri = "https://filmstrip.test/animated.gif"
       routeFetch(uri, "data:image/gif;base64," + Base64.encode(gif))
       val badge = ImageOverlay(ImageSource.ofUri(uri), Corner.TopEnd)
       val engine = engine()
       val composition =
         Composition(
-          tracks = listOf(Track(listOf(Clip(MediaSource.Bytes(clipBytes()))))),
+          tracks = listOf(Track(listOf(Clip(MediaSource.ofBytes(clipBytes()))))),
           effects = listOf(badge),
           audio = AudioSpec.Remove,
         )
@@ -186,7 +183,7 @@ class BrowserOverlayPictureAtExportMediaTest {
         frames.first() to AuthoredColors.MID_GREEN,
         frames.last() to AuthoredColors.MID_GREY,
       )) {
-        val expected = rgbOf(color)
+        val expected = rgbOf(color.argb)
         val drawn = frame.at(rect.middleX, rect.middleY)
         val off =
           maxOf(abs(drawn.red - expected.red), abs(drawn.green - expected.green), abs(drawn.blue - expected.blue))
@@ -195,7 +192,7 @@ class BrowserOverlayPictureAtExportMediaTest {
     }
 
   private suspend fun clipBytes(): ByteArray =
-    makeClip(width = WIDTH, height = HEIGHT, frames = FRAMES, frameRate = FRAME_RATE, color = Rgb.Blue)
+    makeClip(width = WIDTH, height = HEIGHT, frames = FRAMES, frameRate = FrameRate.of(FRAME_RATE), color = Rgb.Blue)
 
   private suspend fun plannedOn(
     engine: BrowserExportEngine,
@@ -216,7 +213,7 @@ class BrowserOverlayPictureAtExportMediaTest {
       throw AssertionError("the export failed: ${it.error.message}")
     }
     val success = statuses.filterIsInstance<ExportStatus.Success>().singleOrNull().shouldNotBeNull()
-    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaSink.Uri>().uri))
+    return decodeFrames(MediaSource.Uri(success.output.shouldBeInstanceOf<MediaOutput.ObjectUrl>().url))
   }
 
   private fun engine(vararg ahead: EffectResolver): BrowserExportEngine {
@@ -228,8 +225,6 @@ class BrowserOverlayPictureAtExportMediaTest {
     )
   }
 
-  // Prepares after the built-in resolver and takes its time, which holds open the window between a lowering's fetch and
-  // its resolve that a late answer to another lowering could land in.
   private class WideningResolver : EffectResolver {
     var millis = 0L
 
@@ -254,6 +249,6 @@ class BrowserOverlayPictureAtExportMediaTest {
     const val LATE_MILLIS = 400
     val PLANNED_SIZE = Size(32, 16)
     val CHANGED_SIZE = Size(16, 32)
-    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FRAME_RATE)
+    val SPEC = ExportSpec(videoCodec = VideoCodec.H264, frameRate = FrameRate.of(FRAME_RATE))
   }
 }

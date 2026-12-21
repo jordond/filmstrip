@@ -2,31 +2,28 @@ package dev.jordond.filmstrip.effects.overlay
 
 import dev.jordond.filmstrip.color.nearestReadable
 import dev.jordond.filmstrip.color.ycbcrReading
+import dev.jordond.filmstrip.geometry.Size
+import dev.jordond.filmstrip.picture.heif.ALPHA_UNREADABLE_REASON
 import dev.jordond.filmstrip.picture.heif.UnturnedHeif
+import dev.jordond.filmstrip.picture.heif.heifAlpha
+import dev.jordond.filmstrip.picture.heif.heifCodedSizeRefusal
 import dev.jordond.filmstrip.picture.heif.heifWithoutOrientation
 import dev.jordond.filmstrip.picture.pictureYcbcrCoding
+import dev.jordond.filmstrip.test.AlphaPlanes
 import dev.jordond.filmstrip.test.AppleStillSamples
 import dev.jordond.filmstrip.test.CicpTag
+import dev.jordond.filmstrip.test.ColorPictures
 import dev.jordond.filmstrip.test.HeicIdentityPictures
 import dev.jordond.filmstrip.test.HeicSubsampledPictures
+import dev.jordond.filmstrip.test.HeifStills
+import dev.jordond.filmstrip.test.MisdeclaredHeifs
 import dev.jordond.filmstrip.test.OrientedPictures
 import io.kotest.assertions.withClue
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlin.test.Test
 
-/**
- * Holds [imageIoRouteOf] to the way [AppleStillSamples.decoderMatrix] says each still is handed to ImageIO, before any
- * of it is decoded.
- *
- * An eight or ten-bit 4:2:0 or 4:2:2 still under each matrix from 0 to 15, at both ranges, is decoded as it is where
- * ImageIO reads its matrix, restated to the nearest matrix it reads and degraded by [unreadMatrix] within the bound,
- * and refused past it or where core refuses its reading. An overlay on a degraded one resolves degraded with that one
- * cause. A twelve-bit 4:4:4 still under the identity matrix lands past the bound, since only eight and ten-bit stills
- * are read through their stored samples, and a still whose codestream cannot be restated is refused with
- * [UNRESTATED] on each route that restates. A tagged still whose `irot` and `imir` drop core refuses is refused with
- * core's own sentence, whether it is handed over as it states its color or restated.
- */
 class ImageIoRouteTest {
   @Test
   fun `a subsampled still lands through its own matrix or the nearest one apple's decoder reads`() {
@@ -115,7 +112,6 @@ class ImageIoRouteTest {
     imageIoRouteOf(restated).shouldBeInstanceOf<PictureRoute.Refused>().message shouldBe message
   }
 
-  // An eight-bit 4:2:0 still with nclx, turned a quarter by an irot, and a moov box core refuses to drop it past.
   private fun tagged(nclx: CicpTag): ByteArray =
     OrientedPictures.taggedHeif(HeicSubsampledPictures.EIGHT_BIT_420.bytes(nclx), quarterTurns = 1, mirrorAxis = null) +
       MOOV
@@ -155,7 +151,51 @@ class ImageIoRouteTest {
   private fun tags(): List<CicpTag> =
     (0..15).flatMap { matrix -> listOf(true, false).map { CicpTag(1, 13, matrix, it) } }
 
+  @Test
+  fun `a coded item holding another size than it declares is unsupported with core's sentence`() {
+    val lying =
+      mapOf(
+        "larger" to MisdeclaredHeifs.avif(Size(16, 16)),
+        "smaller" to MisdeclaredHeifs.heic(Size(32, 48)),
+        "tiles" to MisdeclaredHeifs.avifGrid(Size(16, 16)),
+        "alpha" to MisdeclaredHeifs.avifAlpha(Size(16, 8)),
+      )
+    for ((name, bytes) in lying) {
+      val reason = heifCodedSizeRefusal(bytes).shouldNotBeNull()
+      for (asBitmap in listOf(false, true)) {
+        withClue("$name, as a bitmap $asBitmap") {
+          decodedPicture(bytes, asBitmap).shouldBeInstanceOf<PictureRead.Unsupported>().message shouldBe reason
+        }
+      }
+    }
+    decodedPicture(MisdeclaredHeifs.avifAlpha(Size(8, 8))).shouldBeInstanceOf<PictureRead.Read<OverlayPixels>>()
+  }
+
+  @Test
+  fun `an alpha item whose codestream does not read is never drawn opaque`() {
+    val unreadable =
+      listOf(
+        ColorPictures.NCLX_UNSPECIFIED.thumbnail() to AlphaPlanes.unreadableAvif(),
+        ColorPictures.HEIC_NCLX_BT709_FULL.thumbnail() to AlphaPlanes.unreadableHeic(),
+      )
+    for ((item, alpha) in unreadable) {
+      val brand = if (item.itemType == "av01") "avif" else "heic"
+      val bytes = HeifStills.still(brand, item.itemType, item.configuration, item.codestream, item.size, alpha = alpha)
+      heifAlpha(bytes).shouldNotBeNull().refusal shouldBe ALPHA_UNREADABLE_REASON
+      for (asBitmap in listOf(false, true)) {
+        val read = decodedPicture(bytes, asBitmap)
+        if (read !is PictureRead.Read) continue
+        val samples = read.value.stored.shouldNotBeNull()
+        withClue("$brand, as a bitmap $asBitmap") {
+          samples.filterIndexed { at, _ -> at % CHANNELS == CHANNELS - 1 }.any { it != OPAQUE } shouldBe true
+        }
+      }
+    }
+  }
+
   private companion object {
+    const val CHANNELS = 4
+    const val OPAQUE: Short = -1
     const val IDENTITY = 0
     const val BT709 = 1
     const val FCC = 4
@@ -163,7 +203,6 @@ class ImageIoRouteTest {
     const val CHROMATICITY_DERIVED = 12
     const val TWELVE_BITS = 12
 
-    // An empty moov box, which the HEIF rewrite does not understand, so it restates nothing.
     val MOOV = byteArrayOf(0, 0, 0, 8) + "moov".encodeToByteArray()
   }
 }

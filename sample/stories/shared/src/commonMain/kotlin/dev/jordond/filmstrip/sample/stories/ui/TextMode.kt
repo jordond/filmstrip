@@ -46,10 +46,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.jordond.filmstrip.compose.overlay.OverlayTransform
+import dev.jordond.filmstrip.compose.ui.ComposedOverlay
 import dev.jordond.filmstrip.compose.ui.VideoStageScope
-import dev.jordond.filmstrip.compose.ui.component.ComposedOverlay
 import dev.jordond.filmstrip.geometry.Anchor
-import dev.jordond.filmstrip.geometry.Size
 import dev.jordond.filmstrip.sample.SIZE_STEPS
 import dev.jordond.filmstrip.sample.scaleOfStep
 import dev.jordond.filmstrip.sample.sizeStepOf
@@ -59,17 +58,8 @@ import dev.jordond.filmstrip.sample.stories.StoryFace
 import dev.jordond.filmstrip.sample.stories.next
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The caption being written, over a dimmed picture.
- *
- * The field is an element on the stage like any placed caption, laid out on the same canvas, so its lines break
- * where they will once it is placed. A tap on the dimmed picture is Done.
- */
 @Composable
-internal fun VideoStageScope.TextModeField(
-  editor: StoryEditor,
-  output: Size,
-) {
+internal fun VideoStageScope.TextModeField(editor: StoryEditor) {
   val draft = editor.draft ?: return
   val focus = remember { FocusRequester() }
   Box(
@@ -77,9 +67,8 @@ internal fun VideoStageScope.TextModeField(
   )
   ComposedOverlay(
     transform = OverlayTransform(WRITING_AT, draft.scale),
-    canvas = editor.canvas,
-    output = output,
     onTransformChange = { },
+    baked = false,
     enabled = false,
   ) {
     BasicTextField(
@@ -98,10 +87,6 @@ internal fun VideoStageScope.TextModeField(
   LaunchedEffect(focus) { focus.requestFocus() }
 }
 
-/**
- * Text mode's controls around the caption: Done, the align, plate and entrance buttons, the size slider on the left
- * edge, and the rows of faces and colours along the bottom, above the keyboard.
- */
 @Composable
 internal fun TextModeControls(
   editor: StoryEditor,
@@ -167,12 +152,6 @@ private fun FaceRow(
   }
 }
 
-/**
- * A row of colour dots, the picked one ringed.
- *
- * @param picked The colour in use, as ARGB.
- * @param onPick Called with the colour of the dot pressed.
- */
 @Composable
 internal fun ColorRow(
   picked: Int,
@@ -197,14 +176,6 @@ internal fun ColorRow(
   }
 }
 
-/**
- * A vertical slider over [steps], the top the largest. A press anywhere on it jumps there and a drag follows.
- *
- * @param step Where the slider sits.
- * @param steps The range it covers.
- * @param label What it sets, read out by a screen reader.
- * @param onStep Called with the step under the finger.
- */
 @Composable
 internal fun StepSlider(
   step: Float,
@@ -243,13 +214,6 @@ internal fun StepSlider(
   }
 }
 
-/**
- * A pill button floating over the picture.
- *
- * @param label What the button says.
- * @param selected Whether it is drawn filled, as the one that stands out.
- * @param onClick Called on a press.
- */
 @Composable
 internal fun Pill(
   label: String,

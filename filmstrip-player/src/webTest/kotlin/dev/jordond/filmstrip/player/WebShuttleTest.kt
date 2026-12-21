@@ -10,8 +10,10 @@ import dev.jordond.filmstrip.player.internal.BrowserPlayerEngine
 import dev.jordond.filmstrip.webcodecs.internal.preview.BrowserPreview
 import dev.jordond.filmstrip.webcodecs.internal.preview.PreviewFrame
 import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
@@ -19,13 +21,6 @@ import kotlin.test.Test
 import kotlin.test.fail
 import kotlin.time.Duration
 
-/**
- * How the browser engine gets a shuttle's frames to the surface.
- *
- * Nothing is presented on this backend, the surface reads each frame back on its own tick. The engine draws a
- * shuttle's frames itself so the shuttle runs at the rate the page draws at, and the surface is handed the frame
- * already drawn.
- */
 class WebShuttleTest {
   @Test
   fun `a readback on the shuttle's playhead is handed the frame the shuttle drew`() =
@@ -81,7 +76,43 @@ class WebShuttleTest {
       drawn.frames[playhead]?.let { read.pixels shouldNotBeSameInstanceAs it.pixels }
     }
 
-  // Runs the shuttle onto the last frame, where it holds, so the playhead and the frame held stay put.
+  @Test
+  fun `a shuttle frame that fails in filmstrip code fails playback with its detail`() =
+    contractTest { scope ->
+      val engine = WebEngineUnderTest(scope, drawShuttleFrame = { _, _ -> error(DRAW_FAILED) }).engine
+      withEngine(engine) { recorder ->
+        engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
+
+        engine.beginShuttle(RATE)
+        awaitContract("the engine to report the failed draw") { recorder.events.any { it is PlaybackEvent.Failed } }
+
+        val failed = recorder.events.filterIsInstance<PlaybackEvent.Failed>().first()
+        failed.error.message shouldContain DRAW_FAILED
+      }
+    }
+
+  @Test
+  fun `a shuttle frame the browser fails to draw is skipped without failing playback`() =
+    contractTest { scope ->
+      val engine =
+        WebEngineUnderTest(
+          scope,
+          drawShuttleFrame = { _, _ ->
+            throwJsTypeError()
+            null
+          },
+        ).engine
+      withEngine(engine) { recorder ->
+        engine.awaitComposition(webFixtureComposition()).shouldBeInstanceOf<SetCompositionResult.Success>()
+        awaitContract("the engine to become seekable") { recorder.lastState.hasComposition }
+
+        engine.shuttleToTheEnd(recorder)
+
+        recorder.events.filterIsInstance<PlaybackEvent.Failed>().shouldBeEmpty()
+      }
+    }
+
   private suspend fun BrowserPlayerEngine.shuttleToTheEnd(recorder: ContractRecorder) {
     beginShuttle(RATE)
     awaitContract("the shuttle to reach the end") {
@@ -102,9 +133,6 @@ class WebShuttleTest {
     }
   }
 
-  /**
-   * Draws a shuttle's frames the way the engine does and keeps each one by the slot it sits on.
-   */
   private class DrawnFrames {
     val frames = mutableMapOf<Duration, PreviewFrame>()
 
@@ -116,5 +144,6 @@ class WebShuttleTest {
 
   private companion object {
     const val RATE = 2f
+    const val DRAW_FAILED = "the shuttle draw failed"
   }
 }

@@ -12,13 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import dev.jordond.filmstrip.Filmstrip
 import dev.jordond.filmstrip.compose.VideoSurface
-import dev.jordond.filmstrip.compose.rememberFilmstripPlayer
+import dev.jordond.filmstrip.compose.rememberVideoPlayer
 import dev.jordond.filmstrip.sample.ui.Tokens
 
-/**
- * The picture the iframe draws, which is the edit playing once the clip is here. Each load gets its own player, which
- * opens on the steps on at that moment and takes every later edit from [engine].
- */
 @Composable
 internal fun TryScreen(
   engine: TryEngine,
@@ -30,7 +26,7 @@ internal fun TryScreen(
     if (source != null) {
       key(state.attempt) {
         val opening = remember(source) { beachEdit(source, state.steps) }
-        val player = rememberFilmstripPlayer(filmstrip, opening)
+        val player = rememberVideoPlayer(filmstrip, opening)
         LaunchedEffect(player) { engine.watch(player) }
         VideoSurface(player, Modifier.fillMaxSize())
       }
