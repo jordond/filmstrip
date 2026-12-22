@@ -126,7 +126,7 @@ abstract class PlayerEngineContractTest {
     }
 
   @Test
-  fun aSurfaceReadingAPausedPlayerGetsTheFirstFrameThenAParameterEdit() =
+  open fun aSurfaceReadingAPausedPlayerGetsTheFirstFrameThenAParameterEdit() =
     contractTest { scope ->
       createEngine(
         scope,

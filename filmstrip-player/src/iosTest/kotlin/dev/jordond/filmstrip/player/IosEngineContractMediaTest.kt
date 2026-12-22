@@ -36,6 +36,11 @@ class IosEngineContractMediaTest : PlayerEngineContractTest() {
     pumpMainRunLoopDuringContracts()
   }
 
+  @Test
+  @IgnoreOnSimulator
+  override fun aSurfaceReadingAPausedPlayerGetsTheFirstFrameThenAParameterEdit() =
+    super.aSurfaceReadingAPausedPlayerGetsTheFirstFrameThenAParameterEdit()
+
   override fun createEngine(scope: CoroutineScope): EngineUnderTest =
     AppleEngineUnderTest(scope) { engine, occasion -> postInterruption(engine, occasion) }
 
