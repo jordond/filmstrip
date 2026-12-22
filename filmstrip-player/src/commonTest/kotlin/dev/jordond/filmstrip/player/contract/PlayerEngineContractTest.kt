@@ -155,7 +155,7 @@ abstract class PlayerEngineContractTest {
   fun aPausedShuttleEndsPausedOnTheFrameShowing() = shuttles.aPausedShuttleEndsPausedOnTheFrameShowing()
 
   @Test
-  open fun aPlayingShuttleEndsPlayingFromTheFrameShowing() = shuttles.aPlayingShuttleEndsPlayingFromTheFrameShowing()
+  fun aPlayingShuttleEndsPlayingFromTheFrameShowing() = shuttles.aPlayingShuttleEndsPlayingFromTheFrameShowing()
 
   @Test
   fun anInvalidShuttleRateIsIgnored() = shuttles.anInvalidRateIsIgnored()
@@ -176,7 +176,7 @@ abstract class PlayerEngineContractTest {
   fun aStepFromAPauseLandsOnTheNeighbours() = pauses.aStepFromThePauseLandsOnTheNeighbours()
 
   @Test
-  open fun aFrameReadBackAtAPositionIsOfTheSlotItNames() = readbackSlots.aFrameReadAtAPositionIsOfItsSlot()
+  fun aFrameReadBackAtAPositionIsOfTheSlotItNames() = readbackSlots.aFrameReadAtAPositionIsOfItsSlot()
 
   @Test
   fun aPlayAfterASettledPauseNeverReadsBehindIt() = pauses.aPlayAfterAPauseNeverReadsBehindIt()
