@@ -99,9 +99,11 @@ internal val SmearResolver =
     if (spec is Smear) EffectResolution.Resolved(PlatformEffect(RgbMatrix { _, _ -> IDENTITY })) else null
   }
 
-internal class Stall : EffectSpec {
+internal class Stall(
+  private val blocks: Boolean = true,
+) : EffectSpec {
   @Volatile
-  private var fromUs = Long.MAX_VALUE
+  private var fromUs: Long? = null
 
   private val stamps = CopyOnWriteArrayList<Long>()
 
@@ -113,11 +115,11 @@ internal class Stall : EffectSpec {
   val drawn: List<Duration> get() = stamps.map { it.microseconds }
 
   @Volatile
-  private var onLost: (() -> Unit)? = null
+  private var onLost: ((Duration) -> Unit)? = null
 
   fun arm(
     from: Duration,
-    onLost: (() -> Unit)? = null,
+    onLost: ((Duration) -> Unit)? = null,
   ) {
     this.onLost = onLost
     stamps.clear()
@@ -126,18 +128,21 @@ internal class Stall : EffectSpec {
   }
 
   fun disarm() {
-    fromUs = Long.MAX_VALUE
+    fromUs = null
   }
 
   fun draws(timeUs: Long) {
+    val from = fromUs ?: return
     val before = stamps.lastOrNull()
-    if (timeUs < fromUs - 1 || before == timeUs) return
+    if (before == timeUs) return
     stamps += timeUs
-    if (stalled && before != null && (timeUs - before).microseconds > SHUTTER_REACH) {
-      onLost?.invoke()
+    if (!blocks || before == null) return
+    if ((timeUs - before).microseconds > SHUTTER_REACH) {
+      onLost?.invoke(timeUs.microseconds)
       onLost = null
+      return
     }
-    if (stalled || before == null || (timeUs - before).microseconds > SHUTTER_REACH) return
+    if (stalled || timeUs < from - 1) return
     stalled = true
     Thread.sleep(STALL.inWholeMilliseconds)
   }

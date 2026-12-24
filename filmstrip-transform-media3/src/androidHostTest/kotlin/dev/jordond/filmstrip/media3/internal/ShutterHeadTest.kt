@@ -5,6 +5,8 @@ import dev.jordond.filmstrip.edit.outputSlotOf
 import dev.jordond.filmstrip.edit.outputSlotTime
 import dev.jordond.filmstrip.effect.FULL_SHUTTER
 import dev.jordond.filmstrip.media.FrameRate
+import dev.jordond.filmstrip.media3.internal.preview.HELD_WITHOUT_REFERENCE
+import dev.jordond.filmstrip.media3.internal.preview.MEDIA3_DROPS_IN_A_ROW
 import dev.jordond.filmstrip.media3.internal.preview.Media3Preview
 import dev.jordond.filmstrip.media3.internal.preview.toMedia3Preview
 import dev.jordond.filmstrip.media3.internal.route.Media3Route

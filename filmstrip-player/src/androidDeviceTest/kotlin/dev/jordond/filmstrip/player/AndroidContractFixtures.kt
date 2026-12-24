@@ -99,10 +99,11 @@ internal fun pickerOf(route: Media3Route): Media3RoutePicker =
   }
 
 internal fun assumeTwoClipsMix(routes: Media3RoutePicker = contractRoutes()) {
-  routes
-    .limit(Build.VERSION.SDK_INT, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, ::deviceGlIsSurfaceless)
-    ?.let { limit -> throw AssumptionViolatedException(limit) }
+  twoClipsLimit(routes)?.let { limit -> throw AssumptionViolatedException(limit) }
 }
+
+internal fun twoClipsLimit(routes: Media3RoutePicker = contractRoutes()): String? =
+  routes.limit(Build.VERSION.SDK_INT, RouteGrade.Sdr, PreviewTargetKind.SurfaceView, ::deviceGlIsSurfaceless)
 
 internal const val PIPELINE_ARGUMENT = "pipeline"
 

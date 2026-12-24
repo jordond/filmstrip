@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.jordond.filmstrip.effect.FULL_SHUTTER
 import dev.jordond.filmstrip.media3.ReadPicture
 import dev.jordond.filmstrip.media3.differenceFrom
+import dev.jordond.filmstrip.media3.internal.preview.HELD_WITHOUT_REFERENCE
 import dev.jordond.filmstrip.media3.smearedAs
 import dev.jordond.filmstrip.transform.internal.FootageAlpha
 import dev.jordond.filmstrip.transform.internal.shutterScale

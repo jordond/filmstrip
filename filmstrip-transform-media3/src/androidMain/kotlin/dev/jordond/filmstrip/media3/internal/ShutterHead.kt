@@ -10,6 +10,8 @@ import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import dev.jordond.filmstrip.media3.internal.alpha.joinsAlphaPlane
+import dev.jordond.filmstrip.media3.internal.preview.HELD_WITHOUT_REFERENCE
+import dev.jordond.filmstrip.media3.internal.preview.MEDIA3_DROPS_IN_A_ROW
 import dev.jordond.filmstrip.transform.internal.FootageAlpha
 import dev.jordond.filmstrip.transform.internal.SHUTTER_REACH
 import dev.jordond.filmstrip.transform.internal.resolve.ResolvedClip
@@ -247,9 +249,5 @@ private class ShutterHeadProgram(
 }
 
 internal const val SINGLE_INPUT_HIDDEN_FRAMES = 1
-
-internal const val HELD_WITHOUT_REFERENCE = 2
-
-internal const val MEDIA3_DROPS_IN_A_ROW = 2
 
 private const val NONE = -1
