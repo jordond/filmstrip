@@ -24,10 +24,10 @@
   resolved "https://registry.yarnpkg.com/@types/dom-webcodecs/-/dom-webcodecs-0.1.13.tgz#d8be5da4f01b20721307b08ad2cca903ccf4f47f"
   integrity sha512-O5hkiFIcjjszPIYyUSyvScyvrBoV3NOEEZx/pMlsu44TKzWNkLVBBxnxJz42in5n3QIolYOcBYFCPZZ0h8SkwQ==
 
-mediabunny@1.66.7:
-  version "1.66.7"
-  resolved "https://registry.yarnpkg.com/mediabunny/-/mediabunny-1.66.7.tgz#4e57b86c4855282a84a07248060bb8b55dd47f6d"
-  integrity sha512-5/3j+YXAq0/SfF8jkaCNC9GMoukCGe/hPZxlzGYDubp275Tn3SE8OqfvcESXc5eWCEMBISYz8rSDXCUzfjEJiA==
+mediabunny@1.66.8:
+  version "1.66.8"
+  resolved "https://registry.yarnpkg.com/mediabunny/-/mediabunny-1.66.8.tgz#e0d36b11f4597462970877014d0056b687723ce0"
+  integrity sha512-/1FZuI/nWLOxvDSNTyTh5dYaVenQvAzfBm3c+jkVCiaPeuR1rSoEKS5plM8l8cJxp2TLD3BhNNtYVp4lHkh4Og==
   dependencies:
     "@types/dom-mediacapture-transform" "^0.1.11"
     "@types/dom-webcodecs" "0.1.13"
