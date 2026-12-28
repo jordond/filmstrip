@@ -28,7 +28,7 @@ kotlin {
       api(projects.filmstripCore)
       api(projects.filmstripEffects)
       api(projects.filmstripTransform)
-      npm("mediabunny", "1.66.7")
+      npm("mediabunny", "1.66.8")
     }
 
     commonTest {
