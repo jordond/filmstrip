@@ -2,6 +2,8 @@ package dev.jordond.filmstrip.avfoundation.internal.chain
 
 import dev.jordond.filmstrip.ExperimentalFilmstripApi
 import dev.jordond.filmstrip.FilmstripError
+import dev.jordond.filmstrip.avfoundation.internal.FrameCollector
+import dev.jordond.filmstrip.avfoundation.internal.byteCount
 import dev.jordond.filmstrip.avfoundation.internal.time.toDuration
 import dev.jordond.filmstrip.edit.TimeRange
 import dev.jordond.filmstrip.edit.TransitionKind
@@ -129,7 +131,9 @@ internal class CoreImageChain(
   public fun render(request: AVAsynchronousCIImageFilteringRequest) {
     autoreleasepool {
       val state = snapshot
-      request.finish(drawn(state, request.sourceFrame(), request.compositionTime.toDuration()), context)
+      val source = request.sourceFrame()
+      request.finish(drawn(state, source, request.compositionTime.toDuration()), context)
+      FrameCollector.Shared.drew(source.byteCount() + state.output.size.byteCount())
     }
   }
 

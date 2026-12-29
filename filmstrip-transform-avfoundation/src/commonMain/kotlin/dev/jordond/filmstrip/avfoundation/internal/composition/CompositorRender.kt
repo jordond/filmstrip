@@ -1,5 +1,7 @@
 package dev.jordond.filmstrip.avfoundation.internal.composition
 
+import dev.jordond.filmstrip.avfoundation.internal.FrameCollector
+import dev.jordond.filmstrip.avfoundation.internal.byteCount
 import dev.jordond.filmstrip.avfoundation.internal.chain.BT709_CODE_SPACE
 import dev.jordond.filmstrip.avfoundation.internal.chain.ChainSnapshot
 import dev.jordond.filmstrip.avfoundation.internal.chain.ClipSpan
@@ -49,6 +51,7 @@ import platform.CoreVideo.kCVImageBufferYCbCrMatrix_ITU_R_709_2
 import platform.Foundation.NSDictionary
 import platform.Foundation.NSError
 import platform.Foundation.NSLocalizedDescriptionKey
+import platform.Foundation.NSNumber
 import platform.Foundation.NSString
 import platform.Foundation.create
 import platform.Foundation.dictionaryWithObject
@@ -134,6 +137,7 @@ private fun AVAsynchronousVideoCompositionRequest.render(
     val buffer = renderContext.newPixelBuffer() ?: error(NO_OUTPUT_BUFFER)
     output = buffer
     val context = chain.renderer ?: error(NO_RENDERER)
+    val bytes = buffer.byteCount() + sourceByteCount()
     val task = context.start(image, buffer, state)
     frames.finish {
       try {
@@ -144,6 +148,7 @@ private fun AVAsynchronousVideoCompositionRequest.render(
       } finally {
         CVPixelBufferRelease(buffer)
         frames.leave()
+        FrameCollector.Shared.drew(bytes)
       }
     }
   } catch (broken: Exception) {
@@ -152,6 +157,10 @@ private fun AVAsynchronousVideoCompositionRequest.render(
     throw broken
   }
 }
+
+@OptIn(ExperimentalForeignApi::class)
+private fun AVAsynchronousVideoCompositionRequest.sourceByteCount(): Long =
+  sourceTrackIDs.sumOf { id -> sourceFrameByTrackID((id as NSNumber).intValue)?.byteCount() ?: 0L }
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun CIRenderTask.awaited() =
